@@ -8,6 +8,7 @@ param(
 	[string]$SourcePath = "",
 	[string]$DocumentPath = "",
 	[string]$Name = "",
+	[switch]$FileFallback,
 	[ValidateSet("markdown", "json")]
 	[string]$Format = "markdown"
 )
@@ -34,7 +35,8 @@ foreach ($tag in $Tags) {
 	$tagValues += @($tag.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
 }
 
-$arguments = @($tool, "select", "--repo-root", $repoRoot, "--match", $Match, "--format", $Format)
+$mode = if ($FileFallback) { "file-select" } else { "select" }
+$arguments = @($tool, $mode, "--repo-root", $repoRoot, "--match", $Match, "--format", $Format)
 if ($Type -ne "") {
 	$arguments += @("--type", $Type)
 }
