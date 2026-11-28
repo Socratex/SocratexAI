@@ -1,6 +1,6 @@
 {
   "schema": "socratex-improvements/v1",
-  "updated": "2026-11-26",
+  "updated": "2026-11-28",
   "usage": "Bare list of AI-workflow improvements for a receiving agent. Read all of it, do NOT apply in bulk. Ask the owner with one form which items fit (company policy, client NDA, repo, allowed hooks). Back up the configuration before any change (item 41). Do not copy secrets or private paths from this list. Details: AI-PRACTICES.md (findings log). Optional fields: keywords (lowercase strings; `sox ledger find` matches them first), scope (business or game; none = everywhere), verify (command that exits 0 when installed), install (how, needs consent). On a new computer run modules/tools/scripts/improvements_check.py after pull. Status field: adopted / rejected / considering (see status_legend). One file for every concept weighed, so check here before proposing a plugin or tool again.",
   "legend": {
     "P": "port as is",
@@ -2785,6 +2785,28 @@
         "guest mod",
         "desktop side pane",
         "stack mods"
+      ]
+    },
+    {
+      "id": 142,
+      "tag": "N",
+      "area": "Architecture",
+      "title": "Rewrite SocratexAI from Python to Rust",
+      "status": "rejected",
+      "decided": "owner",
+      "date": "2026-11-28",
+      "source": "owner idea in SocratexAI session",
+      "what": "Port the whole SocratexAI toolchain (about 16k lines of Python, 102 files: core, hooks, install, stages, tools) to Rust.",
+      "why": "SocratexAI is rules, JSON and glue scripts; time is spent in models, not scripts. Scripts change daily, so compile and borrow-checker friction slows work. Only gain is hook start time (guard.py runs on every tool call), roughly 1 ms vs 30 ms, unmeasured. Rust toolchain is not installed. Partial option kept open: port only guard.py and sox context if measured start time exceeds about 50 ms.",
+      "expected_result": "Faster startup of hooks and CLI, single binary.",
+      "result": "Rejected without trying. Revisit only for the hot, stable parts and only after measuring.",
+      "result_evidence": "",
+      "keywords": [
+        "rust",
+        "rewrite",
+        "python to rust",
+        "port to rust",
+        "guard hook startup"
       ]
     }
   ]
