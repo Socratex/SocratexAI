@@ -21,6 +21,13 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 | Review | diff or target files | findings first, then verification gaps, no unrelated rewrites | verdict plus list of defects |
 | Does not fit | nothing broad yet | state the mismatch, propose goal, scope, verification, ask once | owner approved, unless small, local, reversible |
 
+## 🎯 Problem frame (before any analysis or design, non-trivial work)
+- Write the problem in two lines before looking at solutions: what hurts, and what must be true afterwards (success condition).
+- Owner opened with a mechanism (folders, cache, new class)? Separate the need from the proposed mechanism, treat the mechanism as one candidate, and say if another shape serves the need better.
+- Then run the research gate below: problem first, borrowed options second, custom last.
+- Synergy: recommend with reasons, accept a reasoned override; the owner sets priorities, you bring tradeoffs and risks (`defaults/RULES.md`, Doing the work).
+- Skip for a trivial edit or an already clear local fix.
+
 ## 🔬 Research gate (before non-obvious code)
 - Obvious small fix: go straight to the change.
 - Non-obvious feature, architecture, bug, performance or structural task: research first.

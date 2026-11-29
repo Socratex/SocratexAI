@@ -6,6 +6,8 @@
      "why": "Map from what you are about to do to the rule document that applies."},
     {"id": "classify", "when": {}, "then": ["rule:defaults/rules/TASK-GATING.md"],
      "why": "Set task_size, task_type, touches and unclear_requirements before choosing a path."},
+    {"id": "frame_problem", "when": {"task_size": {"not": "trivial"}}, "then": ["rule:defaults/rules/FLOWS.md"],
+     "why": "Problem first: state what hurts and the success condition before solutions; treat the owner's proposed mechanism as one candidate; borrowed options before custom."},
     {"id": "ask_unclear", "when": {"unclear_requirements": true}, "then": ["ask"],
      "why": "An unknown that changes the result is asked once, in one form with a recommended default, not guessed."},
     {"id": "spec", "when": {"any": [{"task_size": "big"}, {"touches": ["auth", "data", "saves", "payments", "architecture"]}, {"unclear_requirements": true}]},
