@@ -34,7 +34,13 @@ updated: 2026-11-19
 - Syntax errors, type errors, unresolved references, linter and analyzer failures are must-fix.
 - Remove dead code, unused variables and imports, redundant branches and temporary debug code when touched.
 - Modern, community-proven idioms over outdated habits, but no novelty for its own sake.
-- Laziness first: before adding code, ask if deleting or reusing something solves it. Every added line needs a reason.
+- Laziness ladder: before adding code, go down these rungs and stop at the first that holds. Every added line needs a reason.
+  1. Does it need to exist at all? If not, skip it (YAGNI).
+  2. Is it already in this codebase? Reuse it.
+  3. Does the language or framework standard library do it? Use it.
+  4. Does a maintained library do it? Use it, if the dependency cost is lower than owning the code.
+  5. Only then write own code, as small as the need; name the cost in one line.
+  The ladder runs after the problem is understood, not instead of it.
 - Better beats smaller: when it can be done better and there are sensible arguments (ownership, safety, observability, migration safety, clearer contract), do it better; name the argument in one line. Stop when it turns into overengineering. Without such an argument the smallest change that works wins.
 - Surgical fix: smallest safe change in the existing area. Larger change: a clear ownership boundary instead of logic spread across unrelated files.
 - No micro-optimization without evidence; but for predictable scale (hot paths, batches, mass data) choose the lightweight-by-design shape now: data-first truth, batching, pooling, bounded caches.
