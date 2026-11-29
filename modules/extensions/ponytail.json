@@ -14,6 +14,6 @@
     "level": "unknown",
     "note": "not measured"
   },
-  "risks": "Needs Node hooks; skipped for now.",
+  "risks": "Plugin not installed (Node hooks). Idea adopted as the laziness ladder in CODE-STYLE.md.",
   "ledger": 108
 }
