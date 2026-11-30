@@ -25,6 +25,45 @@ A small rule core, not a framework. Total always-loaded text is about 19 KB (a t
 - Young and small: one author, first commit 2026-04-28, no benchmarks of its effect. The routing loop and risk score are report-only and have little real data yet.
 - Some defaults are the author's taste (emoji reply style, Polish profile example). The reply style is optional at install; language and name live in your own `local/profile.md`.
 
+## 🌱 In plain words (for non-programmers)
+
+SocratexAI is a set of house rules that your AI assistant (Claude Code or Codex) reads at the start of every session. Think of it as a work agreement: how to ask, how to split work, what never to touch, how to check before saying "done".
+
+**What it is meant to help with** (our observation, not a measured result)
+- Spend fewer limits: the main session plans and checks, cheaper models do the searching and typing, and big files are read in small pieces.
+- Make fewer mistakes: the assistant asks all open questions at once (with a suggested answer) instead of guessing, and a second model reviews the result in a separate context.
+- Stay safe: a guard blocks a few dangerous commands (deleting history, reading password files) and your config is backed up before any change.
+- Remember corrections: a fix you gave once is logged and can become a permanent rule, after your approval.
+
+**What it does not do**
+- It does not make the AI smarter. It changes how the AI is told to work.
+- It does not guarantee savings. We have no benchmark; some single parts were measured by us, the whole was not.
+- Most rules are text the model is asked to follow. Only the safety guard is enforced by code, and it is a safety net, not a wall.
+- It does not replace your judgment on what is good for your project.
+
+**How careful the choices were**
+The ledger `docs/IMPROVEMENTS.json` records every tool and method we weighed. Each entry says what it promised, what we think, and what proof exists. Counts at the time of writing (2026-12-01):
+
+| Measure | Count |
+|---|---|
+| Weighed in total | 142 |
+| Adopted | 85 (60%) |
+| Rejected after evaluation | 29 (20%) |
+| Still open or parked | 28 (20%) |
+| Adopted, portable as is | 48 |
+| Adopted, needs adapting | 27 |
+| Adopted, specific to the owner's game project | 7 |
+| Adopted, portability not decided | 3 |
+| With proof measured by us | 25 |
+| With independent proof from the net | 6 |
+| With no proof recorded (promise or opinion only) | about 100 |
+| Biggest areas | plugins, MCP and tools 40; memory and self-improvement 20; context and usage 16; hooks and gates 14; reply style 12; model routing 12 |
+
+Part of the adopted items are our own scripts, hooks and skills (about 25 by a rough read of the descriptions); the ledger does not track this, so treat it as an estimate. "Better than the alternatives" is our judgment, not a comparison result.
+
+**If you are new**
+Run the installer (see Install); it asks before changing anything and you can answer "I don't understand" to get an explanation. Take only what you need: the rules, the skills or the guard can be used alone (see "Use only part of it").
+
 ## 🧠 How it works
 
 1. **Start:** the agent loads `core/INIT.md` (about 2 KB), the reply style and your profile. `INIT.md` only routes.
