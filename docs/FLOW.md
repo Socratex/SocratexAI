@@ -82,7 +82,8 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox project init` | create the missing project files from templates (repo files and the knowledge skeleton); dry run unless --write |
 | `sox project list` | all projects: group, knowledge mode, overridden keys, summary |
 | `sox project show` | one project: summary, group, overrides and its DEVIATIONS.md |
-| `sox project adopt` | copy old knowledge files into a project's knowledge folder (plan only unless --yes; never overwrites or deletes) |
+| `sox project adopt` | with --repo: recreate the machine-side pointer of a cloned repo that holds the data folder (dry run unless --write); with <source> --project: copy old knowledge files into the data folder (plan only unless --yes; never overwrites or deletes) |
+| `sox project migrate` | move a project's data between storage modes: copy, verify hashes, switch project.json, then delete the old copies (dry run unless --write) |
 | `sox project explain` | print one project-check rule and how to fix it |
 
 ## Mapa katalogów

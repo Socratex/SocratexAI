@@ -170,12 +170,16 @@ local/tickets/<PREFIX>/<TICKET>/   ticket working memory (a prefix with no proje
 
 ```bash
 core/sox context [--project <repo folder>] [--json]   # ordered read list: layer, file, why, exists; general to most important
-core/sox project init <path> [--write] [--name K] [--group G] [--prefix P] [--summary S]   # repo files plus the knowledge skeleton (dry run by default)
+core/sox project init <path> --storage repo|local [--write] [--name K] [--group G] [--prefix P] [--summary S]   # --storage is required; skeleton in the chosen place (dry run by default)
 core/sox project list [--json]                        # project, group, knowledge mode, overridden keys, summary
 core/sox project show <repo folder or key>            # summary, group, overrides and DEVIATIONS.md
 core/sox project check [path]                         # without path: the whole hub (collisions, orphan prefixes, broken files); with path: repo audit plus its knowledge
 core/sox project adopt <old folder> --project <key> [--include G] [--exclude G] [--yes]   # copy old knowledge files in; plan only without --yes, never overwrites or deletes
+core/sox project adopt --repo <repo folder> [--write]  # fresh clone: recreate the local pointer for a repo that has the storage folder
+core/sox project migrate <project> --to repo|local [--write]   # move the project data between the two storage modes (dry run by default; copy, verify, switch, then delete)
 ```
+
+- Storage mode (`project.json` `storage.mode`): `repo` keeps the data in `<repo>/.socratex-ai/` (committed with the project), `local` keeps it in `local/projects/<key>/` (the repo stays untouched). `project.json` always stays here with the path. One resolver finds the folder for every reader; a project without `storage` behaves as `local`. A folder that contradicts the mode is an error. Config inside the repo folder can never relax safety rules.
 
 On a clean clone there is no `local/`: `sox context` lists only the defaults and `sox project init` creates the folders. Preference files in `sox context` are relative to the SocratexAI root; `project:<path>` means relative to the project repo.
 

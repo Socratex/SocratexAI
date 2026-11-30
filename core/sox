@@ -433,6 +433,13 @@ def _project_list(args: argparse.Namespace) -> int:
 
 def _project_adopt(args: argparse.Namespace) -> int:
     root = _root(args)
+    if args.repo:   # pointer mode: a fresh clone that already holds the data folder
+        print("\n".join(knowledge.adopt_pointer(project_check.require_project(args.repo), args.write, root, args.name, args.group, args.prefix, args.summary)))
+        if not args.write:
+            print("Dry run: nothing was written; add --write to create the pointer.")
+        return 0
+    if not args.source or not args.project:
+        raise core.ConfigError("adopt needs either --repo <folder> (recreate the pointer of a cloned repo) or <source> --project <repo or key> (copy old knowledge files)")
     source = Path(args.source)
     if not source.is_dir():
         raise core.ConfigError(f"{args.source}: not a directory")
@@ -450,7 +457,7 @@ def _project_adopt(args: argparse.Namespace) -> int:
 
 
 def cmd_project(args: argparse.Namespace) -> int:
-    """`sox project check|init|list|show|adopt|explain`: audit, onboard and browse projects (core/project_check.py, core/knowledge.py)."""
+    """`sox project check|init|list|show|adopt|migrate|explain`: audit, onboard and browse projects (core/project_check.py, core/knowledge.py)."""
     root = _root(args)
     if args.action == "explain":
         print("\n".join(project_check.explain(args.rule)))
@@ -462,11 +469,17 @@ def cmd_project(args: argparse.Namespace) -> int:
         return 0
     if args.action == "adopt":
         return _project_adopt(args)
+    if args.action == "migrate":
+        print("\n".join(knowledge.migrate_storage(args.project, args.to, args.write, root)))
+        return 0
     if args.action == "init":
         repo = project_check.require_project(args.path)
-        print("\n".join(project_check.init_project(args.path, args.write, root)))
+        if not args.no_knowledge and not args.storage:
+            raise core.ConfigError(knowledge.STORAGE_HELP)
+        if args.storage != "local":   # storage local never touches the repo
+            print("\n".join(project_check.init_project(args.path, args.write, root)))
         if not args.no_knowledge:
-            print("\n".join(knowledge.init_knowledge(repo, args.write, root, args.name, args.group, args.prefix, args.summary)))
+            print("\n".join(knowledge.init_knowledge(repo, args.write, root, args.name, args.group, args.prefix, args.summary, args.storage)))
         if not args.write:
             print("Dry run: nothing was written; add --write to create the missing files.")
         return 0
@@ -570,6 +583,7 @@ def build_parser() -> argparse.ArgumentParser:
     project_init = project_sub.add_parser("init", parents=[root_opt], help="create the missing project files from templates (repo files and the knowledge skeleton); dry run unless --write")
     project_init.add_argument("path")
     project_init.add_argument("--write", action="store_true", help="really create the files; existing files are never overwritten")
+    project_init.add_argument("--storage", choices=knowledge.STORAGE_MODES, help="where the project data lives: repo (in the repo, travels with git) or local (this machine only, nothing added to the repo); required")
     project_init.add_argument("--no-knowledge", action="store_true", help="only the repo files, no knowledge skeleton")
     project_init.add_argument("--name", help="project key (default: the folder name); use it when two repos share a folder name")
     project_init.add_argument("--group")
@@ -579,12 +593,22 @@ def build_parser() -> argparse.ArgumentParser:
     project_list.add_argument("--json", action="store_true")
     project_show = project_sub.add_parser("show", parents=[root_opt], help="one project: summary, group, overrides and its DEVIATIONS.md")
     project_show.add_argument("project", help="repo folder or project key")
-    project_adopt = project_sub.add_parser("adopt", parents=[root_opt], help="copy old knowledge files into a project's knowledge folder (plan only unless --yes; never overwrites or deletes)")
-    project_adopt.add_argument("source", help="folder holding the old knowledge files")
-    project_adopt.add_argument("--project", required=True, help="repo folder or project key that receives the files")
+    project_adopt = project_sub.add_parser("adopt", parents=[root_opt], help="with --repo: recreate the machine-side pointer of a cloned repo that holds the data folder (dry run unless --write); with <source> --project: copy old knowledge files into the data folder (plan only unless --yes; never overwrites or deletes)")
+    project_adopt.add_argument("source", nargs="?", help="folder holding the old knowledge files")
+    project_adopt.add_argument("--project", help="repo folder or project key that receives the files")
+    project_adopt.add_argument("--repo", help="cloned repo folder holding the data folder: recreate local/projects/<name>/project.json (storage repo)")
+    project_adopt.add_argument("--write", action="store_true", help="with --repo: really write the pointer")
+    project_adopt.add_argument("--name", help="with --repo: project key (default: the folder name)")
+    project_adopt.add_argument("--group", help="with --repo: group of the project")
+    project_adopt.add_argument("--prefix", action="append", help="with --repo: ticket prefix (repeatable)")
+    project_adopt.add_argument("--summary", help="with --repo: one-line summary")
     project_adopt.add_argument("--include", action="append", help="glob of files to take (repeatable; default all)")
     project_adopt.add_argument("--exclude", action="append", help="glob of files to skip (repeatable)")
     project_adopt.add_argument("--yes", action="store_true", help="really copy")
+    project_migrate = project_sub.add_parser("migrate", parents=[root_opt], help="move a project's data between storage modes: copy, verify hashes, switch project.json, then delete the old copies (dry run unless --write)")
+    project_migrate.add_argument("project", help="repo folder or project key")
+    project_migrate.add_argument("--to", required=True, choices=knowledge.STORAGE_MODES)
+    project_migrate.add_argument("--write", action="store_true", help="really migrate")
     project_explain = project_sub.add_parser("explain", parents=[root_opt], help="print one project-check rule and how to fix it")
     project_explain.add_argument("rule")
     parser.set_defaults(action=None)
@@ -597,7 +621,7 @@ COMMANDS = {("config", "show"): cmd_config_show, ("config", "resolve"): cmd_conf
             ("shims", None): cmd_shims,
             ("index", None): cmd_index, ("install", None): cmd_install, ("modules", None): cmd_modules,
             ("backup", None): cmd_backup, ("test", None): cmd_test, ("migrate", None): cmd_migrate}
-for _action in ("check", "init", "list", "show", "adopt", "explain"):
+for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
     COMMANDS[("project", _action)] = cmd_project
 COMMANDS[("context", None)] = cmd_context
 COMMANDS[("ledger", "find")] = cmd_ledger

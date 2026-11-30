@@ -83,19 +83,36 @@ def validate_checker(raw: dict, position: int) -> dict:
     return checker
 
 
+def _private_dir(project: Path) -> Path:
+    """The project data folder (local/projects/<key> or <repo>/STORAGE_DIR) through the one resolver in core/knowledge.py."""
+    sys.path.insert(0, str(ROOT / "core"))
+    try:
+        import core
+        import knowledge
+
+        try:
+            key = knowledge.project_key(project, LOCAL_DIR.parent) or project.name
+        except core.ConfigError:
+            key = project.name
+        return knowledge.data_dir_quiet(key, LOCAL_DIR.parent, project)
+    finally:
+        sys.path.remove(str(ROOT / "core"))
+
+
 def override_layers(pipeline: str, project_dir: Path | None) -> list[tuple[str, Path, Path]]:
     """Override files in merge order after the stage's own registry: (label, file, folder `{here}` of its added checkers).
 
     Order: local/overrides/stages/<pipeline>.json, the project file `.ai/<pipeline>.json`, then the private
-    local/projects/<project folder name>/<pipeline>.json. Files that do not exist are skipped by the loader.
+    <project data folder>/<pipeline>.json (local/projects/<key> or <repo>/STORAGE_DIR). Files that do not exist are skipped by the loader.
     """
     layers = [(f"local/overrides/stages/{pipeline}.json", LOCAL_DIR / "overrides" / "stages" / f"{pipeline}.json",
                LOCAL_DIR / "overrides" / "stages")]
     if project_dir is not None:
         project = Path(project_dir).resolve()
         layers.append((override_path(pipeline).as_posix(), project / override_path(pipeline), project))
-        private = LOCAL_DIR / "projects" / project.name
-        layers.append((f"local/projects/{project.name}/{pipeline}.json", private / f"{pipeline}.json", private))
+        private = _private_dir(project)
+        label = private.relative_to(LOCAL_DIR.parent).as_posix() if private.is_relative_to(LOCAL_DIR.parent) else private.as_posix()
+        layers.append((f"{label}/{pipeline}.json", private / f"{pipeline}.json", private))
     return layers
 
 

@@ -28,6 +28,7 @@ FILES = [
 ]
 DIRS = [".claude/agents", ".claude/skills", ".claude/hooks", ".claude/scheduled-tasks", ".codex/rules", ".codex/agents"]
 # Knowledge that lives only in local/ (outside git); after the WORK migration this is the one copy. local/cache is not saved.
+# Storage mode repo: the project data lives in <repo>/.socratex-ai (in the project's git), so only the project.json pointer is saved here.
 KNOWLEDGE_DIRS = ["local/projects", "local/groups", "local/tickets", "local/handovers", "local/notes", "local/archive"]
 EXTERNAL_PREFIX = "SocratexAI/"   # archive name prefix for a checkout that is not under HOME
 NEVER = {".credentials.json", "auth.json", "auth.json.lock"}

@@ -31,6 +31,22 @@
         "type": "string"
       }
     },
+    "storage": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "repo",
+            "local"
+          ]
+        }
+      }
+    },
     "knowledge": {
       "type": "object",
       "additionalProperties": false,

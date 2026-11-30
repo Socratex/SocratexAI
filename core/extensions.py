@@ -331,7 +331,14 @@ def _without(ext: object, name: str) -> object:
 def layer_config_path(root: Path | str | None, project: Path | str | None) -> Path:
     base = _base(root) / "local"
     if project:
-        return base / "projects" / Path(project).resolve().name / "config.json"
+        import knowledge
+
+        repo = Path(project).resolve()
+        try:
+            key = knowledge.project_key(repo, root) or repo.name
+        except core.ConfigError:
+            key = repo.name
+        return knowledge.data_dir_quiet(key, root, repo) / "config.json"
     return base / "overrides" / "config.json"
 
 

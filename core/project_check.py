@@ -60,7 +60,7 @@ def _read_json_quiet(path: Path) -> object | None:
 
 def project_excludes(project: Path, rules: dict, root: Path | None) -> list[str]:
     """Core excludes, config key project_check.exclude, and the read_only_dirs of .ai/guard.json (as folder prefixes)."""
-    found = list(rules["exclude"])
+    found = list(rules["exclude"]) + [core.STORAGE_DIR + "/"]   # project data (storage repo) is not project code
     config = project / ".socratex" / "config.json"
     if config.is_file():
         try:
@@ -170,7 +170,21 @@ def check_legacy_file(ctx: Context, rule: dict) -> None:
         ctx.add(rule, rel, 1, "file of the retired v1 setup")
 
 
+def _local_storage(ctx: Context) -> bool:
+    """True when this repo's project.json says storage local: the repo is deliberately left without SocratexAI files."""
+    import knowledge
+
+    try:
+        key = knowledge.project_key(ctx.project, ctx.root)
+    except core.ConfigError:
+        return False
+    data = knowledge._quiet_project(knowledge.projects_dir(ctx.root) / str(key) / "project.json")  # noqa: SLF001
+    return knowledge.storage_mode(data) == "local"
+
+
 def check_no_config(ctx: Context, rule: dict) -> None:
+    if _local_storage(ctx):
+        return
     if not (ctx.project / ".socratex" / "config.json").is_file():
         ctx.add(rule, ".socratex/config.json", 1, "missing; run `sox project init` to create it")
 
@@ -258,8 +272,8 @@ def check_dup_hook(ctx: Context, rule: dict) -> None:
 def check_nonstd_override(ctx: Context, rule: dict) -> None:
     for rel in ctx.files:
         parts = rel.split("/")
-        if not ({".ai", "SocratexAI"} & set(parts[:-1])) and any(glob_match(parts[-1], p, True) for p in rule["patterns"]):
-            ctx.add(rule, rel, 1, "non-standard override file; the standard ones live in .ai/ or SocratexAI/")
+        if not ({".ai", "SocratexAI", core.STORAGE_DIR} & set(parts[:-1])) and any(glob_match(parts[-1], p, True) for p in rule["patterns"]):
+            ctx.add(rule, rel, 1, "non-standard override file; the standard ones live in .ai/, SocratexAI/ or " + core.STORAGE_DIR + "/")
 
 
 def check_guard_schema(ctx: Context, rule: dict) -> None:

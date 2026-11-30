@@ -7,7 +7,8 @@ Layers, low to high (the later layer wins):
     local            local/overrides/config.json
     group            local/groups/<group>/config.json, <group> = `group` in local/projects/<key>/project.json
     project          <project>/.socratex/config.json
-    project-private  local/projects/<key>/config.json, <key> = project folder name unless a project.json binds the folder (core/knowledge.py)
+    project-private  <project data dir>/config.json: local/projects/<key> (storage local) or <repo>/STORAGE_DIR (storage repo);
+                     <key> = project folder name unless a project.json binds the folder (core/knowledge.py)
 
 Merge rules (written explicitly in the later layer's file):
     objects deep-merge; scalars and lists replace
@@ -29,6 +30,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+STORAGE_DIR = ".socratex-ai"   # the one name of the project data folder inside a repo (storage mode `repo`); rename it here only
 sys.path.insert(0, str(ROOT / "modules" / "tools" / "scripts"))
 
 import state  # noqa: E402
@@ -68,8 +70,11 @@ def _config_layers(project_root: Path | str | None, base: Path) -> list[dict]:
         for name in knowledge.group_chain(group, base):   # bases first, the project's own group last
             found.append(("group", knowledge.group_config_path(name, base)))
         found.append(("project", project / ".socratex" / "config.json"))
-        found.append(("project-private", base / "local" / "projects" / str(key) / "config.json"))
-    return [{"name": n, "path": p, "exists": p.is_file(), "kind": "config"} for n, p in found]
+        found.append(("project-private", knowledge.data_dir_quiet(key, base, project) / "config.json"))
+    repo = Path(project_root).resolve() if project_root else None
+    # in_repo: the file travels with the project repo (storage repo), so it is not an owner layer and may not relax safety rules
+    return [{"name": n, "path": p, "exists": p.is_file(), "kind": "config", "in_repo": n == "project-private" and repo is not None and p.is_relative_to(repo)}
+            for n, p in found]
 
 
 _LEGACY_WARNED: set[str] = set()
@@ -101,7 +106,7 @@ def _adapter_choice(project_root: Path | str | None, root: Path | None) -> tuple
         if isinstance(data, dict) and "adapter" in data:
             value = data["adapter"]
             if isinstance(value, str):
-                name, chosen_by = value, layer["name"]
+                name, chosen_by = value, ("project" if layer.get("in_repo") else layer["name"])
             elif _directive(value):
                 name = chosen_by = None
     return name, chosen_by
@@ -304,7 +309,7 @@ def _merge(base: dict, prov: dict, over: dict, layer: str, file: str, prefix: st
 def _drop_project_relaxations(layer: dict, data: dict, chosen_by: str | None, project_file: object) -> str | None:
     """Remove safety.allow that a project file sets (or selects through an adapter); return the error line, if any."""
     safety = data.get("safety")
-    if layer["name"] == "project" and layer["kind"] == "config" and isinstance(safety, dict) and "allow" in safety:
+    if (layer["name"] == "project" or layer.get("in_repo")) and layer["kind"] == "config" and isinstance(safety, dict) and "allow" in safety:
         del safety["allow"]
         if not safety:
             del data["safety"]
@@ -535,7 +540,8 @@ def flow_layers(project_root: Path | str | None = None, root: Path | None = None
 
         project = Path(project_root).resolve()
         found.append(("project", project / ".socratex" / "flow.json"))
-        found.append(("project-private", base / "local" / "projects" / str(knowledge.project_key(project, base)) / "flow.json"))
+        key = knowledge.project_key(project, base)
+        found.append(("project-private", knowledge.data_dir_quiet(key, base, project) / "flow.json"))
     return [{"name": n, "path": p, "exists": p.is_file()} for n, p in found]
 
 

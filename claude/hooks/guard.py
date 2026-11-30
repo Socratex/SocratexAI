@@ -7,7 +7,7 @@ The rules are DATA: core/safety.json (schema socratex-safety/v1) names every rul
   project-blocked-commands and safety-config-edits (the agent cannot edit the files that define or relax rules).
 An owner layer relaxes a rule with `safety.allow: [id]` (config layers: defaults/profile yolo, local/overrides,
 local/projects/<name>; a project file cannot); the guard resolves the effective config through core/core.py and skips
-the listed ids. safety-config-edits cannot be relaxed. Project additions live in <project>/.ai/guard.json:
+the listed ids. safety-config-edits cannot be relaxed. Project additions live in <project>/.ai/guard.json (the repo data folder STORAGE_DIR from core/core.py is protected too):
   {"big_files": ["TASKS.json"], "read_only_dirs": ["legacy-archive"],
    "blocked_commands": [{"pattern": "regex", "reason": "why"}], "big_file_reader": "how to read them"}
 Malformed hook input or an unreadable core/safety.json fails CLOSED (blocked with a hint).
@@ -48,6 +48,18 @@ def load_safety() -> dict:
     data = json.loads((ROOT / "core" / "safety.json").read_text(encoding="utf-8"))
     if data.get("schema") != "socratex-safety/v1" or not isinstance(data.get("rules"), list):
         raise ValueError("core/safety.json is not a socratex-safety/v1 file")
+    return with_storage_dir(data)
+
+
+def with_storage_dir(data: dict) -> dict:
+    """The project data folder inside a repo (storage mode repo, name in core/core.py) is protected like the project's own
+    safety-relevant files: its config and flow files can relax rules, so only the owner edits them by hand."""
+    sys.path.insert(0, str(CODE_ROOT / "core"))
+    import core   # an import failure propagates: the caller fails closed
+    for rule in data["rules"]:
+        for entry in rule["enforce"]:
+            if entry["kind"] == "protected-paths":
+                entry["anywhere_paths"] = list(entry.get("anywhere_paths", [])) +                     [f"{core.STORAGE_DIR}/{name}" for name in ("config.json", "flow.json", "review.json", "planning.json")]
     return data
 
 

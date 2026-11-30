@@ -227,10 +227,10 @@ def test_clean_clone_flow_init_context_check(root, tmp_path, capsys):
     assert not (root / "local").exists()
     project = repo(tmp_path)
     assert sox.main(["project", "check", "--root", str(root)]) == 0                         # no local/: empty hub is fine
-    assert sox.main(["project", "init", str(project), "--root", str(root), "--group", "g", "--prefix", "APP", "--summary", "demo"]) == 0
+    assert sox.main(["project", "init", str(project), "--root", str(root), "--group", "g", "--prefix", "APP", "--summary", "demo", "--storage", "local"]) == 0
     assert not (root / "local").exists() and not (project / ".socratex").exists()          # dry run writes nothing
     write(root / "local" / "groups" / "g" / "group.json", {"schema_version": 1, "name": "g"})
-    assert sox.main(["project", "init", str(project), "--root", str(root), "--write", "--group", "g", "--prefix", "APP", "--summary", "demo"]) == 0
+    assert sox.main(["project", "init", str(project), "--root", str(root), "--write", "--group", "g", "--prefix", "APP", "--summary", "demo", "--storage", "local"]) == 0
     pdir = root / "local" / "projects" / "app"
     for name in ("project.json", "PROJECT.md", "DOMAIN.md", "DEVIATIONS.md", "rules/README.md"):
         assert (pdir / name).is_file(), name
@@ -244,7 +244,7 @@ def test_clean_clone_flow_init_context_check(root, tmp_path, capsys):
     assert out.index("GROUP.md") < out.index("PROJECT.md") < out.index("DEVIATIONS.md")
     assert sox.main(["project", "check", "--root", str(root)]) == 0
     assert sox.main(["project", "check", str(project), "--root", str(root), "--strict"]) == 0   # repo files and knowledge both pass
-    assert (project / ".socratex" / "config.json").is_file()
+    assert not (project / ".socratex").exists()   # storage local leaves the repo untouched
 
 
 def test_init_is_idempotent_and_never_overwrites(root, tmp_path):

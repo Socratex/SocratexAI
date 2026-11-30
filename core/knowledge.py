@@ -26,6 +26,7 @@ ROOT = core.ROOT
 KNOWLEDGE_TEMPLATES = Path("templates") / "knowledge"
 KNOWLEDGE_FILES = ("PROJECT.md", "DOMAIN.md", "DEVIATIONS.md")
 MODES = ("local", "repo", "external")
+STORAGE_MODES = ("repo", "local")
 PREFIX_RE = re.compile(r"^[A-Z]{2,}$")
 
 
@@ -112,6 +113,52 @@ def project_key(project_root: Path | str | None, root: Path | None = None) -> st
     return repo.name
 
 
+# ---------- storage mode: where the data of a project lives ----------
+
+def storage_mode(data: dict | None) -> str | None:
+    """`storage.mode` of a project.json (repo or local); None for a project from before storage modes (behaves as local)."""
+    return ((data or {}).get("storage") or {}).get("mode")
+
+
+def project_data_dir(key: str, data: dict, repo: Path | None, root: Path | None) -> tuple[Path, str | None]:
+    """THE resolver of the project data folder (knowledge files, config.json, flow.json, rules/, other overrides).
+
+    storage repo -> <repo>/STORAGE_DIR (repo = the given folder, else `path` of the project.json); storage local, or no
+    storage key at all -> local/projects/<key>. Returns (folder, error); on an error the local folder is returned."""
+    local = projects_dir(root) / key
+    if storage_mode(data) != "repo":
+        return local, None
+    where = repo or _resolved(data.get("path"))
+    if where is None:
+        return local, f"project {key}: storage.mode repo needs the repo folder (pass it or set `path` in project.json)"
+    return where / core.STORAGE_DIR, None
+
+
+def data_dir_quiet(key: str | None, root: Path | None = None, repo: Path | None = None) -> Path:
+    """Data folder for readers that must not fail on a broken project.json (config and flow layers): falls back to local."""
+    if not key:
+        return projects_dir(root) / "_"
+    data = _quiet_project(projects_dir(root) / key / "project.json") or {}
+    return project_data_dir(key, data, repo, root)[0]
+
+
+def storage_problem(key: str, data: dict, repo: Path | None, root: Path | None) -> str | None:
+    """Explicit error when the folder in the repo and project.json disagree, or both storage and knowledge.mode are set."""
+    mode = storage_mode(data)
+    if mode is None:
+        return None
+    if (data.get("knowledge") or {}).get("mode", "local") != "local":
+        return f"project {key}: storage.mode and knowledge.mode are both set; remove knowledge from project.json (storage covers it)"
+    where = repo or _resolved(data.get("path"))
+    folder = (where / core.STORAGE_DIR) if where else None
+    if mode == "local" and folder is not None and folder.is_dir():
+        return (f"project {key}: project.json says storage.mode local, but {folder} exists in the repo; "
+                f"run `sox project migrate {key} --to repo` (keep it there) or move that folder away")
+    if mode == "repo" and folder is not None and not folder.is_dir():
+        return f"project {key}: storage.mode is repo but {folder} does not exist (`sox project migrate {key} --to local` if the data is not in this repo)"
+    return None
+
+
 def project_group(key: str | None, root: Path | None = None) -> str | None:
     """The group named in local/projects/<key>/project.json (validated; a bad file is a ConfigError)."""
     path = projects_dir(root) / (key or "") / "project.json"
@@ -181,7 +228,13 @@ def _split_project_arg(arg: str | None) -> tuple[Path | None, str | None]:
 
 
 def knowledge_dir(key: str, data: dict, repo: Path | None, root: Path | None) -> tuple[Path, str, str | None]:
-    """(directory holding the knowledge files, mode, error). The project.json always stays in local/projects/<key>."""
+    """(directory holding the knowledge files, mode, error). The project.json always stays in local/projects/<key>.
+
+    With a storage key the mode is the storage mode and the folder comes from project_data_dir; without it the old
+    knowledge.mode (local, repo, external) applies."""
+    if storage_mode(data):
+        folder, problem = project_data_dir(key, data, repo, root)
+        return folder, storage_mode(data), problem or storage_problem(key, data, repo, root)
     spec = data.get("knowledge") or {}
     mode = spec.get("mode", "local")
     if mode == "local":
@@ -266,11 +319,12 @@ def build_context(project: str | None = None, root: Path | None = None) -> dict:
         kdir, mode, problem = knowledge_dir(key, data, repo, root)
         info.update(mode=mode, knowledge_dir=str(kdir))
         spec = data.get("knowledge") or {}
-        why = f"reference: knowledge mode {mode}" + (f" -> {kdir}" if mode != "local" else " (in this folder)")
+        stored = storage_mode(data)
+        why = f"reference: {'storage' if stored else 'knowledge'} mode {mode}" + (f" -> {kdir}" if mode != "local" else " (in this folder)")
         rows.append(_row("project", pdir / "project.json", why))
         if problem:
             errors.append(problem)
-        elif mode != "local" and not kdir.is_dir():
+        elif not stored and mode != "local" and not kdir.is_dir():
             errors.append(f"project {key}: knowledge.path {kdir} does not exist")
         rows.append(_row("project", kdir / "PROJECT.md", f"facts about {key}"))
         rows.append(_row("project", kdir / "DOMAIN.md", f"business reasons behind {key}"))
@@ -298,26 +352,36 @@ def knowledge_templates(root: Path | None = None) -> dict[str, str]:
     return {p.relative_to(base).as_posix(): p.read_text(encoding="utf-8") for p in sorted(base.rglob("*")) if p.is_file()}
 
 
+STORAGE_HELP = (f"--storage is required: `repo` keeps the project data in <repo>/{core.STORAGE_DIR}/ (it travels with the repo through git), "
+                "`local` keeps it in SocratexAI/local/projects/<name>/ (this machine only, nothing is added to the repo). "
+                "Ask the owner which one and pass it; nothing was written.")
+
+
 def init_knowledge(repo: Path, write: bool, root: Path | None = None, name: str | None = None, group: str | None = None,
-                   prefixes: list[str] | None = None, summary: str | None = None) -> list[str]:
-    """Plan (or do) the skeleton of local/projects/<key>/ for a repo folder; existing files are never overwritten."""
+                   prefixes: list[str] | None = None, summary: str | None = None, storage: str | None = None) -> list[str]:
+    """Plan (or do) the skeleton of the project data for a repo folder; existing files are never overwritten.
+
+    project.json always goes to local/projects/<key>; the knowledge files go to the data folder of the storage mode.
+    storage=None is the old behaviour (a project.json without storage key, data in local/projects/<key>)."""
+    if storage is not None and storage not in STORAGE_MODES:
+        raise core.ConfigError(f"storage must be one of {', '.join(STORAGE_MODES)}, got {storage!r}")
     key = name or repo.name
     pdir = projects_dir(root) / key
     declared = _quiet_project(pdir / "project.json")
     other = _resolved(declared.get("path")) if declared else None
     if other and other != repo:
         raise core.ConfigError(f"project key '{key}' is already bound to {other}; this folder is {repo}. Use --name to give one a different key")
-    project_json = {"schema_version": 1, "name": key, "summary": summary or "", "path": str(repo),
-                    "knowledge": {"mode": "local"}}
+    project_json = {"schema_version": 1, "name": key, "summary": summary or "", "path": str(repo)}
+    project_json.update({"storage": {"mode": storage}} if storage else {"knowledge": {"mode": "local"}})
     if group:
         project_json["group"] = group
     if prefixes:
         project_json["ticket_prefixes"] = prefixes
-    files = {"project.json": json.dumps(project_json, indent=2, ensure_ascii=False) + "\n"}
-    files.update({rel: _stamp(text, key) for rel, text in knowledge_templates(root).items()})
+    ddir = project_data_dir(key, project_json, repo, root)[0]
+    files = {pdir / "project.json": json.dumps(project_json, indent=2, ensure_ascii=False) + "\n"}
+    files.update({ddir / rel: _stamp(text, key) for rel, text in knowledge_templates(root).items()})
     lines = []
-    for rel, content in files.items():
-        target = pdir / rel
+    for target, content in files.items():
         if target.exists():
             lines.append(f"skipped (exists) {target}")
             continue
@@ -336,7 +400,7 @@ def adopt_plan(source: Path, key: str, root: Path | None, include: list[str], ex
     """One row per file under `source`: {src, dst, action, sha}; action is copy, same (already there) or conflict (differs, kept)."""
     from project_check import glob_match
 
-    dest = projects_dir(root) / key
+    dest = data_dir_quiet(key, root)
     rows = []
     for src in sorted(p for p in source.rglob("*") if p.is_file()):
         rel = src.relative_to(source).as_posix()
@@ -364,6 +428,116 @@ def adopt_apply(rows: list[dict]) -> int:
     return done
 
 
+# ---------- sox project migrate / adopt (storage mode) ----------
+
+def _data_files(folder: Path) -> list[str]:
+    """Relative posix paths of the data files in a project data folder (project.json is the pointer, never data)."""
+    if not folder.is_dir():
+        return []
+    return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*")
+                  if p.is_file() and "__pycache__" not in p.parts and p.relative_to(folder).as_posix() != "project.json")
+
+
+def _write_project_json(path: Path, data: dict) -> None:
+    """Replace project.json in one step (temp file, then rename), so it is never half written."""
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    temp.replace(path)
+
+
+def migrate_storage(arg: str, to: str, write: bool, root: Path | None = None) -> list[str]:
+    """Move the data of one project between storage modes. Copy first, verify hashes, switch project.json, delete the old files last.
+
+    Dry run unless write. Only files that were listed and verified are removed; an existing different file at the target
+    is a conflict and stops everything before anything is written."""
+    if to not in STORAGE_MODES:
+        raise core.ConfigError(f"--to must be one of {', '.join(STORAGE_MODES)}")
+    key = resolve_key(arg, root)
+    pjson = projects_dir(root) / (key or "") / "project.json"
+    if not key or not pjson.is_file():
+        raise core.ConfigError(f"{pjson}: no such project '{arg}' (see `sox project list`)")
+    data = load_project_json(pjson)
+    if (data.get("knowledge") or {}).get("mode", "local") != "local":
+        raise core.ConfigError(f"project {key}: knowledge.mode {data['knowledge']['mode']} is the old external layout; migrate supports only local data")
+    repo = _resolved(data.get("path"))
+    if repo is None or not repo.is_dir():
+        raise core.ConfigError(f"project {key}: `path` in project.json must name an existing repo folder (found {data.get('path')!r})")
+    current = storage_mode(data) or "local"
+    if current == to:
+        raise core.ConfigError(f"project {key} already uses storage mode {to}; nothing to migrate")
+    problem = storage_problem(key, data, repo, root) if storage_mode(data) else None
+    if problem:
+        raise core.ConfigError(problem)
+    src = project_data_dir(key, data, repo, root)[0]
+    new_data = {k: v for k, v in data.items() if k != "knowledge"}
+    new_data["storage"] = {"mode": to}
+    dst = project_data_dir(key, new_data, repo, root)[0]
+    names = _data_files(src)
+    rows = []
+    for rel in names:
+        target = dst / rel
+        action = "copy" if not target.exists() else ("same" if target.is_file() and _sha(target) == _sha(src / rel) else "conflict")
+        rows.append((rel, action))
+    lines = [f"migrate {key}: {current} -> {to}", f"from {src}", f"to   {dst}"]
+    lines += [f"{action:<8} {rel}" for rel, action in rows] or ["(no data files to move)"]
+    conflicts = [rel for rel, action in rows if action == "conflict"]
+    if conflicts:
+        raise core.ConfigError("\n".join(lines) + f"\nconflict: {', '.join(conflicts)} exist at the target with other content; nothing was changed. Resolve them by hand first")
+    if not write:
+        return lines + ["Dry run: nothing was changed; add --write to migrate."]
+    for rel, action in rows:
+        if action == "copy":
+            (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src / rel, dst / rel)
+    bad = [rel for rel, _ in rows if not (dst / rel).is_file() or _sha(dst / rel) != _sha(src / rel)]
+    if bad:
+        raise core.ConfigError(f"verification failed for {', '.join(bad)}; project.json was not changed and the old files are kept")
+    _write_project_json(pjson, new_data)
+    for rel, _ in rows:
+        (src / rel).unlink()
+    for folder in sorted((p for p in src.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        if not any(folder.iterdir()):
+            folder.rmdir()
+    if current == "repo" and src.is_dir() and not any(src.iterdir()):   # the repo data folder goes; local/projects/<key> stays (project.json)
+        src.rmdir()
+    return lines + [f"Done: {len(rows)} file(s) verified at the target, project.json now says storage {to}, old copies removed."]
+
+
+def adopt_pointer(repo: Path, write: bool, root: Path | None = None, name: str | None = None, group: str | None = None,
+                  prefixes: list[str] | None = None, summary: str | None = None) -> list[str]:
+    """Recreate local/projects/<key>/project.json for a repo that already holds STORAGE_DIR (a fresh clone)."""
+    if not (repo / core.STORAGE_DIR).is_dir():
+        raise core.ConfigError(f"{repo / core.STORAGE_DIR} does not exist: nothing to adopt (new project: `sox project init {repo} --storage ...`)")
+    key = name or repo.name
+    pjson = projects_dir(root) / key / "project.json"
+    declared = _quiet_project(pjson)
+    if declared:
+        if storage_mode(declared) != "repo":
+            raise core.ConfigError(f"{pjson} says storage {storage_mode(declared) or 'local'}, but {repo / core.STORAGE_DIR} exists in the repo; "
+                                   f"run `sox project migrate {key} --to repo` or move that folder away. Nothing was changed")
+        other = _resolved(declared.get("path"))
+        if other == repo:
+            return [f"project {key} is already adopted at {repo}; nothing to do"]
+        if other and other.is_dir():
+            raise core.ConfigError(f"project key '{key}' is bound to {other}, which exists; this folder is {repo}. Use --name to give this clone its own key")
+        new = dict(declared, path=str(repo))
+        text = f"{'updated' if write else 'would update'} {pjson}: path {other} -> {repo}"
+    else:
+        new = {"schema_version": 1, "name": key, "summary": summary or "", "path": str(repo), "storage": {"mode": "repo"}}
+        if group:
+            new["group"] = group
+        if prefixes:
+            new["ticket_prefixes"] = prefixes
+        text = f"{'created' if write else 'would create'} {pjson}"
+        bound = project_key(repo, root) if key == repo.name else key
+        if bound != key:
+            raise core.ConfigError(f"this folder is already bound to project '{bound}'")
+    if write:
+        pjson.parent.mkdir(parents=True, exist_ok=True)
+        _write_project_json(pjson, new)
+    return [text]
+
+
 # ---------- sox project list / show / check ----------
 
 def _leaf_keys(data: object, prefix: str = "") -> list[str]:
@@ -378,7 +552,7 @@ def _leaf_keys(data: object, prefix: str = "") -> list[str]:
 
 
 def override_keys(key: str, root: Path | None = None) -> list[str]:
-    path = projects_dir(root) / key / "config.json"
+    path = data_dir_quiet(key, root) / "config.json"
     data = _quiet_project(path)
     return sorted(_leaf_keys(data)) if data else []
 
@@ -387,7 +561,7 @@ def list_rows(root: Path | None = None) -> list[dict]:
     rows = []
     for entry in project_entries(root):
         data = entry["data"] or {}
-        rows.append({"project": entry["key"], "group": data.get("group", ""), "mode": (data.get("knowledge") or {}).get("mode", "local") if data else "",
+        rows.append({"project": entry["key"], "group": data.get("group", ""), "mode": (storage_mode(data) or (data.get("knowledge") or {}).get("mode", "local")) if data else "",
                      "overrides": override_keys(entry["key"], root), "summary": data.get("summary", ""),
                      "error": entry["error"]})
     return rows
@@ -409,8 +583,9 @@ def show_lines(arg: str, root: Path | None = None) -> list[str]:
     lines = [f"project:   {key}", f"summary:   {data.get('summary', '')}", f"group:     {data.get('group', '-')}",
              f"repo path: {data.get('path', '-')}", f"prefixes:  {', '.join(data.get('ticket_prefixes', [])) or '-'}",
              f"knowledge: {mode} -> {kdir}" + (f"  ({problem})" if problem else "")]
-    config = _quiet_project(pdir / "config.json") or {}
-    lines.append("overrides (local/projects config.json):" + ("" if config else " none"))
+    config_path = data_dir_quiet(key, root) / "config.json"
+    config = _quiet_project(config_path) or {}
+    lines.append(f"overrides ({config_path}):" + ("" if config else " none"))
     for leaf in override_keys(key, root):
         value: object = config
         for part in leaf.split("."):
@@ -459,14 +634,14 @@ def check_knowledge(root: Path | None = None, only: str | None = None) -> list[d
                     add("K-GROUP", "error", gjson, str(exc))
         kdir, mode, problem = knowledge_dir(key, data, None, root)
         if problem:
-            add("K-KNOWLEDGE-PATH", "error", pdir / "project.json", problem)
-        elif mode != "local" and not kdir.is_dir():
+            add("K-STORAGE" if storage_mode(data) else "K-KNOWLEDGE-PATH", "error", pdir / "project.json", problem)
+        elif not storage_mode(data) and mode != "local" and not kdir.is_dir():
             add("K-KNOWLEDGE-PATH", "error", kdir, f"project {key}: knowledge.path {kdir} does not exist")
         elif kdir.is_dir():
             for name in ("PROJECT.md", "DEVIATIONS.md"):
                 if not (kdir / name).is_file():
                     add("K-FILES", "warning", kdir / name, f"project {key}: {name} is missing (`sox project init` creates it)")
-        config = pdir / "config.json"
+        config = project_data_dir(key, data, None, root)[0] / "config.json"
         if config.is_file():
             try:
                 core.load_layer_file(config)
