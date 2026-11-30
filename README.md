@@ -20,7 +20,9 @@ Earlier tags: `v2.0` (global core, legacy pipeline removed), `v1.2` (last versio
 Total always-loaded text is about 19 KB (a test fails above 20 KB).  
 Everything else loads only when a task needs it.
 
-✅ **What you get**
+<details>
+<summary><b>✅ What you get</b></summary>
+
 - ✅ One shared source of rules for Claude Code and Codex.
 - ✅ A guard hook that blocks destructive git, secret-file reads and whole-file dumps of big ledgers.  
   Fail-closed, covered by tests.  
@@ -38,7 +40,11 @@ Everything else loads only when a task needs it.
 - ✅ Five shared skills, tier agents, and a loop that turns logged corrections into reviewed skill edits.
 - ✅ An installer that asks first and backs up your config before touching it.
 
-⚠️ **What you do not get**
+</details>
+
+<details>
+<summary><b>⚠️ What you do not get</b></summary>
+
 - ⚠️ Not a full process kit.  
   The task flows are short tables, not long skills.  
   No enforced TDD, no long debugging method, no playbook library.
@@ -57,12 +63,16 @@ Everything else loads only when a task needs it.
   The reply style is optional at install.  
   Language and name live in your own `local/profile.md`.
 
+</details>
+
 ## 🌱 In plain words (for non-programmers)
 
 💡 SocratexAI is a set of house rules that your AI assistant (Claude Code or Codex) reads at the start of every session.  
 Think of it as a work agreement: how to ask, how to split work, what never to touch, how to check before saying "done".
 
-🎯 **What it is meant to help with** (our observation, not a measured result)
+<details>
+<summary><b>🎯 What it is meant to help with (our observation, not a measured result)</b></summary>
+
 - 💰 Spend fewer limits.  
   The main session plans and checks.  
   Cheaper models do the searching and typing.  
@@ -77,7 +87,11 @@ Think of it as a work agreement: how to ask, how to split work, what never to to
   A fix you gave once is logged.  
   It can become a permanent rule, after your approval.
 
-⚠️ **What it does not do**
+</details>
+
+<details>
+<summary><b>⚠️ What it does not do</b></summary>
+
 - ⚠️ It does not make the AI smarter.  
   It changes how the AI is told to work.
 - ⚠️ It does not guarantee savings.  
@@ -88,7 +102,11 @@ Think of it as a work agreement: how to ask, how to split work, what never to to
   It is a safety net, not a wall.
 - ⚠️ It does not replace your judgment on what is good for your project.
 
-🔍 **How careful the choices were**  
+</details>
+
+<details>
+<summary><b>🔍 How careful the choices were</b></summary>
+
 📒 The ledger `docs/IMPROVEMENTS.json` records every tool and method we weighed.  
 Each entry says what it promised, what we think, and what proof exists.  
 Counts at the time of writing (2026-12-01):
@@ -112,11 +130,17 @@ Counts at the time of writing (2026-12-01):
 The ledger does not track this, so treat it as an estimate.  
 "Better than the alternatives" is our judgment, not a comparison result.
 
-🙋 **If you are new**  
+</details>
+
+<details>
+<summary><b>🙋 If you are new</b></summary>
+
 ▶️ Run the installer (see Install).  
 It asks before changing anything.  
 You can answer "I don't understand" to get an explanation.  
 Take only what you need: the rules, the skills or the guard can be used alone (see "Use only part of it").
+
+</details>
 
 ## 🚀 Install
 
