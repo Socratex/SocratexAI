@@ -58,6 +58,7 @@ Applies only when a second agent is enabled in config (today `codex.enabled`; `s
   - rescue after two failed attempts on one tier, or a second diagnosis of a hard bug
 - Main agent by default: writing and changing code, algorithms, geometry and other maths (physics, collision, generation formulas), 2D and 3D graphics built on maths (procedural and generated shapes, meshes, noise, shaders, geometry), architecture and plans, integration, finalizer, commits.
 - Balance by load: when one vendor is near its limit or slow, move the delegable part to the other. Never move code or maths to the second agent just to save limits.
+- Image generation (owner decision 2026-11-30): the main agent may only suggest graphics methods. The second agent (Codex) can generate and edit images itself, so it decides whether to use its image generator or draw procedurally; the main agent cannot generate images, only algorithmic ones. Briefs for art work state the goal and may suggest a method, never order one, and say when the source art was itself AI-generated (then editing it with a generator fits).
 - A second agent's result is a lead, not proof: the main agent checks it with the gate. Art is judged by the owner.
 - Client or sensitive data goes to the second vendor only if the project allows it.
 
