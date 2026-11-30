@@ -1,48 +1,97 @@
 # 🧭 SocratexAI
 
-One global AI core for **Claude Code** and **Codex**: shared rules, reply style, a work flow kept as data, model routing with risk-based escalation, tier agents, skills (with a self-improving loop), hooks and tools. Clone it once per machine. Every project then gets the same behavior by default, changes only what it names in a standard override format, and a `git pull` updates all of them.
+🧭 One global AI core for **Claude Code** and **Codex**.  
+Shared rules, reply style, a work flow kept as data, model routing with risk-based escalation, tier agents, skills (with a self-improving loop), hooks and tools.
 
-Version 3.0 (tag `v3.0`): core, defaults, modules, targets, state and local layers; the flow, safety rules, adapters and extensions are data you can override per project. Earlier tags: `v2.0` (global core, legacy pipeline removed), `v1.2` (last version with the legacy pipeline, branch `legacy`).
+🚀 Clone it once per machine.  
+Every project then gets the same behavior by default.  
+A project changes only what it names, in a standard override format.  
+A `git pull` updates all of them.
+
+🏷️ Version 3.0 (tag `v3.0`): core, defaults, modules, targets, state and local layers.  
+The flow, safety rules, adapters and extensions are data you can override per project.  
+Earlier tags: `v2.0` (global core, legacy pipeline removed), `v1.2` (last version with the legacy pipeline, branch `legacy`).
+
+🔗 Jump to: [What it is](#-what-it-is-and-what-it-is-not) · [Plain words](#-in-plain-words-for-non-programmers) · [Install](#-install) · [License](#-license)
 
 ## 🎯 What it is, and what it is not
 
-A small rule core, not a framework. Total always-loaded text is about 19 KB (a test fails above 20 KB). Everything else loads only when a task needs it.
+💡 A small rule core, not a framework.  
+Total always-loaded text is about 19 KB (a test fails above 20 KB).  
+Everything else loads only when a task needs it.
 
-**What you get**
-- One shared source of rules for Claude Code and Codex.
-- A guard hook that blocks destructive git, secret-file reads and whole-file dumps of big ledgers. Fail-closed, covered by tests. Its rules are named data in `core/safety.json`; the owner can relax a single rule from `local/` (never from a project file, never by the agent), and `sox config show` lists every relaxed rule.
-- The work flow as a table (`defaults/flow.json`): ordered if -> then steps that point at stages, roles, rule documents and gates. A tiny `core/INIT.md` is what loads at session start; everything else loads when a step asks for it.
-- Adapters (`solo` = default, one agent; `duo` and `yolo` = main agent plus second agent, opt-in; config key `adapter`) and one extension registry (plugins, MCP servers, mods, skills, reference packs) you can switch on or off per project.
-- Model routing with escalation on evidence (a failed gate or a BLOCKED report moves work one tier up), a risk score for each diff, and an outcome log.
-- Five shared skills, tier agents, and a loop that turns logged corrections into reviewed skill edits.
-- An installer that asks first and backs up your config before touching it.
+✅ **What you get**
+- ✅ One shared source of rules for Claude Code and Codex.
+- ✅ A guard hook that blocks destructive git, secret-file reads and whole-file dumps of big ledgers.  
+  Fail-closed, covered by tests.  
+  Its rules are named data in `core/safety.json`.  
+  The owner can relax a single rule from `local/` (never from a project file, never by the agent).  
+  `sox config show` lists every relaxed rule.
+- ✅ The work flow as a table (`defaults/flow.json`): ordered if -> then steps that point at stages, roles, rule documents and gates.  
+  A tiny `core/INIT.md` is what loads at session start.  
+  Everything else loads when a step asks for it.
+- ✅ Adapters: `solo` = default, one agent; `duo` and `yolo` = main agent plus second agent, opt-in (config key `adapter`).  
+  One extension registry (plugins, MCP servers, mods, skills, reference packs) you can switch on or off per project.
+- ✅ Model routing with escalation on evidence (a failed gate or a BLOCKED report moves work one tier up).  
+  A risk score for each diff.  
+  An outcome log.
+- ✅ Five shared skills, tier agents, and a loop that turns logged corrections into reviewed skill edits.
+- ✅ An installer that asks first and backs up your config before touching it.
 
-**What you do not get**
-- Not a full process kit. The task flows are short tables, not long skills. There is no enforced TDD, no long debugging method and no playbook library.
-- Process rules are text the model follows. The flow table is validated by code (`sox flow check`), but nothing forces the model to walk it. Only the guard is enforced by a hook, and the guard is a safety net against mistakes, not a sandbox: it matches common command shapes and misses indirect writes (for example through `bash -c`).
-- Only Claude Code and Codex are supported. Cursor, Gemini, OpenCode and others are not.
-- Needs Python 3 for the installer and tools (CI runs 3.12 on Linux and Windows; the minimum version is not verified). Node is not needed, except for the optional flow-panel mod.
-- Young and small: one author, first commit 2026-04-28, no benchmarks of its effect. The routing loop and risk score are report-only and have little real data yet.
-- Some defaults are the author's taste (emoji reply style, Polish profile example). The reply style is optional at install; language and name live in your own `local/profile.md`.
+⚠️ **What you do not get**
+- ⚠️ Not a full process kit.  
+  The task flows are short tables, not long skills.  
+  No enforced TDD, no long debugging method, no playbook library.
+- ⚠️ Process rules are text the model follows.  
+  The flow table is validated by code (`sox flow check`), but nothing forces the model to walk it.  
+  Only the guard is enforced by a hook.  
+  The guard is a safety net against mistakes, not a sandbox.  
+  It matches common command shapes and misses indirect writes (for example through `bash -c`).
+- ⚠️ Only Claude Code and Codex are supported (not Cursor, Gemini, OpenCode and others).
+- ⚠️ Needs Python 3 for the installer and tools.  
+  CI runs 3.12 on Linux and Windows (the minimum version is not verified).  
+  Node is not needed, except for the optional flow-panel mod.
+- ⚠️ Young and small: one author, first commit 2026-04-28, no benchmarks of its effect.  
+  The routing loop and risk score are report-only and have little real data yet.
+- ⚠️ Some defaults are the author's taste (emoji reply style, Polish profile example).  
+  The reply style is optional at install.  
+  Language and name live in your own `local/profile.md`.
 
 ## 🌱 In plain words (for non-programmers)
 
-SocratexAI is a set of house rules that your AI assistant (Claude Code or Codex) reads at the start of every session. Think of it as a work agreement: how to ask, how to split work, what never to touch, how to check before saying "done".
+💡 SocratexAI is a set of house rules that your AI assistant (Claude Code or Codex) reads at the start of every session.  
+Think of it as a work agreement: how to ask, how to split work, what never to touch, how to check before saying "done".
 
-**What it is meant to help with** (our observation, not a measured result)
-- Spend fewer limits: the main session plans and checks, cheaper models do the searching and typing, and big files are read in small pieces.
-- Make fewer mistakes: the assistant asks all open questions at once (with a suggested answer) instead of guessing, and a second model reviews the result in a separate context.
-- Stay safe: a guard blocks a few dangerous commands (deleting history, reading password files) and your config is backed up before any change.
-- Remember corrections: a fix you gave once is logged and can become a permanent rule, after your approval.
+🎯 **What it is meant to help with** (our observation, not a measured result)
+- 💰 Spend fewer limits.  
+  The main session plans and checks.  
+  Cheaper models do the searching and typing.  
+  Big files are read in small pieces.
+- ✅ Make fewer mistakes.  
+  The assistant asks all open questions at once (with a suggested answer) instead of guessing.  
+  A second model reviews the result in a separate context.
+- 🔒 Stay safe.  
+  A guard blocks a few dangerous commands (deleting history, reading password files).  
+  Your config is backed up before any change.
+- 🧠 Remember corrections.  
+  A fix you gave once is logged.  
+  It can become a permanent rule, after your approval.
 
-**What it does not do**
-- It does not make the AI smarter. It changes how the AI is told to work.
-- It does not guarantee savings. We have no benchmark; some single parts were measured by us, the whole was not.
-- Most rules are text the model is asked to follow. Only the safety guard is enforced by code, and it is a safety net, not a wall.
-- It does not replace your judgment on what is good for your project.
+⚠️ **What it does not do**
+- ⚠️ It does not make the AI smarter.  
+  It changes how the AI is told to work.
+- ⚠️ It does not guarantee savings.  
+  We have no benchmark.  
+  Some single parts were measured by us, the whole was not.
+- ⚠️ Most rules are text the model is asked to follow.  
+  Only the safety guard is enforced by code.  
+  It is a safety net, not a wall.
+- ⚠️ It does not replace your judgment on what is good for your project.
 
-**How careful the choices were**
-The ledger `docs/IMPROVEMENTS.json` records every tool and method we weighed. Each entry says what it promised, what we think, and what proof exists. Counts at the time of writing (2026-12-01):
+🔍 **How careful the choices were**  
+📒 The ledger `docs/IMPROVEMENTS.json` records every tool and method we weighed.  
+Each entry says what it promised, what we think, and what proof exists.  
+Counts at the time of writing (2026-12-01):
 
 | Measure | Count |
 |---|---|
@@ -59,46 +108,15 @@ The ledger `docs/IMPROVEMENTS.json` records every tool and method we weighed. Ea
 | With no proof recorded (promise or opinion only) | about 100 |
 | Biggest areas | plugins, MCP and tools 40; memory and self-improvement 20; context and usage 16; hooks and gates 14; reply style 12; model routing 12 |
 
-Part of the adopted items are our own scripts, hooks and skills (about 25 by a rough read of the descriptions); the ledger does not track this, so treat it as an estimate. "Better than the alternatives" is our judgment, not a comparison result.
+⚠️ Part of the adopted items are our own scripts, hooks and skills (about 25 by a rough read of the descriptions).  
+The ledger does not track this, so treat it as an estimate.  
+"Better than the alternatives" is our judgment, not a comparison result.
 
-**If you are new**
-Run the installer (see Install); it asks before changing anything and you can answer "I don't understand" to get an explanation. Take only what you need: the rules, the skills or the guard can be used alone (see "Use only part of it").
-
-## 🧠 How it works
-
-1. **Start:** the agent loads `core/INIT.md` (about 2 KB), the reply style and your profile. `INIT.md` only routes.
-2. **Flow:** `sox flow show` prints the table in `defaults/flow.json`. The agent sets a few facts (task size and type, areas touched, unclear requirements, risk) and walks the steps whose condition holds: spec for big or unclear work, plan, delegate to a tier role, implement, deterministic gate, risk-based review, commit, log.
-3. **Roles and routing:** `scout` (cheap), `implementer` (standard), `planner` and `reviewer` (high). A failed gate or a blocked report moves work one tier up; `risk_score.py` sets how deep verification goes. The default is `solo`: one main agent, Codex off. A second agent (Codex) works as subcontractor only when you enable it in config (`adapter: duo` or `codex.enabled`).
-4. **Config:** layered, last wins (see Structure). Defaults work out of the box; a project overrides single values in `.socratex/config.json`, checker registries in `.ai/review.json` and `.ai/planning.json`, flow steps in `.socratex/flow.json` and guard patterns in `.ai/guard.json`. Format and examples: [docs/OVERRIDES.md](docs/OVERRIDES.md).
-5. **Generated files:** `sox install` builds `targets/` from the sources and applies it to your agent config after a backup. Hand edits of generated files are detected.
-
-## 🧳 Use only part of it
-
-The pieces are plain files, so you can take only what you need:
-- **Rules only:** the rule text in `defaults/RULES.md`, `defaults/STYLE.md` and `defaults/rules/` reads fine without Python. But it points at things you would not have: `modules/tools/scripts/skill_learn.py`, `risk_score.py`, `routing_log.py` and `json_read.py`, the `$SOCRATEX_HOME` variable, `local/profile.md`, `defaults/DIRECTIVES.json` and `INDEX.json`. Those references would dangle; edit them out or copy the tools too. Python-free means "text only", not "everything works".
-- **Skills only:** `skills/<name>/SKILL.md` are standard skill folders. We only tested them in Claude Code and Codex; other agents that read this format should work but are untested.
-- **Guard only:** `claude/hooks/guard.py` is one stdlib-only Python file for the Claude Code `PreToolUse` hook.
-- A separate "rules and skills only" installer mode does not exist yet.
-
-## ⚖️ Compare before you choose
-
-If you want a deep, enforced-by-text engineering process (TDD, a full debugging method, many playbooks), or you use an agent other than Claude Code and Codex, pick [superpowers](https://github.com/obra/superpowers) or [pstack](https://github.com/backnotprop/pstack) instead of SocratexAI. Checked by reading the pinned clones on 2026-11-18; file evidence is in `docs/AUDIT-pstack-ecc.md`. Hooks were never run.
-
-**superpowers**
-- Has, we do not: a test-first rule ("no production code without a failing test"), a four-phase debugging skill, a chain from idea to plan to subagent execution to review, plugins for many agent harnesses, a much larger test suite. We copied only short versions of its fresh-evidence rule and its debugging stop.
-- We have, it does not: a guard hook (it ships one startup hook only), a risk score and routing log (not found in the files read).
-- Similar: small startup text, model choice by role with escalation after failed fixes.
-
-**pstack**
-- Has, we do not: 22 playbooks, a decision-log skill, recall and why skills, per-role model setup, plain skills with no dependencies. Its review panels and multi-model setup: described in its README, not verified in files.
-- We have, it does not: a guard hook (no hook config found), one JSON source for Claude and Codex tier agents (Codex support in pstack: not verified), a measured routing loop (not found).
-- Similar: short rules for proof before done and for explaining a measured number (we added short versions).
-
-**Others, one line each**
-- ECC: far larger (hundreds of skills, many hooks, a Codex path); rules are loaded always, so install selectively. Not run, hook quality not verified.
-- spec-kit: spec-first workflow with templates. A different job from a rule core; our `spec` skill is a one-form interview, much smaller.
-
-Not claimed anywhere above: that SocratexAI gives better results than any of these. There is no benchmark.
+🙋 **If you are new**  
+▶️ Run the installer (see Install).  
+It asks before changing anything.  
+You can answer "I don't understand" to get an explanation.  
+Take only what you need: the rules, the skills or the guard can be used alone (see "Use only part of it").
 
 ## 🚀 Install
 
@@ -107,9 +125,14 @@ git clone https://github.com/Socratex/SocratexAI.git ~/SocratexAI
 python ~/SocratexAI/modules/tools/scripts/install.py
 ```
 
-## 🙋 What it changes on your machine
+<details>
+<summary><b>🙋 What it changes on your machine</b></summary>
 
-Nothing happens before you answer. The installer asks, shows the reason for each question, and Enter takes the recommended answer. Your answers are saved in `local/install.json` (gitignored); `--sync` and the post-pull hook reuse them and never ask or widen anything.
+🔒 Nothing happens before you answer.  
+The installer asks and shows the reason for each question.  
+Enter takes the recommended answer.  
+Your answers are saved in `local/install.json` (gitignored).  
+`--sync` and the post-pull hook reuse them and never ask or widen anything.
 
 | Question | Recommended | Why it exists |
 |---|---|---|
@@ -121,16 +144,29 @@ Nothing happens before you answer. The installer asks, shows the reason for each
 | UCE reply style | yes (a personal style, say no for neutral replies) | very short, emoji-led replies |
 | Git hooks, `SOCRATEX_HOME` variable | yes | auto-sync after pull, leak scan before push |
 
-Also recommended, outside the installer: the third-party mod [CC-Usage-Band](https://github.com/JetsonChan/CC-Usage-Band) (MIT). It puts one line above the prompt with the 5-hour and 7-day limits, context window and cache hit rate, and draws it as SVG in the desktop Code tab. Install it yourself: `claude plugin marketplace add JetsonChan/CC-Usage-Band`, then `claude plugin install usage-band@cc-usage-band`. We read its code before installing (no network, no process execution, no file writes), but only for the version we tried (1.0.6); read it again before you install. It overlaps with the flow panel only a little: the band shows limits, the panel shows where tokens go.
+💡 Also recommended, outside the installer: the third-party mod [CC-Usage-Band](https://github.com/JetsonChan/CC-Usage-Band) (MIT).  
+It puts one line above the prompt with the 5-hour and 7-day limits, context window and cache hit rate.  
+It draws it as SVG in the desktop Code tab.  
+Install it yourself: `claude plugin marketplace add JetsonChan/CC-Usage-Band`, then `claude plugin install usage-band@cc-usage-band`.  
+We read its code before installing (no network, no process execution, no file writes), but only for the version we tried (1.0.6).  
+⚠️ Read it again before you install.  
+It overlaps with the flow panel only a little: the band shows limits, the panel shows where tokens go.
 
-Also recommended: the third-party mod [lot-map](https://github.com/alexeyw/lot-map) (MIT). It draws a live map of tool calls, agents, skills and hooks in a pane beside the chat, with a context ring; it makes no model calls and no network requests (per its privacy page and our grep of its hooks, version 0.14.1). Install it yourself: `claude plugin marketplace add alexeyw/lot-map`, then `claude plugin install lot-map@lot-map`, then `/lot-map` in a session. It follows its main branch, so read the diff before updating. In the desktop app it shares one plugin pane with the flow panel as a second tab.
+💡 Also recommended: the third-party mod [lot-map](https://github.com/alexeyw/lot-map) (MIT).  
+It draws a live map of tool calls, agents, skills and hooks in a pane beside the chat, with a context ring.  
+It makes no model calls and no network requests (per its privacy page and our grep of its hooks, version 0.14.1).  
+Install it yourself: `claude plugin marketplace add alexeyw/lot-map`, then `claude plugin install lot-map@lot-map`, then `/lot-map` in a session.  
+⚠️ It follows its main branch, so read the diff before updating.  
+In the desktop app it shares one plugin pane with the flow panel as a second tab.
 
 ```bash
 python modules/tools/scripts/install.py --yes           # no questions, recommended answers (for scripts)
 python modules/tools/scripts/install.py --reconfigure   # ask again
 ```
 
-The installer is idempotent. It backs up your current agent config first (`~/claude-backup/`), then (for the parts you accepted):
+✅ The installer is idempotent.  
+It backs up your current agent config first (`~/claude-backup/`).  
+Then it does this (for the parts you accepted):
 
 | Target | What it gets |
 |---|---|
@@ -144,7 +180,9 @@ The installer is idempotent. It backs up your current agent config first (`~/cla
 | `SOCRATEX_HOME` | user environment variable and Codex shell environment |
 | `.git/hooks` | `post-merge` reruns `install.py --sync` after every pull; `pre-push` runs the leak check |
 
-Trust: because of the `post-merge` hook, code from this repo runs on your machine on every update, and `settings.json` gets the guard hook. Read the diff before you pull, or skip the git hooks at install.
+⚠️ Trust: because of the `post-merge` hook, code from this repo runs on your machine on every update.  
+`settings.json` gets the guard hook.  
+Read the diff before you pull, or skip the git hooks at install.
 
 ```bash
 python core/sox install --plan                    # generate targets/ and diff against your agent config, changes nothing
@@ -154,9 +192,96 @@ python modules/tools/scripts/install.py --sync    # regenerate (the post-merge h
 python modules/tools/scripts/backup.py --list     # config backups; --restore <zip> to roll back
 ```
 
-## 📚 Reference packs
+</details>
 
-The extension manifests of kind `ref` (`modules/extensions/*.json`) list 15 read-only agent toolkits (superpowers, pstack, ECC, anthropics/skills, spec-kit, BMAD, awesome lists, ...) with a category and a pinned commit each. They are **not in this repo**: the install asks whether to download them, and they land in `~/ai-refs` (or the folder you choose). They are never installed, linked or run. When SocratexAI lacks a capability, the agent searches them and only suggests a match; their text is treated as third-party data. The guard blocks edits inside that folder, and they sit outside the repo so that a nested `CLAUDE.md` or `AGENTS.md` inside them is not read as project rules. That is the intent; it is untested.
+<details>
+<summary><b>🧠 How it works</b></summary>
+
+1. 🚀 **Start:** the agent loads `core/INIT.md` (about 2 KB), the reply style and your profile.  
+   `INIT.md` only routes.
+2. 🧭 **Flow:** `sox flow show` prints the table in `defaults/flow.json`.  
+   The agent sets a few facts (task size and type, areas touched, unclear requirements, risk).  
+   It walks the steps whose condition holds: spec for big or unclear work, plan, delegate to a tier role, implement, deterministic gate, risk-based review, commit, log.
+3. 🪆 **Roles and routing:** `scout` (cheap), `implementer` (standard), `planner` and `reviewer` (high).  
+   A failed gate or a blocked report moves work one tier up.  
+   `risk_score.py` sets how deep verification goes.  
+   The default is `solo`: one main agent, Codex off.  
+   A second agent (Codex) works as subcontractor only when you enable it in config (`adapter: duo` or `codex.enabled`).
+4. ⚙️ **Config:** layered, last wins (see Structure).  
+   Defaults work out of the box.  
+   A project overrides single values in `.socratex/config.json`, checker registries in `.ai/review.json` and `.ai/planning.json`, flow steps in `.socratex/flow.json` and guard patterns in `.ai/guard.json`.  
+   Format and examples: [docs/OVERRIDES.md](docs/OVERRIDES.md).
+5. 🏗️ **Generated files:** `sox install` builds `targets/` from the sources and applies it to your agent config after a backup.  
+   Hand edits of generated files are detected.
+
+</details>
+
+<details>
+<summary><b>🧳 Use only part of it</b></summary>
+
+💡 The pieces are plain files, so you can take only what you need.
+
+- 📜 **Rules only:** the rule text in `defaults/RULES.md`, `defaults/STYLE.md` and `defaults/rules/` reads fine without Python.  
+  ⚠️ But it points at things you would not have: `modules/tools/scripts/skill_learn.py`, `risk_score.py`, `routing_log.py` and `json_read.py`, the `$SOCRATEX_HOME` variable, `local/profile.md`, `defaults/DIRECTIVES.json` and `INDEX.json`.  
+  Those references would dangle: edit them out or copy the tools too.  
+  Python-free means "text only", not "everything works".
+- 🧩 **Skills only:** `skills/<name>/SKILL.md` are standard skill folders.  
+  We only tested them in Claude Code and Codex.  
+  Other agents that read this format should work but are untested.
+- 🛡️ **Guard only:** `claude/hooks/guard.py` is one stdlib-only Python file for the Claude Code `PreToolUse` hook.
+- ⚠️ A separate "rules and skills only" installer mode does not exist yet.
+
+</details>
+
+<details>
+<summary><b>⚖️ Compare before you choose</b></summary>
+
+💡 Want a deep, enforced-by-text engineering process (TDD, a full debugging method, many playbooks)?  
+Or an agent other than Claude Code and Codex?  
+Pick [superpowers](https://github.com/obra/superpowers) or [pstack](https://github.com/backnotprop/pstack) instead of SocratexAI.  
+🔍 Checked by reading the pinned clones on 2026-11-18.  
+File evidence is in `docs/AUDIT-pstack-ecc.md`.  
+⚠️ Hooks were never run.
+
+📦 **superpowers**
+- ➕ Has, we do not: a test-first rule ("no production code without a failing test"), a four-phase debugging skill, a chain from idea to plan to subagent execution to review, plugins for many agent harnesses, a much larger test suite.  
+  We copied only short versions of its fresh-evidence rule and its debugging stop.
+- ✅ We have, it does not: a guard hook (it ships one startup hook only), a risk score and routing log (not found in the files read).
+- 🤝 Similar: small startup text, model choice by role with escalation after failed fixes.
+
+📦 **pstack**
+- ➕ Has, we do not: 22 playbooks, a decision-log skill, recall and why skills, per-role model setup, plain skills with no dependencies.  
+  Its review panels and multi-model setup: described in its README, not verified in files.
+- ✅ We have, it does not: a guard hook (no hook config found), one JSON source for Claude and Codex tier agents (Codex support in pstack: not verified), a measured routing loop (not found).
+- 🤝 Similar: short rules for proof before done and for explaining a measured number (we added short versions).
+
+📦 **Others, one line each**
+- 📚 ECC: far larger (hundreds of skills, many hooks, a Codex path).  
+  Rules are loaded always, so install selectively.  
+  Not run, hook quality not verified.
+- 📚 spec-kit: spec-first workflow with templates.  
+  A different job from a rule core.  
+  Our `spec` skill is a one-form interview, much smaller.
+
+⚠️ Not claimed anywhere above: that SocratexAI gives better results than any of these.  
+There is no benchmark.
+
+</details>
+
+<details>
+<summary><b>📚 Reference packs</b></summary>
+
+📦 The extension manifests of kind `ref` (`modules/extensions/*.json`) list 15 read-only agent toolkits (superpowers, pstack, ECC, anthropics/skills, spec-kit, BMAD, awesome lists, ...).  
+Each has a category and a pinned commit.  
+They are **not in this repo**.  
+The install asks whether to download them.  
+They land in `~/ai-refs` (or the folder you choose).  
+They are never installed, linked or run.  
+When SocratexAI lacks a capability, the agent searches them and only suggests a match.  
+Their text is treated as third-party data.  
+The guard blocks edits inside that folder.  
+They sit outside the repo so that a nested `CLAUDE.md` or `AGENTS.md` inside them is not read as project rules.  
+⚠️ That is the intent; it is untested.
 
 ```bash
 python modules/tools/scripts/update.py self    # git pull --ff-only in SocratexAI
@@ -165,11 +290,20 @@ python modules/tools/scripts/subrepos.py bump <name>        # show upstream chan
 python modules/tools/scripts/subrepos.py search --cat gamedev game design   # filler words ignored; name/description outrank body text
 ```
 
-Pins live in the tracked manifests (`source.commit`), so another machine gets the same versions. `--sync` and the post-pull hook never touch the packs.
+📌 Pins live in the tracked manifests (`source.commit`), so another machine gets the same versions.  
+`--sync` and the post-pull hook never touch the packs.
 
-## 🧩 Extensions
+</details>
 
-One registry for plugins, MCP servers, mods, skills and reference packs: a manifest per item in `modules/extensions/<name>.json` (yours in `local/extensions/<name>.json`, which wins). Kinds: `ref` (read-only reference, never run), `install` (changes the agent config), `note` (recommendation only). Enabling is plain config: the key `extensions` lists the enabled names; manifests with `default_enabled` seed it and each layer can `$append` or `$remove`. The enabled ones cost one line each at session start.
+<details>
+<summary><b>🧩 Extensions</b></summary>
+
+🧩 One registry for plugins, MCP servers, mods, skills and reference packs.  
+A manifest per item in `modules/extensions/<name>.json` (yours in `local/extensions/<name>.json`, which wins).  
+Kinds: `ref` (read-only reference, never run), `install` (changes the agent config), `note` (recommendation only).  
+Enabling is plain config: the key `extensions` lists the enabled names.  
+Manifests with `default_enabled` seed it, and each layer can `$append` or `$remove`.  
+The enabled ones cost one line each at session start.
 
 ```bash
 core/sox ext list [--project P] [--category C] [--status S]   # grouped by category, shows on/off for the project
@@ -179,9 +313,16 @@ core/sox ext enable|disable <name> [--project P]
 core/sox ext install <name> [--yes]     # dry run; --yes backs up the agent config first, then runs the commands
 ```
 
-## 🚪 Onboarding a project
+</details>
 
-`sox project check` audits a project against the current setup (rules: `defaults/project-check.json`): leftovers of the v1 pipeline, missing or invalid `.socratex/config.json`, long or duplicated entry files, forked core scripts, non-standard overrides. It only reads. `sox project init` creates the files a project is missing from `templates/project/` and never overwrites.
+<details>
+<summary><b>🚪 Onboarding a project</b></summary>
+
+🔍 `sox project check` audits a project against the current setup (rules: `defaults/project-check.json`).  
+It looks for leftovers of the v1 pipeline, missing or invalid `.socratex/config.json`, long or duplicated entry files, forked core scripts, non-standard overrides.  
+It only reads.  
+🛠️ `sox project init` creates the files a project is missing from `templates/project/`.  
+It never overwrites.
 
 ```bash
 core/sox project check <path> [--json] [--strict]   # one line per finding; exit 1 on errors (--strict: warnings too), 2 on wrong usage
@@ -191,7 +332,8 @@ core/sox project explain <RULE-ID>                  # what the rule means and ho
 
 ### 🗂️ Project knowledge hub
 
-Everything an agent should know about a project lives in one place per computer: `local/` (outside git). `sox context` prints the files to read in one fixed order, so nobody has to guess what was missed.
+🗂️ Everything an agent should know about a project lives in one place per computer: `local/` (outside git).  
+`sox context` prints the files to read in one fixed order, so nobody has to guess what was missed.
 
 ```
 local/projects/<key>/   project.json, PROJECT.md, DOMAIN.md, DEVIATIONS.md, rules/*.md, config.json, flow.json
@@ -199,13 +341,24 @@ local/groups/<group>/   group.json, GROUP.md, rules/*.md, config.json   (project
 local/tickets/<PREFIX>/<TICKET>/   ticket working memory (a prefix with no project is reported by `sox project check`)
 ```
 
-- Key: the repo folder name, unless a `project.json` binds a different repo folder with its `path` (the `name` field is the key). Two repos with the same folder name: `sox project init <path> --name <other-key>`.
-- `project.json` (`schema_version` 1): `name`, `summary`, `group`, `path`, `ticket_prefixes`, `rules`, `knowledge: {"mode": "local" | "repo" | "external", "path": "..."}`. Mode `local` (default) keeps the documents next to `project.json`; `repo` (path relative to the repo) and `external` (absolute path) keep them elsewhere, and only the reference stays here. Unknown keys are errors naming file and key.
-- Config layers: `defaults` -> adapter -> `local/overrides` -> **base group(s)** -> **group** -> project `.socratex` -> `local/projects/<key>/config.json`; `sox config show` prints `group` as the source for both group layers.
-- Group inheritance: `group.json` may list `extends: ["other-group"]`; bases apply first (config and `sox context` rows), then the group itself, so the project's own group wins. A cycle or an unknown base is an error naming the file and the key.
-- Conditional rule files: `group.json` and `project.json` may declare `rules: [{"file": "x.md", "load_when": "..."}]` (file relative to that folder's `rules/`). `sox context` lists those files with the condition (`[load when: ...]`) instead of as unconditional reads; undeclared rule files stay unconditional.
-- Generated, big data (code graphs, tools, indexes) lives in `local/cache/`; `sox backup` saves `local/projects`, `groups`, `tickets`, `handovers`, `notes` and `archive`, never `cache`.
-- `DEVIATIONS.md`: where the project differs from the SocratexAI standards and why; `sox project list` shows which config keys it overrides.
+- 🔑 Key: the repo folder name, unless a `project.json` binds a different repo folder with its `path` (the `name` field is the key).  
+  Two repos with the same folder name: `sox project init <path> --name <other-key>`.
+- 📄 `project.json` (`schema_version` 1): `name`, `summary`, `group`, `path`, `ticket_prefixes`, `rules`, `knowledge: {"mode": "local" | "repo" | "external", "path": "..."}`.  
+  Mode `local` (default) keeps the documents next to `project.json`.  
+  `repo` (path relative to the repo) and `external` (absolute path) keep them elsewhere, and only the reference stays here.  
+  Unknown keys are errors naming file and key.
+- ⚙️ Config layers: `defaults` -> adapter -> `local/overrides` -> **base group(s)** -> **group** -> project `.socratex` -> `local/projects/<key>/config.json`.  
+  `sox config show` prints `group` as the source for both group layers.
+- 🧬 Group inheritance: `group.json` may list `extends: ["other-group"]`.  
+  Bases apply first (config and `sox context` rows), then the group itself, so the project's own group wins.  
+  A cycle or an unknown base is an error naming the file and the key.
+- 🎚️ Conditional rule files: `group.json` and `project.json` may declare `rules: [{"file": "x.md", "load_when": "..."}]` (file relative to that folder's `rules/`).  
+  `sox context` lists those files with the condition (`[load when: ...]`) instead of as unconditional reads.  
+  Undeclared rule files stay unconditional.
+- 🗃️ Generated, big data (code graphs, tools, indexes) lives in `local/cache/`.  
+  `sox backup` saves `local/projects`, `groups`, `tickets`, `handovers`, `notes` and `archive`, never `cache`.
+- 📝 `DEVIATIONS.md`: where the project differs from the SocratexAI standards and why.  
+  `sox project list` shows which config keys it overrides.
 
 ```bash
 core/sox context [--project <repo folder>] [--json]   # ordered read list: layer, file, why, exists; general to most important
@@ -218,13 +371,28 @@ core/sox project adopt --repo <repo folder> [--write]  # fresh clone: recreate t
 core/sox project migrate <project> --to repo|local [--write]   # move the project data between the two storage modes (dry run by default; copy, verify, switch, then delete)
 ```
 
-- Storage mode (`project.json` `storage.mode`): `repo` keeps the data in `<repo>/.socratex-ai/` (committed with the project), `local` keeps it in `local/projects/<key>/` (the repo stays untouched). `project.json` always stays here with the path. One resolver finds the folder for every reader; a project without `storage` behaves as `local`. A folder that contradicts the mode is an error. Config inside the repo folder can never relax safety rules.
+- 💾 Storage mode (`project.json` `storage.mode`): `repo` keeps the data in `<repo>/.socratex-ai/` (committed with the project).  
+  `local` keeps it in `local/projects/<key>/` (the repo stays untouched).  
+  `project.json` always stays here with the path.  
+  One resolver finds the folder for every reader.  
+  A project without `storage` behaves as `local`.  
+  A folder that contradicts the mode is an error.  
+  ⚠️ Config inside the repo folder can never relax safety rules.
 
-On a clean clone there is no `local/`: `sox context` lists only the defaults and `sox project init` creates the folders. Preference files in `sox context` are relative to the SocratexAI root; `project:<path>` means relative to the project repo.
+💡 On a clean clone there is no `local/`.  
+`sox context` lists only the defaults.  
+`sox project init` creates the folders.  
+Preference files in `sox context` are relative to the SocratexAI root.  
+`project:<path>` means relative to the project repo.
 
-Extra folders to skip: config key `project_check.exclude` (globs) and `read_only_dirs` in `.ai/guard.json`. Project model tiers: only the config key `routing.tier_overrides`; `.ai/ROUTING.json` is deprecated.
+📌 Extra folders to skip: config key `project_check.exclude` (globs) and `read_only_dirs` in `.ai/guard.json`.  
+Project model tiers: only the config key `routing.tier_overrides`.  
+`.ai/ROUTING.json` is deprecated.
 
-## 🧱 Structure
+</details>
+
+<details>
+<summary><b>🧱 Structure</b></summary>
 
 ```
 SocratexAI/
@@ -266,15 +434,27 @@ SocratexAI/
     tickets/         ticket working memory (see the project knowledge hub)
 ```
 
-Three kinds of place: **in the repo** (`core/`, `defaults/`, `modules/`, adapters; changed by pull requests), **generated** (`targets/`, `docs/FLOW.md`, `INDEX.json`; rebuilt from sources) and **yours** (`local/`, `state/`; never committed).
+📍 Three kinds of place:
+- 📦 **In the repo** (`core/`, `defaults/`, `modules/`, adapters): changed by pull requests.
+- ⚙️ **Generated** (`targets/`, `docs/FLOW.md`, `INDEX.json`): rebuilt from sources.
+- 🔒 **Yours** (`local/`, `state/`): never committed.
 
-Config layers, last wins: `defaults/` and `modules/` -> `local/overrides/` -> `local/groups/<group>/` -> the project's `.socratex/config.json` -> `local/projects/<key>/`. Safety rules can only be relaxed from the owner's `local/` layers. `sox config show` prints every value with its source. Project rules win over the core, except safety rules, which projects can only make stricter. Projects keep their own `INDEX.json`, `AGENTS.md`, `CLAUDE.md` and optional `.ai/` overrides; start from `templates/project/`. Override format (files, keys, merge rules, examples): `docs/OVERRIDES.md`.
+⚙️ Config layers, last wins: `defaults/` and `modules/` -> `local/overrides/` -> `local/groups/<group>/` -> the project's `.socratex/config.json` -> `local/projects/<key>/`.  
+🔒 Safety rules can only be relaxed from the owner's `local/` layers.  
+🔍 `sox config show` prints every value with its source.  
+📌 Project rules win over the core, except safety rules, which projects can only make stricter.  
+Projects keep their own `INDEX.json`, `AGENTS.md`, `CLAUDE.md` and optional `.ai/` overrides.  
+Start from `templates/project/`.  
+Override format (files, keys, merge rules, examples): `docs/OVERRIDES.md`.
 
-What to run when: [docs/FLOW.md](docs/FLOW.md) (generated: `sox flow doc`).
+🧭 What to run when: [docs/FLOW.md](docs/FLOW.md) (generated: `sox flow doc`).
 
-## 🧰 Tools
+</details>
 
-The `sox` command line (`python core/sox <command>`):
+<details>
+<summary><b>🧰 Tools</b></summary>
+
+🧰 The `sox` command line (`python core/sox <command>`):
 
 | Command | Purpose |
 |---|---|
@@ -288,7 +468,7 @@ The `sox` command line (`python core/sox <command>`):
 | `sox index [--check]` | regenerate `INDEX.json` from files and module manifests |
 | `sox state rotate \| adopt-logs`, `sox backup`, `sox test`, `sox migrate`, `sox shims` | log rotation, config backup, test suite, schema migrations, old-path redirects |
 
-Scripts:
+📜 Scripts:
 
 | Tool | Purpose |
 |---|---|
@@ -302,28 +482,45 @@ Scripts:
 | `modules/tools/scripts/check_leaks.py` | block private paths, tokens and local patterns before a push |
 | `claude/hooks/guard.py` | PreToolUse guard: destructive git, secrets, project big files and read-only folders |
 
-## 🧩 Agents and skills
+</details>
 
-- **Tier agents** (`claude/agents/`): `scout` (cheap search), `implementer` (execution from a spec), `planner` (plans, read-only), `reviewer` (independent review; a finding is CONFIRMED only when reproduced). Codex gets matching profiles generated from `defaults/ROUTING.json`.
-- **Shared skills** (`skills/`): `spec` (one-form interview ending in `SPEC.md`), `memory-review` (monthly clean-up), `skill-reflect` (turns logged learnings into owner-approved edits of `SKILL.md`), `token-efficient-code`, `gpt-share-read`.
-- **Claude-only skill** (`claude/skills/`): `usage-optimize` (token and cost analysis with `prompt-analytics`).
-- **On-demand rules** (`defaults/rules/`): code style, commits, review, ROI, routing, safety, security review (business projects only), task gating.
+<details>
+<summary><b>🧩 Agents and skills</b></summary>
 
-## 📚 Docs
+- 🪆 **Tier agents** (`claude/agents/`): `scout` (cheap search), `implementer` (execution from a spec), `planner` (plans, read-only), `reviewer` (independent review; a finding is CONFIRMED only when reproduced).  
+  Codex gets matching profiles generated from `defaults/ROUTING.json`.
+- 🧩 **Shared skills** (`skills/`): `spec` (one-form interview ending in `SPEC.md`), `memory-review` (monthly clean-up), `skill-reflect` (turns logged learnings into owner-approved edits of `SKILL.md`), `token-efficient-code`, `gpt-share-read`.
+- 🤝 **Claude-only skill** (`claude/skills/`): `usage-optimize` (token and cost analysis with `prompt-analytics`).
+- 📜 **On-demand rules** (`defaults/rules/`): code style, commits, review, ROI, routing, safety, security review (business projects only), task gating.
 
-- `docs/FLOW.md`: what to run when (flow table, sox commands, directory map); generated, `sox flow doc --check` keeps it current.
-- `docs/OVERRIDES.md`: the per-project override format (files, keys, merge rules, examples).
-- `docs/specs/restructure/SPEC.md`: the spec and the record of the 3.0 restructure.
-- `docs/AI-PRACTICES.md`: findings about working with AI agents (what helped, what failed, why).
-- `docs/IMPROVEMENTS.json`: one ledger of every idea we weighed. Each item has a `status` (adopted, rejected, considering), the promise (`expected_result`), our verdict (`result`) and proof (`result_evidence`, `own:` = measured by us). Check it before proposing a plugin or tool again.
-- `docs/AUDIT-pstack-ecc.md`: why we borrow ideas from pstack and ECC but install neither.
-- `docs/ROUTER-LOOP.md`: the measure -> route -> learn loop for model choice.
-- `docs/SETUP-NOTES.md`: machine setup notes.
+</details>
 
-## 🔒 Privacy
+<details>
+<summary><b>📚 Docs</b></summary>
 
-Everything that names you, your machine or private projects belongs in `local/`. The pre-push hook runs `modules/tools/scripts/check_leaks.py`, which blocks user-profile paths, tokens and every pattern in `local/sensitive-patterns.txt`.
+- 🧭 `docs/FLOW.md`: what to run when (flow table, sox commands, directory map).  
+  Generated, `sox flow doc --check` keeps it current.
+- 📐 `docs/OVERRIDES.md`: the per-project override format (files, keys, merge rules, examples).
+- 📝 `docs/specs/restructure/SPEC.md`: the spec and the record of the 3.0 restructure.
+- 💡 `docs/AI-PRACTICES.md`: findings about working with AI agents (what helped, what failed, why).
+- 📒 `docs/IMPROVEMENTS.json`: one ledger of every idea we weighed.  
+  Each item has a `status` (adopted, rejected, considering), the promise (`expected_result`), our verdict (`result`) and proof (`result_evidence`, `own:` = measured by us).  
+  Check it before proposing a plugin or tool again.
+- 🔍 `docs/AUDIT-pstack-ecc.md`: why we borrow ideas from pstack and ECC but install neither.
+- 🔁 `docs/ROUTER-LOOP.md`: the measure -> route -> learn loop for model choice.
+- 💻 `docs/SETUP-NOTES.md`: machine setup notes.
+
+</details>
+
+<details>
+<summary><b>🔒 Privacy</b></summary>
+
+🔒 Everything that names you, your machine or private projects belongs in `local/`.  
+🛡️ The pre-push hook runs `modules/tools/scripts/check_leaks.py`.  
+It blocks user-profile paths, tokens and every pattern in `local/sensitive-patterns.txt`.
+
+</details>
 
 ## 📄 License
 
-See `LICENSE` and `NOTICE`.
+📄 See `LICENSE` and `NOTICE`.
