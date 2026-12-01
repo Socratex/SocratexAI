@@ -93,6 +93,10 @@
       "what": "How to open the SocratexAI notes in Obsidian as a viewer and graph; the extension is on by default per project, the app is optional."
     },
     {
+      "path": "docs/OVERRIDES.en.md",
+      "what": "Standard format of per-project SocratexAI overrides - which files, which keys, merge rules and examples"
+    },
+    {
       "path": "docs/OVERRIDES.md",
       "what": "Standardowy format nadpisań SocratexAI per projekt - które pliki, jakie klucze, reguły scalania i przykłady"
     },
