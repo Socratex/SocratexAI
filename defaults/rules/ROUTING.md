@@ -2,7 +2,7 @@
 type: rules
 title: AI model routing and feedback loop
 description: Which model and effort to use, when to delegate or escalate, risk-based verification and the outcome log.
-updated: 2026-11-19
+updated: 2026-12-02
 ---
 
 # 🤖 AI model routing
@@ -21,11 +21,13 @@ Source of truth: `defaults/ROUTING.json` (mirrored by `claude/agents/*.md` and `
 | Tier | Claude | Codex | Use for |
 | --- | --- | --- | --- |
 | cheap | haiku (`scout`) | Luna / medium (`socratex_quick`) | search, fact gathering, mechanical edits, log summaries |
-| standard | sonnet (`implementer`, router session) | Terra / medium (`socratex_standard`) | implementation, docs and tests from a spec, queue tasks |
+| standard | sonnet (`implementer`, router session) | Terra / medium (`socratex_standard`, router session) | implementation, docs and tests from a spec, queue tasks |
 | high | opus (`planner`, `reviewer`) | Sol / high (`socratex_deep`, `socratex_reviewer`) | plans, architecture, unclear requirements, independent review, hard debugging, escalations |
 | top | none by default | Astra | only after owner approval, see below |
 
 - Claude: the router session stays on sonnet; opus runs as a subagent or a separate session. Delegate through `subagent_type`, not a hand-written `model`.
+- Codex: the default parent router stays on Terra / medium and delegates simple work to Luna, standard implementation to Terra, and difficult planning, debugging, escalations and independent review to Sol / high. The parent integrates and verifies the results; Astra requires owner approval under the top-tier rule.
+- Role mapping across products: Haiku → Luna, Sonnet → Terra, Opus → Sol; the top tier maps to Astra. These are workflow roles, not claims of identical capability.
 - A subagent starts with a clean context: give it the goal, paths, acceptance criteria and result format. Independent parts run in parallel; dependent ones in order.
 - A delegate ends its report with one status: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED. BLOCKED or NEEDS_CONTEXT is the evidence that triggers escalation or a better brief; the parent never retries it unchanged.
 - Queue escalation (called bridge in some projects): a standard run that reports blocked with escalate=true is retried once on high; a second failure goes to the owner.
