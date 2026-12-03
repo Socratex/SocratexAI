@@ -285,6 +285,12 @@
   ],
   "skills": [
     {
+      "name": "explain",
+      "path": "skills/explain",
+      "for": "claude+codex",
+      "what": "Explain a code change or how something works to the human operator in plain business language: six named UCE sections (what, why, decisions, how, example, risks) plus Mermaid diagrams. Use on /explain or when the owner asks to explain a diff, commit, PR, plan or module. For the human reader, not for agents."
+    },
+    {
       "name": "gpt-share-read",
       "path": "skills/gpt-share-read",
       "for": "claude+codex",

@@ -2808,6 +2808,99 @@
         "port to rust",
         "guard hook startup"
       ]
+    },
+    {
+      "id": 143,
+      "tag": "?",
+      "area": "Reports and diagrams",
+      "title": "visual-explainer (HTML diagrams, diff and plan review)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-03",
+      "source": "Owner link list (github.com/nicobailon/visual-explainer)",
+      "what": "Agent skill plus slash commands (/diff-review, /plan-review, /fact-check, /project-recap) that render diagrams, reviews and recaps as self-contained styled HTML pages. Extras: slides, MP4, PPTX, optional MCP server. MIT, about 11k stars, active 2026-11.",
+      "why": "Only partial overlap: reviewer agent and UCE give terminal text; nothing in the repo renders diagrams. Worth taking 1-2 ideas (opt-in plan/diff review page, fact-check of a doc against code). Skip MCP, video and PPTX (npm and ffmpeg dependencies). HTML pages cost many output tokens and the skill is large when loaded. UCE stays the default reply style.",
+      "expected_result": "Easier-to-skim reviews and diagrams for big diffs and plans.",
+      "result": "Not installed. Judged from the README only (subagent read), not measured.",
+      "result_evidence": "",
+      "keywords": [
+        "visual-explainer",
+        "html diagram",
+        "diff review",
+        "plan review",
+        "diagrams",
+        "fact-check"
+      ]
+    },
+    {
+      "id": 144,
+      "tag": "?",
+      "area": "Reports and diagrams",
+      "title": "archify (interactive HTML architecture diagrams)",
+      "status": "considering",
+      "decided": "recommended",
+      "criterion_note": "2026-12-03: goal is human understanding of changes (less reading), not agent navigation; first judged on agent needs. Own explain skill (146) comes first; revisit this if Mermaid is not enough.",
+      "date": "2026-12-03",
+      "source": "Owner link list (name typed tt-ali/archify; real repo is tt-a1i/archify)",
+      "what": "Agent skill turning an idea, plan or codebase into interactive HTML diagrams (10 types), architecture diagnosis, PR walkthroughs, video export. Apache-2.0, very high star count (about 100k, not verified), active 2026-12.",
+      "why": "Overlaps visual-explainer and Graphify; no demonstrated need for rendered diagrams. Bundles tuning, video and trace tooling (bloat, supply-chain risk). Brand-impersonating forks and paid services exist around it: pull only from the official repo, and treat star count with caution. Only the top of the README was read.",
+      "expected_result": "Architecture diagrams and diagnosis from code.",
+      "result": "Not installed. Kept as a reference; revisit if visual-explainer ideas are adopted and diagrams are missed.",
+      "result_evidence": "",
+      "keywords": [
+        "archify",
+        "architecture diagram",
+        "architecture diagnosis",
+        "pr walkthrough",
+        "interactive html"
+      ]
+    },
+    {
+      "id": 145,
+      "tag": "?",
+      "area": "Code navigation",
+      "title": "Understand-Anything (codebase knowledge graph plugin)",
+      "status": "considering",
+      "decided": "recommended",
+      "criterion_note": "2026-12-03: goal is human understanding (where things are, diff impact), not agent navigation; first judged on agent needs and the Graphify overlap. Revisit after the explain skill (146) is used on big repos.",
+      "date": "2026-12-03",
+      "source": "Owner link list (github.com/Egonex-AI/Understand-Anything)",
+      "what": "Claude Code plugin: /understand builds a knowledge graph (.ua/knowledge-graph.json) of a codebase or wiki with a local dashboard, search, tours and diff-impact. MIT, about 95k stars, active 2026-11, vendor promo in README.",
+      "why": "Duplicates the Graphify item and the token-efficient-code routing (Graphify, Serena, Repomix). Heavy token use on first run conflicts with context economy; LLM summaries can be wrong; plugin install needs backup and owner yes; local dashboard server. Persona dashboard and tours serve onboarding, not our need. Alternative to Graphify if its pilot disappoints.",
+      "expected_result": "Faster understanding of a big codebase.",
+      "result": "Not installed. Judged from the README only, not measured.",
+      "result_evidence": "",
+      "keywords": [
+        "understand-anything",
+        "knowledge graph",
+        "codebase graph",
+        "diff impact",
+        "graphify alternative"
+      ]
+    },
+    {
+      "id": 146,
+      "tag": "P",
+      "area": "Style and communication",
+      "title": "explain skill (change explanations for the human operator)",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-03",
+      "source": "Owner request after reviewing visual-explainer, archify, Understand-Anything",
+      "what": "Own skill /explain: explains a change or a mechanism for the human reader in six named UCE sections (what, why, decisions, how, example, risks), business language without assumed domain knowledge, Mermaid diagrams where they help.",
+      "why": "Need is human understanding of changes with less reading, not agent navigation. UCE shortens text but does not show structure or reasons. Own markdown skill avoids HTML token cost, npm dependencies and third-party supply-chain risk of visual-explainer and archify.",
+      "expected_result": "Owner understands a diff or flow from one short structured answer instead of reading the code.",
+      "result": "Just added. Not measured. Compare against visual-explainer HTML pages after some use.",
+      "result_evidence": "",
+      "keywords": [
+        "explain change",
+        "wyjaśnij zmianę",
+        "explain diff",
+        "how it works",
+        "mermaid",
+        "operator understanding",
+        "less reading"
+      ]
     }
   ]
 }
