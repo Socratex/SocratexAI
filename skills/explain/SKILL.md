@@ -45,6 +45,15 @@ Section headings stay in Polish (owner language); change them if `local/profile.
 - No diagram when it only repeats the text. Never a diagram of more than about 10 nodes: split it.
 - Plain Mermaid syntax only (renders in GitHub, Obsidian, the desktop app). Quote labels with special characters.
 
+## Wording (hard)
+- Telegraphic: subject, verb, thing. A line is a fact, not a sentence of argument.
+- No connectors ("ponieważ", "dlatego", "więc", "natomiast", "ale też"), no filler, no hedging.
+- No adjectives or adverbs unless they carry a fact (a size, a state, a limit). Cut "jasny", "prosty", "ważny", "głównie", "dokładnie".
+- No intro or closing line, no restating the heading.
+- Each line at most about 10 words; cut and re-read once before sending.
+- Bad: "Powód jest techniczny i kosztowy, ponieważ wysoki model siedział w głównej sesji."
+  Good: "Drogi model siedział w głównej sesji. Teraz tylko w trudnych zadaniach."
+
 ## Rules
 - Facts from the change, not from names: check the code before claiming what it does. Mark inference as inference.
 - Separate what changed from what you think about it (risks are your assessment, say so).
