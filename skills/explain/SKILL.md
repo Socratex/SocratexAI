@@ -49,9 +49,14 @@ Section headings stay in Polish (owner language); change them if `local/profile.
 - Telegraphic: subject, verb, thing. A line is a fact, not a sentence of argument.
 - No connectors ("ponieważ", "dlatego", "więc", "natomiast", "ale też"), no filler, no hedging.
 - No adjectives or adverbs unless they carry a fact (a size, a state, a limit). Cut "jasny", "prosty", "ważny", "głównie", "dokładnie".
-- Enumerations: every item on its own line, never a comma list inside one line (two or more items).
+- Structure: a bullet = one mental "and this" (one point).
+  Details of a point = soft line breaks inside the same bullet (line end with two spaces), never sub-bullets.
+  A clarification of one thought = short parentheses on that line.
+- Enumerations: every item on its own line (soft break), never a comma list inside one line (two or more items).
+  An enumeration inside a point stays inside that bullet; it does not become separate bullets.
   Bad: "Delegacja: Luna (proste), Terra (implementacja), Sol (trudne)."
-  Good: one line each: "Luna: proste." / "Terra: implementacja." / "Sol: trudne, przegląd."
+  Good, one bullet:
+  "- 🔄 Delegacja po poziomach:" then soft-break lines "Luna: proste." / "Terra: implementacja." / "Sol: trudne, przegląd."
 - No intro or closing line, no restating the heading.
 - Each line at most about 10 words; cut and re-read once before sending.
 - Bad: "Powód jest techniczny i kosztowy, ponieważ wysoki model siedział w głównej sesji."
