@@ -22,6 +22,13 @@ The `task-bar` mod draws one row per task above the chat. The up/down button col
 6. Before the commit: `finish --id ID`.
 - Subagents never advance the bar: only `step --id ID --no-advance --current "label"`.
 
+## On /progress in a session that is already working
+Do not ask for steps: read them from what the session is doing.
+1. This session: build 3-7 short steps from the task list or plan in progress (`update_plan` items, current plan, or what the last messages show). `start --title <task> --steps ... --project <repo>`, then `--set-done N` for the steps already finished and `--current` for the running one. Keep the id; advance it as you work. Already started in this session: reuse its id (`list`), never start a second row.
+2. Sub-sessions: when this session started other sessions for separate pieces of work (linked sessions: `list_sessions {"linked": true}`, or the ones named in this conversation), give each its own row. Title = the session title, `--id` = `sub-<short name>`, steps = that piece's steps (from its brief), `--set-done` from its state. Put the row id in the follow-up message to that session so it can advance its own row (`step --id ID`).
+3. Keep rows in sync: on each note from a sub-session run `step` (reported a step), `fail` (blocked or failed) or `finish` (done and checked). The parent row finishes last.
+4. No sub-sessions and no plan to read: say so in one line and ask for the steps. Do not invent rows.
+
 ## Commands
 - `start --title T --steps "a,b,c" [--project P] [--id ID]`
 - `step --id ID [--current LABEL] [--no-advance] [--set-done N]`
