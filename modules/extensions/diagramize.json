@@ -1,0 +1,21 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "diagramize",
+  "kind": "install",
+  "category": "workflow",
+  "source": {
+    "path": "skills/diagramize"
+  },
+  "when_to_use": "A code change, plan or mechanism has to be explained to the human operator mostly as colored Mermaid diagrams, one per section, with telegraphic UCE lines only as supplement (/diagramize).",
+  "status": "adopted",
+  "default_enabled": true,
+  "context_cost": {
+    "level": "low",
+    "note": "skill description is listed at session start; the body loads on use"
+  },
+  "risks": "Installed by the SocratexAI installer together with the rest of the core, not alone.",
+  "install": [
+    "python core/sox install --plan",
+    "python core/sox install --yes"
+  ]
+}
