@@ -285,16 +285,16 @@
   ],
   "skills": [
     {
-      "name": "explain",
-      "path": "skills/explain",
-      "for": "claude+codex",
-      "what": "Explain a code change or how something works to the human operator in plain business language: six named UCE sections (what, why, decisions, how, example, risks) plus Mermaid diagrams. Use on /explain or when the owner asks to explain a diff, commit, PR, plan or module. For the human reader, not for agents."
-    },
-    {
       "name": "diagramize",
       "path": "skills/diagramize",
       "for": "claude+codex",
-      "what": "Diagram-first twin of explain: the same six sections, each one colored Mermaid diagram (fixed palette, emoji nodes) plus 1-3 telegraphic UCE lines. Use on /diagramize or when the owner asks for a visual explanation of a diff, commit, PR, plan or module. For the human reader, not for agents."
+      "what": "Explain a code change or how something works to the human operator mostly as colored Mermaid diagrams with emoji, one diagram per section, telegraphic UCE lines only as a supplement. Use on /diagramize or when the owner asks for a diagram-first explanation (\"zdiagramuj\", \"pokaż na diagramach\", \"wyjaśnij obrazkowo\"). Visual twin of explain. For the human reader, not for agents."
+    },
+    {
+      "name": "explain",
+      "path": "skills/explain",
+      "for": "claude+codex",
+      "what": "Explain a code change or how something works to the human operator in plain business language, as named UCE sections with Mermaid diagrams. Use on /explain or when the owner asks to explain a diff, commit, PR, plan or module (\"wyjaśnij zmianę\", \"jak to działa\", \"po co ta zmiana\"). For the human reader, not for agents. Not for tiny edits the owner already understands."
     },
     {
       "name": "gpt-share-read",
@@ -307,6 +307,12 @@
       "path": "skills/memory-review",
       "for": "claude+codex",
       "what": "Monthly review of agent memory, scripts, skills and rule documents - merges duplicates, flags stale or unused items, asks the owner in one form what to change. Use on /memory-review or when the owner asks to clean up memory or tidy the tools."
+    },
+    {
+      "name": "progress",
+      "path": "skills/progress",
+      "for": "claude+codex",
+      "what": "Drive the task progress bar (rows drawn above the chat by the task-bar mod). Use on /progress, when the owner asks for a progress bar (\"pasek postępu\", \"progress rows\", \"pokaż postęp zadania\"), or at the start of a medium or big task. Not for trivial tasks."
     },
     {
       "name": "skill-reflect",
@@ -398,7 +404,7 @@
     },
     {
       "path": "modules/tools/scripts/progress.py",
-      "what": "Per-task progress state files (start/step/fail/finish/list/gc) read by the UI mod that draws progress rows above the chat."
+      "what": "Per-task progress state files, read by a UI mod that draws one progress row per running task."
     },
     {
       "path": "modules/tools/scripts/risk_score.py",

@@ -1,0 +1,21 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "progress",
+  "kind": "install",
+  "category": "workflow",
+  "source": {
+    "path": "skills/progress"
+  },
+  "when_to_use": "A medium or big task needs a visible progress bar, or the owner asks for one (/progress).",
+  "status": "adopted",
+  "default_enabled": true,
+  "context_cost": {
+    "level": "low",
+    "note": "skill description is listed at session start; the body loads on use"
+  },
+  "risks": "Installed by the SocratexAI installer together with the rest of the core, not alone. Drawing needs the task-bar mod.",
+  "install": [
+    "python core/sox install --plan",
+    "python core/sox install --yes"
+  ]
+}
