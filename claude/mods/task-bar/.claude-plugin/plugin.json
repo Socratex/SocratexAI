@@ -1,0 +1,6 @@
+{
+  "name": "task-bar",
+  "version": "0.1.0",
+  "description": "One progress row per running task above the prompt, read from the state files of progress.py",
+  "types": "./types/index.d.ts"
+}

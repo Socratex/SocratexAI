@@ -17,26 +17,30 @@ Ta strona jest generowana: `sox flow doc` zapisuje ją, `sox flow doc --check` w
 |---|---|---|---|
 | 1 | `session_start` | zawsze | `rule:defaults/DIRECTIVES.json` |
 | 2 | `classify` | zawsze | `rule:defaults/rules/TASK-GATING.md` |
-| 3 | `ask_unclear` | unclear_requirements | `ask` |
-| 4 | `spec` | (task_size = big lub touches ∈ {auth, data, saves, payments, architecture} lub unclear_requirements) | `rule:skills/spec/SKILL.md` |
-| 5 | `safe_config` | touches = agent_config | `rule:defaults/rules/SAFETY.md`, `ask` |
-| 6 | `plan` | (task_size ∈ {medium, big} lub touches ∈ {auth, data, saves, payments, architecture}) | `role:planner`, `rule:defaults/rules/TASK-GATING.md` |
-| 7 | `plan_check` | owner_answers i task_size ∈ {medium, big} | `stage:planning` |
-| 8 | `search` | task_size ≠ trivial | `role:scout` |
-| 9 | `delegate_codex` | codex i task_size ≠ trivial | `rule:defaults/rules/ROUTING.md` |
-| 10 | `code_style` | task_type ∈ {feature, bug, refactor} | `rule:defaults/rules/CODE-STYLE.md` |
-| 11 | `implement` | task_size ≠ trivial | `role:implementer` |
-| 12 | `risk` | zawsze | `tool:modules/tools/scripts/risk_score.py` |
-| 13 | `gate_fast` | zawsze | `gate:fast` |
-| 14 | `gate_full` | risk ∈ {standard, full} | `gate:full` |
-| 15 | `escalate_to_standard` | gate = failed i attempts_on_tier ≥ 2 i tier = cheap | `role:implementer` |
-| 16 | `escalate_to_high` | gate = failed i attempts_on_tier ≥ 2 i tier = standard | `role:planner` |
-| 17 | `escalate_to_owner` | gate = failed i attempts_on_tier ≥ 2 i tier ∈ {high, top} | `ask` |
-| 18 | `review_stage` | task_size ≠ trivial i gate ≠ failed | `stage:review` |
-| 19 | `review_independent` | risk = full | `role:reviewer`, `rule:defaults/rules/REVIEW.md` |
-| 20 | `security_review` | touches ∈ {auth, payments} | `rule:defaults/rules/SECURITY-REVIEW.md` |
-| 21 | `commit` | gate ≠ failed | `rule:defaults/rules/COMMITS.md` |
-| 22 | `log` | zawsze | `tool:modules/tools/scripts/risk_score.py`, `tool:modules/tools/scripts/routing_log.py` |
+| 3 | `frame_problem` | task_size ≠ trivial | `rule:defaults/rules/FLOWS.md` |
+| 4 | `ask_unclear` | unclear_requirements | `ask` |
+| 5 | `spec` | (task_size = big lub touches ∈ {auth, data, saves, payments, architecture} lub unclear_requirements) | `rule:skills/spec/SKILL.md` |
+| 6 | `safe_config` | touches = agent_config | `rule:defaults/rules/SAFETY.md`, `ask` |
+| 7 | `plan` | (task_size ∈ {medium, big} lub touches ∈ {auth, data, saves, payments, architecture}) | `role:planner`, `rule:defaults/rules/TASK-GATING.md` |
+| 8 | `plan_check` | owner_answers i task_size ∈ {medium, big} | `stage:planning` |
+| 9 | `progress_start` | task_size ∈ {medium, big} | `tool:modules/tools/scripts/progress.py` |
+| 10 | `search` | task_size ≠ trivial | `role:scout` |
+| 11 | `delegate_codex` | codex i task_size ≠ trivial | `rule:defaults/rules/ROUTING.md` |
+| 12 | `code_style` | task_type ∈ {feature, bug, refactor} | `rule:defaults/rules/CODE-STYLE.md` |
+| 13 | `implement` | task_size ≠ trivial | `role:implementer` |
+| 14 | `progress_step` | task_size ∈ {medium, big} | `tool:modules/tools/scripts/progress.py` |
+| 15 | `risk` | zawsze | `tool:modules/tools/scripts/risk_score.py` |
+| 16 | `gate_fast` | zawsze | `gate:fast` |
+| 17 | `gate_full` | risk ∈ {standard, full} | `gate:full` |
+| 18 | `escalate_to_standard` | gate = failed i attempts_on_tier ≥ 2 i tier = cheap | `role:implementer` |
+| 19 | `escalate_to_high` | gate = failed i attempts_on_tier ≥ 2 i tier = standard | `role:planner` |
+| 20 | `escalate_to_owner` | gate = failed i attempts_on_tier ≥ 2 i tier ∈ {high, top} | `ask` |
+| 21 | `review_stage` | task_size ≠ trivial i gate ≠ failed | `stage:review` |
+| 22 | `review_independent` | risk = full | `role:reviewer`, `rule:defaults/rules/REVIEW.md` |
+| 23 | `security_review` | touches ∈ {auth, payments} | `rule:defaults/rules/SECURITY-REVIEW.md` |
+| 24 | `progress_finish` | task_size ∈ {medium, big} i gate ≠ failed | `tool:modules/tools/scripts/progress.py` |
+| 25 | `commit` | gate ≠ failed | `rule:defaults/rules/COMMITS.md` |
+| 26 | `log` | zawsze | `tool:modules/tools/scripts/risk_score.py`, `tool:modules/tools/scripts/routing_log.py` |
 
 ## Kolejność warstw konfiguracji
 
