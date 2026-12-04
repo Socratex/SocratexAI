@@ -4,6 +4,10 @@ Claude Code desktop mod: one progress row per running task above the chat prompt
 
 Row (left-aligned, three columns shared by all rows): `<title>` | `<bar> <done>/<total>` | `<current step>`. Title column is the longest title, capped at 28 chars. The terminal text row keeps ` · ` before the step. A failed task is red. Rows are stacked oldest first; the bar color cycles through four hues. No state file means no rows and nothing extra is drawn.
 
+## Minimize / maximize
+
+The first row ends with a `▲` button (collapse). Collapsed, the bar is one row: `<N> tasks · <title> <bar> <done>/<total>` (just the title for one task; the oldest task is shown, a failed one takes over and is red) with a `▼` button (expand). The flag is the file `<progress dir>/.collapsed` (exists = collapsed), read on every poll and shared by all sessions. The button writes it (`$.fs.write`), expanding deletes it with `$.fs.remove`, and if the runtime has no remove the file is written with `0`, which also means expanded. No rows: nothing is drawn. On the terminal the same line is drawn as text spans and the button appears only if the surface offers `Button`.
+
 ## File contract
 
 Written by `modules/tools/scripts/progress.py`, one JSON per task in `$SOCRATEX_PROGRESS_DIR` (default `~/.socratex/progress/`):
@@ -16,7 +20,7 @@ Written by `modules/tools/scripts/progress.py`, one JSON per task in `$SOCRATEX_
 
 ## What it can reach
 
-Reads the progress directory only (`$.fs.list`, `$.fs.read`, `$.env.get` for the dir). No writes, no network, no processes.
+Reads the progress directory only (`$.fs.list`, `$.fs.read`, `$.env.get` for the dir). Writes only the `.collapsed` flag. No network, no processes.
 
 ## Install (owner approves)
 

@@ -24,6 +24,7 @@ declare module 'claude-code' {
   interface PluginState {
     'task-bar': {
       rows: Row[]
+      collapsed: boolean
     }
   }
 }

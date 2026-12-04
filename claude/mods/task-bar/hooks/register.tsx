@@ -2,10 +2,13 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Row } from '../types'
-import { desktopSvg, describe, textSpans, titleChars } from './draw'
+import { probeActive, probeRow } from './probe'
+import { collapsedSpans, collapsedSvg, desktopSvg, describe, summaryText, textSpans, titleChars } from './draw'
 import { buildRows, parseTask, rowsKey } from './rows'
 
 const rowsAtom = atom({ plugin: 'task-bar', key: 'rows' } as const, [] as Row[])
+
+const collapsedAtom = atom({ plugin: 'task-bar', key: 'collapsed' } as const, false)
 
 const POLL_MS = 1000
 
@@ -42,12 +45,45 @@ const readRows = async ($: EngineInterface): Promise<Row[]> => {
   return buildRows(tasks, await $.clock.now())
 }
 
+// Collapsed = <progress dir>/.collapsed exists (shared by all sessions). Content "0" counts as expanded:
+// the fallback when the runtime cannot delete a file.
+const readCollapsed = async ($: EngineInterface): Promise<boolean> => {
+  const dir = await progressDir($)
+  if (!dir) return false
+  try {
+    return String(await $.fs.read(`${dir}/.collapsed`)).trim() !== '0'
+  } catch {
+    return false
+  }
+}
+
+const writeCollapsed = async ($: EngineInterface, collapsed: boolean): Promise<void> => {
+  const dir = await progressDir($)
+  if (!dir) return
+  if (collapsed) {
+    await $.fs.write(`${dir}/.collapsed`, '1')
+    return
+  }
+  try {
+    await $.fs.remove(`${dir}/.collapsed`)
+  } catch {
+    await $.fs.write(`${dir}/.collapsed`, '0')
+  }
+}
+
 // Every atom write redraws the frame (the desktop app blinks), so write only a changed picture.
 const refresh = async ($: EngineInterface): Promise<void> => {
   const next = await readRows($)
   const was = await read($, rowsAtom)
-  if (rowsKey(was) === rowsKey(next)) return
-  await update($, rowsAtom, () => next)
+  if (rowsKey(was) !== rowsKey(next)) await update($, rowsAtom, () => next)
+  const collapsed = await readCollapsed($)
+  if ((await read($, collapsedAtom)) !== collapsed) await update($, collapsedAtom, () => collapsed)
+}
+
+const toggle = async ($: EngineInterface): Promise<void> => {
+  const collapsed = !(await read($, collapsedAtom))
+  await writeCollapsed($, collapsed)
+  await update($, collapsedAtom, () => collapsed)
 }
 
 export const register: Register = on => {
@@ -65,33 +101,51 @@ export const register: Register = on => {
     // then stack our rows above whatever it returned.
     const original = await next(e)
     const rows = await read($, rowsAtom)
-    if (rows.length === 0) return original
+    const collapsed = await read($, collapsedAtom)
+    const press = () => {
+      void toggle($).catch(() => {})
+    }
+    // EXPERIMENT: remove after the click-to-session decision.
+    const pdir = await progressDir($)
+    const probe = (await probeActive($, pdir)) ? probeRow($, e, pdir, e.surface !== 'terminal') : null
+    if (rows.length === 0 && !probe) return original
 
     if (e.surface === 'desktop' || e.surface === 'mobile') {
-      const { Box, Svg } = $.ui.resolve(e)
-      const { svg, width, height } = desktopSvg(rows)
+      const { Box, Svg, Button } = $.ui.resolve(e)
+      const { svg, width, height } = collapsed && rows.length > 0 ? collapsedSvg(rows) : desktopSvg(rows)
       return (
         <Box flexDirection="column">
-          <Box flexDirection="row" justifyContent="flex-start" alignItems="flex-start" flexGrow={1} paddingX={1}>
-            <Svg source={svg} alt={describe(rows)} width={width} height={height} />
-          </Box>
+          {rows.length > 0 ? (
+            <Box flexDirection="row" justifyContent="space-between" alignItems="flex-start" width="100%" paddingX={1}>
+              <Box flexGrow={1}>
+                <Svg source={svg} alt={collapsed ? summaryText(rows) : describe(rows)} width={width} height={height} />
+              </Box>
+              {Button ? <Button label={collapsed ? '▼' : '▲'} variant="plain" onPress={press} /> : null}
+            </Box>
+          ) : null}
+        {probe}
           {original}
         </Box>
       )
     }
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
     const titleCols = titleChars(rows)
+    const lines = collapsed ? rows.slice(0, 1) : rows
     return (
       <Box flexDirection="column">
-        {rows.map(r => (
-          <Box key={r.id} flexDirection="row" paddingX={1}>
-            {textSpans(r, 10, titleCols).map((s, i) => (
-              <Text key={`s${i}`} color={s.color} dimColor={s.dim}>
-                {s.text}
-              </Text>
-            ))}
+        {lines.map((r, i) => (
+          <Box key={r.id} flexDirection="row" justifyContent="space-between" paddingX={1}>
+            <Box flexDirection="row">
+              {(collapsed ? collapsedSpans(rows) : textSpans(r, 10, titleCols)).map((s, j) => (
+                <Text key={`s${j}`} color={s.color} dimColor={s.dim}>
+                  {s.text}
+                </Text>
+              ))}
+            </Box>
+            {i === 0 && Button ? <Button label={collapsed ? '▼' : '▲'} variant="plain" onPress={press} /> : null}
           </Box>
         ))}
+        {probe}
         {original}
       </Box>
     )

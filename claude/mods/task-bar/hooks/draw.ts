@@ -96,6 +96,61 @@ export const desktopSvg = (rows: readonly Row[]): { svg: string; width: number; 
   }
 }
 
+const SUMMARY_BAR_W = 56
+const MAX_SUMMARY_TITLE = 36
+
+// The row a collapsed bar shows: a failed task first (so a failure is never hidden), else the oldest.
+export const summaryRow = (rows: readonly Row[]): Row | undefined => rows.find(r => r.isFailed) ?? rows[0]
+
+// Parts of the collapsed line: count prefix ('' for one task), the shown title and its done/total.
+export const summaryParts = (rows: readonly Row[]): { prefix: string; title: string; figure: string; row: Row } | undefined => {
+  const row = summaryRow(rows)
+  if (!row) return undefined
+  return {
+    prefix: rows.length > 1 ? `${rows.length} tasks · ` : '',
+    title: clip(row.title, MAX_SUMMARY_TITLE),
+    figure: figure(row),
+    row,
+  }
+}
+
+export const summaryText = (rows: readonly Row[]): string => {
+  const p = summaryParts(rows)
+  return p ? `${p.prefix}${p.title} ${p.figure}` : ''
+}
+
+// One-row SVG for the collapsed bar: `<N> tasks · <title> [short bar] <done>/<total>`.
+export const collapsedSvg = (rows: readonly Row[]): { svg: string; width: number; height: number } => {
+  const p = summaryParts(rows)
+  if (!p) return { svg: '', width: 0, height: 0 }
+  const hue = hueOf(p.row)
+  const style = `--h:${hue};--l:${shade(hue, -0.38)};--d:${shade(hue, 0.25)}`
+  const base = 16.5
+  const small = FONT - 1
+  const prefixW = textW(p.prefix, small)
+  const titleW = textW(p.title, FONT)
+  const titleX = prefixW
+  const barX = titleX + titleW + INNER
+  const figureX = barX + SUMMARY_BAR_W + GAP
+  const figureW = textW(p.figure, small)
+  const width = Math.ceil(figureX + figureW + 2)
+  const by = (ROW_H - BAR.h) / 2
+  const fillW = p.row.pct <= 0 ? 0 : Math.max(BAR.h, (SUMMARY_BAR_W * p.row.pct) / 100)
+  const t = (x: number, size: number, cls: string, w: number, text: string) =>
+    `<text x="${x}" y="${base}" font-size="${size}" class="${cls}" style="${style}" textLength="${w.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text>`
+  const body =
+    (p.prefix ? t(0, small, 'mute', prefixW, p.prefix) : '') +
+    t(titleX, FONT, 'ink', titleW, p.title) +
+    `<rect x="${barX}" y="${by}" width="${SUMMARY_BAR_W}" height="${BAR.h}" rx="${BAR.h / 2}" class="track" style="${style}"/>` +
+    (fillW > 0 ? `<rect x="${barX}" y="${by}" width="${fillW}" height="${BAR.h}" rx="${BAR.h / 2}" fill="${shade(hue, -0.12)}"/>` : '') +
+    t(figureX, small, p.row.isFailed ? 'ink' : 'mute', figureW, p.figure)
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${ROW_H}" viewBox="0 0 ${width} ${ROW_H}" style="color-scheme:light dark;background:transparent">${SVG_HEAD}${body}</svg>`,
+    width,
+    height: ROW_H,
+  }
+}
+
 export type Span = { text: string; color?: string; dim?: boolean }
 
 // Terminal row: title padded to the shared column width, bar, figure and step as colored spans.
@@ -112,3 +167,18 @@ export const textSpans = (r: Row, cells = 10, titleCols = Math.min(MAX_TITLE, [.
 
 // Shared title column width (chars) for the terminal rows.
 export const titleChars = (rows: readonly Row[]): number => layoutOf(rows).titleChars
+
+// Terminal collapsed line: same parts as colored spans.
+export const collapsedSpans = (rows: readonly Row[], cells = 4): Span[] => {
+  const p = summaryParts(rows)
+  if (!p) return []
+  const hue = hueOf(p.row)
+  const filled = fillCells(p.row.pct, cells)
+  return [
+    { text: p.prefix, dim: true },
+    { text: `${p.title}  `, color: hue },
+    { text: '■'.repeat(filled), color: hue },
+    { text: '■'.repeat(cells - filled), color: TRACK },
+    { text: `  ${p.figure}`, dim: !p.row.isFailed, color: p.row.isFailed ? RED : undefined },
+  ]
+}

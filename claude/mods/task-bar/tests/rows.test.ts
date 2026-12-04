@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { clip, desktopSvg, hueOf, layoutOf, textSpans, titleChars } from '../hooks/draw'
+import { clip, collapsedSpans, collapsedSvg, desktopSvg, summaryText, hueOf, layoutOf, textSpans, titleChars } from '../hooks/draw'
 import { buildRows, fillCells, parseTask, percent, rowsKey } from '../hooks/rows'
 
 const NOW = 1_000_000_000_000 // ms
@@ -80,4 +80,26 @@ test('long titles are capped with an ellipsis, terminal titles are padded', asyn
   expect(texts[0]!.length).toBe(texts[1]!.length) // same column width
   expect(texts[0]!.endsWith('…  ')).toBe(true)
   expect(rows.every(r => textSpans(r, 10, 28).map(s => s.text).join('').includes(' · y'))).toBe(true)
+})
+
+test('collapsed summary: count, shown task, truncation', async () => {
+  const mk = (id: string, ago: number, over: Record<string, unknown> = {}) => parseTask(task({ id, title: id, updated: NOW / 1000 - ago, ...over }))!
+  expect(summaryText([])).toBe('')
+  expect(summaryText(buildRows([mk('Build', 5)], NOW))).toBe('Build 1/4')
+  expect(summaryText(buildRows([mk('newer', 5), mk('older', 50)], NOW))).toBe('2 tasks · older 1/4') // oldest shown
+  expect(summaryText(buildRows([mk('older', 50), mk('bad', 5, { status: 'failed' })], NOW))).toBe('2 tasks · bad 1/4') // a failure is never hidden
+  const long = summaryText(buildRows([mk('x'.repeat(80), 5)], NOW))
+  expect([...long].length).toBeLessThan(50)
+  expect(long).toContain('…')
+})
+
+test('collapsed drawing: one row, red when failed, empty without rows', async () => {
+  expect(collapsedSvg([]).svg).toBe('')
+  expect(collapsedSpans([])).toEqual([])
+  const rows = buildRows([parseTask(task({ status: 'failed' }))!], NOW)
+  const d = collapsedSvg(rows)
+  expect(d.height).toBe(24)
+  expect(d.svg).toContain('#e5685f')
+  expect(d.svg).toContain('Build')
+  expect(collapsedSpans(rows).some(s => s.color === '#e5685f')).toBe(true)
 })
