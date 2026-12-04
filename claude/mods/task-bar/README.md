@@ -2,7 +2,7 @@
 
 Claude Code desktop mod: one progress row per running task above the chat prompt, in the style of `usage-band`.
 
-Row: `<title>  <bar>  <done>/<total> · <current step>`. A failed task is red. Rows are stacked oldest first; the bar color cycles through four hues. No state file means no rows and nothing extra is drawn.
+Row (left-aligned, three columns shared by all rows): `<title>` | `<bar> <done>/<total>` | `<current step>`. Title column is the longest title, capped at 28 chars. The terminal text row keeps ` · ` before the step. A failed task is red. Rows are stacked oldest first; the bar color cycles through four hues. No state file means no rows and nothing extra is drawn.
 
 ## File contract
 

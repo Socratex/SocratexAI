@@ -9,10 +9,10 @@ const TRACK = '#4a4f5c'
 
 const ROW_H = 24
 const BAR = { w: 120, h: 6 }
-const TITLE_W = 150
 const INNER = 10
+const GAP = 6
 const FONT = 13
-const MAX_TITLE = 22
+const MAX_TITLE = 28
 const MAX_CURRENT = 48
 
 export const esc = (v: string): string => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -25,11 +25,25 @@ export const figure = (r: Row): string => `${r.done}/${r.total}`
 
 export const detail = (r: Row): string => (r.current ? `${figure(r)} · ${clip(r.current, MAX_CURRENT)}` : figure(r))
 
+// Text width estimate in px; textLength pins the real width to it so fonts never overlap.
+export const textW = (v: string, size: number): number => [...v].length * size * 0.58
+
+export type Layout = { titleChars: number; titleW: number; barX: number; figureX: number; stepX: number; stepW: number; width: number }
+
+// Shared column positions for all rows: title (capped), bar + counter, step (left-aligned at one x).
+export const layoutOf = (rows: readonly Row[]): Layout => {
+  const titleChars = Math.min(MAX_TITLE, Math.max(0, ...rows.map(r => [...r.title].length)))
+  const titleW = titleChars * FONT * 0.58
+  const barX = titleW + INNER
+  const figureX = barX + BAR.w + GAP
+  const figureW = Math.max(0, ...rows.map(r => textW(figure(r), FONT - 1)))
+  const stepX = figureX + figureW + INNER * 2
+  const stepW = Math.max(0, ...rows.map(r => textW(clip(r.current, MAX_CURRENT), FONT - 1)))
+  return { titleChars, titleW, barX, figureX, stepX, stepW, width: Math.ceil(stepX + stepW + 2) }
+}
+
 export const describe = (rows: readonly Row[]): string =>
   rows.map(r => `${r.title}: ${figure(r)}${r.isFailed ? ' failed' : ''}${r.current ? `, ${r.current}` : ''}`).join('; ')
-
-// Text width estimate in px; textLength pins the real width to it so fonts never overlap.
-const textW = (v: string, size: number): number => [...v].length * size * 0.58
 
 const SVG_HEAD =
   `<style>:root{color-scheme:light dark;background:transparent}` +
@@ -47,30 +61,34 @@ export const shade = (hex: string, t: number): string => {
 
 export const barFillWidth = (pct: number): number => (pct <= 0 ? 0 : Math.max(BAR.h, (BAR.w * pct) / 100))
 
-const svgRow = (r: Row, y: number): string => {
+const svgRow = (r: Row, y: number, L: Layout): string => {
   const hue = hueOf(r)
   const style = `--h:${hue};--l:${shade(hue, -0.38)};--d:${shade(hue, 0.25)}`
-  const title = clip(r.title, MAX_TITLE)
-  const bx = TITLE_W + INNER
+  const title = clip(r.title, L.titleChars)
   const fillW = barFillWidth(r.pct)
   const by = y + (ROW_H - BAR.h) / 2
-  const dx = bx + BAR.w + INNER
-  const text = detail(r)
   const base = y + 16.5
+  const fig = figure(r)
+  const step = clip(r.current, MAX_CURRENT)
+  const small = FONT - 1
+  const cls = r.isFailed ? 'ink' : 'mute'
   return (
-    `<text x="0" y="${base}" font-size="${FONT}" class="ink" style="${style}" textLength="${Math.min(TITLE_W, textW(title, FONT)).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(title)}</text>` +
-    `<rect x="${bx}" y="${by}" width="${BAR.w}" height="${BAR.h}" rx="${BAR.h / 2}" class="track" style="${style}"/>` +
-    (fillW > 0 ? `<rect x="${bx}" y="${by}" width="${fillW}" height="${BAR.h}" rx="${BAR.h / 2}" fill="${shade(hue, -0.12)}"/>` : '') +
-    `<text x="${dx}" y="${base}" font-size="${FONT - 1}" class="${r.isFailed ? 'ink' : 'mute'}" style="${style}" textLength="${textW(text, FONT - 1).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(text)}</text>`
+    `<text x="0" y="${base}" font-size="${FONT}" class="ink" style="${style}" textLength="${textW(title, FONT).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(title)}</text>` +
+    `<rect x="${L.barX}" y="${by}" width="${BAR.w}" height="${BAR.h}" rx="${BAR.h / 2}" class="track" style="${style}"/>` +
+    (fillW > 0 ? `<rect x="${L.barX}" y="${by}" width="${fillW}" height="${BAR.h}" rx="${BAR.h / 2}" fill="${shade(hue, -0.12)}"/>` : '') +
+    `<text x="${L.figureX}" y="${base}" font-size="${small}" class="${cls}" style="${style}" textLength="${textW(fig, small).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(fig)}</text>` +
+    (step
+      ? `<text x="${L.stepX}" y="${base}" font-size="${small}" class="${cls}" style="${style}" textLength="${textW(step, small).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(step)}</text>`
+      : '')
   )
 }
 
-// One SVG for all rows, stacked top to bottom in the given order.
+// One SVG for all rows, stacked top to bottom in the given order; columns line up across rows.
 export const desktopSvg = (rows: readonly Row[]): { svg: string; width: number; height: number } => {
-  const widest = Math.max(...rows.map(r => textW(detail(r), FONT - 1)))
-  const width = Math.ceil(TITLE_W + INNER + BAR.w + INNER + widest + 2)
+  const L = layoutOf(rows)
+  const { width } = L
   const height = rows.length * ROW_H
-  const body = rows.map((r, i) => svgRow(r, i * ROW_H)).join('')
+  const body = rows.map((r, i) => svgRow(r, i * ROW_H, L)).join('')
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="color-scheme:light dark;background:transparent">${SVG_HEAD}${body}</svg>`,
     width,
@@ -80,14 +98,17 @@ export const desktopSvg = (rows: readonly Row[]): { svg: string; width: number; 
 
 export type Span = { text: string; color?: string; dim?: boolean }
 
-// Terminal row: title, bar, figure and step as colored spans.
-export const textSpans = (r: Row, cells = 10): Span[] => {
+// Terminal row: title padded to the shared column width, bar, figure and step as colored spans.
+export const textSpans = (r: Row, cells = 10, titleCols = Math.min(MAX_TITLE, [...r.title].length)): Span[] => {
   const hue = hueOf(r)
   const filled = fillCells(r.pct, cells)
   return [
-    { text: `${clip(r.title, MAX_TITLE)}  `, color: hue },
+    { text: `${clip(r.title, titleCols).padEnd(titleCols)}  `, color: hue },
     { text: '■'.repeat(filled), color: hue },
     { text: '■'.repeat(cells - filled), color: TRACK },
     { text: `  ${detail(r)}`, dim: !r.isFailed, color: r.isFailed ? RED : undefined },
   ]
 }
+
+// Shared title column width (chars) for the terminal rows.
+export const titleChars = (rows: readonly Row[]): number => layoutOf(rows).titleChars

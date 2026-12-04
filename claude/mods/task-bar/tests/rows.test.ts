@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { desktopSvg, hueOf, textSpans } from '../hooks/draw'
+import { clip, desktopSvg, hueOf, layoutOf, textSpans, titleChars } from '../hooks/draw'
 import { buildRows, fillCells, parseTask, percent, rowsKey } from '../hooks/rows'
 
 const NOW = 1_000_000_000_000 // ms
@@ -55,4 +55,29 @@ test('row shows figure and current step, svg height grows per row', async () => 
   const one = desktopSvg(rows.slice(0, 1))
   const two = desktopSvg(rows)
   expect(two.height).toBe(one.height * 2)
+})
+
+test('columns line up across rows with different titles', async () => {
+  const rows = buildRows(
+    [parseTask(task({ title: 'A' }))!, parseTask(task({ id: 'b2', title: 'A much longer title here', current: 'a long step name', updated: NOW / 1000 - 1 }))!],
+    NOW,
+  )
+  const L = layoutOf(rows)
+  expect(L.titleChars).toBe(24)
+  expect(L.barX).toBeGreaterThan(L.titleW)
+  expect(L.stepX).toBeGreaterThan(L.figureX)
+  const { svg } = desktopSvg(rows)
+  expect((svg.match(new RegExp(`<rect x="${L.barX}" `, 'g')) ?? []).length).toBeGreaterThanOrEqual(2) // both bars at one x
+  expect((svg.match(new RegExp(`<text x="${L.stepX}" `, 'g')) ?? []).length).toBe(2) // both steps at one x
+  expect(svg).not.toContain(' · ')
+})
+
+test('long titles are capped with an ellipsis, terminal titles are padded', async () => {
+  expect(clip('x'.repeat(40), 28)).toHaveLength(28)
+  const rows = buildRows([parseTask(task({ title: 'x'.repeat(40) }))!, parseTask(task({ id: 'b2', title: 'ab', updated: NOW / 1000 - 1 }))!], NOW)
+  expect(titleChars(rows)).toBe(28)
+  const texts = rows.map(r => textSpans(r, 10, titleChars(rows))[0]!.text)
+  expect(texts[0]!.length).toBe(texts[1]!.length) // same column width
+  expect(texts[0]!.endsWith('…  ')).toBe(true)
+  expect(rows.every(r => textSpans(r, 10, 28).map(s => s.text).join('').includes(' · y'))).toBe(true)
 })

@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Row } from '../types'
-import { desktopSvg, describe, textSpans } from './draw'
+import { desktopSvg, describe, textSpans, titleChars } from './draw'
 import { buildRows, parseTask, rowsKey } from './rows'
 
 const rowsAtom = atom({ plugin: 'task-bar', key: 'rows' } as const, [] as Row[])
@@ -72,7 +72,7 @@ export const register: Register = on => {
       const { svg, width, height } = desktopSvg(rows)
       return (
         <Box flexDirection="column">
-          <Box flexDirection="row" justifyContent="center" flexGrow={1} paddingX={1}>
+          <Box flexDirection="row" justifyContent="flex-start" alignItems="flex-start" flexGrow={1} paddingX={1}>
             <Svg source={svg} alt={describe(rows)} width={width} height={height} />
           </Box>
           {original}
@@ -80,11 +80,12 @@ export const register: Register = on => {
       )
     }
     const { Box, Text } = $.ui.resolve(e)
+    const titleCols = titleChars(rows)
     return (
       <Box flexDirection="column">
         {rows.map(r => (
           <Box key={r.id} flexDirection="row" paddingX={1}>
-            {textSpans(r).map((s, i) => (
+            {textSpans(r, 10, titleCols).map((s, i) => (
               <Text key={`s${i}`} color={s.color} dimColor={s.dim}>
                 {s.text}
               </Text>
