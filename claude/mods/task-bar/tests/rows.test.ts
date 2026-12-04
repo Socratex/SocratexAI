@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { clip, collapsedSpans, collapsedSvg, desktopSvg, summaryText, hueOf, layoutOf, textSpans, titleChars } from '../hooks/draw'
+import { clip, collapsedSpans, collapsedSvg, desktopSvg, summaryOf, summaryText, hueOf, layoutOf, textSpans, titleChars } from '../hooks/draw'
+import { flagOn, planView } from '../hooks/plan'
 import { buildRows, fillCells, parseTask, percent, rowsKey } from '../hooks/rows'
 
 const NOW = 1_000_000_000_000 // ms
@@ -82,24 +83,44 @@ test('long titles are capped with an ellipsis, terminal titles are padded', asyn
   expect(rows.every(r => textSpans(r, 10, 28).map(s => s.text).join('').includes(' · y'))).toBe(true)
 })
 
-test('collapsed summary: count, shown task, truncation', async () => {
-  const mk = (id: string, ago: number, over: Record<string, unknown> = {}) => parseTask(task({ id, title: id, updated: NOW / 1000 - ago, ...over }))!
-  expect(summaryText([])).toBe('')
-  expect(summaryText(buildRows([mk('Build', 5)], NOW))).toBe('Build 1/4')
-  expect(summaryText(buildRows([mk('newer', 5), mk('older', 50)], NOW))).toBe('2 tasks · older 1/4') // oldest shown
-  expect(summaryText(buildRows([mk('older', 50), mk('bad', 5, { status: 'failed' })], NOW))).toBe('2 tasks · bad 1/4') // a failure is never hidden
-  const long = summaryText(buildRows([mk('x'.repeat(80), 5)], NOW))
-  expect([...long].length).toBeLessThan(50)
-  expect(long).toContain('…')
+test('collapsed summary: only the count and a failed flag', async () => {
+  const mk = (id: string, over: Record<string, unknown> = {}) => parseTask(task({ id, title: id, ...over }))!
+  expect(summaryOf([])).toEqual({ text: '', failed: false })
+  expect(summaryText(buildRows([mk('Build')], NOW))).toBe('1 task')
+  expect(summaryOf(buildRows([mk('a'), mk('b')], NOW))).toEqual({ text: '2 tasks', failed: false })
+  expect(summaryOf(buildRows([mk('a'), mk('b', { status: 'failed' })], NOW))).toEqual({ text: '2 tasks', failed: true })
 })
 
-test('collapsed drawing: one row, red when failed, empty without rows', async () => {
+test('collapsed drawing: count only, red when failed, empty without rows', async () => {
   expect(collapsedSvg([]).svg).toBe('')
   expect(collapsedSpans([])).toEqual([])
   const rows = buildRows([parseTask(task({ status: 'failed' }))!], NOW)
   const d = collapsedSvg(rows)
   expect(d.height).toBe(24)
   expect(d.svg).toContain('#e5685f')
-  expect(d.svg).toContain('Build')
-  expect(collapsedSpans(rows).some(s => s.color === '#e5685f')).toBe(true)
+  expect(d.svg).toContain('1 task')
+  expect(d.svg).not.toContain('Build')
+  expect(d.svg).not.toContain('<rect')
+  expect(collapsedSpans(rows)).toEqual([{ text: '1 task', color: '#e5685f' }])
+  const ok = buildRows([parseTask(task())!], NOW)
+  expect(collapsedSvg(ok).svg).not.toContain('#e5685f')
+})
+
+test('planView decides what to draw, including unset states', async () => {
+  const rows = buildRows([parseTask(task())!], NOW)
+  expect(planView(rows, false)).toBe('full')
+  expect(planView(rows, true)).toBe('collapsed')
+  expect(planView(rows, undefined)).toBe('full')
+  expect(planView(rows, null)).toBe('full')
+  expect(planView([], true)).toBe('none')
+  expect(planView(null, false)).toBe('none')
+  expect(planView(undefined, undefined)).toBe('none')
+})
+
+test('flagOn: missing or empty file content means off', async () => {
+  expect(flagOn(undefined)).toBe(false)
+  expect(flagOn(null)).toBe(false)
+  expect(flagOn('')).toBe(false)
+  expect(flagOn('0\n')).toBe(false)
+  expect(flagOn('1')).toBe(true)
 })

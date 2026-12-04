@@ -2,8 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Row } from '../types'
-import { probeActive, probeRow } from './probe'
 import { collapsedSpans, collapsedSvg, desktopSvg, describe, summaryText, textSpans, titleChars } from './draw'
+import { flagOn, planView } from './plan'
 import { buildRows, parseTask, rowsKey } from './rows'
 
 const rowsAtom = atom({ plugin: 'task-bar', key: 'rows' } as const, [] as Row[])
@@ -51,7 +51,7 @@ const readCollapsed = async ($: EngineInterface): Promise<boolean> => {
   const dir = await progressDir($)
   if (!dir) return false
   try {
-    return String(await $.fs.read(`${dir}/.collapsed`)).trim() !== '0'
+    return flagOn(await $.fs.read(`${dir}/.collapsed`))
   } catch {
     return false
   }
@@ -64,11 +64,7 @@ const writeCollapsed = async ($: EngineInterface, collapsed: boolean): Promise<v
     await $.fs.write(`${dir}/.collapsed`, '1')
     return
   }
-  try {
-    await $.fs.remove(`${dir}/.collapsed`)
-  } catch {
-    await $.fs.write(`${dir}/.collapsed`, '0')
-  }
+  await $.fs.write(`${dir}/.collapsed`, '0') // the runtime has no fs.remove: "0" means expanded
 }
 
 // Every atom write redraws the frame (the desktop app blinks), so write only a changed picture.
@@ -76,8 +72,12 @@ const refresh = async ($: EngineInterface): Promise<void> => {
   const next = await readRows($)
   const was = await read($, rowsAtom)
   if (rowsKey(was) !== rowsKey(next)) await update($, rowsAtom, () => next)
-  const collapsed = await readCollapsed($)
-  if ((await read($, collapsedAtom)) !== collapsed) await update($, collapsedAtom, () => collapsed)
+  try {
+    const collapsed = await readCollapsed($)
+    if ((await read($, collapsedAtom)) !== collapsed) await update($, collapsedAtom, () => collapsed)
+  } catch {
+    // the collapse flag is optional: rows are already written
+  }
 }
 
 const toggle = async ($: EngineInterface): Promise<void> => {
@@ -89,9 +89,9 @@ const toggle = async ($: EngineInterface): Promise<void> => {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const result = await next(e)
-    await refresh($)
+    await refresh($).catch(() => {})
     $.clock.every(POLL_MS, () => {
-      void refresh($)
+      void refresh($).catch(() => {})
     })
     return result
   })
@@ -100,52 +100,49 @@ export const register: Register = on => {
     // Run the rest of the chain first (usage-band answers here without calling next on desktop),
     // then stack our rows above whatever it returned.
     const original = await next(e)
-    const rows = await read($, rowsAtom)
-    const collapsed = await read($, collapsedAtom)
+    const rows = (await read($, rowsAtom)) ?? []
+    // Optional parts never block the rows: any failure here means "not collapsed".
+    let collapsed = false
+    try {
+      collapsed = (await read($, collapsedAtom)) === true
+    } catch {}
     const press = () => {
       void toggle($).catch(() => {})
     }
-    // EXPERIMENT: remove after the click-to-session decision.
-    const pdir = await progressDir($)
-    const probe = (await probeActive($, pdir)) ? probeRow($, e, pdir, e.surface !== 'terminal') : null
-    if (rows.length === 0 && !probe) return original
+    const view = planView(rows, collapsed)
+    if (view === 'none') return original
 
     if (e.surface === 'desktop' || e.surface === 'mobile') {
       const { Box, Svg, Button } = $.ui.resolve(e)
-      const { svg, width, height } = collapsed && rows.length > 0 ? collapsedSvg(rows) : desktopSvg(rows)
+      const { svg, width, height } = view === 'collapsed' ? collapsedSvg(rows) : desktopSvg(rows)
       return (
         <Box flexDirection="column">
-          {rows.length > 0 ? (
-            <Box flexDirection="row" justifyContent="space-between" alignItems="flex-start" width="100%" paddingX={1}>
-              <Box flexGrow={1}>
-                <Svg source={svg} alt={collapsed ? summaryText(rows) : describe(rows)} width={width} height={height} />
-              </Box>
-              {Button ? <Button label={collapsed ? '▼' : '▲'} variant="plain" onPress={press} /> : null}
-            </Box>
-          ) : null}
-        {probe}
+          <Box flexDirection="row" alignItems="flex-start" width="100%" paddingX={1}>
+            <Svg source={svg} alt={view === 'collapsed' ? summaryText(rows) : describe(rows)} width={width} height={height} />
+            <Box flexGrow={1} />
+            {Button ? <Button label={view === 'collapsed' ? '▼' : '▲'} onPress={press} /> : null}
+          </Box>
           {original}
         </Box>
       )
     }
     const { Box, Text, Button } = $.ui.resolve(e)
     const titleCols = titleChars(rows)
-    const lines = collapsed ? rows.slice(0, 1) : rows
+    const lines = view === 'collapsed' ? rows.slice(0, 1) : rows
     return (
       <Box flexDirection="column">
         {lines.map((r, i) => (
           <Box key={r.id} flexDirection="row" justifyContent="space-between" paddingX={1}>
             <Box flexDirection="row">
-              {(collapsed ? collapsedSpans(rows) : textSpans(r, 10, titleCols)).map((s, j) => (
+              {(view === 'collapsed' ? collapsedSpans(rows) : textSpans(r, 10, titleCols)).map((s, j) => (
                 <Text key={`s${j}`} color={s.color} dimColor={s.dim}>
                   {s.text}
                 </Text>
               ))}
             </Box>
-            {i === 0 && Button ? <Button label={collapsed ? '▼' : '▲'} variant="plain" onPress={press} /> : null}
+            {i === 0 && Button ? <Button label={view === 'collapsed' ? '▼' : '▲'} onPress={press} /> : null}
           </Box>
         ))}
-        {probe}
         {original}
       </Box>
     )
