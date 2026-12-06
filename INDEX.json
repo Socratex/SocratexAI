@@ -37,6 +37,10 @@
       "what": "Before trusting or reporting a measured number (FPS, latency, speedup, eval result): decide first, find the limiter, rule out a wrong measurement."
     },
     {
+      "path": "defaults/rules/MEMORY.md",
+      "what": "Where agent memory lives per project, and how it is written (telegraphic, important only, compacted). Applies to every project and every agent."
+    },
+    {
       "path": "defaults/rules/REVIEW.md",
       "what": "What to run and check before reporting a change as done."
     },
