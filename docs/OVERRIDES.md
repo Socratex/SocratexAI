@@ -83,7 +83,7 @@ Warstwy rejestru: `checkers.json` etapu, potem `local/overrides/stages/<etap>.js
 ```json
 {
   "checkers": {"comments": {"enabled": false}, "readability": {"tier": "high", "max_chunk_lines": 100}},
-  "add": [{"id": "godot-api", "concern": "...", "scope": "hunk"}],
+  "add": [{"id": "unity-api", "concern": "...", "scope": "hunk"}],
   "skip_patterns": ["*.generated.cs"]
 }
 ```
@@ -97,7 +97,7 @@ Zmiany widać w sekcji "Stage registries" w `sox config show`.
 {
   "big_files": ["TASKS.json"],
   "read_only_dirs": ["archive"],
-  "blocked_commands": [{"pattern": "godot.*\\.exe", "reason": "uruchamiaj tylko przez skrypt projektu"}],
+  "blocked_commands": [{"pattern": "unity.*\\.exe", "reason": "uruchamiaj tylko przez skrypt projektu"}],
   "big_file_reader": "jak czytać duże pliki"
 }
 ```

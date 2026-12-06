@@ -85,7 +85,7 @@ Registry layers: the stage's `checkers.json`, then `local/overrides/stages/<stag
 ```json
 {
   "checkers": {"comments": {"enabled": false}, "readability": {"tier": "high", "max_chunk_lines": 100}},
-  "add": [{"id": "godot-api", "concern": "...", "scope": "hunk"}],
+  "add": [{"id": "unity-api", "concern": "...", "scope": "hunk"}],
   "skip_patterns": ["*.generated.cs"]
 }
 ```
@@ -99,7 +99,7 @@ Changes show in the "Stage registries" section of `sox config show`.
 {
   "big_files": ["TASKS.json"],
   "read_only_dirs": ["archive"],
-  "blocked_commands": [{"pattern": "godot.*\\.exe", "reason": "uruchamiaj tylko przez skrypt projektu"}],
+  "blocked_commands": [{"pattern": "unity.*\\.exe", "reason": "uruchamiaj tylko przez skrypt projektu"}],
   "big_file_reader": "jak czytać duże pliki"
 }
 ```
