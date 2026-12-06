@@ -490,7 +490,7 @@ def install_git_hooks(python: str, report: list[str], check: bool) -> None:
         return
     py = python.replace("\\", "/")
     scripts = {
-        "post-merge": f'#!/bin/sh\n"{py}" -B "$(git rev-parse --show-toplevel)/modules/tools/scripts/install.py" --sync\n',
+        "post-merge": f'#!/bin/sh\n"{py}" -B "$(git rev-parse --show-toplevel)/modules/tools/scripts/install.py" --sync\n"{py}" -B "$(git rev-parse --show-toplevel)/modules/tools/scripts/actions.py" status --brief\n',
         "pre-push": f'#!/bin/sh\n"{py}" -B "$(git rev-parse --show-toplevel)/modules/tools/scripts/check_leaks.py"\n',
     }
     for name, body in scripts.items():

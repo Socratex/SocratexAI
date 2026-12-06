@@ -1,0 +1,14 @@
+{
+  "schema": "socratex-actions/v1",
+  "purpose": "Update registry: ordered follow-up actions per project that a SocratexAI update needs; done/pending state lives per device in state/actions-ledger.json (docs/ACTIONS.md)",
+  "actions": [
+    {
+      "id": "2026-12-06-memory-redirect",
+      "title": "Point agent memory at the per-project folder from defaults/rules/MEMORY.md",
+      "scope": "project",
+      "consent": true,
+      "run": ["{python}", "{root}/modules/tools/scripts/memory_setup.py", "--project", "{project}"],
+      "note": "Writes autoMemoryDirectory into the project's .claude/settings.local.json (backup kept). Old memory files are never copied: the agent compacts them per MEMORY.md."
+    }
+  ]
+}

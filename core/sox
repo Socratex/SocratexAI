@@ -18,6 +18,7 @@ import shims  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "modules" / "tools" / "scripts"))
 
+import actions  # noqa: E402
 import build_index  # noqa: E402
 import state  # noqa: E402
 
@@ -357,6 +358,20 @@ def cmd_ledger(args: argparse.Namespace) -> int:
     return 0 if hits else 1
 
 
+def cmd_actions(args: argparse.Namespace) -> int:
+    """`sox actions status|apply|mark`: the update registry (modules/tools/scripts/actions.py)."""
+    forward = [args.action]
+    if args.action == "status":
+        forward += (["--brief"] if args.brief else []) + (["--json"] if args.json else [])
+    if args.action == "apply":
+        forward += (["--id", args.id] if args.id else []) + (["--yes"] if args.yes else []) + (["--dry-run"] if args.dry_run else [])
+    if args.action == "mark":
+        forward += ["--id", args.id, "--result", args.result]
+    if args.project:
+        forward += ["--project", args.project]
+    return actions.main(forward)
+
+
 def _root(args: argparse.Namespace) -> Path | None:
     return Path(args.root) if getattr(args, "root", None) else None
 
@@ -371,6 +386,9 @@ def cmd_context(args: argparse.Namespace) -> int:
         print("Read top to bottom; a later row wins on conflict; a row marked (missing) is skipped.")
     for line in result["errors"]:
         print(f"error: {line}", file=sys.stderr)
+    pending = actions.context_line(_root(args) or core.ROOT, args.project) if args.project else ""
+    if pending and not args.json:
+        print(pending)
     return 1 if result["errors"] else 0
 
 
@@ -568,6 +586,23 @@ def build_parser() -> argparse.ArgumentParser:
     ledger_find_cmd.add_argument("--project", help="project root (adopted items are labelled on/off for it)")
     ledger_find_cmd.add_argument("--all", action="store_true", help="include rejected items")
     ledger_find_cmd.add_argument("--limit", type=int, default=3)
+    actions_cmd = top.add_parser("actions", help="update registry: follow-up actions per project and device")
+    actions_sub = actions_cmd.add_subparsers(dest="action", required=True)
+    for name, text in (("status", "pending, done and failed actions per project (read only)"),
+                       ("apply", "run pending actions in order; consent actions need --yes"),
+                       ("mark", "record an action as done by hand")):
+        item = actions_sub.add_parser(name, help=text)
+        item.add_argument("--project", required=name == "mark", help="project key or repo folder (default: all)")
+        if name == "status":
+            item.add_argument("--brief", action="store_true")
+            item.add_argument("--json", action="store_true")
+        if name == "apply":
+            item.add_argument("--id")
+            item.add_argument("--yes", action="store_true")
+            item.add_argument("--dry-run", action="store_true")
+        if name == "mark":
+            item.add_argument("--id", required=True)
+            item.add_argument("--result", choices=actions.DONE, required=True)
     context_cmd = top.add_parser("context", help="ordered list of files to read for a project, general to most important")
     context_cmd.add_argument("--project", help="project repo folder (or a project key); without it only the global layers are listed")
     context_cmd.add_argument("--json", action="store_true")
@@ -625,6 +660,8 @@ for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
     COMMANDS[("project", _action)] = cmd_project
 COMMANDS[("context", None)] = cmd_context
 COMMANDS[("ledger", "find")] = cmd_ledger
+for _action in ("status", "apply", "mark"):
+    COMMANDS[("actions", _action)] = cmd_actions
 for _action in ("rotate", "adopt-logs"):
     COMMANDS[("state", _action)] = cmd_state
 for _action in ("list", "show", "add", "enable", "disable", "remove", "install"):

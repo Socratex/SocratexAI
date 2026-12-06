@@ -14,6 +14,7 @@
     "python modules/tools/scripts/env_safe.py <env file> [--keys-only | --compare <other>]",
     "python modules/tools/scripts/subrepos.py list",
     "python core/sox shims",
+    "python core/sox actions status",
     "python core/sox ledger find \"<problem in 2-5 words>\" [--project <repo>]"
   ],
   "paths": [
@@ -28,6 +29,8 @@
     "modules/tools/scripts/subrepos.py",
     "modules/tools/scripts/state.py",
     "modules/tools/scripts/ledger_find.py",
+    "modules/tools/scripts/actions.py",
+    "modules/tools/scripts/memory_setup.py",
     "core/shims.py",
     "tools"
   ],

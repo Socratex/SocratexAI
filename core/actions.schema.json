@@ -1,0 +1,26 @@
+{
+  "purpose": "Schema of defaults/actions.json (the update registry), id socratex-actions/v1",
+  "type": "object",
+  "required": ["schema", "actions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"type": "string", "enum": ["socratex-actions/v1"]},
+    "purpose": {"type": "string"},
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "scope", "consent", "run"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$", "description": "date-slug, unique, never reused"},
+          "title": {"type": "string"},
+          "scope": {"type": "string", "enum": ["project"]},
+          "consent": {"type": "boolean", "description": "true: runs only with --yes"},
+          "run": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "argv; placeholders {python} {root} {project} {key}"},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}
