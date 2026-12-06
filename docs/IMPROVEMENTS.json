@@ -1,6 +1,6 @@
 {
   "schema": "socratex-improvements/v1",
-  "updated": "2026-11-29",
+  "updated": "2026-12-06",
   "usage": "Bare list of AI-workflow improvements for a receiving agent. Read all of it, do NOT apply in bulk. Ask the owner with one form which items fit (company policy, client NDA, repo, allowed hooks). Back up the configuration before any change (item 41). Do not copy secrets or private paths from this list. Details: AI-PRACTICES.md (findings log). Optional fields: keywords (lowercase strings; `sox ledger find` matches them first), scope (business or game; none = everywhere), verify (command that exits 0 when installed), install (how, needs consent). On a new computer run modules/tools/scripts/improvements_check.py after pull. Status field: adopted / rejected / considering (see status_legend). One file for every concept weighed, so check here before proposing a plugin or tool again.",
   "legend": {
     "P": "port as is",
@@ -2900,6 +2900,28 @@
         "mermaid",
         "operator understanding",
         "less reading"
+      ]
+    },
+    {
+      "id": 147,
+      "tag": "?",
+      "area": "Orchestration",
+      "title": "Symvibe (infinite board for AI coding agent terminals)",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-06",
+      "source": "Owner link list; owner verdict in chat 2026-12-06",
+      "what": "Board app that runs Claude Code, Codex and Gemini CLI as real terminals side by side: agent status, git per repo, teams, handoffs, voice. Native macOS (Apple Silicon); only an unofficial Windows build exists. Formerly Hypervibe. Subscription, from about $19 (aggregator, unverified).",
+      "why": "Owner verdict: nice, but expensive. Subscription cost, voice is hosted, Windows build is unofficial (supply-chain risk). Overlaps our router session plus subagents. Not worth paying for now.",
+      "expected_result": "One visual place to watch and steer several agents at once.",
+      "result": "Not installed. Judged from the product pages only, not measured.",
+      "result_evidence": "",
+      "keywords": [
+        "symvibe",
+        "hypervibe",
+        "agent board",
+        "multi-agent terminals",
+        "orchestration"
       ]
     }
   ]
