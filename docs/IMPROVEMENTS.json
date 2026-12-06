@@ -2923,6 +2923,157 @@
         "multi-agent terminals",
         "orchestration"
       ]
+    },
+    {
+      "id": 148,
+      "tag": "?",
+      "area": "Skills discovery",
+      "title": "find-skills (vercel-labs/skills meta-skill)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-06",
+      "source": "Owner link list; judged for PHP work and Riftbound Vanguard (Godot) from README and product pages only",
+      "what": "Skill on skills.sh that searches and installs third-party skills through the npx skills CLI. MIT, about 42k stars (identification about 90 percent sure).",
+      "why": "Recommend reject as a permanent install. Needs npx, the CLI sends anonymous telemetry unless DISABLE_TELEMETRY=1 or DO_NOT_TRACK=1, skills.sh rates it medium risk (installs unvetted skills). Wrong tool near NDA repos. Discovery is already covered by INDEX.json and skill-reflect. Browsing skills.sh by hand and reading SKILL.md before copying is enough.",
+      "expected_result": "Find ready-made skills faster.",
+      "result": "Not installed. Judged from README and skills.sh page only.",
+      "result_evidence": "",
+      "keywords": [
+        "find-skills",
+        "skills.sh",
+        "skill discovery",
+        "vercel skills cli"
+      ]
+    },
+    {
+      "id": 149,
+      "tag": "?",
+      "area": "Knowledge base",
+      "title": "obsidian-second-brain (eugeniughelbur, Claude Code skill/plugin pack)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-06",
+      "source": "Owner link list; judged for PHP work and Riftbound Vanguard (Godot) from README and product pages only",
+      "what": "Claude Code skill and plugin with about 48 commands for an Obsidian vault (ingest, reconcile, research). MIT, about 5.6k stars; identification about 70 percent sure, many forks exist. Install via plugin marketplace or curl | bash, needs git and uv. Optional paid research keys.",
+      "why": "Recommend reject as a whole. Session hooks, optional per-prompt note injection (tokens every turn), scheduled agents, an opt-in background agent that runs headless Claude with --dangerously-skip-permissions, and cited URLs go to external services. Conflicts with the no-supply-chain-risk and low-token goals. We already have an Obsidian vault, the obsidian extension and own skills. Read it only for ideas (note templates, ingest and reconcile pattern) and build small own skills.",
+      "expected_result": "A ready second brain in the vault.",
+      "result": "Not installed. Judged from README only.",
+      "result_evidence": "",
+      "keywords": [
+        "obsidian second brain",
+        "obsidian-second-brain",
+        "vault skills",
+        "knowledge base plugin"
+      ]
+    },
+    {
+      "id": 150,
+      "tag": "?",
+      "area": "Performance",
+      "title": "fast-anything (EL4CTEO, profile and port hot code to Rust)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-06",
+      "source": "Owner link list; judged for PHP work and Riftbound Vanguard (Godot) from README and product pages only",
+      "what": "Rust CLI plus Claude Code skill, plugin and MCP server: profiles an app, the agent ports hot functions to Rust, results are checked against recorded calls, swapped in only if equal and faster. Apache-2.0 or MIT, about 6.7k stars, created 2026-11-21, pseudonymous author. Install: global npm package. Speedups are self-reported.",
+      "why": "Recommend reject for now. PHP support goes through FFI, which hosting rarely enables, and CRUD code is bound by I/O and the database, not CPU (profile with Xdebug or Blackfire first). A Rust build chain on client projects is a maintenance and acceptance burden. Godot (GDScript, C#) is not supported; use the engine profiler or GDExtension. A global npm binary from an unknown author is supply-chain risk. Reconsider only for a measured CPU hotspot in a personal non-NDA project, in a sandbox, after reading the source.",
+      "expected_result": "Large speedups of hot paths.",
+      "result": "Not installed. Speedups unverified independently.",
+      "result_evidence": "",
+      "keywords": [
+        "fast-anything",
+        "rust port",
+        "hot path",
+        "profiling agent"
+      ]
+    },
+    {
+      "id": 151,
+      "tag": "?",
+      "area": "Reverse engineering",
+      "title": "craft-anything (storytold, rebuild software from a studied original)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-06",
+      "source": "Owner link list; judged for PHP work and Riftbound Vanguard (Godot) from README and product pages only",
+      "what": "Open-source Rust tool from the ArtCraft team: studies a site, app or game, has a coding agent (Claude Code first) rebuild it and refine it. Desktop app, CLI and MCP server with 320 tools. MIT or Apache-2.0, about 49k stars, self-described early alpha. Optional fal.ai (paid, sends data out) and Ghidra.",
+      "why": "Recommend reject. Built for cloning or reverse-engineering software, to be used only on software you own or may examine, so risky on NDA client repos and not needed for Riftbound. Its own docs say clean-room mode is not an OS sandbox and the agent acts as you; large attack surface (320 tools), alpha quality, long agent loops burn tokens. Overlaps Graphify, Serena, Repomix. Revisit only as an isolated sandbox pilot to study a binary.",
+      "expected_result": "Rebuild a studied app or game with an agent.",
+      "result": "Not installed. Judged from README and a skills.sh snippet.",
+      "result_evidence": "",
+      "keywords": [
+        "craft-anything",
+        "storytold",
+        "artcraft",
+        "reverse engineering",
+        "clone app"
+      ]
+    },
+    {
+      "id": 152,
+      "tag": "A",
+      "area": "Input conversion",
+      "title": "markitdown (Microsoft, files to Markdown)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-06",
+      "source": "Owner link list; judged for PHP work and Riftbound Vanguard (Godot) from README and product pages only",
+      "what": "Python tool and CLI that converts PDF, DOCX, PPTX, XLSX, HTML, CSV, EPUB, images and audio to Markdown for LLMs. MIT, about 200k stars, Python 3.10 to 3.14, optional MCP package. Free; image captioning, transcription and Azure extras call online services.",
+      "why": "Recommend pilot. Useful for PHP work: client specs, PDF, DOCX and XLSX become cheap Markdown before an LLM reads them (far fewer tokens than raw reading). Also fine for Riftbound design docs and sheets. Rules: pinned version in a venv, minimal extras (pdf, docx, pptx, xlsx), local only, no online extras on NDA material, trusted files only (it runs with process privileges). Fills a gap Repomix and the vault do not cover (binary office formats). Could become a small own skill that wraps the CLI.",
+      "expected_result": "Cheap Markdown from office files and PDFs.",
+      "result": "Not installed. Judged from README only; try on one real client spec and compare tokens.",
+      "result_evidence": "",
+      "keywords": [
+        "markitdown",
+        "docx to markdown",
+        "pdf to markdown",
+        "office conversion",
+        "token saving"
+      ]
+    },
+    {
+      "id": 153,
+      "tag": "?",
+      "area": "3D tools",
+      "title": "Forma (wrong-nebula/forma, headless Rust B-rep modeling for agents)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-06",
+      "source": "Owner link list; judged for PHP work and Riftbound Vanguard (Godot) from README and product pages only",
+      "what": "Pure-Rust headless modeling engine driven by agents, often marketed as Blender in Rust; critics say it is a limited engine, not a port. GPL-3.0-or-later, about 10.5k stars, no tagged releases seen. CLI (eval, inspect, lint, render) and an MCP server with 4 tools. Exports glb, obj, stl, 3mf, faceted step; no FBX, no rigging or animation. Speed and token claims are self-reported.",
+      "why": "Recommend considering, no install now. PHP: no fit. Riftbound is a 2D platformer; Godot imports glb so props or blockouts are possible, but there is no sprite or animation pipeline and stylized quality is unverified. Immature (planned parts are only specs), npm and WASM supply chain. Compare with the official Blender MCP (item 83) when a 3D need appears: Blender covers rigging, animation and FBX.",
+      "expected_result": "Agent-driven 3D props without Blender.",
+      "result": "Not installed. Judged from README and secondary posts.",
+      "result_evidence": "",
+      "keywords": [
+        "forma",
+        "blender in rust",
+        "b-rep",
+        "3d modeling agent",
+        "glb export"
+      ]
+    },
+    {
+      "id": 154,
+      "tag": "A",
+      "area": "Session workflow",
+      "title": "koniec-sesji (own end-of-session skill, not an existing tool)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-06",
+      "source": "Owner idea 2026-12-06: if useful, create our own",
+      "what": "Own skill that closes a session: what was done, what is open, next step, learnings logged, memory and notes updated, commit state, so the next session starts without re-reading.",
+      "why": "Recommend build our own, small, and only if it adds something to what exists. Overlap check first: the Finishing section of RULES.md (commit, risk score, routing log), skill_learn capture, progress finish, recall item 87 (session-state restore). A thin wrapper that runs those in order and writes a short handoff note per project may be enough. Applies to PHP work (handoff between client sessions) and Riftbound alike. Decide after item 87 is judged.",
+      "expected_result": "Clean handoff between sessions without re-reading.",
+      "result": "Idea only. Nothing built.",
+      "result_evidence": "",
+      "keywords": [
+        "koniec sesji",
+        "end of session",
+        "handoff",
+        "session close",
+        "session summary"
+      ]
     }
   ]
 }
