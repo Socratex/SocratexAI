@@ -35,3 +35,4 @@ audits/
 
 # Generated install targets (sox install regenerates them; marker header + hash detect hand edits)
 /targets/
+/.claude/settings.local.json
