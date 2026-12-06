@@ -11,6 +11,7 @@
         {"when": "build a new capability or system", "follow": "defaults/rules/TASK-GATING.md (research first), defaults/rules/ROI.md"},
         {"when": "write or review code", "follow": "defaults/rules/CODE-STYLE.md, then the project's own code standard from its INDEX.json"},
         {"when": "choose a model or effort, spawn a subagent or delegate", "follow": "defaults/rules/ROUTING.md and defaults/ROUTING.json"},
+        {"when": "delegate art or asset work to a second agent", "follow": "defaults/rules/CODEX-ART.md"},
         {"when": "plan a multi-stage pipeline where a human reviews each stage", "follow": "defaults/templates/STAGE-CONTRACT.md"},
         {"when": "write a knowledge note, rule document or project doc", "follow": "defaults/templates/KNOWLEDGE-NOTE.md (frontmatter), then update the nearest INDEX.json"},
         {"when": "read big diffs, logs or wide searches; repeat a manual fix; commit AI findings; unsure what counts as a named solution", "follow": "defaults/rules/WORKFLOW-DETAILS.md"},

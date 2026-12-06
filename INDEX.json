@@ -49,6 +49,10 @@
       "what": "How to choose between implementations and when to do the better version now."
     },
     {
+      "path": "defaults/rules/CODEX-ART.md",
+      "what": "How profiles delegate graphics assets to Codex without burning its limit: task shape, budget gate, shape-then-style pipeline, deterministic gates, failure policy."
+    },
+    {
       "path": "defaults/rules/ROUTING.md",
       "what": "Which model and effort to use, when to delegate or escalate, risk-based verification and the outcome log."
     },

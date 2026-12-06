@@ -52,7 +52,7 @@ Applies only when a second agent is enabled in config (today `codex.enabled`; `s
 - Second agent by default (Codex via `/codex:rescue` from Claude Code; when Codex is the main agent these just stay there):
   - searching files and the repo, collecting facts across many files
   - research on the internet (sources, docs, how others solve it)
-  - 2D and 3D art that is judged by look, not by maths: concept art, textures, sprites, models and renders made by hand or by a generator
+  - 2D and 3D art that is judged by look, not by maths: concept art, textures, sprites, models and renders made by hand or by a generator (image generation itself only under `defaults/rules/CODEX-ART.md`: it costs 3 to 5 times a normal turn, so by default Codex gets the scripts and gates, not the generation)
   - summaries of long logs and test output, first drafts of docs and translations
   - mechanical edits from a clear pattern (rename, move, boilerplate)
   - running test suites and gates and reporting only failures; independent review of every logic diff (`/codex:review` or `socratex_reviewer`) before commit
