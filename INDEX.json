@@ -315,6 +315,12 @@
       "what": "Drive the task progress bar (rows drawn above the chat by the task-bar mod). Use on /progress, when the owner asks for a progress bar (\"pasek postępu\", \"progress rows\", \"pokaż postęp zadania\"), or at the start of a medium or big task. Not for trivial tasks."
     },
     {
+      "name": "self-audit",
+      "path": "skills/self-audit",
+      "for": "claude+codex",
+      "what": "Audit project rule files (CLAUDE.md, AGENTS.md) and delete rules for mistakes the current model no longer makes, keeping only facts it cannot work out, with a verbatim backup of every removed line. Use on /self-audit, \"audit CLAUDE.md\", \"audytuj CLAUDE.md\", \"wyczyść reguły\", or when the rule file feels bloated. Not for editing generated files."
+    },
+    {
       "name": "skill-reflect",
       "path": "skills/skill-reflect",
       "for": "claude+codex",
@@ -417,6 +423,10 @@
     {
       "path": "modules/tools/scripts/routing_stats.py",
       "what": "Read logs/routing_log.jsonl and propose routing changes (the LEARNED half of the loop)."
+    },
+    {
+      "path": "modules/tools/scripts/self_audit.py",
+      "what": "Index of rule lines removed from CLAUDE.md / AGENTS.md by the self-audit skill, with counters."
     },
     {
       "path": "modules/tools/scripts/skill_learn.py",

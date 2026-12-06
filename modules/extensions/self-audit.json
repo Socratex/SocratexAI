@@ -1,0 +1,21 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "self-audit",
+  "kind": "install",
+  "category": "workflow",
+  "source": {
+    "path": "skills/self-audit"
+  },
+  "when_to_use": "Project rule files (CLAUDE.md, AGENTS.md) should be trimmed of rules for mistakes the model no longer makes, with a backup of removed lines (/self-audit).",
+  "status": "adopted",
+  "default_enabled": true,
+  "context_cost": {
+    "level": "low",
+    "note": "skill description is listed at session start; the body loads on use"
+  },
+  "risks": "Installed by the SocratexAI installer together with the rest of the core, not alone. Deleting rules is owner-approved per pass; removed lines are backed up in self-audit.json.",
+  "install": [
+    "python core/sox install --plan",
+    "python core/sox install --yes"
+  ]
+}
