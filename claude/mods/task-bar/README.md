@@ -29,7 +29,7 @@ To install permanently, follow the same route as the other mods in `claude/mods/
 
 ## Stacking with usage-band (unverified until installed)
 
-`usage-band` answers `AbovePrompt` on desktop without calling `next`. This mod calls `next(e)` first and wraps the result: `<Box column>{rows}{original}</Box>`, and returns `next(e)` untouched with no rows. Whether both mods show at once depends on handler order, which is unverified.
+`usage-band` answers `AbovePrompt` on desktop without calling `next`. This mod calls `next(e)` first and wraps the result: `<Box column>{original}{rows}</Box>` (rows below the usage band), and returns `next(e)` untouched with no rows. Whether both mods show at once depends on handler order, which is unverified.
 
 Manual check:
 
