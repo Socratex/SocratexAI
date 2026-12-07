@@ -41,6 +41,13 @@ If not done after about 15 minutes of work: stop, leave nothing half-done, repor
 Report in at most 8 bullets: what changed, tests added, what could not be verified.
 ```
 
+## 🧩 Lessons from the terrain-only pilot (Riftbound Vanguard, 2026-12-07)
+- An image model redraws the whole picture: "keep every pixel outside the band identical" cannot be promised by generation. Cut a crop around the area (context on both sides), let the model repaint only the band at 1:1 scale, and paste the band back with a script and a soft mask. Pixels outside the band are then identical by construction.
+- Give the alpha rule only for the repainted area. A rule like "fully opaque below the edge" over the whole image contradicts "outside unchanged" when the source has soft or translucent pixels, and the task ends BLOCKED (H-20261207-004).
+- Tileable strips: shift the image by half its width with wrap-around so the tile join sits in the middle, repaint the join there, shift back. One generation fixes both ends together and the ends match each other.
+- Scripts cannot repair colour problems at tile ends (neon lines, brown bands, vertical smears): smoothing and smearing colours made it worse. Use scripts for geometry (spike removal, soft masks, wrap shift, profile extraction) and the model for texture.
+- One owner yes allows one hero image per task; each further image needs a new task and a new yes. Expect two generations per layer (terrain-only image, join repaint).
+
 ## 🔗 Related
 - `defaults/rules/ROUTING.md` (tiers, load balancing, feedback loop), `defaults/rules/MEASUREMENTS.md` (report numbers with their source).
 - Project docs of the incident: `docs/research/DETERMINISTIC-ASSET-PIPELINE-RESEARCH.md`, `docs/research/BIOME-LAYER-ARCHITECTURE-RESEARCH.md`, `docs/specs/BIOME-LAYER-ROLES-F3-SPEC.md` in Riftbound Vanguard.
