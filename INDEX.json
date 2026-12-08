@@ -25,10 +25,6 @@
       "what": "Engineering standard for writing and reviewing code in any language; the project's own standard wins on conflict."
     },
     {
-      "path": "defaults/rules/TESTS.md",
-      "what": "Tests we never write (UI appearance, texts, mirrors, wiring, stubs, fakes, framework) and delete on sight; what stays."
-    },
-    {
       "path": "defaults/rules/COMMITS.md",
       "what": "When and how Claude and Codex commit, push and squash."
     },
@@ -63,6 +59,10 @@
     {
       "path": "defaults/rules/TASK-GATING.md",
       "what": "When to just do it, when to plan first, when to research first and when to ask."
+    },
+    {
+      "path": "defaults/rules/TESTS.md",
+      "what": "Which tests are never written and which are deleted on sight; keep only real business logic, flows and contracts."
     },
     {
       "path": "defaults/rules/WORKFLOW-DETAILS.md",
@@ -235,20 +235,8 @@
       "what": "Registry of planning micro-checkers. Stage 1 (questions) is the normal AskUserQuestion form led by the main session and has no entry here. A project may add, disable or retier entries in .ai/planning.json. Spec: docs/specs/planning-pipeline/SPEC.md"
     },
     {
-      "path": "defaults/config.json",
-      "what": "Shipped default values of the layered config (lowest layer, read by core/core.py)"
-    },
-    {
       "path": "defaults/DIRECTIVES.json",
       "what": "socratex-directives/v1"
-    },
-    {
-      "path": "defaults/flow.json",
-      "what": "The only place with the order of work steps: if (facts) then (stage, role, rule, gate, tool, ask). Facts and grammar: core/flow.schema.json"
-    },
-    {
-      "path": "defaults/project-check.json",
-      "what": "socratex-project-check/v1"
     },
     {
       "path": "defaults/RISK-RULES.json",
@@ -257,6 +245,18 @@
     {
       "path": "defaults/ROUTING.json",
       "what": "socratex-model-routing/v1"
+    },
+    {
+      "path": "defaults/config.json",
+      "what": "Shipped default values of the layered config (lowest layer, read by core/core.py)"
+    },
+    {
+      "path": "defaults/flow.json",
+      "what": "The only place with the order of work steps: if (facts) then (stage, role, rule, gate, tool, ask). Facts and grammar: core/flow.schema.json"
+    },
+    {
+      "path": "defaults/project-check.json",
+      "what": "socratex-project-check/v1"
     },
     {
       "path": "defaults/adapters/duo.json",
