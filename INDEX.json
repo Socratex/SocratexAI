@@ -25,6 +25,10 @@
       "what": "Engineering standard for writing and reviewing code in any language; the project's own standard wins on conflict."
     },
     {
+      "path": "defaults/rules/TESTS.md",
+      "what": "Tests we never write (UI appearance, texts, mirrors, wiring, stubs, fakes, framework) and delete on sight; what stays."
+    },
+    {
       "path": "defaults/rules/COMMITS.md",
       "what": "When and how Claude and Codex commit, push and squash."
     },
