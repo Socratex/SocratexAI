@@ -24,7 +24,7 @@ Preferences that follow from it (use them for any case the rules below do not co
 - **Explicit costs a little, ceremony costs a lot.** Accept a one-line constructor dependency (`Clock`); reject machinery that only adds indirection (command objects, executors, wrappers, base classes).
 - **Model only what exists.** No stand-in families for things not built, delete dead code, merge two names for one concept.
 - **Structure is not behaviour.** Tests describe what the system does and must survive a full reshuffle of classes and folders.
-- A known tension, to be settled per case with the owner: a trait splits a big class but hides which file holds a method; show both variants side by side.
+- **Traits are boxes inside a class**, not hidden code: they group methods so you see the groups, the class stays one class for callers and the IDE.
 
 ## 🎯 Principle
 - Explicit over elegant. A reader sees what a call does and whether it reads or writes, without opening the class.
@@ -41,7 +41,7 @@ Preferences that follow from it (use them for any case the rules below do not co
 - **No empty wrappers.** A class that only forwards one call is deleted.
 - **A write is a plain service method**, one per operation (`EntryService::createEntry($draft, $actor)`). The service owns the transaction and calls repositories with explicit names. No command objects, no shared change executor, no base class.
 - **A growing service is split into smaller services by area**, each named for its job (about 200 lines is the signal). Never one fat service and never a base class to share code.
-- **Reads and writes of one table are two classes**: `XReadRepository` (find, list) and `XWriteRepository` (lock, insert, update). A big one may be split with traits by area only when it passes about 200 lines; the trade-off is that a trait hides which file holds a method, so show both variants to the owner on the first real case. Tables that are only ever written (logs, change records) get a `Writer`.
+- **Reads and writes of one table are two classes**: `XReadRepository` (find, list) and `XWriteRepository` (lock, insert, update). A big one is organised with traits by area (named boxes inside the class: details, list, status...) once it passes about 200 lines; a trait is still part of that class, so callers and the IDE see one `$repo->findEntryDetailsById()`. Tables that are only ever written (logs, change records) get a `Writer`.
 - **Interfaces for boundaries**: a class that talks to a database or another system keeps an interface (and an in-memory fake where tests use one). In-process classes get no interface.
 - **A boundary that does not exist yet** is one `...Client` class with an explicit "not connected" answer, not a parallel family of `NotImplemented*` / `Demo*` / `No*` classes. Stand-ins nothing binds are deleted.
 - **Pure rule classes** are split by job: `Validator` (input problems), `Calculator` (numbers, derived values), `Policy` (yes/no and next-move decisions). Called from services they are **injected instances**; static only for helpers that a data class or a constant needs.
