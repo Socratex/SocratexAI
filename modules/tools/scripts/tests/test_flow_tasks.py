@@ -28,6 +28,12 @@ class FlowTasks(unittest.TestCase):
         self.assertIsNone(run("taskIdOf('Bash', {result: {backgroundTaskId: ''}})"))
         self.assertIsNone(run("taskIdOf('Bash', undefined)"))
 
+    def test_subagent_call_starts_no_followed_task(self) -> None:
+        # its end notice never reaches this session, so no rule could close the block
+        self.assertIsNone(run("taskIdOf('Bash', {result: {backgroundTaskId: 'bx1'}}, 'agent-7')"))
+        self.assertIsNone(run("taskIdOf('Monitor', {result: {taskId: 'm7'}}, 'agent-7')"))
+        self.assertEqual(run("taskIdOf('Bash', {result: {backgroundTaskId: 'bx1'}}, undefined)"), "bx1")
+
     def test_monitor_task_id_and_other_tools(self) -> None:
         self.assertEqual(run("taskIdOf('Monitor', {result: {taskId: 'm7', timeoutMs: 300000}})"), "m7")
         self.assertIsNone(run("taskIdOf('Read', {result: {taskId: 'x'}})"))  # only Bash and Monitor start tasks
