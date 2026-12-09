@@ -11,6 +11,21 @@ OPTIONAL. Not part of the core rules. It applies only to a project that enabled 
 
 Origin: owner decisions from the MLE backend code review (finance-cc-portal, 2026-12-09). Examples are PHP/Laravel; the rules are language-neutral.
 
+## 👁️ What readable means (the idea behind every rule below)
+Code is readable when a glance at a name or a path, without opening the file, answers four questions:
+1. **What kind of thing is it?** Service, handler, data, validator... (the suffix and the folder say it; a bare noun is data).
+2. **Does it read or write?** The verb and the class name show it; no writing hidden behind a neutral word.
+3. **Who starts it and what does it depend on?** A person or a message/schedule (service vs handler); dependencies (clock, repositories, validators) are visible in the constructor, not reached through statics or globals.
+4. **Where does it happen?** The call that does the work is the call you read; no forwarding layer, no metaphor to translate.
+
+Preferences that follow from it (use them for any case the rules below do not cover):
+- **One way to do each thing.** Same shape everywhere (one refusal object, one clock, one role per folder) beats the locally best trick. Pay in more files or a large one-off move to get uniformity.
+- **Long and plain beats short and clever.** `findEntryDetailsById` over `of` or `leave`. A name may be long; it may not be vague.
+- **Explicit costs a little, ceremony costs a lot.** Accept a one-line constructor dependency (`Clock`); reject machinery that only adds indirection (command objects, executors, wrappers, base classes).
+- **Model only what exists.** No stand-in families for things not built, delete dead code, merge two names for one concept.
+- **Structure is not behaviour.** Tests describe what the system does and must survive a full reshuffle of classes and folders.
+- A known tension, to be settled per case with the owner: a trait splits a big class but hides which file holds a method; show both variants side by side.
+
 ## 🎯 Principle
 - Explicit over elegant. A reader sees what a call does and whether it reads or writes, without opening the class.
 - Domain language lives in data and docs, not in the names of behaviour. A business term is fine as the object of a verb (`cancelCreditNote`), not as the verb or as a metaphor (`leave`, `record`, `Journal`, `Trail`, `Receipt`).
