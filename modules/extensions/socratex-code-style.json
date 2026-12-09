@@ -1,0 +1,17 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "socratex-code-style",
+  "kind": "note",
+  "category": "code",
+  "source": {
+    "path": "defaults/rules/SOCRATEX-CODE-STYLE.md"
+  },
+  "when_to_use": "Optional, off by default: writing or reviewing code in a project that chose explicit role-named style (defaults/rules/SOCRATEX-CODE-STYLE.md).",
+  "status": "adopted",
+  "default_enabled": false,
+  "context_cost": {
+    "level": "low",
+    "note": "An enabled extension adds one startup line; the document loads only when code is written or reviewed."
+  },
+  "risks": "Conflicts with CODE-STYLE.md on naming (business meaning vs explicit role); the project must choose it deliberately. Large refactors to this style are expensive."
+}
