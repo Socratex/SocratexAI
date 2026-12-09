@@ -57,6 +57,10 @@
       "what": "Short security checklist for business and client projects; run only when a change touches auth, secrets, payments, user input or external endpoints. Not for game projects."
     },
     {
+      "path": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "what": "Opt-in code style for object-oriented backends where a reader must see what a call does and whether it reads or writes; names say the role, no domain metaphors."
+    },
+    {
       "path": "defaults/rules/TASK-GATING.md",
       "what": "When to just do it, when to plan first, when to research first and when to ask."
     },

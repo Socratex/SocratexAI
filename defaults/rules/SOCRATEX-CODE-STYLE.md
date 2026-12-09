@@ -1,0 +1,51 @@
+---
+type: rules
+title: SocratexCodeStyle (optional, explicit role-named code)
+description: Opt-in code style for object-oriented backends where a reader must see what a call does and whether it reads or writes; names say the role, no domain metaphors.
+updated: 2026-12-09
+---
+
+# 🧱 SocratexCodeStyle
+
+OPTIONAL. Not part of the core rules. It applies only to a project that enabled the extension `socratex-code-style` (`sox ext enable socratex-code-style` in the project config layer) or whose own rules name it. Where it conflicts with `CODE-STYLE.md` ("names expose business meaning"), this document wins for that project; the project's own rules still win over both.
+
+Origin: owner decisions from the MLE backend code review (finance-cc-portal, 2026-12-09). Examples are PHP/Laravel; the rules are language-neutral.
+
+## 🎯 Principle
+- Explicit over elegant. A reader sees what a call does and whether it reads or writes, without opening the class.
+- Domain language lives in data and docs, not in the names of behaviour. A business term is fine as the object of a verb (`cancelCreditNote`), not as the verb or as a metaphor (`leave`, `record`, `Journal`, `Trail`, `Receipt`).
+
+## 🏷️ Names
+- **A class name ends in its role**: `Controller`, `Service`, `Handler`, `Repository`, `ReadRepository`, `WriteRepository`, `Reader`, `Writer`, `Client`, `Validator`, `Calculator`, `Policy`, `Mapper`, `Factory`, `Command` (console), `Check`. The list is closed; a new role needs a one-line reason in the project glossary.
+- **A bare noun is plain data** (DTO, value object, enum): fields and reading its own fields, nothing else. A noun that is really a service gets the suffix.
+- **Methods are verb + object** and show read or write: write `save`, `insert`, `update`, `delete`, `send`; read `find`, `get`, `load`, `list`, `count`, `exists`. Banned: metaphors and vague verbs (`leave`, `record`, `apply`, `process`, `run` alone, `handle` without an object) and named constructors `of` / `for`.
+- Named constructors describe the source: `fromRequest`, `fromRow`, `fromString`.
+- `Handler` only for entry points driven from outside (message, schedule, job): `handleItemEvent`. `Service` for everything a person triggers: `createEntry`.
+
+## 🧩 Structure
+- **No empty wrappers.** A class that only forwards one call is deleted.
+- **A write is a plain service method**, one per operation (`EntryService::createEntry($draft, $actor)`). The service owns the transaction and calls repositories with explicit names. No command objects, no shared change executor, no base class.
+- **A growing service is split into smaller services by area**, each named for its job (about 200 lines is the signal). Never one fat service and never a base class to share code.
+- **Reads and writes of one table are two classes**: `XReadRepository` (find, list) and `XWriteRepository` (lock, insert, update). A big one may be split with traits by area only when it passes about 200 lines; the trade-off is that a trait hides which file holds a method, so show both variants to the owner on the first real case. Tables that are only ever written (logs, change records) get a `Writer`.
+- **Interfaces for boundaries**: a class that talks to a database or another system keeps an interface (and an in-memory fake where tests use one). In-process classes get no interface.
+- **A boundary that does not exist yet** is one `...Client` class with an explicit "not connected" answer, not a parallel family of `NotImplemented*` / `Demo*` / `No*` classes. Stand-ins nothing binds are deleted.
+- **Pure rule classes** are split by job: `Validator` (input problems), `Calculator` (numbers, derived values), `Policy` (yes/no and next-move decisions). Called from services they are **injected instances**; static only for helpers that a data class or a constant needs.
+- **Time**: one shared `Clock` class, injected by constructor wherever time is read; no direct `now()` in services, handlers or repositories.
+- **Money**: an immutable `Money` value object with named constructors, used inside calculators; the unit (pence, cents) and decimals are static configuration of that class, not in its name. Data classes keep plain string/int fields.
+- **Refusals**: a service call that can say "no" returns one shared answer object (`ServiceAnswer::ok($value)` / `ServiceAnswer::refused(ErrorCode::X)`). No refusal unions, no per-feature refusal enums, no exceptions for ordinary refusals. A result with several real states (posted, retry, needs review) stays an enum inside its result object, named `...Status`.
+- **Data classes are split by direction**: `Dto/Input` (request data), `Dto/View` (what screens and the API return), `Dto/Row` (database rows), `Dto/Domain` (internal values). The suffix still says the kind.
+
+## 📁 Layout
+- **Vertical slices by feature, role folders inside**: `<Module>/<Slice>/{Controller,Service,Handler,ReadRepository,WriteRepository,Writer,Validator,Calculator,Policy,Dto,Command,Provider,Middleware}/`. Folder name equals class suffix, so the role is checkable from the path.
+- Classes used by several slices live in `<Module>/Shared/<Role>/`.
+- Commands, providers and middleware live in their slice and are registered in the bootstrap lists.
+
+## 🧪 Tests
+- Tests describe features and behaviour, not classes. They do not mirror the slice layout and do not depend on the architecture.
+- Architecture guard tests (suffix equals role folder, banned method names, no forwarding classes) are the only structural tests; keep them in their own folder.
+
+## 🔁 Applying it to existing code (refactor)
+- No behaviour change: names, folders and call shapes move; logic does not. A deliberate logic fix is named in its commit body.
+- Write the target style down first, settle every real choice with the owner as short code variants side by side, then cut the work into chunks that do not touch the same files.
+- Use deterministic tools (semantic rename, `ast-grep`, a move script) instead of hand edits; after every chunk run the project's tests, static analysis and formatter, and grep for leftover old names.
+- Stored strings (database names, event names, API paths, permission names, journal action values) never change.
