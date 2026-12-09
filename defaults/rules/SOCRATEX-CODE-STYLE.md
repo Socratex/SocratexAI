@@ -9,7 +9,7 @@ updated: 2026-12-09
 
 OPTIONAL. Not part of the core rules. It applies only to a project that enabled the extension `socratex-code-style` (`sox ext enable socratex-code-style` in the project config layer) or whose own rules name it. Where it conflicts with `CODE-STYLE.md` ("names expose business meaning"), this document wins for that project; the project's own rules still win over both.
 
-Origin: owner decisions from the MLE backend code review (finance-cc-portal, 2026-12-09). Examples are PHP/Laravel; the rules are language-neutral.
+Origin: owner decisions from a backend code review (2026-12-09). Examples are PHP; the rules are language-neutral.
 
 ## 👁️ What readable means (the idea behind every rule below)
 Code is readable when a glance at a name or a path, without opening the file, answers four questions:
@@ -20,7 +20,7 @@ Code is readable when a glance at a name or a path, without opening the file, an
 
 Preferences that follow from it (use them for any case the rules below do not cover):
 - **One way to do each thing.** Same shape everywhere (one refusal object, one clock, one role per folder) beats the locally best trick. Pay in more files or a large one-off move to get uniformity.
-- **Long and plain beats short and clever.** `findEntryDetailsById` over `of` or `leave`. A name may be long; it may not be vague.
+- **Long and plain beats short and clever.** `findOrderDetailsById` over `of` or `leave`. A name may be long; it may not be vague.
 - **Explicit costs a little, ceremony costs a lot.** Accept a one-line constructor dependency (`Clock`); reject machinery that only adds indirection (command objects, executors, wrappers, base classes).
 - **Model only what exists.** No stand-in families for things not built, delete dead code, merge two names for one concept.
 - **Structure is not behaviour.** Tests describe what the system does and must survive a full reshuffle of classes and folders.
@@ -28,26 +28,26 @@ Preferences that follow from it (use them for any case the rules below do not co
 
 ## 🎯 Principle
 - Explicit over elegant. A reader sees what a call does and whether it reads or writes, without opening the class.
-- Domain language lives in data and docs, not in the names of behaviour. A business term is fine as the object of a verb (`cancelCreditNote`), not as the verb or as a metaphor (`leave`, `record`, `Journal`, `Trail`, `Receipt`).
+- Domain language lives in data and docs, not in the names of behaviour. A business term is fine as the object of a verb (`cancelOrder`), not as the verb or as a metaphor (`leave`, `record`, `Journal`, `Trail`, `Receipt`).
 
 ## 🏷️ Names
 - **A class name ends in its role**: `Controller`, `Service`, `Handler`, `Repository`, `ReadRepository`, `WriteRepository`, `Reader`, `Writer`, `Client`, `Validator`, `Calculator`, `Policy`, `Mapper`, `Factory`, `Command` (console), `Check`. The list is closed; a new role needs a one-line reason in the project glossary.
 - **A bare noun is plain data** (DTO, value object, enum): fields and reading its own fields, nothing else. A noun that is really a service gets the suffix.
 - **Methods are verb + object** and show read or write: write `save`, `insert`, `update`, `delete`, `send`; read `find`, `get`, `load`, `list`, `count`, `exists`. Banned: metaphors and vague verbs (`leave`, `record`, `apply`, `process`, `run` alone, `handle` without an object) and named constructors `of` / `for`.
 - Named constructors describe the source: `fromRequest`, `fromRow`, `fromString`.
-- `Handler` only for entry points driven from outside (message, schedule, job): `handleItemEvent`. `Service` for everything a person triggers: `createEntry`.
+- `Handler` only for entry points driven from outside (message, schedule, job): `handlePaymentEvent`. `Service` for everything a person triggers: `createOrder`.
 
 ## 🧩 Structure
 - **No empty wrappers.** A class that only forwards one call is deleted.
-- **A write is a plain service method**, one per operation (`EntryService::createEntry($draft, $actor)`). The service owns the transaction and calls repositories with explicit names. No command objects, no shared change executor, no base class.
+- **A write is a plain service method**, one per operation (`OrderService::createOrder($draft, $actor)`). The service owns the transaction and calls repositories with explicit names. No command objects, no shared change executor, no base class.
 - **A growing service is split into smaller services by area**, each named for its job (about 200 lines is the signal). Never one fat service and never a base class to share code.
-- **Reads and writes of one table are two classes**: `XReadRepository` (find, list) and `XWriteRepository` (lock, insert, update). A big one is organised with traits by area (named boxes inside the class: details, list, status...) once it passes about 200 lines; a trait is still part of that class, so callers and the IDE see one `$repo->findEntryDetailsById()`. Tables that are only ever written (logs, change records) get a `Writer`.
+- **Reads and writes of one table are two classes**: `XReadRepository` (find, list) and `XWriteRepository` (lock, insert, update). A big one is organised with traits by area (named boxes inside the class: details, list, status...) once it passes about 200 lines; a trait is still part of that class, so callers and the IDE see one `$repo->findOrderDetailsById()`. Tables that are only ever written (logs, change records) get a `Writer`.
 - **Interfaces for boundaries**: a class that talks to a database or another system keeps an interface (and an in-memory fake where tests use one). In-process classes get no interface.
-- **A boundary that is not built yet is built as its final structure**: the real class with its real role name and signatures (`ApproverClient::findNamesByPermission`), no interface until a second implementation is needed, and the body says "not implemented" in a way that shouts: a thrown `NotImplementedException` when callers would otherwise get wrong data, or an empty/safe answer with a `// NOT IMPLEMENTED YET: <how it will work>` comment when the caller already handles that answer. It shouts in the IDE (the marker is greppable) or at runtime if something depends on it. Never a parallel stand-in family (`NotImplemented*`, `Demo*`, `Fixed*`, `No*`, `NotConnected*`) and no config switches: we do not build structures to show that something is missing.
+- **A boundary that is not built yet is built as its final structure**: the real class with its real role name and signatures (`ShippingRateClient::findRatesByParcel`), no interface until a second implementation is needed, and the body says "not implemented" in a way that shouts: a thrown `NotImplementedException` when callers would otherwise get wrong data, or an empty/safe answer with a `// NOT IMPLEMENTED YET: <how it will work>` comment when the caller already handles that answer. It shouts in the IDE (the marker is greppable) or at runtime if something depends on it. Never a parallel stand-in family (`NotImplemented*`, `Demo*`, `Fixed*`, `No*`, `NotConnected*`) and no config switches: we do not build structures to show that something is missing.
 - **Pure rule classes** are split by job: `Validator` (input problems), `Calculator` (numbers, derived values), `Policy` (yes/no and next-move decisions). Called from services they are **injected instances**; static only for helpers that a data class or a constant needs.
 - **Time**: one shared `Clock` class, injected by constructor wherever time is read; no direct `now()` in services, handlers or repositories.
-- **Money**: an immutable `Money` value object with named constructors, used inside calculators; the unit (pence, cents) and decimals are static configuration of that class, not in its name. Data classes keep plain string/int fields.
-- **Refusals**: a service call that can say "no" returns one shared answer object (`ServiceAnswer::ok($value)` / `ServiceAnswer::refused(ErrorCode::X)`). No refusal unions, no per-feature refusal enums, no exceptions for ordinary refusals. A result with several real states (posted, retry, needs review) stays an enum inside its result object, named `...Status`.
+- **Money**: an immutable `Money` value object with named constructors, used inside calculators; the unit (cents, pence) and decimals are static configuration of that class, not in its name. Data classes keep plain string/int fields.
+- **Refusals**: a service call that can say "no" returns one shared answer object (`ServiceAnswer::ok($value)` / `ServiceAnswer::refused(ErrorCode::X)`). No refusal unions, no per-feature refusal enums, no exceptions for ordinary refusals. A result with several real states (paid, retry, needs review) stays an enum inside its result object, named `...Status`.
 - **Data classes are split by direction**: `Dto/Input` (request data), `Dto/View` (what screens and the API return), `Dto/Row` (database rows), `Dto/Domain` (internal values). The suffix still says the kind.
 
 ## 📁 Layout
@@ -64,6 +64,6 @@ Preferences that follow from it (use them for any case the rules below do not co
 - Write the target style down first, settle every real choice with the owner as short code variants side by side, then cut the work into chunks that do not touch the same files.
 - Use deterministic tools (semantic rename, `ast-grep`, a move script) instead of hand edits; after every chunk run the project's tests, static analysis and formatter, and grep for leftover old names.
 - Stored strings (database names, event names, API paths, permission names, journal action values) never change.
-- PHP tooling, tested 2026-12-09 (Laravel 12, PHP 8.4): Serena (Intelephense) returns no rename edits for PHP and cannot move a class, so it is not used for this. `ast-grep` (binary `ast-grep`, not `sg`) renames methods by name (check same-named methods on other classes first). A small move script (namespace, file, class name, every FQCN in code/strings/docblocks/docs, `use` for same-namespace users) moves classes; reference implementation: `finance-cc-portal/mle-backend/scripts/refactor/mvclass.php`. After each step: formatter on touched files only, autoload check, static analysis, grep for leftovers.
+- PHP tooling, tested 2026-12-09 (PHP 8.4 with a PSR-4 framework app): Serena (Intelephense) returns no rename edits for PHP and cannot move a class, so it is not used for this. `ast-grep` (binary `ast-grep`, not `sg`) renames methods by name (check same-named methods on other classes first). A small move script (namespace, file, class name, every FQCN in code/strings/docblocks/docs, `use` for same-namespace users) moves classes; about 100 lines using `PhpToken`; keep a copy in the refactoring project. After each step: formatter on touched files only, autoload check, static analysis, grep for leftovers.
 - Settling choices works best as one doubt at a time with short code variants side by side taken from the real code (the owner decides faster from code than from rules), each decision written down at once as a precedent.
 - Long refactors: target-style document, then a class map (every class: target place, new name, action), then chunks one session each, run in order, each committed and gated, one squash at the end (only unpushed commits).
