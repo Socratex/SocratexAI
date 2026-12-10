@@ -55,7 +55,8 @@ app/
 | Concrete boundary not built yet (no interface, no I/O) | Application (its interface goes to Domain when the boundary is built) |
 | Entity, value object, enum, row (stored shape of an own table) | Domain |
 | Policy, Calculator, Factory, Mapper that import only Domain | Domain |
-| Policy, Calculator, Factory that touch a port, a log or view data | Application (name unchanged) |
+| Policy, Calculator, Factory that use a port or only Domain classes | Domain |
+| Policy, Calculator, Factory that build view data, orchestrate or log | Application (name unchanged) |
 | Domain exception | Domain (it must not import HTTP; render it in the exception handler) |
 | Database repository implementation, HTTP / queue client, writer, foreign-shape formatter | Infrastructure |
 | Health check (probes the running system) | Infrastructure |
@@ -63,7 +64,7 @@ app/
 | Clock, generic helpers with no business meaning | Common |
 | Business value used by many contexts (money), answer envelope used by many | Shared |
 
-How a class gets its layer, in this order: (1) framework entry points and the kit stay where they are; (2) the class suffix gives a start layer from the table; (3) purity: a Policy / Calculator / Factory stays Domain only while every class of the app it imports is Domain, otherwise it is Application (repeat until nothing moves, a chain moves together); (4) a short override list holds the judgements, each with a reason.
+How a class gets its layer, in this order: (1) framework entry points and the kit stay where they are; (2) the class suffix gives a start layer from the table; (3) purity: a Policy / Calculator / Factory stays Domain only while every class of the app it imports is Domain (ports are Domain), otherwise it is Application (repeat until nothing moves, a chain moves together); (4) a short override list holds the judgements, each with a reason.
 
 How a sub-domain is chosen: by the business noun the class is about, not by its technical kind. A big shared pile is cut by that noun; the noun that most classes import becomes its own context (the core entity of the app is a context, not "Shared").
 
