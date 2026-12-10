@@ -51,7 +51,7 @@ Preferences that follow from it (use them for any case the rules below do not co
 - **Data classes are split by direction**: `Dto/Input` (request data), `Dto/View` (what screens and the API return), `Dto/Row` (database rows), `Dto/Domain` (internal values). The suffix still says the kind.
 
 ## 📁 Layout
-- **Vertical slices by feature, role folders inside**: `<Module>/<Slice>/{Controller,Service,Handler,ReadRepository,WriteRepository,Writer,Validator,Calculator,Policy,Dto,Command,Provider,Middleware}/`. Folder name equals class suffix, so the role is checkable from the path.
+- **Vertical slices by feature, role folders inside**: `<Module>/<Slice>/{Controller,Service,Handler,Repository/Read,Repository/Write,Writer,Validator,Calculator,Policy,Dto,Command,Provider,Middleware}/`. Folder name equals class suffix, so the role is checkable from the path (`Repository/Read/XReadRepository.php`, `Repository/Write/XWriteRepository.php`).
 - Classes used by several slices live in `<Module>/Shared/<Role>/`.
 - Commands, providers and middleware live in their slice and are registered in the bootstrap lists.
 
