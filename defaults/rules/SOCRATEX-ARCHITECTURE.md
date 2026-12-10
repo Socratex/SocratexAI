@@ -1,42 +1,95 @@
 ---
 type: rules
-title: SocratexArchitecture (optional, four layers per business context)
-description: Opt-in folder architecture for business code - contexts split into Application, Domain, Infrastructure and View, then into business sub-domains.
+title: SocratexArchitecture (optional, ADIV: four layers per business context)
+description: Opt-in rules for structuring a business backend: contexts split into Application, Domain, Infrastructure and View, then into business sub-domains; where every kind of class goes, which imports are allowed and how to start or migrate a project.
 updated: 2026-12-10
 ---
 
-# 🏛️ SocratexArchitecture
+# 🏛️ SocratexArchitecture (ADIV)
 
 OPTIONAL. Not part of the core rules. It applies only to a project that enabled the extension `socratex-architecture` (`sox ext enable socratex-architecture` in the project config layer) or whose own rules name it. The project's own rules win. Existing code keeps its layout unless the owner asks for a migration.
 
-## 🧱 The four layers
-- **Application**: use cases, orchestration, command and query handlers. Knows the domain, never HTTP or the database.
-- **Domain**: entities, value objects, business rules, invariants. Knows nothing outside itself.
-- **Infrastructure**: persistence, external APIs, messaging, implementations of adapters and ports.
-- **View**: views and controllers (what talks to the user or the caller).
+ADIV = **A**pplication, **D**omain, **I**nfrastructure, **V**iew. It sits above SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`): that one says how a class is named and written, this one says where it lives and what it may import. Examples are PHP; the rules are language-neutral.
 
-Dependency direction: `View` -> `Application` -> `Domain`. `Infrastructure` implements the ports declared in `Application` and `Domain`. `Domain` depends on nobody.
+## 🧱 The four layers
+- **Application**: use cases, orchestration, command and query handlers, input data, validators, answers, and the **ports** (interfaces of repositories, clients, writers). Knows the domain; never HTTP, never a concrete database class.
+- **Domain**: entities, value objects, enums, business rules (policies, calculators), stored shapes (rows) of the context's own tables, domain exceptions. Depends on nobody.
+- **Infrastructure**: persistence, external APIs, messaging, health probes, implementations of ports, the context's service provider.
+- **View**: what talks to the caller: controllers, console commands, API schema and docs, response mappers, route file, response-shaped data (`View/Data/`).
+
+Dependency direction: `View` -> `Application` -> `Domain`; `Infrastructure` implements the ports declared in `Application` and sees `Domain`. `Common` is visible to everyone.
 
 ## 📁 Layout
 ```
 app/
-├── Contexts/                 business contexts
-│   └── <Context>/            e.g. Invoices, Warehouse
-│       ├── Application/<SubDomain>/
-│       ├── Domain/<SubDomain>/
-│       ├── Infrastructure/<SubDomain>/
-│       └── View/<SubDomain>/
-├── Shared/                   shared between contexts (something that lies between two contexts); same four layers when needed
-└── Common/                   generic, no business meaning (the project's own kit)
+├── Contexts/                  business contexts
+│   └── <Context>/             e.g. Invoices, Warehouse
+│       ├── Application/[<SubDomain>/]
+│       ├── Domain/[<SubDomain>/]
+│       ├── Infrastructure/[<SubDomain>/]
+│       └── View/[<SubDomain>/]      (+ View/Data/, routes file)
+├── Shared/<Layer>/<SubDomain>/      generic code several contexts use, no business entity of any one context
+└── Common/                          no business meaning at all (the project's own kit; one-way: it imports nothing of the app)
 ```
-- First split is by business context, second by layer, third by business sub-domain (e.g. `InvoiceEntry`), never by technical type.
-- A class that belongs to two contexts moves to `Shared`; a class with no business meaning moves to `Common`.
-- Every context has the same four layer folders; an empty layer is not created until it has a class.
+- Namespace equals path. First split is by business context, second by layer, third by business sub-domain, never by technical type.
+- The app itself is the top business domain: when the whole application is one product, its contexts sit directly in `app/Contexts/`, there is no extra "product" context.
+- A context gets a sub-domain folder only when it has more than one (`Application/InvoiceEntry/`, `Application/InvoiceRun/`). A context with one sub-domain keeps classes directly in the layer folder.
+- A layer folder is created only when the context has a class for it. No empty folders.
+- Role folders (`Controller/`, `Service/`, `Repository/Read|Write`) are not used: the layer, the sub-domain and the class suffix say what a class is.
+
+## 🗺️ Where each kind of class goes
+| Class | Layer |
+|---|---|
+| Controller, console command, API schema, response mapper, route file | View |
+| Response-shaped data (what screens and the API return) | View, `View/Data/` |
+| Service, Handler, Validator | Application |
+| Request-shaped input data | Application |
+| Answer / refusal envelope of a use case | Application |
+| Port (repository, client, writer interface) | Application |
+| Concrete boundary not built yet (no interface, no I/O) | Application |
+| Entity, value object, enum, row (stored shape of an own table) | Domain |
+| Policy, Calculator, Factory, Mapper that import only Domain | Domain |
+| Policy, Calculator, Factory that touch a port, a log or view data | Application (name unchanged) |
+| Domain exception | Domain (it must not import HTTP; render it in the exception handler) |
+| Database repository implementation, HTTP / queue client, writer, foreign-shape formatter | Infrastructure |
+| Health check (probes the running system) | Infrastructure |
+| The context's service provider | Infrastructure (composition root) |
+| Clock, generic helpers with no business meaning | Common |
+| Business value used by many contexts (money), answer envelope used by many | Shared |
+
+How a class gets its layer, in this order: (1) framework entry points and the kit stay where they are; (2) the class suffix gives a start layer from the table; (3) purity: a Policy / Calculator / Factory stays Domain only while every class of the app it imports is Domain, otherwise it is Application (repeat until nothing moves, a chain moves together); (4) a short override list holds the judgements, each with a reason.
+
+How a sub-domain is chosen: by the business noun the class is about, not by its technical kind. A big shared pile is cut by that noun; the noun that most classes import becomes its own context (the core entity of the app is a context, not "Shared").
+
+## 🔒 Import rules (checked by a guard test)
+1. Domain imports nothing from Application, Infrastructure or View.
+2. Application imports nothing from Infrastructure, and from View only `View/Data/` of its own context or of Shared.
+3. Infrastructure imports nothing from View.
+4. View imports nothing from Infrastructure (inject the port).
+5. Context to context: only the other context's Domain, Application and `View/Data/`, never its Infrastructure or the rest of its View, and only along an edge listed in the test with a reason. A new edge is a design decision.
+6. Every class sits under a layer folder (or is Common / a framework entry point) and its suffix is allowed in that layer.
+7. A declarative `#[Bind(Impl::class)]` on a port is not an import. A service provider (composition root) may import another context's Infrastructure from a named allowlist.
+8. Framework HTTP classes (`Request`, `JsonResponse`) never appear in Domain or Application: controllers unpack the request into input data, exceptions are rendered by the handler. Transactions and logging in Application services are allowed unless the project decides on a transaction port.
+9. Every allowlist entry in the test carries a reason and is checked for staleness (it must still match a real import).
+
+## 🧩 Composition
+- A context has its own routes file in `View/` and its own service provider in `Infrastructure/` when it needs one; the framework-level provider stays at the app root. Route paths, middleware and permission strings are not changed by moving a file.
+- Console commands are View (a caller-facing entry point, like a controller); handlers driven by messages or schedules are Application.
+- Tests describe behaviour, do not mirror the folder layout and survive a full move of classes. Test doubles live in the tests' own support folder.
+
+## 🚀 New project or new context
+1. Name the business contexts (nouns the business uses), not technical modules.
+2. Create only the layer folders you have classes for; add a sub-domain folder only for the second sub-domain.
+3. Write the guard test first (layers and context edges), with an empty allowlist.
+4. Put every port in Application and its implementation in Infrastructure in the same sub-domain.
+5. Anything used by two contexts: first check whether one of them owns the noun (then import along a declared edge); only then move it to Shared.
+6. Update the project's index and decision records (a new context, a new edge).
+
+## 🔁 Migrating existing code
+- Moves and renames only; behaviour and stored strings (tables, events, permissions, API and route paths) do not change. A deliberate fix (a leak the layers expose) is its own small change with its own test, named in the commit.
+- Order: write the target and decide every real choice with the owner as side-by-side variants; generate a class map (every class: current place, target place, layer, chunk) with a script, never by hand; run chunks of about 40 classes that do not touch the same files, each one session, committed and gated (tests, static analysis, formatter, autoload check, leftover-name grep, route-list baseline when routes move); a guard test in dual mode (old layout or new) until the last move, then rewritten to the final layout; cleanup of empty folders and docs last.
+- A move script (namespace, file, every reference in code, strings and docs) beats hand edits; keep it outside the repository tree.
 
 ## 🔗 With SocratexCodeStyle
-- The layers are the level above the role folders: `Application/InvoiceEntry/InvoiceEntryService.php`, `Infrastructure/InvoiceEntry/InvoiceEntryReadRepository.php`.
-- Class names keep their role suffix (Service, Handler, ReadRepository, WriteRepository, Controller...). The `Repository/Read` and `Repository/Write` sub-folders are not used: the layer and the sub-domain already say where a class lives.
-- A role belongs to one layer: Controller and view data in `View`; Service, Handler, Validator, Policy in `Application` (pure rules about an entity in `Domain`); Repository implementations, Client, Writer in `Infrastructure`; entities, value objects, Calculator in `Domain`.
-
-## 🧪 Checks
-- A guard test fails when `Domain` imports from `Application`, `Infrastructure` or `View`, when `Application` imports from `Infrastructure` or `View`, or when a context imports another context's layers directly (go through `Shared` or an interface).
+- Class names keep their role suffix (Service, Handler, ReadRepository, WriteRepository, Controller...). The `Repository/Read|Write` sub-folders are not used: layer and sub-domain already say where a class lives (`Infrastructure/InvoiceEntry/DbInvoiceEntryReadRepository.php`).
+- Banned method names, the closed role list, `Clock`, `Money` and the refusal envelope from SocratexCodeStyle stay in force; the guard test checks suffix-to-layer instead of folder-to-suffix.

@@ -6,7 +6,7 @@
   "source": {
     "path": "defaults/rules/SOCRATEX-ARCHITECTURE.md"
   },
-  "when_to_use": "Optional, off by default: designing or placing business code in a project that chose the four-layer context architecture (defaults/rules/SOCRATEX-ARCHITECTURE.md).",
+  "when_to_use": "Optional, off by default: designing, placing or migrating business code in a project that chose the ADIV four-layer context architecture (defaults/rules/SOCRATEX-ARCHITECTURE.md).",
   "status": "adopted",
   "default_enabled": false,
   "context_cost": {
