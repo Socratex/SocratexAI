@@ -57,6 +57,27 @@ Preferences that follow from it (use them for any case the rules below do not co
 - With the optional `socratex-architecture` extension the four layers (`Application`, `Domain`, `Infrastructure`, `View`) sit above these role folders and replace the `Repository/Read|Write` split (`defaults/rules/SOCRATEX-ARCHITECTURE.md`).
 - Commands, providers and middleware live in their slice and are registered in the bootstrap lists.
 
+## 💬 Comments
+- Every comment is UCE (see `defaults/STYLE.md`), without emoji: telegraphic, no fluff, line breaks.
+- One thought per line. A new thought is a new line. No run-on paragraphs.
+- Short plain words. Subject, verb, thing.
+- No filler ("it should be noted that", "in order to", "therefore"), no hedging, no linking words of argument.
+- A side note goes in short parentheses.
+- A comment says WHY (a decision, a trap, a rule the code cannot say, a contract with another system). It never repeats what the code says.
+- No plan or question ids as the only explanation: say the rule in plain words. An id may stay only as a pointer to a decision document, next to what the decision is.
+- Long business explanation lives in a document; the comment keeps one line and a pointer.
+- No commented-out code. A TODO or FIXME carries its reason.
+- Applies to docblocks and to inline comments.
+
+Example:
+```php
+// Bad: Order, every time (so a repeated call is safe and an unknown outcome is always read before it is retried):
+// Good:
+// Same order every call.
+// Repeat is safe.
+// Unknown outcome is read before any retry.
+```
+
 ## 🧪 Tests
 - Tests describe features and behaviour, not classes. They do not mirror the slice layout and do not depend on the architecture.
 - Architecture guard tests (suffix equals role folder, banned method names, no forwarding classes) are the only structural tests; keep them in their own folder.
