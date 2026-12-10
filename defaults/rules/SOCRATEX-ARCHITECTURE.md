@@ -12,12 +12,18 @@ OPTIONAL. Not part of the core rules. It applies only to a project that enabled 
 ADIV = **A**pplication, **D**omain, **I**nfrastructure, **V**iew. It sits above SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`): that one says how a class is named and written, this one says where it lives and what it may import. Examples are PHP; the rules are language-neutral.
 
 ## 🧱 The four layers
-- **Application**: use cases, orchestration, command and query handlers, input data, validators, answers, and the **ports** (interfaces of repositories, clients, writers). Knows the domain; never HTTP, never a concrete database class.
-- **Domain**: entities, value objects, enums, business rules (policies, calculators), stored shapes (rows) of the context's own tables, domain exceptions. Depends on nobody.
-- **Infrastructure**: persistence, external APIs, messaging, health probes, implementations of ports, the context's service provider.
-- **View**: what talks to the caller: controllers, console commands, API schema and docs, response mappers, route file, response-shaped data (`View/Data/`).
+- **Application**: use cases, orchestration, command and query handlers, input data, validators, answers. Knows the domain and uses the ports declared there; never a concrete database or client class.
+- **Domain**: entities, value objects, enums, business rules (policies, calculators), stored shapes (rows) of the context's own tables, domain exceptions, and the **ports** (interfaces of repositories, clients, writers) that Application needs. Depends on nobody.
+- **Infrastructure**: persistence, external APIs, messaging, health probes, implementations of the ports declared in Domain, the context's service provider.
+- **View**: everything a caller or an operator sees or triggers: controllers, console commands, API schema and docs, response mappers, route file, response-shaped data (`View/Data/`). Things that are shown together live next to each other (one folder per screen, endpoint group or command family), not spread by technical kind.
 
-Dependency direction: `View` -> `Application` -> `Domain`; `Infrastructure` implements the ports declared in `Application` and sees `Domain`. `Common` is visible to everyone.
+Who may depend on whom:
+- Application -> Domain: yes.
+- Infrastructure -> Domain: yes.
+- Application -> Infrastructure: never. Application and Infrastructure talk only through the interfaces (ports) declared in Domain; Infrastructure implements them, Application uses them.
+- View <-> Application: either may depend on the other (a controller calls a service, a service may return view data).
+- View -> Infrastructure and Infrastructure -> View: no. View may use Domain.
+- Domain depends on nobody. `Common` is visible to everyone.
 
 ## 📁 Layout
 ```
@@ -41,12 +47,12 @@ app/
 | Class | Layer |
 |---|---|
 | Controller, console command, API schema, response mapper, route file | View |
-| Response-shaped data (what screens and the API return) | View, `View/Data/` |
+| Response-shaped data (what screens and the API return) | View, `View/Data/` (Application may use it) |
 | Service, Handler, Validator | Application |
 | Request-shaped input data | Application |
 | Answer / refusal envelope of a use case | Application |
-| Port (repository, client, writer interface) | Application |
-| Concrete boundary not built yet (no interface, no I/O) | Application |
+| Port (repository, client, writer interface) | Domain |
+| Concrete boundary not built yet (no interface, no I/O) | Application (its interface goes to Domain when the boundary is built) |
 | Entity, value object, enum, row (stored shape of an own table) | Domain |
 | Policy, Calculator, Factory, Mapper that import only Domain | Domain |
 | Policy, Calculator, Factory that touch a port, a log or view data | Application (name unchanged) |
@@ -63,10 +69,10 @@ How a sub-domain is chosen: by the business noun the class is about, not by its 
 
 ## 🔒 Import rules (checked by a guard test)
 1. Domain imports nothing from Application, Infrastructure or View.
-2. Application imports nothing from Infrastructure, and from View only `View/Data/` of its own context or of Shared.
-3. Infrastructure imports nothing from View.
-4. View imports nothing from Infrastructure (inject the port).
-5. Context to context: only the other context's Domain, Application and `View/Data/`, never its Infrastructure or the rest of its View, and only along an edge listed in the test with a reason. A new edge is a design decision.
+2. Application imports nothing from Infrastructure; it may import View (view data) and Domain.
+3. Infrastructure imports only Domain (and Common); nothing from Application or View.
+4. View imports nothing from Infrastructure (inject the port); it may import Application and Domain.
+5. Context to context: only the other context's Domain, Application and View data, never its Infrastructure or the rest of its View, and only along an edge listed in the test with a reason. A new edge is a design decision.
 6. Every class sits under a layer folder (or is Common / a framework entry point) and its suffix is allowed in that layer.
 7. A declarative `#[Bind(Impl::class)]` on a port is not an import. A service provider (composition root) may import another context's Infrastructure from a named allowlist.
 8. Framework HTTP classes (`Request`, `JsonResponse`) never appear in Domain or Application: controllers unpack the request into input data, exceptions are rendered by the handler. Transactions and logging in Application services are allowed unless the project decides on a transaction port.
@@ -81,7 +87,7 @@ How a sub-domain is chosen: by the business noun the class is about, not by its 
 1. Name the business contexts (nouns the business uses), not technical modules.
 2. Create only the layer folders you have classes for; add a sub-domain folder only for the second sub-domain.
 3. Write the guard test first (layers and context edges), with an empty allowlist.
-4. Put every port in Application and its implementation in Infrastructure in the same sub-domain.
+4. Put every port (interface) in Domain and its implementation in Infrastructure in the same sub-domain.
 5. Anything used by two contexts: first check whether one of them owns the noun (then import along a declared edge); only then move it to Shared.
 6. Update the project's index and decision records (a new context, a new edge).
 
