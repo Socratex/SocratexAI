@@ -58,7 +58,7 @@
     },
     {
       "path": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "what": "Opt-in folder architecture for business code - contexts split into Application, Domain, Infrastructure and View, then into business sub-domains."
+      "what": "Opt-in rules for structuring a business backend: contexts split into Application, Domain, Infrastructure and View, then into business sub-domains; where every kind of class goes, which imports are allowed and how to start or migrate a project."
     },
     {
       "path": "defaults/rules/SOCRATEX-CODE-STYLE.md",
