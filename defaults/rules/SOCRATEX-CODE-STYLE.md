@@ -2,7 +2,7 @@
 type: rules
 title: SocratexCodeStyle (optional, explicit role-named code)
 description: Opt-in code style for object-oriented backends where a reader must see what a call does and whether it reads or writes; names say the role, no domain metaphors.
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # 🧱 SocratexCodeStyle
@@ -35,6 +35,7 @@ Preferences that follow from it (use them for any case the rules below do not co
 - **A bare noun is plain data** (DTO, value object, enum): fields and reading its own fields, nothing else. A noun that is really a service gets the suffix.
 - **Methods are verb + object** and show read or write: write `save`, `insert`, `update`, `delete`, `send`; read `find`, `get`, `load`, `list`, `count`, `exists`. Banned: metaphors and vague verbs (`leave`, `record`, `apply`, `process`, `run` alone, `handle` without an object) and named constructors `of` / `for`.
 - Named constructors describe the source: `fromRequest`, `fromRow`, `fromString`.
+- **Variables, properties and parameters follow the same grammar.** A plain noun is data, a plural noun is a group of data, a role noun is something that does work. An object that holds behaviour is named by its role, singular: lowerCamelCase of the class short name (`$entryReadRepository`, `$answerMapper`, `$holdEndCalculator`). Never a plural or a metaphor for a service (`$answers` for a mapper reads as a list of answers; `$journal`, `$store`, `$flow`, `$calendar`, `$transport` hide the role). A plural name is only for a real collection of data. Two dependencies of one class get distinct qualified names. A guard test checks constructor properties and parameters: type ends in a role suffix, name must contain that role word.
 - `Handler` only for entry points driven from outside (message, schedule, job): `handlePaymentEvent`. `Service` for everything a person triggers: `createOrder`.
 
 ## 🧩 Structure
