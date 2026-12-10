@@ -1,0 +1,17 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "socratex-architecture",
+  "kind": "note",
+  "category": "code",
+  "source": {
+    "path": "defaults/rules/SOCRATEX-ARCHITECTURE.md"
+  },
+  "when_to_use": "Optional, off by default: designing or placing business code in a project that chose the four-layer context architecture (defaults/rules/SOCRATEX-ARCHITECTURE.md).",
+  "status": "adopted",
+  "default_enabled": false,
+  "context_cost": {
+    "level": "low",
+    "note": "An enabled extension adds one startup line; the document loads only when code is placed or designed."
+  },
+  "risks": "Conflicts with the Repository/Read and Repository/Write folders of SocratexCodeStyle; the project must choose it deliberately. Migrating existing code to it is expensive."
+}

@@ -53,6 +53,7 @@ Preferences that follow from it (use them for any case the rules below do not co
 ## 📁 Layout
 - **Vertical slices by feature, role folders inside**: `<Module>/<Slice>/{Controller,Service,Handler,Repository/Read,Repository/Write,Writer,Validator,Calculator,Policy,Dto,Command,Provider,Middleware}/`. Folder name equals class suffix, so the role is checkable from the path (`Repository/Read/XReadRepository.php`, `Repository/Write/XWriteRepository.php`).
 - Classes used by several slices live in `<Module>/Shared/<Role>/`.
+- With the optional `socratex-architecture` extension the four layers (`Application`, `Domain`, `Infrastructure`, `View`) sit above these role folders and replace the `Repository/Read|Write` split (`defaults/rules/SOCRATEX-ARCHITECTURE.md`).
 - Commands, providers and middleware live in their slice and are registered in the bootstrap lists.
 
 ## 🧪 Tests
