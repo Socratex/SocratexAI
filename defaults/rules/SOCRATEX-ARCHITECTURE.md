@@ -101,4 +101,4 @@ How a sub-domain is chosen: by the business noun the class is about, not by its 
 
 ## 🔗 With SocratexCodeStyle
 - Class names keep their role suffix (Service, Handler, ReadRepository, WriteRepository, Controller...). The `Repository/Read|Write` sub-folders are not used: layer and sub-domain already say where a class lives (`Infrastructure/InvoiceEntry/DbInvoiceEntryReadRepository.php`).
-- Banned method names, the closed role list, `Clock`, `Money` and the refusal envelope from SocratexCodeStyle stay in force; the guard test checks suffix-to-layer instead of folder-to-suffix.
+- Banned method names, the role rule (`er`/`or` plus extra roles), `Clock`, `Money` and the refusal envelope from SocratexCodeStyle stay in force; the guard test checks suffix-to-layer instead of folder-to-suffix.
