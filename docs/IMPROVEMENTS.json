@@ -1,6 +1,6 @@
 {
   "schema": "socratex-improvements/v1",
-  "updated": "2026-11-29",
+  "updated": "2026-12-12",
   "usage": "Bare list of AI-workflow improvements for a receiving agent. Read all of it, do NOT apply in bulk. Ask the owner with one form which items fit (company policy, client NDA, repo, allowed hooks). Back up the configuration before any change (item 41). Do not copy secrets or private paths from this list. Details: AI-PRACTICES.md (findings log). Optional fields: keywords (lowercase strings; `sox ledger find` matches them first), scope (business or game; none = everywhere), verify (command that exits 0 when installed), install (how, needs consent). On a new computer run modules/tools/scripts/improvements_check.py after pull. Status field: adopted / rejected / considering (see status_legend). One file for every concept weighed, so check here before proposing a plugin or tool again.",
   "legend": {
     "P": "port as is",
@@ -2900,6 +2900,32 @@
         "mermaid",
         "operator understanding",
         "less reading"
+      ]
+    },
+    {
+      "id": 147,
+      "tag": "A",
+      "area": "Context, usage, cost",
+      "title": "Anthropic harness audit (Unhobbling agent harnesses)",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-12",
+      "source": "Instagram collection ai (reels by nateherkai, chase.h.ai, stridejosh.ai, prinon.turio, cooper.simson), caption-level only",
+      "what": "Audit of the rules, hooks and skills we load, based on Anthropic's post on habits that cost more without gains. Reported numbers: forced subagents on every task +55% cost per ticket with no gain, a reviewer on every step +89% cost with no better accuracy, Claude Code system prompt cut by over 80% with no measurable loss, 6,000-token budget solved 41% of tickets vs 100% with 40,000. Tooling named: prompt-audit and harness-audit (run via /doctor prompt-audit). Practices: review the diff before adding a rule, test one change at a time, delete most skills and keep a lean setup.",
+      "why": "Owner agreed to track it as considering. Two of our rules touch the reported costs: the router always delegates (forced subagents) and review runs in a separate context. Numbers come from Anthropic's own benchmark and may not hold for us, so measure first, change nothing before. Next step: run prompt-audit on our setup and record the session-start size (see item 88), then decide on the delegation rule separately. Source post not read yet (Lance Martin on the Claude blog); verify before relying on the numbers.",
+      "expected_result": "Lower cost and a leaner prompt with no loss in quality.",
+      "result": "Not measured yet.",
+      "result_evidence": "vendor: Anthropic blog post as quoted in Instagram captions, not verified",
+      "keywords": [
+        "unhobbling",
+        "prompt-audit",
+        "harness-audit",
+        "bloated CLAUDE.md",
+        "too many rules",
+        "forced subagents",
+        "review every step",
+        "za drogo",
+        "token cost"
       ]
     }
   ]
