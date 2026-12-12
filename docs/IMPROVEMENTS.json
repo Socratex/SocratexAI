@@ -2950,6 +2950,29 @@
         "ratchet",
         "hook generator"
       ]
+    },
+    {
+      "id": 149,
+      "tag": "A",
+      "area": "Style and communication",
+      "title": "GitHub Spec Kit (spec-driven development)",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-12",
+      "source": "Instagram collection ai (charles.bennett.ai), caption-level only",
+      "what": "Free GitHub toolkit for spec-first work, about 150k stars. Commands: /specify (describe), /clarify (agent asks about gaps), /plan (tech stack), /tasks (ordered work), /implement. Works with Claude Code, Codex and 25+ agents.",
+      "why": "Owner agreed to track it as considering. Overlaps our own /spec skill (item 4), which ends at SPEC.md; Spec Kit adds plan, tasks and implement, which our flow already covers elsewhere, so installing it would duplicate stages. Worth borrowing ideas only: compare its clarify step and task format with our SPEC.md. Do not install.",
+      "expected_result": "Fewer builds of the wrong thing from vague prompts.",
+      "result": "Not evaluated yet.",
+      "result_evidence": "",
+      "keywords": [
+        "spec-driven",
+        "spec kit",
+        "vibe coding wrong thing",
+        "clarify step",
+        "task breakdown",
+        "specification first"
+      ]
     }
   ]
 }
