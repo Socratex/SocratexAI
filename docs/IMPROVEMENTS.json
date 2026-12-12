@@ -2927,6 +2927,29 @@
         "za drogo",
         "token cost"
       ]
+    },
+    {
+      "id": 148,
+      "tag": "?",
+      "area": "Hooks and gates",
+      "title": "Ratchet (CLAUDE.md rules turned into hooks)",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-12",
+      "source": "Instagram collection ai (clayton.baryo, 6 free Claude Code skills), caption-level only",
+      "what": "Free open-source Claude Code skill that turns rules written in CLAUDE.md into hooks the agent cannot skip. Mechanism, install path and hook compatibility are unknown from the caption.",
+      "why": "Owner agreed to track it as considering. Fits our split between advisory and hard rules (items 29, 34): a rule that matters should be a hook, not a prose request. Hooks are agent configuration, so any trial needs a backup and an explicit owner yes. Next step: read the repo and compare with our guard hook before any install, ideally during a review of advisory rules.",
+      "expected_result": "Rules that today depend on the agent's compliance become enforced.",
+      "result": "Not evaluated yet.",
+      "result_evidence": "",
+      "keywords": [
+        "rules to hooks",
+        "CLAUDE.md enforcement",
+        "agent skips rules",
+        "hard rules",
+        "ratchet",
+        "hook generator"
+      ]
     }
   ]
 }
