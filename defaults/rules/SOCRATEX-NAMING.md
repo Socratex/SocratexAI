@@ -1,11 +1,11 @@
 ---
 type: rules
-title: SocratexRoles (dictionary: what a role is in a class name)
+title: SocratexNaming (dictionary: what a role is in a class name)
 description: Opt-in dictionary for SocratexCodeStyle: a class name ending in a role does work, any other name is data; the er/or rule, extra roles, data exceptions and a regex for guard tests.
 updated: 2026-12-12
 ---
 
-# 📖 SocratexRoles
+# 📖 SocratexNaming
 
 OPTIONAL. Part of SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`, section Names). Applies with it.
 Goal: a reader sees from the class name whether it DOES work (role) or only holds data.

@@ -7,7 +7,7 @@ updated: 2026-12-14
 
 # SocratexArchitecture + SocratexCodeStyle: proposal
 
-Sources: `defaults/rules/SOCRATEX-ARCHITECTURE.md` (ADIV), `defaults/rules/SOCRATEX-CODE-STYLE.md`, `defaults/rules/SOCRATEX-ROLES.md`, extensions `modules/extensions/socratex-*.json`.
+Sources: `defaults/rules/SOCRATEX-ARCHITECTURE.md` (ADIV), `defaults/rules/SOCRATEX-CODE-STYLE.md`, `defaults/rules/SOCRATEX-NAMING.md`, extensions `modules/extensions/socratex-*.json`.
 Reference: Graca's "Explicit Architecture" infographic (Google drawing, opened without sign-in) and the "Domain-Driven Hexagon" picture (sstatic). Both read as images; the article itself is only cited from the ADIV doc, not re-read here.
 Status: proposal only. Nothing in the rules was changed.
 
@@ -139,7 +139,7 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 | Choice of sub-domain by business noun, Shared vs context ownership | meaning | Review | n/a |
 | Whether a bound is a real boundary | meaning | Review | n/a |
 
-### SocratexCodeStyle and SocratexRoles
+### SocratexCodeStyle and SocratexNaming
 | Rule | Check | Tool | Effort |
 |---|---|---|---|
 | Class name ends in a role word, or is data (role regex, data-exception list, framework suffixes) | regex on class name | PHPArkitect, PHPStan, Test | low |
