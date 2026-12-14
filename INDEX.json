@@ -37,6 +37,10 @@
       "what": "Before trusting or reporting a measured number (FPS, latency, speedup, eval result): decide first, find the limiter, rule out a wrong measurement."
     },
     {
+      "path": "defaults/rules/EASY-QUESTIONS.md",
+      "what": "EQ mode: when writing to others, ask only blockers; cheap-to-change points go as one-line notices with a default."
+    },
+    {
       "path": "defaults/rules/REVIEW.md",
       "what": "What to run and check before reporting a change as done."
     },

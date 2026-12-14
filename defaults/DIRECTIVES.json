@@ -24,6 +24,7 @@
         {"when": "review a diff before reporting done", "follow": "defaults/rules/REVIEW.md"},
         {"when": "the owner asks why code or a decision is the way it is", "follow": "history first: git log -S / git blame / commit and PR messages; read the code only if history has no answer, and say which of the two answered"},
         {"when": "a business or client project change touches auth, secrets, payments, user input or external endpoints (not game projects)", "follow": "defaults/rules/SECURITY-REVIEW.md"},
+        {"when": "draft a message that asks other people questions (status, blockers, requirements)", "follow": "defaults/rules/EASY-QUESTIONS.md (EQ: ask only blockers, send cheap-to-change points as one-line notices with a default)"},
         {"when": "write a report to the owner", "follow": "defaults/STYLE.md"},
         {"when": "learn something new about working with AI", "follow": "docs/AI-PRACTICES.md findings log"},
         {"when": "the owner corrects you during a skill, or a skill step fails, needs a workaround or misfires", "follow": "modules/tools/scripts/skill_learn.py add (one sentence); never patch the skill on the spot"},
