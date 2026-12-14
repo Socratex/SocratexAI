@@ -234,3 +234,8 @@ Owner decisions: borrowed and configured beats invented; assembly direction chec
 - Verified on Riftbound Vanguard (read-only): the pure library has 0 banned-time symbols; project status unchanged.
 - Still open: our own style step for C# (editorconfig cannot be injected the same way; check whether `dotnet format` honours global properties), assembly reference checker from `.csproj`/`.asmdef`, whether to write own Roslyn rules for bare role words and weak method names (today ast-grep).
 
+## C# + Unity preset, step 3 (2026-12-14)
+- Checker `assembly-direction` (files only, no build): a `.csproj` outside the engine folder must not reference engine projects or `UnityEngine`/`UnityEditor`; an `.asmdef` must not reference an editor-only asmdef from a runtime one, nor an engine asmdef from a `noEngineReferences` one. GUID references are resolved through the `.meta` files. It complements the project's own NetArchTest test (owner: both).
+- Riftbound Vanguard (read-only): 0 findings, consistent with its own architecture test. Unit tests cover both directions on temp projects.
+- Still open: our own style step for C#, own Roslyn rules only where no analyzer covers a rule, build of test projects in the `--build` step.
+

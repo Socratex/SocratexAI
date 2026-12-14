@@ -82,6 +82,38 @@ def test_on_request_step_runs_only_when_asked(tmp_path, monkeypatch):
     monkeypatch.setattr(standards_pipeline.standards_run, "_out_dir", lambda project: tmp_path)
     monkeypatch.setattr(standards_pipeline.standards_run, "run_ast_grep", lambda *a, **k: [])
     standards_pipeline.check(tmp_path, SELECTION)
-    assert calls == []
+    assert "types" not in calls
     standards_pipeline.check(tmp_path, SELECTION, on_request=True)
-    assert calls == ["types"]
+    assert "types" in calls
+
+
+def _asmdef(path: Path, name: str, refs=(), editor=False, no_engine=False, guid="aaaa"):
+    import json
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"name": name, "references": list(refs), "includePlatforms": ["Editor"] if editor else [], "noEngineReferences": no_engine}))
+    path.with_name(path.name + ".meta").write_text(f"guid: {guid}\n")
+
+
+def test_assembly_direction_flags_back_references(tmp_path):
+    preset = standards.load_preset("csharp-unity")
+    (tmp_path / "Unity/Lib").mkdir(parents=True)
+    (tmp_path / "Unity/Lib/Lib.csproj").write_text("<Project/>")
+    (tmp_path / "src/Core").mkdir(parents=True)
+    (tmp_path / "src/Core/Core.csproj").write_text(
+        '<Project><ItemGroup><ProjectReference Include="..\\..\\Unity\\Lib\\Lib.csproj" /><Reference Include="UnityEngine.CoreModule" /></ItemGroup></Project>')
+    _asmdef(tmp_path / "Unity/Assets/Ed/Ed.asmdef", "Ed", editor=True, guid="eeee")
+    _asmdef(tmp_path / "Unity/Assets/Rt/Rt.asmdef", "Rt", refs=["GUID:eeee"])
+    _asmdef(tmp_path / "Unity/Assets/Pure/Pure.asmdef", "Pure", refs=["Rt"], no_engine=True)
+    messages = " | ".join(f["message"] for f in standards_dotnet.assembly_direction(preset, tmp_path))
+    assert "engine project" in messages and "UnityEngine.CoreModule" in messages
+    assert "runtime assembly Rt references editor-only assembly Ed" in messages
+    assert "engine-free assembly Pure references engine assembly Rt" in messages
+
+
+def test_assembly_direction_accepts_engine_to_library(tmp_path):
+    preset = standards.load_preset("csharp-unity")
+    (tmp_path / "src/Core").mkdir(parents=True)
+    (tmp_path / "src/Core/Core.csproj").write_text("<Project/>")
+    _asmdef(tmp_path / "Unity/Assets/Rt/Rt.asmdef", "Rt")
+    _asmdef(tmp_path / "Unity/Assets/Ed/Ed.asmdef", "Ed", refs=["Rt"], editor=True, guid="eeee")
+    assert standards_dotnet.assembly_direction(preset, tmp_path) == []

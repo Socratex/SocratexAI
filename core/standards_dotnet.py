@@ -4,6 +4,7 @@ Language-neutral work (ast-grep, filters, step order) lives in standards_pipelin
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -65,7 +66,66 @@ def build_command(csproj: Path, project: Path, files: dict[str, str], out: Path)
             "-nologo", "-v", "q"]
 
 
+_SKIP = {"obj", "bin", "Library", "Temp", "Packages", "Builds", "node_modules"}
+
+
+def _walk(project: Path, pattern: str) -> list[Path]:
+    return [p for p in sorted(project.rglob(pattern)) if not _SKIP & set(p.relative_to(project).parts[:-1])]
+
+
+def _asmdefs(project: Path) -> dict[str, dict]:
+    """Every asmdef by name: {name, file, refs [names], editor (editor-only), no_engine}. GUID references are resolved via the .meta files."""
+    by_guid, found = {}, {}
+    for path in _walk(project, "*.asmdef"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        meta = path.with_name(path.name + ".meta")
+        guid = re.search(r"^guid:\s*(\w+)", meta.read_text(encoding="utf-8"), re.M) if meta.is_file() else None
+        found[data["name"]] = {"name": data["name"], "file": str(path), "refs": data.get("references", []),
+                               "editor": data.get("includePlatforms") == ["Editor"], "no_engine": bool(data.get("noEngineReferences"))}
+        if guid:
+            by_guid[guid.group(1)] = data["name"]
+    for item in found.values():
+        item["refs"] = [by_guid.get(ref[5:], ref) if ref.startswith("GUID:") else ref for ref in item["refs"]]
+    return found
+
+
+def assembly_direction(preset: dict, project: Path) -> list[dict]:
+    """References go one way: engine -> pure library, never back. Read from .csproj and .asmdef files; nothing is built."""
+    engine = preset["layout"]["engine_dir"]
+    module = "architecture.layers"
+    found = []
+
+    def hit(file: str, message: str) -> None:
+        found.append({"tool": "assembly-files", "module": module, "file": file, "line": "", "message": message})
+
+    engine_projects = {p.resolve() for p in (project / engine).rglob("*.csproj") if not _SKIP & set(p.relative_to(project).parts[:-1])}
+    for csproj in (p for p in _walk(project, "*.csproj") if p.resolve() not in engine_projects and engine not in p.relative_to(project).parts):
+        text = csproj.read_text(encoding="utf-8", errors="replace")
+        for ref in re.findall(r'<ProjectReference\s+Include="([^"]+)"', text):
+            target = (csproj.parent / ref.replace("\\", "/")).resolve()
+            if target in engine_projects or engine in target.relative_to(project.resolve()).parts[:1]:
+                hit(str(csproj), f"pure library references an engine project: {ref}")
+        for ref in re.findall(r'<Reference\s+Include="(Unity(?:Engine|Editor)[^"]*)"', text):
+            hit(str(csproj), f"pure library references the engine assembly {ref}")
+    asm = _asmdefs(project)
+    for item in asm.values():
+        for ref in item["refs"]:
+            other = asm.get(ref)
+            if not other:
+                continue
+            if other["editor"] and not item["editor"]:
+                hit(item["file"], f"runtime assembly {item['name']} references editor-only assembly {ref}")
+            if item["no_engine"] and not other["no_engine"]:
+                hit(item["file"], f"engine-free assembly {item['name']} references engine assembly {ref}")
+    return found
+
+
 def run_step(preset: dict, project: Path, step: dict, out: Path, with_types: bool = True) -> list[dict] | None:
+    if step["tool"] == "assembly-files":
+        return assembly_direction(preset, project)
     if step["tool"] != "dotnet-build":
         return None
     files = build_files(preset, project, out)
