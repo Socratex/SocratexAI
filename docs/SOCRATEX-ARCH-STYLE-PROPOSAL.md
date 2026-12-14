@@ -83,11 +83,11 @@ Selection is per module, with a short form for the common cases. Each of `archit
 
 Module ids (first cut, one per heading of the documents):
 architecture: `layers`, `contexts`, `ports-in-domain`, `import-rules`, `composition`, `migration`.
-style: `naming-roles` (the SocratexNaming dictionary), `method-verbs`, `no-wrappers`, `read-write-split`, `clock-and-money`, `refusal-envelope`, `data-by-direction`, `comments-uce`, `tests`.
+style: see `modules/standards/registry.json` (the authoritative list; 15+ modules incl. `naming-roles`, `naming-path-independence`, `role-folders`).
 
 - A named preset (`profile`) may be added later as a shortcut for a stored `use` + `except` set. Owner (2026-12-14): module switches with "use all" and "all except X" are the core, not a later add-on. Step 1 of the rollout is `use` + `except`; step 2 adds `only`, `overrides` and presets.
 - Each module is one heading of the existing documents, given a stable id (`architecture.import-rules`, `style.naming-roles`). The Markdown stays the human source; a JSON registry `modules/standards/registry.json` lists id, document heading, depends_on, conflicts_with, checkable (see section 3).
-- `conflicts_with` makes the known clash explicit: `style.read-write-split` (folders `Repository/Read|Write`) excludes `architecture.layers`: with both on, `sox` reports the conflict and asks which side to drop. `sox` validates the file and fails on a conflict or an unknown id.
+- `conflicts_with` makes the known clash explicit: `style.role-folders` (folders `Repository/Read|Write` and other role folders) excludes `architecture.layers`: with both on, `sox` reports the conflict and asks which side to drop. `sox` validates the file and fails on a conflict or an unknown id.
 - `sox context --project` lists only the enabled modules' headings, so the agent loads less text than the two full documents (about 22 KB today).
 - Without the key nothing changes: the old extension switches keep working (they become presets `adiv` and `explicit`).
 
@@ -180,3 +180,14 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 - Write `modules/standards/registry.json` and its schema (stable ids per heading, depends_on, conflicts_with, checkable).
 - Write the four gap rules into SOCRATEX-ARCHITECTURE.md as modules (events and aggregates as optional modules, off by default).
 - `sox` validation and a runner that generates Deptrac / PHPArkitect / PHPStan / ast-grep configs from the enabled modules (section 3 table is the input list).
+
+## Language-neutral by design (owner, 2026-12-14)
+- SocratexAI is not built for PHP. PHP is one implementation, delivered as a language preset. Next: C# with Unity (RiftboundVanguard), then others as projects appear.
+- Split: rule documents and module ids stay language-neutral. A preset `modules/standards/presets/<lang>.json` holds what is language-specific: role words, framework suffixes, starter data exceptions, analyser tools, source extensions.
+- Project selects it with `code_standard.preset` (`"php"`). Done: `presets/php.json`, validation in `core/standards.py`, schema key.
+- The PHP examples inside the rule documents and the PHP lists in SOCRATEX-NAMING.md (extra roles, framework suffixes, data exceptions) are to move into the preset; the documents then reference it. Not done yet.
+- Section 3 tool names (Deptrac, PHPStan...) are the PHP preset's tools; another language fills the same slots (layers, types, patterns) with its own (for C#: Roslyn analyzers, NetArchTest or ArchUnitNET; to be checked when that preset is written).
+
+## Step 1 status (2026-12-14)
+- Done: `modules/standards/registry.json` (21 modules, depends_on, conflicts_with, checkable), `core/standards.py`, `sox standards show [--project]`, `code_standard` in `core/config.schema.json`, `tests/test_standards.py` (12 pass).
+- Not done: filtering `sox context` by enabled modules, the four gap rules, the check runner.
