@@ -2,7 +2,7 @@
 type: rules
 title: SocratexArchitecture (optional, ADIV: four layers per business context)
 description: Opt-in rules for structuring a business backend: contexts split into Application, Domain, Infrastructure and View, then into business sub-domains; where every kind of class goes, which imports are allowed and how to start or migrate a project.
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 # 🏛️ SocratexArchitecture (ADIV)
@@ -80,6 +80,26 @@ How a sub-domain is chosen: by the business noun the class is about, not by its 
 7. A declarative binding on a port (an attribute or annotation naming its implementation) is not an import. A composition root (the wiring module) may import another context's Infrastructure from a named allowlist.
 8. Framework HTTP request and response classes never appear in Domain or Application: controllers unpack the request into input data, exceptions are rendered by the handler. Transactions and logging in Application services are allowed unless the project decides on a transaction port.
 9. Every allowlist entry in the test carries a reason and is checked for staleness (it must still match a real import).
+
+## 📖 Read path (module `read-path`)
+- A query does not have to go through the domain model. A read handler asks a read port (declared in Domain, implemented in Infrastructure) and returns view data directly.
+- Reads never change state; a handler is either a read handler or a write handler, never both (this is the read/write split of SocratexCodeStyle seen from the layers).
+- The write path keeps the full domain: entities, rules, write port. No rule of the business is copied into a read handler; if a read needs a rule, the rule is a Domain policy both paths call.
+
+## 🛡️ Anti-corruption (module `anti-corruption`)
+- A foreign system (another service, a vendor API, a legacy table) has its own shapes and names. Those shapes stop in Infrastructure.
+- One translator per foreign system maps the foreign shape to domain types (and back for writes). The port in Domain speaks only domain words.
+- A foreign field name, status code or enum never appears in Domain or Application. When the foreign model changes, only the translator changes.
+
+## 📣 Domain events (module `domain-events`, opt-in)
+- A business fact that already happened is a past-tense event: `InvoicePaid`, never `PayInvoice`. It is a plain data class in Domain.
+- Domain code raises it; Application handlers react (send, project, call another context). The raiser does not know the handlers.
+- An event is a stored contract: renaming or reshaping one is a migration, not a refactor. Across contexts, only the event type crosses (rule 5 of the import rules).
+
+## 🧺 Aggregates (module `aggregates`, opt-in)
+- Entities that must stay consistent together form one aggregate with one root entity. Outside code holds and loads only the root.
+- Rules that span the group live on the root; one write port per aggregate loads and saves the whole group in one transaction.
+- Other aggregates are referenced by identity, not by object. A change that needs two aggregates in one transaction is a design smell: split it or use an event.
 
 ## 🧩 Composition
 - A context has its own routes file in `View/` and its own composition root in `Infrastructure/` when it needs one; the framework-level one stays at the app root. Route paths, middleware and permission strings are not changed by moving a file.

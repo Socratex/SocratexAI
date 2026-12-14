@@ -208,6 +208,12 @@ Principle (owner): write code the way the owner writes it, then adjust it to wha
 - PHPArkitect rules: a class whose name ends in `Controller`, `Command`, `Middleware` must live in View; `Service`, `Handler`, `Validator` in Application; `Provider` in Infrastructure (preset `rules.suffix_layer`). Generated into `state/standards/<project>/phparkitect.php`. Proved on a temp project (a Controller in Domain is flagged); clean on `backend`.
 - Rector rename map: `sox standards rename --project P --map FILE [--write]`, dry-run unless `--write`. Map: `classes {old FQCN: new FQCN}`, `methods [{class, old, new}]`. Rector rewrites every reference (checked on a temp project); it does not move or rename the file itself, that stays with the move script.
 - No hook installed anywhere (owner: not for now). `sox standards hook` only prints the script.
-- Open: the map itself is still hand-written; generating it from a migration class map is the next step.
 
-- Not done: more ast-grep rules, naming rules in PHPArkitect, installing the hook in a project, `sox context` filtering.
+## PHP preset, round 3 (2026-12-14): PHP side finished except hook install
+- Four gap rules written into SOCRATEX-ARCHITECTURE.md as modules: `read-path`, `anti-corruption` (on with `use: all`), `domain-events`, `aggregates` (marked `opt_in`: left out of `use: all`, switched on with `also: [...]`). Schema has the new `also` key.
+- `sox context --project P` now prints which modules are ON and which are OFF (with section names to skip) when the project has a `code_standard` block.
+- PHPArkitect step `class-names`: no class named by a bare role word (registry `naming.common_role_words` + extra roles + framework suffixes; so `Handler`, `Controller`, `Manager` alone fail, `PaymentEventHandler` passes) and no stand-in families (`NotImplemented*`, `Demo*`, `NotConnected*`). Step `suffix-layer` now exempts `Common` (the project's own kit).
+- ast-grep step `direct-time`: no `now()`, `Carbon::now()`, `new DateTime(Immutable)` outside `*Clock.php`.
+- Rename map can be generated: `sox standards rename --map FILE` accepts a migration class map (a JSON list of rows `{from, to}` plus optional `old_method`/`new_method`, or `{rows: [...]}`) and converts it to the Rector map. Moving files stays with the move script.
+- Tried on `backend` (read-only, `check --all --no-phpstan`): 3 findings, all real (a `Validator` in Infrastructure, a `NotConnected*` stand-in, `Pence::of`). Negative test on a temp project: bare `Handler`, `Demo*`, `now()` all flagged.
+- Still open: hook install (owner: not now), a pass over `backend` `artisan test` (not run: may touch a database), whether `Handler` without an object and bare `handle` stay banned, the CODE-STYLE role-folder wording versus path independence, then the C# check for PHP leaks.

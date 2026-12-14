@@ -414,6 +414,12 @@ def cmd_context(args: argparse.Namespace) -> int:
     else:
         print("\n".join(knowledge.format_context(result)))
         print("Read top to bottom; a later row wins on conflict; a row marked (missing) is skipped.")
+        if args.project:
+            import standards
+            try:
+                print("\n".join(standards.context_lines(core.resolve(args.project)["values"].get("code_standard"))))
+            except standards.StandardsError as exc:
+                print(f"error: code_standard: {exc}", file=sys.stderr)
     for line in result["errors"]:
         print(f"error: {line}", file=sys.stderr)
     return 1 if result["errors"] else 0
@@ -630,7 +636,7 @@ def build_parser() -> argparse.ArgumentParser:
         if _name == "fix":
             _p.add_argument("files", nargs="*")
         if _name == "rename":
-            _p.add_argument("--map", required=True, help="rename map JSON: classes {old: new}, methods [{class, old, new}]")
+            _p.add_argument("--map", required=True, help="rename map JSON (classes {old: new}, methods [{class, old, new}]) or a class map (list of rows {from, to})")
             _p.add_argument("--write", action="store_true", help="really change files")
     context_cmd = top.add_parser("context", help="ordered list of files to read for a project, general to most important")
     context_cmd.add_argument("--project", help="project repo folder (or a project key); without it only the global layers are listed")

@@ -51,8 +51,8 @@
       "properties": {
         "schema": {"type": "string", "enum": ["socratex-code-standard/v1"]},
         "preset": {"type": "string"},
-        "architecture": {"type": "object", "additionalProperties": false, "properties": {"use": {"type": "string", "enum": ["all", "none"]}, "except": {"type": "array", "items": {"type": "string"}}, "only": {"type": "array", "items": {"type": "string"}}}},
-        "style": {"type": "object", "additionalProperties": false, "properties": {"use": {"type": "string", "enum": ["all", "none"]}, "except": {"type": "array", "items": {"type": "string"}}, "only": {"type": "array", "items": {"type": "string"}}}},
+        "architecture": {"type": "object", "additionalProperties": false, "properties": {"use": {"type": "string", "enum": ["all", "none"]}, "except": {"type": "array", "items": {"type": "string"}}, "also": {"type": "array", "items": {"type": "string"}}, "only": {"type": "array", "items": {"type": "string"}}}},
+        "style": {"type": "object", "additionalProperties": false, "properties": {"use": {"type": "string", "enum": ["all", "none"]}, "except": {"type": "array", "items": {"type": "string"}}, "also": {"type": "array", "items": {"type": "string"}}, "only": {"type": "array", "items": {"type": "string"}}}},
         "overrides": {"type": "object", "additionalProperties": {"type": "object", "required": ["value", "why"], "additionalProperties": false, "properties": {"value": {}, "why": {"type": "string"}}}},
         "enforce": {"type": "object", "additionalProperties": false, "properties": {"guard_test": {"type": "string"}, "static": {"type": "array", "items": {"type": "string"}}}},
         "disable": {"type": "array", "items": {"type": "string"}},

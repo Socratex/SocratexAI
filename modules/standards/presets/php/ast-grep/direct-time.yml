@@ -1,0 +1,14 @@
+id: direct-time
+language: php
+severity: error
+message: Read time through the injected Clock, not directly
+ignores:
+  - "**/*Clock.php"
+rule:
+  any:
+    - pattern: now()
+    - pattern: Carbon::now()
+    - pattern: new DateTime()
+    - pattern: new DateTimeImmutable()
+    - pattern: new \DateTime()
+    - pattern: new \DateTimeImmutable()
