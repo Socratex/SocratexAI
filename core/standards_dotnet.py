@@ -4,6 +4,8 @@ Language-neutral work (ast-grep, filters, step order) lives in standards_pipelin
 
 from __future__ import annotations
 
+import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -38,8 +40,50 @@ def class_names_rule(preset: dict, out: Path) -> Path:
     return path
 
 
+_WARNING = re.compile(r"^(?P<file>.+?)\((?P<line>\d+),\d+\): (?:warning|error) (?P<code>[A-Z]+\d+): (?P<msg>.*?) \[")
+
+
+def build_files(preset: dict, project: Path, out: Path) -> dict[str, str]:
+    """Files for the type-aware build, kept in the state dir: the project is never edited. Our props import the project's own
+    Directory.Build.props first, then add the banned-symbols analyzer; the targets file drops the project's old obj/bin from compilation."""
+    symbols = out / "BannedSymbols.txt"
+    symbols.write_text("".join(f"{sym};{why}\n" for sym, why in preset["rules"]["banned_symbols"]), encoding="utf-8")
+    props = out.resolve() / "socratex.props"
+    props.write_text('<Project>\n  <Import Project="$(SocratexProjectProps)" Condition="\'$(SocratexProjectProps)\' != \'\' And Exists(\'$(SocratexProjectProps)\')" />\n'
+                     f'  <ItemGroup>\n    <Compile Remove="obj/**;bin/**" />\n    <PackageReference Include="{preset["tools"]["analyzer_package"]}" Version="*" PrivateAssets="all" />\n'
+                     '    <AdditionalFiles Include="$(SocratexDir)BannedSymbols.txt" />\n  </ItemGroup>\n</Project>\n', encoding="utf-8")
+    targets = out.resolve() / "socratex.targets"
+    targets.write_text('<Project>\n  <ItemGroup>\n    <Compile Remove="$(MSBuildProjectDirectory)/obj/**;$(MSBuildProjectDirectory)/bin/**" />\n  </ItemGroup>\n</Project>\n', encoding="utf-8")
+    return {"props": str(props), "targets": str(targets), "dir": str(out.resolve()) + "/"}
+
+
+def build_command(csproj: Path, project: Path, files: dict[str, str], out: Path) -> list[str]:
+    build = (out / "build" / csproj.stem).resolve()
+    return ["dotnet", "build", str(csproj), f"-p:DirectoryBuildPropsPath={files['props']}", f"-p:DirectoryBuildTargetsPath={files['targets']}",
+            f"-p:SocratexDir={files['dir']}", f"-p:SocratexProjectProps={project / 'Directory.Build.props'}",
+            f"-p:BaseIntermediateOutputPath={build}/obj/", f"-p:MSBuildProjectExtensionsPath={build}/obj/", f"-p:BaseOutputPath={build}/bin/",
+            "-nologo", "-v", "q"]
+
+
 def run_step(preset: dict, project: Path, step: dict, out: Path, with_types: bool = True) -> list[dict] | None:
-    return None  # every csharp-unity checker is an ast-grep step; dispatched by standards_pipeline
+    if step["tool"] != "dotnet-build":
+        return None
+    files = build_files(preset, project, out)
+    shutil.rmtree(out / "build", ignore_errors=True)  # stale redirected obj/bin makes duplicate-attribute errors
+    found, seen = [], set()
+    for root in pure_roots(preset, project):
+        for csproj in sorted((project / root).glob("*.csproj")):
+            if "Microsoft.NET.Test.Sdk" in csproj.read_text(encoding="utf-8", errors="replace"):
+                continue  # test projects reference the library; a shared redirected obj dir breaks that build (not solved)
+            proc = subprocess.run(build_command(csproj, project, files, out), cwd=project, capture_output=True, text=True)
+            for line in (proc.stdout + proc.stderr).splitlines():
+                hit = _WARNING.match(line.strip())
+                if hit and hit["code"].startswith("RS0030") and (hit["file"], hit["line"]) not in seen:
+                    seen.add((hit["file"], hit["line"]))
+                    found.append({"tool": "dotnet-build", "module": "style.clock-and-money", "file": hit["file"], "line": hit["line"], "message": hit["msg"]})
+            if proc.returncode:
+                found.append({"tool": "dotnet-build", "message": f"{csproj.name}: build failed: {(proc.stdout + proc.stderr).strip()[-300:]}"})
+    return found
 
 
 def find_solution(project: Path) -> Path | None:

@@ -52,7 +52,8 @@
   "tools": {
     "runtime": "dotnet (global SDK)",
     "format": "dotnet format",
-    "note": "nothing is installed into the project; analyzers and NetArchTest stay in the project's own build"
+    "note": "nothing is installed into the project; analyzers and NetArchTest stay in the project's own build",
+    "analyzer_package": "Microsoft.CodeAnalysis.BannedApiAnalyzers"
   },
   "layout": {
     "source_root": ".",
@@ -77,7 +78,25 @@
         "NotConnected"
       ],
       "why": "a bare role word is never a class name (path independence); stand-in families are not built (boundary-interfaces)"
-    }
+    },
+    "banned_symbols": [
+      [
+        "P:System.DateTime.Now",
+        "Read time through the injected Clock"
+      ],
+      [
+        "P:System.DateTime.UtcNow",
+        "Read time through the injected Clock"
+      ],
+      [
+        "P:System.DateTimeOffset.Now",
+        "Read time through the injected Clock"
+      ],
+      [
+        "P:System.DateTimeOffset.UtcNow",
+        "Read time through the injected Clock"
+      ]
+    ]
   },
   "pipeline": {
     "fixers": {
@@ -141,12 +160,22 @@
             "style.clock-and-money"
           ],
           "module": "style.clock-and-money",
-          "rules": "presets/csharp-unity/ast-grep/direct-time.yml"
+          "rules": "presets/csharp-unity/ast-grep/direct-time.yml",
+          "roots_from": "pure_roots",
+          "note": "pure libraries only: the engine layer may read engine time (owner 2026-12-14)"
+        },
+        {
+          "id": "types",
+          "tool": "dotnet-build",
+          "modules": [
+            "style.clock-and-money"
+          ],
+          "on_request": true,
+          "note": "type-aware: dotnet build of the pure libraries with the project's own props plus our banned-symbols analyzer, output redirected to state/; run with --build"
         }
       ],
       "deferred": [
-        "assembly reference direction (NetArchTest runs inside the project's own Architecture.Tests)",
-        "types and analyzers (dotnet build in the project tree writes bin/obj; needs a decision)"
+        "assembly reference direction from .csproj/.asmdef files (owner: both our checker and the project's NetArchTest test; checker not written yet)"
       ]
     },
     "tests": {
