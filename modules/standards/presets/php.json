@@ -74,25 +74,21 @@
   },
   "pipeline": {
     "fixers": {
-      "when": "pre-commit, staged files, writes in place",
+      "when": "pre-commit, staged files, writes in place. Order: SocratexAI step first, then the project's own step; each can be disabled per project",
       "steps": [
         {
-          "id": "style",
-          "tool": "pint|php-cs-fixer",
+          "id": "socratex-style",
+          "tool": "php-cs-fixer",
           "modules": [
             "style.comments-uce"
           ],
-          "note": "project's own Pint if it has one, else PHP-CS-Fixer with the generated config"
+          "note": "our rules (preset style_rules), our binary, our generated config; never reads the project's config"
         },
         {
-          "id": "rename-map",
-          "tool": "rector",
-          "modules": [
-            "style.naming-roles",
-            "style.naming-path-independence",
-            "style.method-verbs"
-          ],
-          "note": "only when the project has a rename map (renames from the migration class map); generic Rector sets are not enabled"
+          "id": "project-style",
+          "tool": "pint|php-cs-fixer",
+          "modules": [],
+          "note": "the project's own fixer after ours: Pint if the project has it, else its own php-cs-fixer config; skipped when the project has neither"
         }
       ]
     },
@@ -109,6 +105,14 @@
           "filters": [
             "declarative-binding"
           ]
+        },
+        {
+          "id": "suffix-layer",
+          "tool": "phparkitect",
+          "modules": [
+            "architecture.layers"
+          ],
+          "note": "class suffix must sit in its layer (rules.suffix_layer)"
         },
         {
           "id": "banned-names",
@@ -136,6 +140,10 @@
         "vendor/bin/phpunit"
       ],
       "pick": "first command whose entry file exists (artisan, vendor/bin/phpunit)"
+    },
+    "rename": {
+      "tool": "rector",
+      "note": "`sox standards rename --project P --map FILE [--write]`: RenameClass and RenameMethod from a rename map; dry-run unless --write"
     }
   },
   "filters": {
@@ -163,5 +171,28 @@
       },
       "why": "the framework requires these method names (console commands, jobs, listeners, middleware signature)"
     }
-  }
+  },
+  "style_rules": {
+    "@PSR12": true,
+    "no_unused_imports": true,
+    "ordered_imports": true
+  },
+  "rules": {
+    "suffix_layer": {
+      "View": [
+        "Controller",
+        "Command",
+        "Middleware"
+      ],
+      "Application": [
+        "Service",
+        "Handler",
+        "Validator"
+      ],
+      "Infrastructure": [
+        "Provider"
+      ]
+    }
+  },
+  "disable_hint": "the disable list of the code standard block names step ids to skip; set it in the project layer or a local layer"
 }
