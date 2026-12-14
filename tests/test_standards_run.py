@@ -46,3 +46,27 @@ def test_test_command_picks_artisan_first(tmp_path):
     assert standards_run.test_command(tmp_path) is None
     (tmp_path / "artisan").write_text("")
     assert standards_run.test_command(tmp_path) == ["php", "artisan", "test"]
+
+
+def test_arkitect_config_maps_suffix_to_layer(tmp_path):
+    (tmp_path / "composer.json").write_text('{"autoload": {"psr-4": {"Acme\\\\": "app/"}}}')
+    text = standards_run.arkitect_config(PRESET, tmp_path)
+    assert "HaveNameMatching('*Controller')" in text
+    assert "'Acme\\Contexts\\*\\View*'" in text and "'Acme\\Shared\\View*'" in text
+    assert "a Service belongs to the Application layer" in text
+
+
+def test_rector_config_has_class_and_method_renames(tmp_path):
+    text = standards_run.rector_config(tmp_path, {"classes": {"A\\Old": "A\\New"},
+                                                  "methods": [{"class": "A\\New", "old": "of", "new": "fromString"}]}, "app")
+    assert "'A\\\\Old' => 'A\\\\New'" in text
+    assert "new MethodCallRename('A\\\\New', 'of', 'fromString')" in text
+
+
+def test_fix_can_disable_both_steps(tmp_path):
+    report = standards_run.fix(tmp_path, ["a.php"], ["socratex-style", "project-style"])
+    assert report == ["socratex-style: disabled", "project-style: disabled"]
+
+
+def test_fix_without_php_files_does_nothing(tmp_path):
+    assert standards_run.fix(tmp_path, ["a.js"]) == ["no PHP files to fix"]

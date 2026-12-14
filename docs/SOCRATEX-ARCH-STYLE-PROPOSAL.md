@@ -201,4 +201,13 @@ Owner decision: tools run locally from SocratexAI (no project dependency), three
 - Tools installed in `state/tools/php` (gitignored): phpstan 2.4, deptrac 4.7, phparkitect 1.3, rector 2.9, php-cs-fixer 3.95. Config backup taken before install (`~/claude-backup/ai-config-20261214-160837.zip`).
 - Generated configs: `state/standards/<project>/` (never inside the project).
 - Tried on `finance-cc-portal/mle-backend` (read-only): Deptrac 30 hits, all `#[Bind]` (rule 7), filtered; ast-grep 1 real finding (`Pence::of`), `handle()` of commands and middleware filtered; PHPStan clean. Fixer tried on a temp copy only.
-- Not done: PHPArkitect rules (suffix to layer, naming), Rector rename-map generation, more ast-grep rules, installing the hook in a project, `sox context` filtering. PHPArkitect, Rector are installed but unused.
+## PHP preset, round 2 (2026-12-14)
+Principle (owner): write code the way the owner writes it, then adjust it to what the project enforces. SocratexAI is the source of rules and runs outside the project repos; the project adds its own on top and may switch a step off.
+- Fixer order: `socratex-style` first (PHP-CS-Fixer, rules from the preset `style_rules`, our binary and generated config, never the project's), then `project-style` (the project's Pint, else its own php-cs-fixer config if it has one, else skipped). Same pattern for later fixers: ours, then the project's.
+- Switching a step off: `disable` list in the `code_standard` block with step ids (`socratex-style`, `project-style`, `layers`, `suffix-layer`, `banned-names`, `types`). The block may sit in the project layer or in a local layer (merged by the normal layering). Checked by `sox standards fix` and `check`.
+- PHPArkitect rules: a class whose name ends in `Controller`, `Command`, `Middleware` must live in View; `Service`, `Handler`, `Validator` in Application; `Provider` in Infrastructure (preset `rules.suffix_layer`). Generated into `state/standards/<project>/phparkitect.php`. Proved on a temp project (a Controller in Domain is flagged); clean on `mle-backend`.
+- Rector rename map: `sox standards rename --project P --map FILE [--write]`, dry-run unless `--write`. Map: `classes {old FQCN: new FQCN}`, `methods [{class, old, new}]`. Rector rewrites every reference (checked on a temp project); it does not move or rename the file itself, that stays with the move script.
+- No hook installed anywhere (owner: not for now). `sox standards hook` only prints the script.
+- Open: the map itself is still hand-written; generating it from a migration class map is the next step.
+
+- Not done: more ast-grep rules, naming rules in PHPArkitect, installing the hook in a project, `sox context` filtering.

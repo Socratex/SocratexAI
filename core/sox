@@ -360,7 +360,10 @@ def cmd_standards(args: argparse.Namespace) -> int:
             print(standards_run.hook_script(str(Path(__file__).resolve()), project), end="")
             return 0
         if args.action == "fix":
-            print("\n".join(standards_run.fix(project, args.files)))
+            print("\n".join(standards_run.fix(project, args.files, (selection or {}).get("disable"))))
+            return 0
+        if args.action == "rename":
+            print("\n".join(standards_run.rename(project, Path(args.map), args.write)))
             return 0
         if args.action == "test":
             command = standards_run.test_command(project)
@@ -617,7 +620,8 @@ def build_parser() -> argparse.ArgumentParser:
     for _name, _help in (("check", "checkers (read-only): print findings for the AI to fix; exit 1 when any"),
                          ("fix", "fixers: style fixer on the given files, in place (pre-commit step)"),
                          ("test", "the project's own tests; exit code of the test run"),
-                         ("hook", "print the pre-commit script (nothing is installed)")):
+                         ("hook", "print the pre-commit script (nothing is installed)"),
+                         ("rename", "Rector rename of classes and methods from a rename map (dry-run unless --write)")):
         _p = standards_sub.add_parser(_name, help=_help)
         _p.add_argument("--project", required=True, help="project root")
         if _name == "check":
@@ -625,6 +629,9 @@ def build_parser() -> argparse.ArgumentParser:
             _p.add_argument("--no-phpstan", action="store_true", help="skip the project's phpstan")
         if _name == "fix":
             _p.add_argument("files", nargs="*")
+        if _name == "rename":
+            _p.add_argument("--map", required=True, help="rename map JSON: classes {old: new}, methods [{class, old, new}]")
+            _p.add_argument("--write", action="store_true", help="really change files")
     context_cmd = top.add_parser("context", help="ordered list of files to read for a project, general to most important")
     context_cmd.add_argument("--project", help="project repo folder (or a project key); without it only the global layers are listed")
     context_cmd.add_argument("--json", action="store_true")
@@ -682,7 +689,7 @@ for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
     COMMANDS[("project", _action)] = cmd_project
 COMMANDS[("context", None)] = cmd_context
 COMMANDS[("ledger", "find")] = cmd_ledger
-for _action in ("show", "check", "fix", "test", "hook"):
+for _action in ("show", "check", "fix", "test", "hook", "rename"):
     COMMANDS[("standards", _action)] = cmd_standards
 for _action in ("rotate", "adopt-logs"):
     COMMANDS[("state", _action)] = cmd_state

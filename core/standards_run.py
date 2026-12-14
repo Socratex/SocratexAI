@@ -46,6 +46,52 @@ def deptrac_config(preset: dict, project: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _psr4_namespace(project: Path, source_root: str) -> str:
+    try:
+        psr4 = json.loads((project / "composer.json").read_text(encoding="utf-8"))["autoload"]["psr-4"]
+    except (OSError, ValueError, KeyError):
+        return "App\\"
+    return next((ns for ns, path in psr4.items() if path.rstrip("/") == source_root), "App\\")
+
+
+def arkitect_config(preset: dict, project: Path) -> str:
+    """PHPArkitect rules from the preset: a class whose name ends in a role suffix must live in that role's layer."""
+    lay = preset["layout"]
+    base = _psr4_namespace(project, lay["source_root"])
+    lines = ["<?php", "declare(strict_types=1);", "use Arkitect\\ClassSet;", "use Arkitect\\CLI\\Config;",
+             "use Arkitect\\Expression\\ForClasses\\HaveNameMatching;",
+             "use Arkitect\\Expression\\ForClasses\\ResideInOneOfTheseNamespaces;",
+             "use Arkitect\\Rules\\Rule;", "return static function (Config $config): void {",
+             f"    $classSet = ClassSet::fromDir('{project / lay['source_root']}');", "    $rules = [];"]
+    for layer, suffixes in preset["rules"]["suffix_layer"].items():
+        folder = lay["layer_dirs"][layer]
+        spaces = []
+        for root in lay["context_roots"]:
+            spaces.append("'" + base + root.replace("[^/]+", "*").replace("/", "\\") + "\\" + folder + "*'")
+        for suffix in suffixes:
+            lines.append(f"    $rules[] = Rule::allClasses()->that(new HaveNameMatching('*{suffix}'))"
+                         f"->should(new ResideInOneOfTheseNamespaces({', '.join(spaces)}))"
+                         f"->because('a {suffix} belongs to the {layer} layer');")
+    lines += ["    $config->add($classSet, ...$rules);", "};"]
+    return "\n".join(lines) + "\n"
+
+
+def run_arkitect(preset: dict, project: Path, out: Path) -> list[dict]:
+    tool = _tool(preset, "phparkitect", project)
+    if not tool:
+        return [{"tool": "phparkitect", "message": "not installed (state/tools/php)"}]
+    config = out / "phparkitect.php"
+    config.write_text(arkitect_config(preset, project), encoding="utf-8")
+    proc = subprocess.run(tool + ["check", f"--config={config}", "--format=json"],
+                          cwd=project, capture_output=True, text=True)
+    try:
+        data = json.loads(proc.stdout[proc.stdout.index("{"):])
+    except ValueError:
+        return [] if proc.returncode == 0 else [{"tool": "phparkitect", "message": (proc.stdout + proc.stderr)[-300:]}]
+    return [{"tool": "phparkitect", "module": "architecture.layers", "file": "", "line": "",
+             "message": f"{fqcn}: {item['error']}"} for fqcn, items in (data.get("details") or {}).items() for item in items]
+
+
 def _drop(preset: dict, finding: dict, filters: list[str]) -> bool:
     for name in filters:
         spec = preset["filters"][name]
@@ -78,7 +124,8 @@ def run_deptrac(preset: dict, project: Path, out: Path, filters: list[str]) -> l
     subprocess.run(tool + ["analyse", f"--config-file={config}", "--no-progress", "--formatter=json", f"--output={report}"],
                    cwd=project, capture_output=True, text=True)
     found = []
-    for file, info in json.loads(report.read_text(encoding="utf-8")).get("files", {}).items():
+    files = json.loads(report.read_text(encoding="utf-8")).get("files") or {}   # an empty PHP array is a JSON list
+    for file, info in files.items():
         for msg in info["messages"]:
             item = {"tool": "deptrac", "module": "architecture.import-rules", "file": file, "line": msg["line"],
                     "message": msg["message"], "source": _source_line(file, msg["line"])}
@@ -130,12 +177,15 @@ def check(project: Path, selection: dict | None, with_phpstan: bool = True) -> l
     preset = standards.load_preset(result["preset"] or "php")
     enabled = set(result["enabled"])
     out = _out_dir(project)
+    off = set((selection or {}).get("disable", []))
     found: list[dict] = []
     for step in preset["pipeline"]["checkers"]["steps"]:
-        if step["modules"] and not enabled & set(step["modules"]):
+        if step["id"] in off or (step["modules"] and not enabled & set(step["modules"])):
             continue
         if step["tool"] == "deptrac":
             found += run_deptrac(preset, project, out, step.get("filters", []))
+        elif step["tool"] == "phparkitect":
+            found += run_arkitect(preset, project, out)
         elif step["tool"] == "ast-grep":
             found += run_ast_grep(preset, project, step["rules"], step.get("filters", []))
         elif step["tool"] == "phpstan" and with_phpstan:
@@ -144,26 +194,69 @@ def check(project: Path, selection: dict | None, with_phpstan: bool = True) -> l
     return found
 
 
-def fix(project: Path, files: list[str]) -> list[str]:
-    """Style fixer on the given files (project Pint first, else PHP-CS-Fixer); writes in place."""
+def _run_fixer(cmd: list[str], project: Path, name: str) -> str:
+    proc = subprocess.run(cmd, cwd=project, capture_output=True, text=True)
+    return f"{name}: exit {proc.returncode}" + ("" if proc.returncode == 0 else "\n" + (proc.stdout + proc.stderr).strip()[-300:])
+
+
+def fix(project: Path, files: list[str], disable: list[str] | None = None) -> list[str]:
+    """Fixers in order: SocratexAI style first (our rules, our config), then the project's own fixer. Writes in place."""
     preset = standards.load_preset("php")
+    off = set(disable or [])
     php_files = [f for f in files if f.endswith(".php")]
     if not php_files:
         return ["no PHP files to fix"]
-    pint = project / "vendor" / "bin" / "pint"
-    if pint.is_file():
-        cmd = ["php", str(pint)] + php_files
-        name = "pint"
+    report: list[str] = []
+    ours = {**preset, "tools": {**preset["tools"], "prefer_project_binary": []}}
+    if "socratex-style" in off:
+        report.append("socratex-style: disabled")
     else:
-        tool = _tool(preset, "php-cs-fixer", project)
+        tool = _tool(ours, "php-cs-fixer", project)
         if not tool:
-            return ["no style fixer installed"]
-        config = _out_dir(project) / "php-cs-fixer.php"
-        config.write_text("<?php\nreturn (new PhpCsFixer\\Config())->setRules(['@PSR12' => true, 'no_unused_imports' => true, 'ordered_imports' => true])->setRiskyAllowed(false);\n", encoding="utf-8")
-        cmd = tool + ["fix", f"--config={config}", "--using-cache=no"] + php_files
-        name = "php-cs-fixer"
+            report.append("socratex-style: php-cs-fixer not installed")
+        else:
+            config = _out_dir(project) / "php-cs-fixer.php"
+            rules = json.dumps(preset["style_rules"])
+            config.write_text("<?php\nreturn (new PhpCsFixer\\Config())->setRules(json_decode('" + rules + "', true))->setRiskyAllowed(false);\n", encoding="utf-8")
+            report.append(_run_fixer(tool + ["fix", f"--config={config}", "--using-cache=no", "--quiet"] + php_files, project, "socratex-style"))
+    if "project-style" in off:
+        report.append("project-style: disabled")
+    elif (project / "vendor" / "bin" / "pint").is_file():
+        report.append(_run_fixer(["php", str(project / "vendor" / "bin" / "pint"), "--quiet"] + php_files, project, "project-style (pint)"))
+    else:
+        own = next((project / n for n in (".php-cs-fixer.php", ".php-cs-fixer.dist.php") if (project / n).is_file()), None)
+        tool = _tool(ours, "php-cs-fixer", project)
+        if own and tool:
+            report.append(_run_fixer(tool + ["fix", f"--config={own}", "--using-cache=no", "--quiet"] + php_files, project, "project-style (php-cs-fixer)"))
+        else:
+            report.append("project-style: project has no fixer, skipped")
+    return report
+
+
+def rector_config(project: Path, rename_map: dict, source_root: str) -> str:
+    """Rector config from a rename map: classes {old FQCN: new FQCN}, methods [{class, old, new}]."""
+    def q(text: str) -> str:
+        return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    classes = ", ".join(f"{q(a)} => {q(b)}" for a, b in rename_map.get("classes", {}).items())
+    methods = ", ".join(f"new MethodCallRename({q(m['class'])}, {q(m['old'])}, {q(m['new'])})" for m in rename_map.get("methods", []))
+    return ("<?php\ndeclare(strict_types=1);\nuse Rector\\Config\\RectorConfig;\n"
+            "use Rector\\Renaming\\Rector\\MethodCall\\RenameMethodRector;\n"
+            "use Rector\\Renaming\\Rector\\Name\\RenameClassRector;\nuse Rector\\Renaming\\ValueObject\\MethodCallRename;\n"
+            f"return RectorConfig::configure()->withPaths([{q(str(project / source_root))}])\n"
+            f"    ->withConfiguredRule(RenameClassRector::class, [{classes}])\n"
+            f"    ->withConfiguredRule(RenameMethodRector::class, [{methods}]);\n")
+
+
+def rename(project: Path, map_file: Path, write: bool) -> list[str]:
+    preset = standards.load_preset("php")
+    tool = _tool(preset, "rector", project)
+    if not tool:
+        return ["rector not installed (state/tools/php)"]
+    config = _out_dir(project) / "rector.php"
+    config.write_text(rector_config(project, json.loads(map_file.read_text(encoding="utf-8")), preset["layout"]["source_root"]), encoding="utf-8")
+    cmd = tool + ["process", f"--config={config}", "--no-progress-bar", "--clear-cache"] + ([] if write else ["--dry-run"])
     proc = subprocess.run(cmd, cwd=project, capture_output=True, text=True)
-    return [f"{name}: exit {proc.returncode}", (proc.stdout + proc.stderr).strip()[-400:]]
+    return [("written" if write else "dry-run") + f": exit {proc.returncode}", (proc.stdout + proc.stderr).strip()[-800:]]
 
 
 def test_command(project: Path) -> list[str] | None:
