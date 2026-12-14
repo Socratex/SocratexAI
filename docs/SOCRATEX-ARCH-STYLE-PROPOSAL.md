@@ -146,7 +146,7 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 | Class with injected collaborators must have a role suffix | constructor params vs name | PHPStan custom rule | medium |
 | Constructor property / parameter name ends in the role word of its type | type suffix vs variable name | PHPStan custom rule | medium |
 | Bare noun class holds only fields and reads its own fields (no collaborators) | constructor and method scan | PHPStan | medium |
-| Banned names: `Manager`, `Helper`, `Util`, `leave`, `record`, `process`, `apply`, `run`, bare `handle`, `of`, `for` | name list | AST, PHPCS | low |
+| Banned names: `leave`, `record`, `process`, `apply`, `run`, bare `handle`, `of`, `for` | name list | AST, PHPCS | low |
 | Method starts with an allowed verb; write vs read verbs | verb list | PHPCS | medium |
 | Named constructors start with `from` | name pattern | AST | low |
 | Read repository has no write verbs; write repository has no `find` / `list` | verb vs class suffix | PHPStan, AST | medium |
