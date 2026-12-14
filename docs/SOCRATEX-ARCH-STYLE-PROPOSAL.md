@@ -1,0 +1,183 @@
+---
+type: proposal
+title: SocratexArchitecture and SocratexCodeStyle - comparison, configurator, static checks
+description: Proposal for the owner's TODO: (1) mapping to Graca's Explicit Architecture (DDD, hexagonal, onion, clean, CQRS) and ADIV, (2) a per-project module configurator in one JSON file, (3) rules that static analysis can check. Open decisions at the end.
+updated: 2026-12-14
+---
+
+# SocratexArchitecture + SocratexCodeStyle: proposal
+
+Sources: `defaults/rules/SOCRATEX-ARCHITECTURE.md` (ADIV), `defaults/rules/SOCRATEX-CODE-STYLE.md`, `defaults/rules/SOCRATEX-ROLES.md`, extensions `modules/extensions/socratex-*.json`.
+Reference: Graca's "Explicit Architecture" infographic (Google drawing, opened without sign-in) and the "Domain-Driven Hexagon" picture (sstatic). Both read as images; the article itself is only cited from the ADIV doc, not re-read here.
+Status: proposal only. Nothing in the rules was changed.
+
+## 1. Comparison with Graca (DDD, hexagonal, onion, clean, CQRS)
+
+### What maps to what
+| Graca / hexagon picture | Ours | Match |
+|---|---|---|
+| Application Core = Application layer + Domain layer | `Application/` + `Domain/` | same split |
+| Domain layer: entities, value objects, domain services | `Domain/`: entity, value object, enum, Policy, Calculator, Factory | same; our role names are Policy / Calculator |
+| Application layer: application services, command and query handlers | `Application/`: Service (person starts), Handler (message or schedule starts) | same idea, fixed split by starter |
+| Ports (interfaces owned by the core) | Ports live in `Domain/` | same (Graca puts them at the core edge) |
+| Secondary / driven adapters (repository, API client, queue) | `Infrastructure/` | same |
+| Primary / driving adapters (HTTP controllers, CLI, event controllers, presenters) | `View/` (controllers, console commands, mappers, response data) | same; we call it View, one box for in and out |
+| Dependency rule: everything points inward | Import rules 1-4 | same, stricter in two places (see below) |
+| Components = bounded contexts / packages by feature | `Contexts/<Context>/`, then sub-domain | same; first split by business noun |
+| Shared Kernel | `Shared/` (needs a reason) | same |
+| Tools / libraries with no business meaning | `Common/` (imports nothing from the app) | same |
+| DTOs at the boundary (input and output) | `Application` input data, `View/Data` response data | same, direction named in the folder |
+| Dependency injection, composition root | context service provider in `Infrastructure/` | same |
+| Onion rings (domain model inside, domain services, application services, outside) | two layers inside the core, no extra ring | simplified on purpose |
+| Clean Architecture (entities, use cases, interface adapters, frameworks) | Domain, Application, View + Infrastructure | same idea; use case is a Service method |
+
+### What we do differently on purpose
+- **Four folders, not rings.** No separate "domain services" ring, no "application core" folder. Fewer places to argue about.
+- **View is one layer for entry points and their output.** Graca separates primary adapters and presenters; we keep them together per screen or endpoint group.
+- **Application may import View data and View may import Application.** Pragmatic: a service may return a response-shaped object. Pure hexagon forbids it.
+- **No command, query or event bus.** CodeStyle bans command objects and shared executors: a write is one plain service method (`createOrder($draft, $actor)`). CQRS appears only as separate classes for reads and writes of one table (`XReadRepository` / `XWriteRepository`), not as a message pipeline.
+- **Ports only for real boundaries.** No interface for in-process classes; an unbuilt boundary is built as its final class with a `FIXME: not implemented` body, no stand-in family.
+- **Purity decides the layer of Policy / Calculator / Factory.** A class that imports only Domain is Domain; any use of Application, view data or logging makes it Application. Graca does not define this rule.
+- **Explicit role names for every class** (`er` / `or` / listed roles). Graca does not touch naming.
+- **No domain events, no event sourcing.** Not part of the style.
+
+### What is missing (gaps against the references)
+| Gap | Idea in the references | Suggestion |
+|---|---|---|
+| Domain events | entities raise events, application reacts | open: decide if we want them. If yes, an `Event` role in Domain plus a listener rule |
+| Aggregates and transaction boundary | DDD: aggregate root, one repository per aggregate | missing. CodeStyle says one repository pair per table, not per aggregate |
+| Anti-corruption layer | adapter translates a foreign model | only hinted ("foreign-shape formatter" in Infrastructure). Name it |
+| Ubiquitous language / glossary | DDD core | glossary is per project and only for roles; business terms live in docs |
+| Inbound ports (driving side) | use case interface the controller calls | none on purpose (controller calls the service directly) |
+| Event and message entry points | event controllers, CLI as separate adapters | covered: console is View, message and schedule handlers are Application |
+| Read models / query shortcut | queries may bypass the domain (picture: "queries can bypass domain layer") | partly: `View/Data` plus Read repository. Rule for a read path that skips Domain is not written |
+| Component communication | components talk through ports or events | context-to-context edges are allow-listed, no event option |
+| Primitive-obsession and invariants | value objects validate themselves | `Money` and a "bare noun is data" rule only; no general value-object rule |
+
+Verdict: ADIV is a compact subset of Graca's model. The deliberate differences are consistent with the "explicit, no ceremony" idea of CodeStyle. The real gaps are aggregates, domain events and the read-path rule.
+
+## 2. Modular configurator per project
+
+### Problem
+Today one switch per document: `socratex-architecture` and `socratex-code-style` are all-or-nothing. A project cannot take "role names but not the folder layout", or "ADIV but keep my own repository folders". Parts that conflict (CodeStyle `Repository/Read|Write` folders vs ADIV) are resolved only by prose.
+
+### Option A (recommended): `modules` block in the project config layer
+One file, `.socratex/config.json` of the project (already a config layer; `sox config show` already reports the source of each value). New key `code_standard`:
+
+```json
+{
+  "code_standard": {
+    "schema": "socratex-code-standard/v1",
+    "architecture": {
+      "profile": "adiv",
+      "modules": {
+        "layers": true,
+        "contexts": true,
+        "ports-in-domain": true,
+        "import-rules": true,
+        "composition": true
+      },
+      "overrides": { "layers.view.may_import": ["Application", "Domain"] }
+    },
+    "style": {
+      "profile": "explicit",
+      "modules": {
+        "naming-roles": true,
+        "method-verbs": true,
+        "no-wrappers": true,
+        "read-write-split": "adiv",
+        "clock-and-money": true,
+        "refusal-envelope": true,
+        "comments-uce": true,
+        "data-by-direction": false
+      }
+    },
+    "enforce": { "guard-test": "tests/Architecture", "static": ["phpstan", "deptrac", "ast-grep"] },
+    "glossary": "docs/glossary.md"
+  }
+}
+```
+- `profile` = a named preset (`adiv`, `explicit`, `none`) that sets every module to a default. `modules` flips single ones. `overrides` is for one rule with a reason.
+- Each module is one heading of the existing documents, given a stable id (`architecture.import-rules`, `style.naming-roles`). The Markdown stays the human source; a JSON registry `modules/standards/registry.json` lists id, document heading, depends_on, conflicts_with, checkable (see section 3).
+- `conflicts_with` makes the known clash explicit: `style.read-write-split = "folders"` excludes `architecture.layers`; with ADIV the value must be `"adiv"`. `sox` validates the file and fails on a conflict or an unknown id.
+- `sox context --project` lists only the enabled modules' headings, so the agent loads less text than the two full documents (about 22 KB today).
+- Without the key nothing changes: the old extension switches keep working (they become presets `adiv` and `explicit`).
+
+### Option B: one extension per module
+`socratex-style-naming`, `socratex-style-clock`, ... each its own `modules/extensions/*.json`. Reuses the existing mechanism, but about 15 extensions each add a startup line (context cost) and there is no place for conflicts or per-rule overrides. Not recommended.
+
+### Option C: only presets
+`code_standard.profile` and nothing else. Simplest; cannot express "ADIV minus one rule". A good first step, a subset of A.
+
+### Recommendation
+Option A, delivered in two steps: (1) registry plus `profile` only (C); (2) per-module toggles and overrides when a second project needs them. Mule and Stork are the first candidates (ported to Laravel and React; ADIV fits them).
+
+Rollout cost: registry file, schema, `sox` validation and context filter. Docs get stable ids on headings. No rule text changes.
+
+## 3. Candidates for static analysis (not built)
+
+Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest arch = dependency and naming rules, AST = `ast-grep` pattern, PHPCS = a sniff, Test = project guard test (reflection or token scan), Review = needs a human.
+
+### SocratexArchitecture
+| Rule | Check | Tool | Effort |
+|---|---|---|---|
+| Domain imports nothing from Application / Infrastructure / View | layer dependency | Deptrac, PHPArkitect | low |
+| Application does not import Infrastructure | layer dependency | Deptrac | low |
+| Infrastructure imports only Domain and Common | layer dependency | Deptrac | low |
+| View does not import Infrastructure | layer dependency | Deptrac | low |
+| Context to context only along listed edges, only Domain / Application / View data | namespace edge list with reasons | Deptrac collectors, Test for the reasons | medium |
+| Every class sits under a layer folder or Common | path vs namespace | PHPArkitect, Test | low |
+| Class suffix is allowed in its layer (Service in Application, Port interface in Domain...) | suffix to layer table | PHPArkitect | low |
+| Namespace equals path | PSR-4 | Composer, PHPCS | low |
+| No HTTP framework classes (`Request`, `JsonResponse`) in Domain or Application | forbidden imports | Deptrac, PHPStan forbidden-classes | low |
+| Domain exception does not import HTTP | forbidden imports | Deptrac | low |
+| Ports are interfaces in Domain, implementation in Infrastructure same sub-domain | interface in Domain with no impl in Infrastructure | PHPStan custom rule | medium |
+| Policy / Calculator / Factory in Domain imports only Domain (purity) | dependency | Deptrac (class-level collector) | medium |
+| No empty folders, no role folders (`Controller/`, `Service/`) | filesystem | shell or Test | low |
+| Allowlist entries are still used and carry a reason (stale check) | guard test | Test | low |
+| Route path, permission and table strings unchanged by a move | baseline compare | Test (route-list baseline) | medium |
+| Choice of sub-domain by business noun, Shared vs context ownership | meaning | Review | n/a |
+| Whether a bound is a real boundary | meaning | Review | n/a |
+
+### SocratexCodeStyle and SocratexRoles
+| Rule | Check | Tool | Effort |
+|---|---|---|---|
+| Class name ends in a role word, or is data (role regex, data-exception list, framework suffixes) | regex on class name | PHPArkitect, PHPStan, Test | low |
+| Class with injected collaborators must have a role suffix | constructor params vs name | PHPStan custom rule | medium |
+| Constructor property / parameter name ends in the role word of its type | type suffix vs variable name | PHPStan custom rule | medium |
+| Bare noun class holds only fields and reads its own fields (no collaborators) | constructor and method scan | PHPStan | medium |
+| Banned names: `Manager`, `Helper`, `Util`, `leave`, `record`, `process`, `apply`, `run`, bare `handle`, `of`, `for` | name list | AST, PHPCS | low |
+| Method starts with an allowed verb; write vs read verbs | verb list | PHPCS | medium |
+| Named constructors start with `from` | name pattern | AST | low |
+| Read repository has no write verbs; write repository has no `find` / `list` | verb vs class suffix | PHPStan, AST | medium |
+| No `now()`, `time()`, `new DateTime`, `Carbon::now` outside `Clock` | forbidden call | PHPStan forbidden-functions, AST | low |
+| `Clock` injected, not static | constructor scan | PHPStan | low |
+| No wrapper class that only forwards one call | method body shape | PHPStan custom rule | medium |
+| No base class for services, no command objects | extends and name check | Deptrac / PHPArkitect | low |
+| Service size signal (~200 lines) | line count | PHPCS, PHPMD | low |
+| Interface exists for DB / external-system classes | class uses PDO, HTTP client, queue without interface | PHPStan | medium |
+| No `NotImplemented*`, `Demo*`, `Fixed*`, `No*` stand-in classes | name pattern | AST | low |
+| Unbuilt boundary body has `FIXME: not implemented` or throws `NotImplementedException` | body scan | AST | low |
+| Service that can refuse returns the shared answer, no per-feature refusal enum or union return | return type | PHPStan | medium |
+| `Money` is a value object, no float arithmetic on money fields | type usage | PHPStan | high |
+| Data classes live in the right direction folder (`Input`, `View`, `Row`, `Domain`) | path vs suffix | PHPArkitect | low |
+| Pure rule classes injected, not static (Validator / Calculator / Policy) | static method on these roles | PHPStan | low |
+| No commented-out code; TODO and FIXME carry a reason | token scan | PHPCS | low |
+| Comment has no emoji, no filler phrases ("in order to", "it should be noted") | text pattern | AST, grep | low |
+| Comment is UCE (one thought per line, short) | style | Review (partly a line-length check) | n/a |
+| Comment explains why, not what; no bare plan id | meaning | Review | n/a |
+| Test describes behaviour, does not mirror folders | meaning | Review (check: test paths do not mirror `src/`) | n/a |
+| Stored strings unchanged in a refactor | diff of tables, events, permissions, routes | Test (baseline) | medium |
+| Traits as named boxes for a large repository | meaning | Review | n/a |
+
+### Reading of the list
+- About two thirds of the architecture rules are checkable with a dependency tool alone (Deptrac or PHPArkitect, a borrowed solution; see rule "borrow before inventing"). Next step is a single config generated from the registry in option A.
+- Naming rules are cheap by regex; the variable-name rule needs a PHPStan rule (the owner already planned it as a guard test).
+- Not checkable: meaning rules (sub-domain choice, "why" comments, behaviour-style tests). They stay in review.
+- Each module in the registry gets `checkable: yes | partial | review` so the enabled modules define which checks run.
+
+## Open decisions (also asked in one form)
+1. Configurator shape: A (modules block, in two steps) vs C (profiles only) vs B.  Recommended: A in two steps.
+2. Fill the gaps: aggregates, domain events, read-path rule. Recommended: write only the read-path rule and an anti-corruption note now; skip events and aggregates until a project needs them.
+3. Static checks: which tool family first. Recommended: Deptrac or PHPArkitect for layers and suffixes (architecture plus naming), PHPStan custom rules only for variable naming and `Clock`, later.
+4. Where the registry and checks live. Recommended: registry in `modules/standards/` of SocratexAI, project config only holds the `code_standard` block; no analyser config generated until step 2.
