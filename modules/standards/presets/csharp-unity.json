@@ -108,8 +108,8 @@
           "modules": [
             "style.formatting"
           ],
-          "status": "not-available",
-          "note": "not available: dotnet format needs the editorconfig inside the project tree. Spike: an injected global analyzer config is read (`using configuration from`), but `dotnet format style` applied no fix (and crashed with 'Changing document properties' when all diagnostics ran); open. Formatting is enforced by the explicit-types and braces checkers meanwhile; one-element-per-line and trailing commas have no C# tool yet."
+          "status": "available-on-solutions",
+          "note": "our rules on a mirror copy: dotnet format takes style options only from an .editorconfig inside the tree (an injected global analyzer config is read but its fixes are not applied; spike 2026-12-14), so the projects of the solution are copied to state/standards/<project>/mirror without any .editorconfig, our generated one is added, `dotnet format whitespace` and `style` run on the given files, and only changed files are copied back. Projects without a solution file (engine-generated csproj) are skipped."
         },
         {
           "id": "project-style",
@@ -216,5 +216,27 @@
     "rename": null
   },
   "filters": {},
-  "disable_hint": "List step ids in code_standard.disable (pure-core, class-names, banned-names, direct-time, project-style)."
+  "disable_hint": "List step ids in code_standard.disable (pure-core, class-names, banned-names, direct-time, project-style).",
+  "style_editorconfig": {
+    "root": true,
+    "[*.cs]": {
+      "indent_style": "space",
+      "indent_size": "4",
+      "end_of_line": "lf",
+      "insert_final_newline": "true",
+      "trim_trailing_whitespace": "true",
+      "csharp_style_var_for_built_in_types": "false:warning",
+      "csharp_style_var_when_type_is_apparent": "false:warning",
+      "csharp_style_var_elsewhere": "false:warning",
+      "csharp_prefer_braces": "true:warning",
+      "csharp_new_line_before_open_brace": "all",
+      "dotnet_sort_system_directives_first": "true",
+      "dotnet_separate_import_directive_groups": "false"
+    }
+  },
+  "style_diagnostics": [
+    "IDE0007",
+    "IDE0008",
+    "IDE0011"
+  ]
 }
