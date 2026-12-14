@@ -35,6 +35,7 @@ framework : /(Listener|Extension|Pass|Middleware|Driver|Connection|Statement|Pro
 - A role that is not covered by a pattern needs a one-line reason in the project glossary.
 
 ## ⚠️ Limits
-- The guard checks the ending only. Meaning is left to review (`Manager`, `Helper`, `Util` match `er`/`or` but say nothing: review rejects them).
-- Names that are banned on meaning stay banned: `Manager`, `Helper`, `Util`, `Handler` without an object.
+- The guard checks the ending only. Meaning is left to review.
+- `Manager`, `Helper`, `Util` are allowed (they match the role pattern). A project may ban them in its own glossary.
+- Still banned on meaning: `Handler` without an object.
 - A false positive goes on the data-exception list, never into a rename that makes the name worse.
