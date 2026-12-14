@@ -192,3 +192,13 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 ## Step 1 status (2026-12-14)
 - Done: `modules/standards/registry.json` (21 modules, depends_on, conflicts_with, checkable), `core/standards.py`, `sox standards show [--project]`, `code_standard` in `core/config.schema.json`, `tests/test_standards.py` (12 pass).
 - Not done: filtering `sox context` by enabled modules, the four gap rules, the check runner.
+
+## PHP preset: three automatic layers (2026-12-14)
+Owner decision: tools run locally from SocratexAI (no project dependency), three layers, fixers write immediately.
+1. **Fixers** (pre-commit hook, write in place): style fixer (project's Pint, else PHP-CS-Fixer), ast-grep rewrites, Rector only with a rename map. `sox standards fix --project P files...`, hook text from `sox standards hook --project P` (printed, not installed).
+2. **Checkers** (read-only, AI reacts to findings): Deptrac for layers and import rules, ast-grep for banned method names, the project's own PHPStan. `sox standards check --project P`.
+3. **Tests** (AI reacts to failures): the project's own tests. `sox standards test --project P`.
+- Tools installed in `state/tools/php` (gitignored): phpstan 2.4, deptrac 4.7, phparkitect 1.3, rector 2.9, php-cs-fixer 3.95. Config backup taken before install (`~/claude-backup/ai-config-20261214-160837.zip`).
+- Generated configs: `state/standards/<project>/` (never inside the project).
+- Tried on `finance-cc-portal/mle-backend` (read-only): Deptrac 30 hits, all `#[Bind]` (rule 7), filtered; ast-grep 1 real finding (`Pence::of`), `handle()` of commands and middleware filtered; PHPStan clean. Fixer tried on a temp copy only.
+- Not done: PHPArkitect rules (suffix to layer, naming), Rector rename-map generation, more ast-grep rules, installing the hook in a project, `sox context` filtering. PHPArkitect, Rector are installed but unused.
