@@ -121,6 +121,10 @@
       "what": "PHP language preset for the standards: role words, framework suffixes, data exceptions, analyser tools. Other languages add their own preset."
     },
     {
+      "path": "core/standards_run.py",
+      "what": "Runs the three automatic layers of a standards preset (fixers, checkers, tests) against a project; generated configs go to state/standards/<project>/."
+    },
+    {
       "path": "core/standards.py",
       "what": "Resolves code_standard (use all, except, only, preset, overrides) against the standards registry; backs `sox standards show`."
     },

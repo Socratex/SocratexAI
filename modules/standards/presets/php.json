@@ -40,18 +40,128 @@
     ]
   },
   "tools": {
-    "layers": [
-      "deptrac",
-      "phparkitect"
+    "install_dir": "state/tools/php",
+    "composer_require": [
+      "phpstan/phpstan",
+      "deptrac/deptrac",
+      "phparkitect/phparkitect",
+      "rector/rector",
+      "friendsofphp/php-cs-fixer"
     ],
-    "types": [
-      "phpstan"
-    ],
-    "patterns": [
-      "ast-grep"
+    "prefer_project_binary": [
+      "phpstan",
+      "pint",
+      "php-cs-fixer",
+      "phpunit"
     ]
   },
   "notes": "First preset. The rule documents are language-neutral; this file holds what is PHP-specific: role words, framework suffixes, starter data exceptions, analyser tools.",
   "refactor_tooling": "Tested 2026-12-09 (PHP 8.4, PSR-4 framework app): Serena (Intelephense) returns no rename edits for PHP and cannot move a class, so it is not used. `ast-grep` (binary `ast-grep`, not `sg`) renames methods by name. A move script of about 100 lines using `PhpToken` moves classes (namespace, file, class name, every FQCN in code, strings, docblocks, docs, `use` for same-namespace users); keep a copy in the refactoring project. After each step: formatter on touched files only, autoload check, static analysis, grep for leftovers.",
-  "framework_notes": "Service provider = composition root; `#[Bind(Impl::class)]` = declarative binding on a port; Request and JsonResponse = framework HTTP classes; Pest arch or Deptrac for layer tests."
+  "framework_notes": "Service provider = composition root; `#[Bind(Impl::class)]` = declarative binding on a port; Request and JsonResponse = framework HTTP classes; Pest arch or Deptrac for layer tests.",
+  "layout": {
+    "source_root": "app",
+    "layer_dirs": {
+      "Domain": "Domain",
+      "Application": "Application",
+      "Infrastructure": "Infrastructure",
+      "View": "View"
+    },
+    "context_roots": [
+      "Contexts/[^/]+",
+      "Shared"
+    ],
+    "common_dir": "Common"
+  },
+  "pipeline": {
+    "fixers": {
+      "when": "pre-commit, staged files, writes in place",
+      "steps": [
+        {
+          "id": "style",
+          "tool": "pint|php-cs-fixer",
+          "modules": [
+            "style.comments-uce"
+          ],
+          "note": "project's own Pint if it has one, else PHP-CS-Fixer with the generated config"
+        },
+        {
+          "id": "rename-map",
+          "tool": "rector",
+          "modules": [
+            "style.naming-roles",
+            "style.naming-path-independence",
+            "style.method-verbs"
+          ],
+          "note": "only when the project has a rename map (renames from the migration class map); generic Rector sets are not enabled"
+        }
+      ]
+    },
+    "checkers": {
+      "when": "before commit or on demand; findings go to the AI to fix",
+      "steps": [
+        {
+          "id": "layers",
+          "tool": "deptrac",
+          "modules": [
+            "architecture.layers",
+            "architecture.import-rules"
+          ],
+          "filters": [
+            "declarative-binding"
+          ]
+        },
+        {
+          "id": "banned-names",
+          "tool": "ast-grep",
+          "modules": [
+            "style.method-verbs"
+          ],
+          "rules": "presets/php/ast-grep/banned-method.yml",
+          "filters": [
+            "framework-methods"
+          ]
+        },
+        {
+          "id": "types",
+          "tool": "phpstan",
+          "modules": [],
+          "note": "the project's own phpstan config and binary (Larastan needs the project's vendor)"
+        }
+      ]
+    },
+    "tests": {
+      "when": "after fixers and checkers; failures go to the AI",
+      "commands": [
+        "php artisan test",
+        "vendor/bin/phpunit"
+      ],
+      "pick": "first command whose entry file exists (artisan, vendor/bin/phpunit)"
+    }
+  },
+  "filters": {
+    "declarative-binding": {
+      "drop_if_source_line_contains": [
+        "#[Bind("
+      ],
+      "why": "rule 7: a declarative binding on a port is not an import"
+    },
+    "framework-methods": {
+      "drop_if": {
+        "method": [
+          "handle",
+          "__invoke"
+        ],
+        "class_suffix": [
+          "Command",
+          "Job",
+          "Listener",
+          "Middleware"
+        ],
+        "source_contains": [
+          "Closure $next"
+        ]
+      },
+      "why": "the framework requires these method names (console commands, jobs, listeners, middleware signature)"
+    }
+  }
 }
