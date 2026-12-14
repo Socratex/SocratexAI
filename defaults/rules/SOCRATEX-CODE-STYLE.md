@@ -31,7 +31,7 @@ Preferences that follow from it (use them for any case the rules below do not co
 - Domain language lives in data and docs, not in the names of behaviour. A business term is fine as the object of a verb (`cancelOrder`), not as the verb or as a metaphor (`leave`, `record`, `Journal`, `Trail`, `Receipt`).
 
 ## 🏷️ Names
-- **A class name ends in its role**: the name says the class DOES work (it is not data). A role is a word ending in `er`/`or` or a listed extra role (`Service`, `Repository`, `Client`, `Policy`, `Command`, `Factory`...). Data exceptions, framework suffixes and the guard regex: `SOCRATEX-ROLES.md`. A new extra role needs a one-line reason in the project glossary.
+- **A class name ends in its role**: the name says the class DOES work (it is not data). A role is a word ending in `er`/`or` or a listed extra role (`Service`, `Repository`, `Client`, `Policy`, `Command`, `Factory`...). Data exceptions, framework suffixes and the guard regex: `SOCRATEX-NAMING.md`. A new extra role needs a one-line reason in the project glossary.
 - **A bare noun is plain data** (DTO, value object, enum): fields and reading its own fields, nothing else. A noun that is really a service gets the suffix.
 - **Methods are verb + object** and show read or write: write `save`, `insert`, `update`, `delete`, `send`; read `find`, `get`, `load`, `list`, `count`, `exists`. Banned: metaphors and vague verbs (`leave`, `record`, `apply`, `process`, `run` alone, `handle` without an object) and named constructors `of` / `for`.
 - Named constructors describe the source: `fromRequest`, `fromRow`, `fromString`.
