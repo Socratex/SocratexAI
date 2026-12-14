@@ -51,5 +51,7 @@
       "ast-grep"
     ]
   },
-  "notes": "First preset. The rule documents are language-neutral; this file holds what is PHP-specific: role words, framework suffixes, starter data exceptions, analyser tools."
+  "notes": "First preset. The rule documents are language-neutral; this file holds what is PHP-specific: role words, framework suffixes, starter data exceptions, analyser tools.",
+  "refactor_tooling": "Tested 2026-12-09 (PHP 8.4, PSR-4 framework app): Serena (Intelephense) returns no rename edits for PHP and cannot move a class, so it is not used. `ast-grep` (binary `ast-grep`, not `sg`) renames methods by name. A move script of about 100 lines using `PhpToken` moves classes (namespace, file, class name, every FQCN in code, strings, docblocks, docs, `use` for same-namespace users); keep a copy in the refactoring project. After each step: formatter on touched files only, autoload check, static analysis, grep for leftovers.",
+  "framework_notes": "Service provider = composition root; `#[Bind(Impl::class)]` = declarative binding on a port; Request and JsonResponse = framework HTTP classes; Pest arch or Deptrac for layer tests."
 }

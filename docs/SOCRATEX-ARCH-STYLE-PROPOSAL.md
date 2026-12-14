@@ -186,7 +186,7 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 - Split: rule documents and module ids stay language-neutral. A preset `modules/standards/presets/<lang>.json` holds what is language-specific: role words, framework suffixes, starter data exceptions, analyser tools, source extensions.
 - Project selects it with `code_standard.preset` (`"php"`). Done: `presets/php.json`, validation in `core/standards.py`, schema key.
 - SOCRATEX-NAMING.md is now language-independent: universal extra roles in the registry (`naming.extra_roles`), framework suffixes, data exceptions and PHP-only roles in `presets/php.json`. Done.
-- Still to do: the PHP examples inside SOCRATEX-ARCHITECTURE.md and SOCRATEX-CODE-STYLE.md (they say "examples are PHP, rules are language-neutral").
+- SOCRATEX-ARCHITECTURE.md and SOCRATEX-CODE-STYLE.md are neutralised too (no PHP syntax; refactor tooling notes and framework terms moved to `presets/php.json`). Done 2026-12-14.
 - Section 3 tool names (Deptrac, PHPStan...) are the PHP preset's tools; another language fills the same slots (layers, types, patterns) with its own (for C#: Roslyn analyzers, NetArchTest or ArchUnitNET; to be checked when that preset is written).
 
 ## Step 1 status (2026-12-14)
