@@ -59,47 +59,35 @@ Verdict: ADIV is a compact subset of Graca's model. The deliberate differences a
 ## 2. Modular configurator per project
 
 ### Problem
-Today one switch per document: `socratex-architecture` and `socratex-code-style` are all-or-nothing. A project cannot take "role names but not the folder layout", or "ADIV but keep my own repository folders". Parts that conflict (CodeStyle `Repository/Read|Write` folders vs ADIV) are resolved only by prose.
+Today the switch is per document (extensions `socratex-architecture`, `socratex-code-style`): on or off for the whole document. A project cannot take "role names but not the folder layout", or "ADIV but keep my own repository folders". Parts that conflict (CodeStyle `Repository/Read|Write` folders vs ADIV) are resolved only by prose.
 
 ### Option A (recommended): `modules` block in the project config layer
 One file, `.socratex/config.json` of the project (already a config layer; `sox config show` already reports the source of each value). New key `code_standard`:
 
+Selection is per module, with a short form for the common cases. Each of `architecture` and `style` takes one of:
+
 ```json
-{
-  "code_standard": {
+{ "code_standard": {
     "schema": "socratex-code-standard/v1",
-    "architecture": {
-      "profile": "adiv",
-      "modules": {
-        "layers": true,
-        "contexts": true,
-        "ports-in-domain": true,
-        "import-rules": true,
-        "composition": true
-      },
-      "overrides": { "layers.view.may_import": ["Application", "Domain"] }
-    },
-    "style": {
-      "profile": "explicit",
-      "modules": {
-        "naming-roles": true,
-        "method-verbs": true,
-        "no-wrappers": true,
-        "read-write-split": "adiv",
-        "clock-and-money": true,
-        "refusal-envelope": true,
-        "comments-uce": true,
-        "data-by-direction": false
-      }
-    },
-    "enforce": { "guard-test": "tests/Architecture", "static": ["phpstan", "deptrac", "ast-grep"] },
-    "glossary": "docs/glossary.md"
-  }
-}
+    "architecture": { "use": "all" },
+    "style": { "use": "all", "except": ["style.comments-uce", "style.data-by-direction"] }
+} }
 ```
-- `profile` = a named preset (`adiv`, `explicit`, `none`) that sets every module to a default. `modules` flips single ones. `overrides` is for one rule with a reason.
+- `"use": "all"` = every module of that standard.
+- `"use": "all"` + `"except": [ids]` = everything but the listed modules.
+- `"use": "none"` + `"only": [ids]` = only the listed modules (for a small project).
+- `"use": "none"` = off (same as not enabling it).
+- Dependencies are pulled in automatically (`only: ["architecture.import-rules"]` also enables `architecture.layers`) and `sox` prints what it added.
+- Per-rule value changes go in `overrides` with a reason: `"overrides": { "architecture.layers.view.may_import": { "value": ["Application","Domain"], "why": "..." } }`.
+- Other keys stay as before: `enforce` (guard test path, static tools) and `glossary`.
+
+Module ids (first cut, one per heading of the documents):
+architecture: `layers`, `contexts`, `ports-in-domain`, `import-rules`, `composition`, `migration`.
+style: `naming-roles` (the SocratexNaming dictionary), `method-verbs`, `no-wrappers`, `read-write-split`, `clock-and-money`, `refusal-envelope`, `data-by-direction`, `comments-uce`, `tests`.
+
+- A named preset (`profile`) may be added later as a shortcut for a stored `use` + `except` set. Owner (2026-12-14): module switches with "use all" and "all except X" are the core, not a later add-on. Step 1 of the rollout is `use` + `except`; step 2 adds `only`, `overrides` and presets.
 - Each module is one heading of the existing documents, given a stable id (`architecture.import-rules`, `style.naming-roles`). The Markdown stays the human source; a JSON registry `modules/standards/registry.json` lists id, document heading, depends_on, conflicts_with, checkable (see section 3).
-- `conflicts_with` makes the known clash explicit: `style.read-write-split = "folders"` excludes `architecture.layers`; with ADIV the value must be `"adiv"`. `sox` validates the file and fails on a conflict or an unknown id.
+- `conflicts_with` makes the known clash explicit: `style.read-write-split` (folders `Repository/Read|Write`) excludes `architecture.layers`: with both on, `sox` reports the conflict and asks which side to drop. `sox` validates the file and fails on a conflict or an unknown id.
 - `sox context --project` lists only the enabled modules' headings, so the agent loads less text than the two full documents (about 22 KB today).
 - Without the key nothing changes: the old extension switches keep working (they become presets `adiv` and `explicit`).
 
@@ -183,7 +171,7 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 4. Where the registry and checks live. Recommended: registry in `modules/standards/` of SocratexAI, project config only holds the `code_standard` block; no analyser config generated until step 2.
 
 ## Owner decisions (2026-12-14)
-1. Configurator: option A in two steps (profiles first, then module toggles and overrides).
+1. Configurator: option A with module switches (`use: all`, `all` + `except`, `only`); step 1 = use + except, step 2 = only, overrides, presets.
 2. Gaps to write into the rules: read-path rule, anti-corruption note, domain events, aggregates (all four). Not done yet: rule text is unchanged, this is the next task.
 3. Static tools: all four (Deptrac, PHPArkitect, PHPStan, ast-grep). They run locally from SocratexAI, so a project adds no dependency. Implication: configs are generated from the registry and run by a SocratexAI script against the project path.
 4. Registry: `modules/standards/` in SocratexAI holds the architecture and code-style modules (and others later). A project overrides single values in its own `code_standard` block.
