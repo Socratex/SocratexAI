@@ -185,7 +185,8 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 - SocratexAI is not built for PHP. PHP is one implementation, delivered as a language preset. Next: C# with Unity (RiftboundVanguard), then others as projects appear.
 - Split: rule documents and module ids stay language-neutral. A preset `modules/standards/presets/<lang>.json` holds what is language-specific: role words, framework suffixes, starter data exceptions, analyser tools, source extensions.
 - Project selects it with `code_standard.preset` (`"php"`). Done: `presets/php.json`, validation in `core/standards.py`, schema key.
-- The PHP examples inside the rule documents and the PHP lists in SOCRATEX-NAMING.md (extra roles, framework suffixes, data exceptions) are to move into the preset; the documents then reference it. Not done yet.
+- SOCRATEX-NAMING.md is now language-independent: universal extra roles in the registry (`naming.extra_roles`), framework suffixes, data exceptions and PHP-only roles in `presets/php.json`. Done.
+- Still to do: the PHP examples inside SOCRATEX-ARCHITECTURE.md and SOCRATEX-CODE-STYLE.md (they say "examples are PHP, rules are language-neutral").
 - Section 3 tool names (Deptrac, PHPStan...) are the PHP preset's tools; another language fills the same slots (layers, types, patterns) with its own (for C#: Roslyn analyzers, NetArchTest or ArchUnitNET; to be checked when that preset is written).
 
 ## Step 1 status (2026-12-14)
