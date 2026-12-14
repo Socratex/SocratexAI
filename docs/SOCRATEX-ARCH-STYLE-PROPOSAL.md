@@ -181,3 +181,14 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 2. Fill the gaps: aggregates, domain events, read-path rule. Recommended: write only the read-path rule and an anti-corruption note now; skip events and aggregates until a project needs them.
 3. Static checks: which tool family first. Recommended: Deptrac or PHPArkitect for layers and suffixes (architecture plus naming), PHPStan custom rules only for variable naming and `Clock`, later.
 4. Where the registry and checks live. Recommended: registry in `modules/standards/` of SocratexAI, project config only holds the `code_standard` block; no analyser config generated until step 2.
+
+## Owner decisions (2026-12-14)
+1. Configurator: option A in two steps (profiles first, then module toggles and overrides).
+2. Gaps to write into the rules: read-path rule, anti-corruption note, domain events, aggregates (all four). Not done yet: rule text is unchanged, this is the next task.
+3. Static tools: all four (Deptrac, PHPArkitect, PHPStan, ast-grep). They run locally from SocratexAI, so a project adds no dependency. Implication: configs are generated from the registry and run by a SocratexAI script against the project path.
+4. Registry: `modules/standards/` in SocratexAI holds the architecture and code-style modules (and others later). A project overrides single values in its own `code_standard` block.
+
+## Next steps (not started)
+- Write `modules/standards/registry.json` and its schema (stable ids per heading, depends_on, conflicts_with, checkable).
+- Write the four gap rules into SOCRATEX-ARCHITECTURE.md as modules (events and aggregates as optional modules, off by default).
+- `sox` validation and a runner that generates Deptrac / PHPArkitect / PHPStan / ast-grep configs from the enabled modules (section 3 table is the input list).
