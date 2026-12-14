@@ -1,7 +1,7 @@
 id: banned-method-name
 language: php
-severity: error
-message: Banned method name (vague verb or of/for constructor)
+severity: warning
+message: Weak method name: say what happens (verb + object), not a vague verb or of/for
 rule:
   kind: method_declaration
   has:

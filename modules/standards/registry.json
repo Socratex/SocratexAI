@@ -159,7 +159,7 @@
       "id": "style.method-verbs",
       "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "heading": "Names (methods)",
-      "what": "Verb plus object, read and write verbs, banned vague verbs and of/for constructors.",
+      "what": "Explicit verb plus object, read and write verbs; vague verbs and of/for constructors flagged as weak names.",
       "depends_on": [],
       "conflicts_with": [],
       "checkable": "partial"
@@ -231,7 +231,7 @@
       "id": "style.role-folders",
       "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "heading": "Layout",
-      "what": "Vertical slices with role folders; folder name equals class suffix.",
+      "what": "Vertical slices with role folders (welcome, often required); suffix matches the folder; the name stays complete without it.",
       "depends_on": [],
       "conflicts_with": [
         "architecture.layers"
