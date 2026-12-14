@@ -1,0 +1,12 @@
+id: direct-time
+language: csharp
+severity: error
+message: Read time through the injected Clock, not directly
+ignores:
+  - "**/*Clock.cs"
+rule:
+  any:
+    - pattern: DateTime.Now
+    - pattern: DateTime.UtcNow
+    - pattern: DateTimeOffset.Now
+    - pattern: DateTimeOffset.UtcNow

@@ -229,5 +229,8 @@
       "why": "a bare role word is never a class name (path independence); stand-in families are not built (boundary-interfaces)"
     }
   },
-  "disable_hint": "the disable list of the code standard block names step ids to skip; set it in the project layer or a local layer"
+  "disable_hint": "the disable list of the code standard block names step ids to skip; set it in the project layer or a local layer",
+  "runner": "php",
+  "method_name_regex": "function\\s+(\\w+)",
+  "class_name_regex": "^\\s*(?:final\\s+|abstract\\s+)*class\\s+(\\w+)"
 }

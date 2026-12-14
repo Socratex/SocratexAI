@@ -145,3 +145,18 @@ def context_lines(selection: dict | None, root: Path | None = None) -> list[str]
         lines.append("Code standard modules OFF (skip these sections of the rule documents): "
                      + "; ".join(f"{m['id']} ({m['heading']})" for m in off))
     return lines
+
+
+def bare_role_words(preset: dict, root: Path | None = None) -> list[str]:
+    """Role words that must never be a whole class name: registry lists plus the preset's own (`rules.class_names`)."""
+    naming = load_registry(root)["naming"]
+    words: set[str] = set()
+    for ref in preset["rules"]["class_names"]["bare_role_words_from"]:
+        if ref.startswith("naming."):
+            words |= set(naming[ref.split(".", 1)[1]])
+        else:
+            node = preset
+            for key in ref.split("."):
+                node = node[key]
+            words |= set(node)
+    return sorted(words)

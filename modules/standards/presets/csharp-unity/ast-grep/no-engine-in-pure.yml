@@ -1,0 +1,7 @@
+id: no-engine-in-pure
+language: csharp
+severity: error
+message: Engine namespace in a pure library (the domain must not know the engine)
+rule:
+  kind: using_directive
+  regex: 'Unity(Engine|Editor)'

@@ -55,16 +55,7 @@ def _psr4_namespace(project: Path, source_root: str) -> str:
 
 
 def _bare_roles(preset: dict) -> list[str]:
-    words = set()
-    for ref in preset["rules"]["class_names"]["bare_role_words_from"]:
-        if ref.startswith("naming."):
-            words |= set(standards.load_registry()["naming"][ref.split(".", 1)[1]])
-        else:
-            node = preset
-            for key in ref.split("."):
-                node = node[key]
-            words |= set(node)
-    return sorted(words)
+    return standards.bare_role_words(preset)
 
 
 def arkitect_config(preset: dict, project: Path, kind: str = "suffix-layer") -> str:
@@ -159,21 +150,27 @@ def run_deptrac(preset: dict, project: Path, out: Path, filters: list[str]) -> l
     return found
 
 
-def run_ast_grep(preset: dict, project: Path, rules: str, filters: list[str], module: str = "style.method-verbs") -> list[dict]:
+def run_ast_grep(preset: dict, project: Path, rules: str, filters: list[str], module: str = "style.method-verbs",
+                 roots: list[str] | None = None) -> list[dict]:
+    """Language-neutral: the rule file carries the language; the preset gives the method-name and class regexes."""
     if not shutil.which("ast-grep"):
         return [{"tool": "ast-grep", "message": "not installed"}]
     rule = ROOT / "modules" / "standards" / rules
-    proc = subprocess.run(["ast-grep", "scan", "--rule", str(rule), preset["layout"]["source_root"], "--json=stream"],
+    roots = roots or preset["layout"].get("scan_roots") or [preset["layout"]["source_root"]]
+    globs = [arg for pattern in preset.get("ast_grep_excludes", []) for arg in ("--globs", "!" + pattern)]
+    proc = subprocess.run(["ast-grep", "scan", "--rule", str(rule), *globs, *roots, "--json=stream"],
                           cwd=project, capture_output=True, text=True)
     found = []
+    if proc.returncode not in (0, 1) or "Cannot parse rule" in proc.stderr:
+        return [{"tool": "ast-grep", "module": module, "message": f"rule {rules} failed: {proc.stderr.strip()[-300:]}"}]
     for raw in proc.stdout.splitlines():
         if not raw.startswith("{"):
             continue
         hit = json.loads(raw)
         text = hit["text"]
-        method = re.search(r"function\s+(\w+)", text)
+        method = re.search(preset.get("method_name_regex", r"function\s+(\w+)"), text)
         path = project / hit["file"]
-        klass = re.search(r"^\s*(?:final\s+|abstract\s+)*class\s+(\w+)", path.read_text(encoding="utf-8"), re.M)
+        klass = re.search(preset.get("class_name_regex", r"^\s*(?:final\s+|abstract\s+)*class\s+(\w+)"), path.read_text(encoding="utf-8"), re.M)
         item = {"tool": "ast-grep", "module": module, "file": str(path), "line": hit["range"]["start"]["line"] + 1,
                 "message": hit.get("message") or "banned name", "method": method.group(1) if method else "",
                 "class": klass.group(1) if klass else "",
@@ -197,26 +194,15 @@ def run_phpstan(preset: dict, project: Path) -> list[dict]:
             for f, info in data.get("files", {}).items() for m in info["messages"]]
 
 
-def check(project: Path, selection: dict | None, with_phpstan: bool = True) -> list[dict]:
-    result = standards.resolve(selection)
-    preset = standards.load_preset(result["preset"] or "php")
-    enabled = set(result["enabled"])
-    out = _out_dir(project)
-    off = set((selection or {}).get("disable", []))
-    found: list[dict] = []
-    for step in preset["pipeline"]["checkers"]["steps"]:
-        if step["id"] in off or (step["modules"] and not enabled & set(step["modules"])):
-            continue
-        if step["tool"] == "deptrac":
-            found += run_deptrac(preset, project, out, step.get("filters", []))
-        elif step["tool"] == "phparkitect":
-            found += run_arkitect(preset, project, out, step.get("kind", "suffix-layer"), step["modules"][0])
-        elif step["tool"] == "ast-grep":
-            found += run_ast_grep(preset, project, step["rules"], step.get("filters", []), step.get("module", "style.method-verbs"))
-        elif step["tool"] == "phpstan" and with_phpstan:
-            found += run_phpstan(preset, project)
-    (out / "findings.json").write_text(json.dumps(found, indent=2), encoding="utf-8")
-    return found
+def run_step(preset: dict, project: Path, step: dict, out: Path, with_types: bool = True) -> list[dict] | None:
+    """One checker step of the PHP preset. None: this runner has no implementation for the step's tool."""
+    if step["tool"] == "deptrac":
+        return run_deptrac(preset, project, out, step.get("filters", []))
+    if step["tool"] == "phparkitect":
+        return run_arkitect(preset, project, out, step.get("kind", "suffix-layer"), step["modules"][0])
+    if step["tool"] == "phpstan":
+        return run_phpstan(preset, project) if with_types else []
+    return None
 
 
 def _run_fixer(cmd: list[str], project: Path, name: str) -> str:
@@ -224,9 +210,8 @@ def _run_fixer(cmd: list[str], project: Path, name: str) -> str:
     return f"{name}: exit {proc.returncode}" + ("" if proc.returncode == 0 else "\n" + (proc.stdout + proc.stderr).strip()[-300:])
 
 
-def fix(project: Path, files: list[str], disable: list[str] | None = None) -> list[str]:
+def fix(preset: dict, project: Path, files: list[str], disable: list[str] | None = None) -> list[str]:
     """Fixers in order: SocratexAI style first (our rules, our config), then the project's own fixer. Writes in place."""
-    preset = standards.load_preset("php")
     off = set(disable or [])
     php_files = [f for f in files if f.endswith(".php")]
     if not php_files:
