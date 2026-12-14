@@ -218,5 +218,16 @@
       "conflicts_with": [],
       "checkable": "review"
     }
-  ]
+  ],
+  "naming": {
+    "extra_roles": [
+      "Service",
+      "Repository",
+      "ReadRepository",
+      "WriteRepository",
+      "Client",
+      "Policy",
+      "Factory"
+    ]
+  }
 }

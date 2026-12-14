@@ -2,16 +2,54 @@
   "schema": "socratex-language-preset/v1",
   "name": "php",
   "title": "PHP (backend, PSR-4 framework app)",
-  "source_extensions": [".php"],
+  "source_extensions": [
+    ".php"
+  ],
   "roles": {
-    "extra_roles": ["Service", "Repository", "ReadRepository", "WriteRepository", "Client", "Policy", "Command", "Factory"],
-    "framework_suffixes": ["Listener", "Extension", "Pass", "Middleware", "Driver", "Connection", "Statement", "Processor", "Provider", "Exception"],
-    "data_exceptions": ["Order", "Customer", "User", "Error", "Number", "Folder", "Header", "Layer", "Color", "Identifier", "Parameter", "Border", "Letter", "Buffer", "Cluster"]
+    "extra_roles": [
+      "Command"
+    ],
+    "framework_suffixes": [
+      "Listener",
+      "Extension",
+      "Pass",
+      "Middleware",
+      "Driver",
+      "Connection",
+      "Statement",
+      "Processor",
+      "Provider",
+      "Exception"
+    ],
+    "data_exceptions": [
+      "Order",
+      "Customer",
+      "User",
+      "Error",
+      "Number",
+      "Folder",
+      "Header",
+      "Layer",
+      "Color",
+      "Identifier",
+      "Parameter",
+      "Border",
+      "Letter",
+      "Buffer",
+      "Cluster"
+    ]
   },
   "tools": {
-    "layers": ["deptrac", "phparkitect"],
-    "types": ["phpstan"],
-    "patterns": ["ast-grep"]
+    "layers": [
+      "deptrac",
+      "phparkitect"
+    ],
+    "types": [
+      "phpstan"
+    ],
+    "patterns": [
+      "ast-grep"
+    ]
   },
   "notes": "First preset. The rule documents are language-neutral; this file holds what is PHP-specific: role words, framework suffixes, starter data exceptions, analyser tools."
 }
