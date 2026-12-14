@@ -112,7 +112,17 @@
           "modules": [
             "architecture.layers"
           ],
-          "note": "class suffix must sit in its layer (rules.suffix_layer)"
+          "note": "class suffix must sit in its layer (rules.suffix_layer)",
+          "kind": "suffix-layer"
+        },
+        {
+          "id": "class-names",
+          "tool": "phparkitect",
+          "kind": "class-names",
+          "modules": [
+            "style.naming-path-independence"
+          ],
+          "note": "no class named by a bare role word; no stand-in families (rules.class_names)"
         },
         {
           "id": "banned-names",
@@ -123,7 +133,18 @@
           "rules": "presets/php/ast-grep/banned-method.yml",
           "filters": [
             "framework-methods"
-          ]
+          ],
+          "module": "style.method-verbs"
+        },
+        {
+          "id": "direct-time",
+          "tool": "ast-grep",
+          "modules": [
+            "style.clock-and-money"
+          ],
+          "module": "style.clock-and-money",
+          "rules": "presets/php/ast-grep/direct-time.yml",
+          "note": "no now(), Carbon::now(), new DateTime outside the Clock class"
         },
         {
           "id": "types",
@@ -192,6 +213,20 @@
       "Infrastructure": [
         "Provider"
       ]
+    },
+    "class_names": {
+      "bare_role_words_from": [
+        "naming.extra_roles",
+        "naming.common_role_words",
+        "roles.extra_roles",
+        "roles.framework_suffixes"
+      ],
+      "banned_prefixes": [
+        "NotImplemented",
+        "Demo",
+        "NotConnected"
+      ],
+      "why": "a bare role word is never a class name (path independence); stand-in families are not built (boundary-interfaces)"
     }
   },
   "disable_hint": "the disable list of the code standard block names step ids to skip; set it in the project layer or a local layer"

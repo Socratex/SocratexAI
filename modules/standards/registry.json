@@ -67,6 +67,53 @@
       "checkable": "partial"
     },
     {
+      "id": "architecture.read-path",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Read path",
+      "what": "Queries may skip the domain: a read handler reads through a read port and returns view data; the write path keeps the full domain.",
+      "depends_on": [
+        "architecture.layers",
+        "architecture.ports-in-domain"
+      ],
+      "conflicts_with": [],
+      "checkable": "review"
+    },
+    {
+      "id": "architecture.anti-corruption",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Anti-corruption at the boundary",
+      "what": "A foreign system's shapes stop in Infrastructure; a translator maps them to domain types before they go inward.",
+      "depends_on": [
+        "architecture.ports-in-domain"
+      ],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "architecture.domain-events",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Domain events (opt-in)",
+      "what": "A business fact is a past-tense event raised in Domain; handlers in Application react. Off by default.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "review",
+      "opt_in": true
+    },
+    {
+      "id": "architecture.aggregates",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Aggregates (opt-in)",
+      "what": "Entities that change together form one aggregate with one root; outside code holds only the root. Off by default.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "review",
+      "opt_in": true
+    },
+    {
       "id": "architecture.migration",
       "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "heading": "New project or new context; Migrating existing code",
@@ -228,6 +275,31 @@
       "Client",
       "Policy",
       "Factory"
+    ],
+    "common_role_words": [
+      "Handler",
+      "Controller",
+      "Validator",
+      "Mapper",
+      "Calculator",
+      "Formatter",
+      "Builder",
+      "Writer",
+      "Reader",
+      "Parser",
+      "Manager",
+      "Helper",
+      "Util",
+      "Provider",
+      "Listener",
+      "Processor",
+      "Resolver",
+      "Generator",
+      "Dispatcher",
+      "Converter",
+      "Transformer",
+      "Checker",
+      "Loader"
     ]
   }
 }

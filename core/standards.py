@@ -3,6 +3,7 @@
 Registry: modules/standards/registry.json. Selection: `code_standard` in the merged config layers.
 `preset` names the language preset (modules/standards/presets/<name>.json): PHP is one, others (C# / Unity, ...) are added the same way.
 Per standard (`architecture`, `style`): use all | none, `except` (all minus ids) or `only` (none plus ids).
+Modules marked `opt_in` are left out of `use: all`; `also` (with use all) switches them on.
 Short ids in the config (`import-rules`) or full ids (`architecture.import-rules`) both work.
 Dependencies are pulled in, conflicts are errors."""
 
@@ -73,12 +74,14 @@ def resolve(selection: dict | None, root: Path | None = None) -> dict:
             continue
         use = block.get("use", "none")
         mine = {i for i in known if i.startswith(standard + ".")}
+        opt_in = {i for i in mine if by_id[i].get("opt_in")}
         if "only" in block and "except" in block:
             raise StandardsError(f"{standard}: `only` and `except` cannot be combined")
         if use == "all":
             if "only" in block:
                 raise StandardsError(f"{standard}: `only` goes with use none")
-            enabled |= mine - {_full(standard, n, known) for n in block.get("except", [])}
+            enabled |= mine - opt_in - {_full(standard, n, known) for n in block.get("except", [])}
+            enabled |= {_full(standard, n, known) for n in block.get("also", [])}
         else:
             if "except" in block:
                 raise StandardsError(f"{standard}: `except` goes with use all")
@@ -107,7 +110,8 @@ def selected_roots(selection: dict, dep: str, known: set[str], by_id: dict) -> s
     standard = dep.split(".")[0]
     block = selection.get(standard) or {}
     if block.get("use") == "all":
-        return {i for i in known if i.startswith(standard + ".")} - {_full(standard, n, known) for n in block.get("except", [])}
+        mine = {i for i in known if i.startswith(standard + ".") and not by_id[i].get("opt_in")}
+        return (mine - {_full(standard, n, known) for n in block.get("except", [])}) | {_full(standard, n, known) for n in block.get("also", [])}
     return {_full(standard, n, known) for n in block.get("only", [])}
 
 
@@ -125,4 +129,19 @@ def show_lines(selection: dict | None, root: Path | None = None) -> list[str]:
         lines.append(f"  override {key} = {json.dumps(item['value'])}  why: {item['why']}")
     if not result["enabled"] and not result["preset"]:
         lines = ["No standards enabled (no `code_standard` in the project config)."]
+    return lines
+
+
+def context_lines(selection: dict | None, root: Path | None = None) -> list[str]:
+    """Lines for `sox context`: which modules of the rule documents apply, and which sections to skip."""
+    if not selection:
+        return []
+    result = resolve(selection, root)
+    reg = load_registry(root)
+    on = set(result["enabled"])
+    off = [m for m in reg["modules"] if m["id"] not in on and m["id"].split(".")[0] in selection]
+    lines = ["Code standard modules ON: " + ", ".join(result["enabled"])]
+    if off:
+        lines.append("Code standard modules OFF (skip these sections of the rule documents): "
+                     + "; ".join(f"{m['id']} ({m['heading']})" for m in off))
     return lines

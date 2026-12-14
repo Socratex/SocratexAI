@@ -75,3 +75,18 @@ def test_show_lines_lists_conflict_and_override():
            "overrides": {"architecture.layers.x": {"value": 1, "why": "test"}}}
     text = "\n".join(standards.show_lines(sel))
     assert "CONFLICT" in text and "override architecture.layers.x" in text
+
+
+def test_opt_in_modules_are_left_out_of_use_all_and_switched_on_by_also():
+    base = standards.resolve({"architecture": {"use": "all"}})["enabled"]
+    assert "architecture.domain-events" not in base and "architecture.aggregates" not in base
+    assert "architecture.read-path" in base and "architecture.anti-corruption" in base
+    plus = standards.resolve({"architecture": {"use": "all", "also": ["domain-events"]}})["enabled"]
+    assert "architecture.domain-events" in plus
+
+
+def test_context_lines_name_off_modules():
+    lines = standards.context_lines({"architecture": {"use": "all", "except": ["migration"]}})
+    assert "architecture.layers" in lines[0]
+    assert "architecture.migration" in lines[1] and "architecture.domain-events" in lines[1]
+    assert standards.context_lines(None) == []
