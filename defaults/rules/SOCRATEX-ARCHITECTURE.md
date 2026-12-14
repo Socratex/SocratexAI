@@ -29,7 +29,7 @@ Who may depend on whom:
 
 ## 📁 Layout
 ```
-app/
+<source root>/
 ├── Contexts/                  business contexts
 │   └── <Context>/             e.g. Invoices, Warehouse
 │       ├── Application/[<SubDomain>/]
@@ -39,11 +39,13 @@ app/
 ├── Shared/<Layer>/<SubDomain>/      generic code several contexts use, no business entity of any one context
 └── Common/                          no business meaning at all (the project's own kit; one-way: it imports nothing of the app)
 ```
-- Namespace equals path. First split is by business context, second by layer, third by business sub-domain, never by technical type.
+- Namespace (or package, module) equals path. First split is by business context, second by layer, third by business sub-domain, never by technical type.
 - The app itself is the top business domain: when the whole application is one product, its contexts sit directly in `app/Contexts/`, there is no extra "product" context.
 - A context gets a sub-domain folder only when it has more than one (`Application/InvoiceEntry/`, `Application/InvoiceRun/`). A context with one sub-domain keeps classes directly in the layer folder.
 - A layer folder is created only when the context has a class for it. No empty folders.
 - Role folders (`Controller/`, `Service/`, `Repository/Read|Write`) are not used: the layer, the sub-domain and the class suffix say what a class is.
+
+- Layers as build units: where the language has build boundaries (assemblies, projects, modules, packages), a layer may be a build unit instead of a folder. A pure library holds Domain and Application and may not reference the engine or framework; the engine or framework assembly holds View and Infrastructure and references the library, never the other way. The import rules below stay the same; they are enforced by references instead of folder names. Folder names inside a build unit are then the project's own (the language preset says how each is checked).
 
 ## 🗺️ Where each kind of class goes
 | Class | Layer |
@@ -120,5 +122,5 @@ How a sub-domain is chosen: by the business noun the class is about, not by its 
 - A move script (namespace or package, file, every reference in code, strings and docs) beats hand edits; keep it outside the repository tree.
 
 ## 🔗 With SocratexCodeStyle
-- Class names keep their role suffix (Service, Handler, ReadRepository, WriteRepository, Controller...). The `Repository/Read|Write` sub-folders are not used: layer and sub-domain already say where a class lives (`Infrastructure/InvoiceEntry/DbInvoiceEntryReadRepository.php`).
+- Class names keep their role suffix (Service, Handler, ReadRepository, WriteRepository, Controller...). The `Repository/Read|Write` sub-folders are not used: layer and sub-domain already say where a class lives (`Infrastructure/InvoiceEntry/DbInvoiceEntryReadRepository`).
 - Banned method names, the role rule (`er`/`or` plus extra roles), `Clock`, `Money` and the refusal envelope from SocratexCodeStyle stay in force; the guard test checks suffix-to-layer instead of folder-to-suffix.

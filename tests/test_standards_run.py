@@ -65,12 +65,12 @@ def test_rector_config_has_class_and_method_renames(tmp_path):
 
 
 def test_fix_can_disable_both_steps(tmp_path):
-    report = standards_run.fix(tmp_path, ["a.php"], ["socratex-style", "project-style"])
+    report = standards_run.fix(standards.load_preset("php"), tmp_path, ["a.php"], ["socratex-style", "project-style"])
     assert report == ["socratex-style: disabled", "project-style: disabled"]
 
 
 def test_fix_without_php_files_does_nothing(tmp_path):
-    assert standards_run.fix(tmp_path, ["a.js"]) == ["no PHP files to fix"]
+    assert standards_run.fix(standards.load_preset("php"), tmp_path, ["a.js"]) == ["no PHP files to fix"]
 
 
 def test_class_names_config_bans_bare_role_words_and_stand_ins(tmp_path):

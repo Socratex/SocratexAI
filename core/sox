@@ -344,11 +344,11 @@ def cmd_ext(args: argparse.Namespace) -> int:
 
 
 def cmd_standards(args: argparse.Namespace) -> int:
-    """`sox standards show|check|fix|test|hook`: module selection and the three automatic layers (core/standards.py, core/standards_run.py)."""
+    """`sox standards show|check|fix|test|hook`: module selection and the three automatic layers (core/standards.py, core/standards_pipeline.py)."""
     import subprocess
 
     import standards
-    import standards_run
+    import standards_pipeline
 
     selection = core.resolve(args.project)["values"].get("code_standard") if args.project else None
     try:
@@ -357,27 +357,30 @@ def cmd_standards(args: argparse.Namespace) -> int:
             return 1 if standards.resolve(selection)["conflicts"] else 0
         project = Path(args.project).resolve()
         if args.action == "hook":
-            print(standards_run.hook_script(str(Path(__file__).resolve()), project), end="")
+            print(standards_pipeline.hook_script(str(Path(__file__).resolve()), project, selection), end="")
             return 0
         if args.action == "fix":
-            print("\n".join(standards_run.fix(project, args.files, (selection or {}).get("disable"))))
+            print("\n".join(standards_pipeline.fix(project, selection, args.files)))
             return 0
         if args.action == "rename":
-            print("\n".join(standards_run.rename(project, Path(args.map), args.write)))
+            print("\n".join(standards_pipeline.rename(project, selection, Path(args.map), args.write)))
             return 0
         if args.action == "test":
-            command = standards_run.test_command(project)
+            command = standards_pipeline.test_command(project, selection)
             if not command:
-                print("no test command found (no artisan, no vendor/bin/phpunit)")
+                print("no test command found for this project")
                 return 1
             print("running: " + " ".join(command), flush=True)
             return subprocess.run(command, cwd=project).returncode
-        if args.all:
-            selection = {"preset": "php", "architecture": {"use": "all"}, "style": {"use": "all", "except": ["role-folders"]}}
-        if not selection:
-            print("no code_standard in the project config (use --all to try the php preset with every module)")
+        if args.all and not args.preset:
+            print("error: --all needs --preset NAME", file=sys.stderr)
             return 1
-        found = standards_run.check(project, selection, not args.no_phpstan)
+        if args.all:
+            selection = {"preset": args.preset, "architecture": {"use": "all"}, "style": {"use": "all", "except": ["role-folders"]}}
+        if not selection:
+            print("no code_standard in the project config (use --all --preset NAME to try a language preset with every module)")
+            return 1
+        found = standards_pipeline.check(project, selection, not args.no_phpstan)
     except (standards.StandardsError, core.ConfigError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -631,8 +634,9 @@ def build_parser() -> argparse.ArgumentParser:
         _p = standards_sub.add_parser(_name, help=_help)
         _p.add_argument("--project", required=True, help="project root")
         if _name == "check":
-            _p.add_argument("--all", action="store_true", help="ignore the project's code_standard: php preset, every module except role-folders")
-            _p.add_argument("--no-phpstan", action="store_true", help="skip the project's phpstan")
+            _p.add_argument("--all", action="store_true", help="ignore the project's code_standard: every module except role-folders, with --preset")
+            _p.add_argument("--preset", help="language preset for --all (required with --all, for example php or csharp-unity)")
+            _p.add_argument("--no-types", "--no-phpstan", dest="no_phpstan", action="store_true", help="skip the preset's type checker")
         if _name == "fix":
             _p.add_argument("files", nargs="*")
         if _name == "rename":
