@@ -11,12 +11,12 @@ OPTIONAL. Not part of the core rules. It applies only to a project that enabled 
 
 Origin: a pragmatic compromise of Herberto Graça's "Explicit Architecture" (DDD, hexagonal, onion, clean, CQRS put together; https://herbertograca.com/2017/11/16/explicit-architecture-01-ddd-hexagonal-onion-clean-cqrs-how-i-put-it-all-together/): ports in the core, adapters outside, four folders instead of the full ring model.
 
-ADIV = **A**pplication, **D**omain, **I**nfrastructure, **V**iew. It sits above SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`): that one says how a class is named and written, this one says where it lives and what it may import. Examples are PHP; the rules are language-neutral.
+ADIV = **A**pplication, **D**omain, **I**nfrastructure, **V**iew. It sits above SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`): that one says how a class is named and written, this one says where it lives and what it may import. The rules are language-independent; language-specific details (analyser tools, framework classes) live in the language preset (`modules/standards/presets/<lang>.json`). "Class" means the language's named unit (class, struct, record, component).
 
 ## 🧱 The four layers
 - **Application**: use cases, orchestration, command and query handlers, input data, validators, answers. Knows the domain and uses the ports declared there; never a concrete database or client class.
 - **Domain**: entities, value objects, enums, business rules (policies, calculators), stored shapes (rows) of the context's own tables, domain exceptions, and the **ports** (interfaces of repositories, clients, writers) that Application needs. Depends on nobody.
-- **Infrastructure**: persistence, external APIs, messaging, health probes, implementations of the ports declared in Domain, the context's service provider.
+- **Infrastructure**: persistence, external APIs, messaging, health probes, implementations of the ports declared in Domain, the context's composition root (dependency wiring).
 - **View**: everything a caller or an operator sees or triggers: controllers, console commands, API schema and docs, response mappers, route file, response-shaped data (`View/Data/`). Things that are shown together live next to each other (one folder per screen, endpoint group or command family), not spread by technical kind.
 
 Who may depend on whom:
@@ -62,7 +62,7 @@ app/
 | Domain exception | Domain (it must not import HTTP; render it in the exception handler) |
 | Database repository implementation, HTTP / queue client, writer, foreign-shape formatter | Infrastructure |
 | Health check (probes the running system) | Infrastructure |
-| The context's service provider | Infrastructure (composition root) |
+| The context's composition root (dependency wiring) | Infrastructure |
 | Clock, generic helpers with no business meaning | Common |
 | Business value used by many contexts (money), answer envelope used by many | Shared |
 
@@ -77,12 +77,12 @@ How a sub-domain is chosen: by the business noun the class is about, not by its 
 4. View imports nothing from Infrastructure (inject the port); it may import Application and Domain.
 5. Context to context: only the other context's Domain, Application and View data, never its Infrastructure or the rest of its View, and only along an edge listed in the test with a reason. A new edge is a design decision.
 6. Every class sits under a layer folder (or is Common / a framework entry point) and its suffix is allowed in that layer.
-7. A declarative `#[Bind(Impl::class)]` on a port is not an import. A service provider (composition root) may import another context's Infrastructure from a named allowlist.
-8. Framework HTTP classes (`Request`, `JsonResponse`) never appear in Domain or Application: controllers unpack the request into input data, exceptions are rendered by the handler. Transactions and logging in Application services are allowed unless the project decides on a transaction port.
+7. A declarative binding on a port (an attribute or annotation naming its implementation) is not an import. A composition root (the wiring module) may import another context's Infrastructure from a named allowlist.
+8. Framework HTTP request and response classes never appear in Domain or Application: controllers unpack the request into input data, exceptions are rendered by the handler. Transactions and logging in Application services are allowed unless the project decides on a transaction port.
 9. Every allowlist entry in the test carries a reason and is checked for staleness (it must still match a real import).
 
 ## 🧩 Composition
-- A context has its own routes file in `View/` and its own service provider in `Infrastructure/` when it needs one; the framework-level provider stays at the app root. Route paths, middleware and permission strings are not changed by moving a file.
+- A context has its own routes file in `View/` and its own composition root in `Infrastructure/` when it needs one; the framework-level one stays at the app root. Route paths, middleware and permission strings are not changed by moving a file.
 - Console commands are View (a caller-facing entry point, like a controller); handlers driven by messages or schedules are Application.
 - Tests describe behaviour, do not mirror the folder layout and survive a full move of classes. Test doubles live in the tests' own support folder.
 
@@ -96,8 +96,8 @@ How a sub-domain is chosen: by the business noun the class is about, not by its 
 
 ## 🔁 Migrating existing code
 - Moves and renames only; behaviour and stored strings (tables, events, permissions, API and route paths) do not change. A deliberate fix (a leak the layers expose) is its own small change with its own test, named in the commit.
-- Order: write the target and decide every real choice with the owner as side-by-side variants; generate a class map (every class: current place, target place, layer, chunk) with a script, never by hand; run chunks of about 40 classes that do not touch the same files, each one session, committed and gated (tests, static analysis, formatter, autoload check, leftover-name grep, route-list baseline when routes move); a guard test in dual mode (old layout or new) until the last move, then rewritten to the final layout; cleanup of empty folders and docs last.
-- A move script (namespace, file, every reference in code, strings and docs) beats hand edits; keep it outside the repository tree.
+- Order: write the target and decide every real choice with the owner as side-by-side variants; generate a class map (every class: current place, target place, layer, chunk) with a script, never by hand; run chunks of about 40 classes that do not touch the same files, each one session, committed and gated (tests, static analysis, formatter, build or autoload check, leftover-name grep, route-list baseline when routes move); a guard test in dual mode (old layout or new) until the last move, then rewritten to the final layout; cleanup of empty folders and docs last.
+- A move script (namespace or package, file, every reference in code, strings and docs) beats hand edits; keep it outside the repository tree.
 
 ## 🔗 With SocratexCodeStyle
 - Class names keep their role suffix (Service, Handler, ReadRepository, WriteRepository, Controller...). The `Repository/Read|Write` sub-folders are not used: layer and sub-domain already say where a class lives (`Infrastructure/InvoiceEntry/DbInvoiceEntryReadRepository.php`).
