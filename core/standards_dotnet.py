@@ -14,6 +14,7 @@ import standards
 import standards_run
 
 
+
 def pure_roots(preset: dict, project: Path) -> list[str]:
     """Directories holding a .csproj outside the engine folder: pure libraries (no engine namespace allowed)."""
     engine = preset["layout"]["engine_dir"]
@@ -150,22 +151,82 @@ def find_solution(project: Path) -> Path | None:
     return next(iter(sorted(project.glob("*.sln"))), None)
 
 
+def editorconfig_text(preset: dict) -> str:
+    cfg = dict(preset["style_editorconfig"])
+    lines = [f"root = {str(cfg.pop('root')).lower()}", ""]
+    for section, options in cfg.items():
+        lines += [section] + [f"{key} = {value}" for key, value in options.items()] + [""]
+    return "\n".join(lines)
+
+
+def solution_dirs(project: Path, solution: Path, engine: str) -> list[Path]:
+    """Directories of the solution's projects (outside the engine folder), relative to the project."""
+    dirs = set()
+    for ref in re.findall(r'"([^"]+\.csproj)"', solution.read_text(encoding="utf-8", errors="replace")):
+        rel = Path(ref.replace("\\", "/")).parent
+        if engine not in rel.parts:
+            dirs.add(rel)
+    return sorted(dirs)
+
+
+def make_mirror(preset: dict, project: Path, solution: Path, dirs: list[Path], out: Path) -> Path:
+    """Copy of the solution without any .editorconfig, plus ours at the root. The project is never written here."""
+    mirror = out.resolve() / "mirror"
+    shutil.rmtree(mirror, ignore_errors=True)
+    mirror.mkdir(parents=True)
+    ignore = shutil.ignore_patterns("bin", "obj", ".git", "Library", "state", ".editorconfig")
+    for rel in dirs:
+        shutil.copytree(project / rel, mirror / rel, ignore=ignore, dirs_exist_ok=True)
+    for name in (solution.name, "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json", "nuget.config", "NuGet.Config"):
+        if (project / name).is_file():
+            shutil.copy2(project / name, mirror / name)
+    (mirror / ".editorconfig").write_text(editorconfig_text(preset), encoding="utf-8")
+    return mirror
+
+
 def fix(preset: dict, project: Path, files: list[str], disable: list[str] | None = None) -> list[str]:
     off = set(disable or [])
     cs_files = [f for f in files if f.endswith(".cs")]
     if not cs_files:
         return ["no C# files to fix"]
-    report = ["socratex-style: disabled" if "socratex-style" in off else
-              "socratex-style: not available for csharp-unity yet (dotnet format cannot take our rules from outside the project)"]
+    solution = find_solution(project)
+    report = []
+    if "socratex-style" in off:
+        report.append("socratex-style: disabled")
+    elif not solution:
+        report.append("socratex-style: no solution file (engine-generated projects), skipped")
+    else:
+        report.append(_socratex_style(preset, project, solution, cs_files))
     if "project-style" in off:
         report.append("project-style: disabled")
         return report
-    solution = find_solution(project)
     if not solution:
         return report + ["project-style: no solution file, skipped"]
     proc = subprocess.run(["dotnet", "format", str(solution), "--no-restore", "--include", *cs_files],
                           cwd=project, capture_output=True, text=True)
     return report + [f"project-style (dotnet format): exit {proc.returncode}" + (f" {(proc.stdout + proc.stderr).strip()[-300:]}" if proc.returncode else "")]
+
+
+def _socratex_style(preset: dict, project: Path, solution: Path, cs_files: list[str]) -> str:
+    dirs = solution_dirs(project, solution, preset["layout"]["engine_dir"])
+    inside = [f for f in cs_files if any(Path(f).is_relative_to(d) for d in dirs)]
+    if not inside:
+        return "socratex-style: none of the files belongs to a solution project, skipped"
+    out = standards_run._out_dir(project)
+    mirror = make_mirror(preset, project, solution, dirs, out)
+    base = ["dotnet", "format"]
+    errors = []
+    for sub, extra in (("whitespace", []), ("style", ["--severity", "info", "--diagnostics", *preset["style_diagnostics"]])):
+        proc = subprocess.run(base + [sub, str(mirror / solution.name), *extra, "--include", *inside], cwd=mirror, capture_output=True, text=True)
+        if proc.returncode:
+            errors.append(f"{sub}: exit {proc.returncode} {(proc.stdout + proc.stderr).strip()[-200:]}")
+    changed = 0
+    for rel in inside:
+        new, old = (mirror / rel), (project / rel)
+        if new.is_file() and old.is_file() and new.read_bytes() != old.read_bytes():
+            old.write_bytes(new.read_bytes())
+            changed += 1
+    return f"socratex-style (mirror): {changed} file(s) changed" + ("; " + "; ".join(errors) if errors else "")
 
 
 def test_command(project: Path) -> list[str] | None:

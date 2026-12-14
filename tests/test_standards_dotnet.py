@@ -42,10 +42,36 @@ def test_test_command_and_hook(tmp_path):
     assert "*.cs" in standards_dotnet.hook_script("/x/sox", tmp_path)
 
 
-def test_fix_reports_that_our_step_is_not_available(tmp_path):
-    report = standards_dotnet.fix(standards.load_preset("csharp-unity"), tmp_path, ["A.cs"], ["project-style"])
-    assert "not available" in report[0] and report[1] == "project-style: disabled"
-    assert standards_dotnet.fix(standards.load_preset("csharp-unity"), tmp_path, ["a.js"]) == ["no C# files to fix"]
+def test_fix_without_solution_skips_both_steps(tmp_path):
+    preset = standards.load_preset("csharp-unity")
+    report = standards_dotnet.fix(preset, tmp_path, ["A.cs"])
+    assert "no solution file" in report[0] and "no solution file" in report[1]
+    assert standards_dotnet.fix(preset, tmp_path, ["A.cs"], ["socratex-style", "project-style"]) == ["socratex-style: disabled", "project-style: disabled"]
+    assert standards_dotnet.fix(preset, tmp_path, ["a.js"]) == ["no C# files to fix"]
+
+
+def test_editorconfig_carries_explicit_types_and_braces():
+    text = standards_dotnet.editorconfig_text(standards.load_preset("csharp-unity"))
+    assert text.startswith("root = true") and "[*.cs]" in text
+    assert "csharp_style_var_elsewhere = false:warning" in text and "csharp_prefer_braces = true:warning" in text
+
+
+def test_mirror_drops_project_editorconfigs_and_adds_ours(tmp_path):
+    preset = standards.load_preset("csharp-unity")
+    project = tmp_path / "p"
+    (project / "src/Core").mkdir(parents=True)
+    (project / "src/Core/A.cs").write_text("class A {}\n")
+    (project / "src/Core/.editorconfig").write_text("[*.cs]\nindent_size = 2\n")
+    (project / "Unity/Lib").mkdir(parents=True)
+    (project / "Unity/Lib/B.cs").write_text("class B {}\n")
+    (project / "X.sln").write_text('Project("{1}") = "Core", "src\\Core\\Core.csproj", "{2}"\nProject("{1}") = "Lib", "Unity\\Lib\\Lib.csproj", "{3}"\n')
+    dirs = standards_dotnet.solution_dirs(project, project / "X.sln", "Unity")
+    assert dirs == [Path("src/Core")]
+    mirror = standards_dotnet.make_mirror(preset, project, project / "X.sln", dirs, tmp_path / "out")
+    assert (mirror / "src/Core/A.cs").is_file() and not (mirror / "src/Core/.editorconfig").exists()
+    assert "csharp_prefer_braces" in (mirror / ".editorconfig").read_text()
+    assert not (mirror / "Unity").exists()
+    assert (project / "src/Core/.editorconfig").is_file()
 
 
 def test_check_finds_engine_using_bare_role_and_direct_time(tmp_path):

@@ -246,3 +246,9 @@ Owner decisions: borrowed and configured beats invented; assembly direction chec
 - Riftbound Vanguard (read-only) does not follow these two rules today: about 590 `var` declarations and about 1900 control-flow bodies without braces in the pure library. Expect noise; a project can switch the module off with `except: [formatting]` or disable the steps.
 - C# fixer spike: an injected global analyzer config is read by `dotnet format`, but `dotnet format style` applied no fix and crashed on a full run ("Changing document properties is not supported"). Open; checkers cover it meanwhile.
 
+## C# fixer (2026-12-14)
+- Finding: `dotnet format` takes style options only from an `.editorconfig` inside the tree; an injected global analyzer config is read but its fixes are not applied. So no injection like for the analyzer build.
+- Built: our step `socratex-style` works on a mirror copy: the solution's projects (outside the engine folder) are copied to `state/standards/<project>/mirror` without any `.editorconfig`, our generated one (preset `style_editorconfig`) is added at the root, `dotnet format whitespace` and `style` (IDE0007, IDE0008, IDE0011) run on the given files, and only changed files are copied back. Then the project's own `dotnet format` runs (ours first, then the project's). The project tree is only written when a file really changed.
+- Tried on a scratch copy of Riftbound Core (not on the real project): a file got explicit types, braces on every body and sorted usings; about 42 seconds, so it is an on-demand or pre-commit-on-few-files step, not a per-keystroke one.
+- Limits: projects without a solution file (engine-generated csproj) are skipped; the one-element-per-line and trailing-comma rules still have no C# tool. `--preset NAME` now works on every `sox standards` action when the project's config names none.
+
