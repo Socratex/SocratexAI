@@ -134,6 +134,14 @@
           "note": "no engine namespace inside a pure library"
         },
         {
+          "id": "assembly-direction",
+          "tool": "assembly-files",
+          "modules": [
+            "architecture.layers"
+          ],
+          "note": "references go engine -> pure library only: a .csproj outside the engine folder must not reference engine projects or UnityEngine/UnityEditor; an asmdef must not reference an editor-only asmdef from a runtime one, nor an engine asmdef from a noEngineReferences one"
+        },
+        {
           "id": "class-names",
           "tool": "ast-grep",
           "kind": "class-names",
@@ -175,7 +183,7 @@
         }
       ],
       "deferred": [
-        "assembly reference direction from .csproj/.asmdef files (owner: both our checker and the project's NetArchTest test; checker not written yet)"
+        "analyzer-based naming rules and own Roslyn rules (only where no analyzer covers a rule)"
       ]
     },
     "tests": {
