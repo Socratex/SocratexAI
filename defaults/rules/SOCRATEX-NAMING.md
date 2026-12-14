@@ -37,5 +37,14 @@ framework : /(Listener|Extension|Pass|Middleware|Driver|Connection|Statement|Pro
 ## ⚠️ Limits
 - The guard checks the ending only. Meaning is left to review.
 - `Manager`, `Helper`, `Util` are allowed (they match the role pattern). A project may ban them in its own glossary.
-- Still banned on meaning: `Handler` without an object.
+- A bare role word (`Handler`, `Service`, `Mapper`) is never a class name.  
+  The class name says what it works on, as if the path did not exist (`PaymentEventHandler`, not `Handler` in `Payment/`).  
+  As a variable, property or parameter a bare role word is fine when the class or method already says the object (`$handler` in a class that has one handler).
 - A false positive goes on the data-exception list, never into a rename that makes the name worse.
+
+## 🧭 Path independence
+- A class name must be understood without its namespace or folder: no `Payment\Handler`, no `Invoice\Service`.
+- The path adds grouping, not meaning. Move the file and the name still says what it is.
+- Two classes in different folders do not share one short name (`Invoice\Validator` and `Order\Validator`): each carries its noun (`InvoiceValidator`, `OrderValidator`).
+- Same for a name read in a call or a log line: no need to see the import to know what it is.
+- Guard test: the class name has a noun before the role word (a bare role word fails), and a short name is unique across the project (allowlist with a reason).
