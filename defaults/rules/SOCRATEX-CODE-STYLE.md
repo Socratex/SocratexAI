@@ -57,6 +57,16 @@ Preferences that follow from it (use them for any case the rules below do not co
 - With the optional `socratex-architecture` extension the four layers (`Application`, `Domain`, `Infrastructure`, `View`) sit above these role folders and replace the `Repository/Read|Write` split (`defaults/rules/SOCRATEX-ARCHITECTURE.md`).
 - Commands, providers and middleware live in their slice and are registered in the bootstrap lists.
 
+## 🧱 Formatting (module `formatting`)
+Owner goals (2026-12-14): as explicit and deterministic as possible, the smallest possible diff for any change, and easy for an AI to read. Language-independent; the language preset says which tool enforces which line.
+- **One way to write each construct.** The formatter's output is the file; no hand layout.
+- **Smallest diff.** A change touches only the lines it changes. A multi-line list (arguments, parameters, initializers, array items) holds ONE element per line, with a trailing separator where the language allows it, so adding an element is a one-line diff. No column alignment, no padding to line things up, no reflow of untouched lines. Imports are sorted, one per line. One type per file, file named for the type.
+- **Wrapping is by structure, not width.** A list that does not fit one line, or has several elements, goes one element per line; never fill a line to a width limit.
+- **Explicit types.** A local variable carries its type wherever the language lets you write it (no inferred-type declarations such as `var`); allowed only where the type cannot be written (anonymous or compiler-generated types).
+- **Blocks.** Control-flow bodies (`if`, `for`, `foreach`, `while`) always have braces or the language's delimiter, one statement per line. Expression-bodied members (`=>`) are allowed for one-line getters and delegates; anything with two statements is a block.
+- **Plain layout for readers.** No clever formatting; line breaks follow the structure of the code.
+Enforcement: the language formatter for what it can do, checkers for the rest (the preset lists them); the review is the real test.
+
 ## 💬 Comments
 - Every comment is UCE (see `defaults/STYLE.md`), without emoji: telegraphic, no fluff, line breaks.
 - One thought per line. A new thought is a new line. No run-on paragraphs.

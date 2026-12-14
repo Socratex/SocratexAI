@@ -239,6 +239,15 @@
       "checkable": "yes"
     },
     {
+      "id": "style.formatting",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Formatting",
+      "what": "Explicit, deterministic, smallest-diff layout: one element per line, explicit local types, always blocks.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
       "id": "style.comments-uce",
       "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "heading": "Comments",

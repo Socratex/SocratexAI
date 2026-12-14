@@ -1,0 +1,9 @@
+id: explicit-local-type
+language: csharp
+severity: warning
+message: "Write the local variable's type instead of var (explicit types)"
+rule:
+  kind: variable_declaration
+  has:
+    field: type
+    regex: '^var$'
