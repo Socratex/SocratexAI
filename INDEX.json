@@ -109,6 +109,10 @@
       "what": "Jedna strona o tym, co odpalać i kiedy - tabela głównego flow, kolejność warstw, komendy sox i mapa katalogów (generowana z danych)"
     },
     {
+      "path": "docs/SOCRATEX-ARCH-STYLE-PROPOSAL.md",
+      "what": "Proposal: SocratexArchitecture and SocratexCodeStyle vs Graca (DDD, hexagonal, clean, CQRS), per-project module configurator, static-analysis candidates; open decisions."
+    },
+    {
       "path": "docs/OBSIDIAN.md",
       "what": "How to open the SocratexAI notes in Obsidian as a viewer and graph; the extension is on by default per project, the app is optional."
     },
