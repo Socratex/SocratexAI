@@ -80,6 +80,7 @@
           "id": "socratex-style",
           "tool": "php-cs-fixer",
           "modules": [
+            "style.formatting",
             "style.comments-uce"
           ],
           "note": "our rules (preset style_rules), our binary, our generated config; never reads the project's config"
@@ -196,7 +197,24 @@
   "style_rules": {
     "@PSR12": true,
     "no_unused_imports": true,
-    "ordered_imports": true
+    "ordered_imports": true,
+    "single_import_per_statement": true,
+    "trailing_comma_in_multiline": {
+      "elements": [
+        "arguments",
+        "arrays",
+        "parameters",
+        "match"
+      ]
+    },
+    "method_argument_space": {
+      "on_multiline": "ensure_fully_multiline"
+    },
+    "binary_operator_spaces": {
+      "default": "single_space"
+    },
+    "no_extra_blank_lines": true,
+    "control_structure_braces": true
   },
   "rules": {
     "suffix_layer": {

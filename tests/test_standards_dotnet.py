@@ -117,3 +117,22 @@ def test_assembly_direction_accepts_engine_to_library(tmp_path):
     _asmdef(tmp_path / "Unity/Assets/Rt/Rt.asmdef", "Rt")
     _asmdef(tmp_path / "Unity/Assets/Ed/Ed.asmdef", "Ed", refs=["Rt"], editor=True, guid="eeee")
     assert standards_dotnet.assembly_direction(preset, tmp_path) == []
+
+
+def test_formatting_checks_flag_var_and_missing_braces(tmp_path):
+    import shutil
+    if not shutil.which("ast-grep"):
+        pytest.skip("ast-grep not installed")
+    (tmp_path / "src/Core").mkdir(parents=True)
+    (tmp_path / "src/Core/Core.csproj").write_text("<Project/>")
+    (tmp_path / "src/Core/ShipHull.cs").write_text(
+        "namespace A { public sealed class ShipHull { public int Count(int x) { var total = x; if (total > 0) return total; return 0; } } }\n")
+    found = [f for f in standards_pipeline.check(tmp_path, SELECTION) if f.get("module") == "style.formatting"]
+    assert len(found) == 2
+
+
+def test_formatting_module_exists_and_php_maps_it():
+    ids = {m["id"] for m in standards.load_registry()["modules"]}
+    assert "style.formatting" in ids
+    rules = standards.load_preset("php")["style_rules"]
+    assert "trailing_comma_in_multiline" in rules and rules["binary_operator_spaces"] == {"default": "single_space"}

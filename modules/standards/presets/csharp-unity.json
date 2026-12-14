@@ -106,10 +106,10 @@
           "id": "socratex-style",
           "tool": "dotnet-format",
           "modules": [
-            "style.comments-uce"
+            "style.formatting"
           ],
           "status": "not-available",
-          "note": "dotnet format reads only the .editorconfig found in the project tree, so our rules cannot be injected from outside; needs a design (generated editorconfig copy, or a Roslyn tool)"
+          "note": "not available: dotnet format needs the editorconfig inside the project tree. Spike: an injected global analyzer config is read (`using configuration from`), but `dotnet format style` applied no fix (and crashed with 'Changing document properties' when all diagnostics ran); open. Formatting is enforced by the explicit-types and braces checkers meanwhile; one-element-per-line and trailing commas have no C# tool yet."
         },
         {
           "id": "project-style",
@@ -160,6 +160,26 @@
           "module": "style.method-verbs",
           "rules": "presets/csharp-unity/ast-grep/banned-method.yml",
           "filters": []
+        },
+        {
+          "id": "explicit-types",
+          "tool": "ast-grep",
+          "modules": [
+            "style.formatting"
+          ],
+          "module": "style.formatting",
+          "rules": "presets/csharp-unity/ast-grep/explicit-local-type.yml",
+          "note": "no var for locals (owner 2026-12-14)"
+        },
+        {
+          "id": "braces",
+          "tool": "ast-grep",
+          "modules": [
+            "style.formatting"
+          ],
+          "module": "style.formatting",
+          "rules": "presets/csharp-unity/ast-grep/braces-required.yml",
+          "note": "braces on every if/for/foreach/while body"
         },
         {
           "id": "direct-time",

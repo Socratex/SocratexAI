@@ -239,3 +239,10 @@ Owner decisions: borrowed and configured beats invented; assembly direction chec
 - Riftbound Vanguard (read-only): 0 findings, consistent with its own architecture test. Unit tests cover both directions on temp projects.
 - Still open: our own style step for C#, own Roslyn rules only where no analyzer covers a rule, build of test projects in the `--build` step.
 
+## Formatting module (2026-12-14)
+- Correction: SocratexCodeStyle was already language-independent; what I called "our own style step" was a formatter, and our rules said nothing about formatting. The owner then stated formatting goals: explicit and deterministic, smallest possible diff, easy for AI to read.
+- Owner decisions: explicit local types always; multi-line lists one element per line (no width filling); expression-bodied members allowed for one-liners, braces always on control flow.
+- New module `style.formatting` (language-neutral section "Formatting" in SOCRATEX-CODE-STYLE.md). PHP preset now maps it to PHP-CS-Fixer rules (trailing commas in multiline lists, fully multiline arguments, single-space operators, no padding, braces, sorted imports); tried on a temp file. C# preset: ast-grep checks `explicit-types` (no `var`) and `braces`; one-element-per-line and trailing commas have no C# tool yet.
+- Riftbound Vanguard (read-only) does not follow these two rules today: about 590 `var` declarations and about 1900 control-flow bodies without braces in the pure library. Expect noise; a project can switch the module off with `except: [formatting]` or disable the steps.
+- C# fixer spike: an injected global analyzer config is read by `dotnet format`, but `dotnet format style` applied no fix and crashed on a full run ("Changing document properties is not supported"). Open; checkers cover it meanwhile.
+
