@@ -113,6 +113,18 @@
       "what": "Proposal: SocratexArchitecture and SocratexCodeStyle vs Graca (DDD, hexagonal, clean, CQRS), per-project module configurator, static-analysis candidates; open decisions."
     },
     {
+      "path": "modules/standards/registry.json",
+      "what": "Registry of language-neutral architecture and code-style modules (ids, dependencies, conflicts, checkable); a project selects them with code_standard."
+    },
+    {
+      "path": "modules/standards/presets/php.json",
+      "what": "PHP language preset for the standards: role words, framework suffixes, data exceptions, analyser tools. Other languages add their own preset."
+    },
+    {
+      "path": "core/standards.py",
+      "what": "Resolves code_standard (use all, except, only, preset, overrides) against the standards registry; backs `sox standards show`."
+    },
+    {
       "path": "docs/OBSIDIAN.md",
       "what": "How to open the SocratexAI notes in Obsidian as a viewer and graph; the extension is on by default per project, the app is optional."
     },
