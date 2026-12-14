@@ -48,3 +48,16 @@ framework : /(Listener|Extension|Pass|Middleware|Driver|Connection|Statement|Pro
 - Two classes in different folders do not share one short name (`Invoice\Validator` and `Order\Validator`): each carries its noun (`InvoiceValidator`, `OrderValidator`).
 - Same for a name read in a call or a log line: no need to see the import to know what it is.
 - Guard test: the class name has a noun before the role word (a bare role word fails), and a short name is unique across the project (allowlist with a reason).
+
+Rule in one line: the class name alone holds the full noun and the role; the folder may repeat it or not, and never supplies part of it.
+
+| Path | Verdict | Why |
+|---|---|---|
+| `<slice>/Handler/PaymentEventHandler` | ok | name complete, folder repeats the role |
+| `<slice>/Payment/PaymentEventHandler` | ok | name complete, folder is only grouping |
+| `<slice>/Handler/PaymentEvent` | no | role missing in the name (a bare noun is data) |
+| `<slice>/Handler/Payment` | no | role missing in the name |
+| `<slice>/Payment/EventHandler` | no | noun `Payment` comes from the folder |
+| `<slice>/Payment/Handler` | no | noun and object come from the folder |
+
+Guard test: take the class name only (no path); it must be noun(s) plus a role word, and the noun part must not be empty or a bare role word. Checking the name against its folder is not needed for this rule.
