@@ -58,3 +58,30 @@ def test_check_finds_engine_using_bare_role_and_direct_time(tmp_path):
         "using UnityEngine;\nnamespace A { public sealed class Handler { public void Run() { var t = System.DateTime.UtcNow; } } }\n")
     modules = {f["module"] for f in standards_pipeline.check(tmp_path, SELECTION)}
     assert {"architecture.layers", "style.naming-path-independence", "style.method-verbs"} <= modules
+
+
+def test_build_files_import_project_props_and_ban_symbols(tmp_path):
+    preset = standards.load_preset("csharp-unity")
+    files = standards_dotnet.build_files(preset, tmp_path, tmp_path)
+    assert "DateTime.UtcNow" in (tmp_path / "BannedSymbols.txt").read_text()
+    props = Path(files["props"]).read_text()
+    assert "$(SocratexProjectProps)" in props and "BannedApiAnalyzers" in props
+
+
+def test_build_command_redirects_every_output_outside_the_project(tmp_path):
+    files = {"props": "/s/p.props", "targets": "/s/t.targets", "dir": "/s/"}
+    cmd = standards_dotnet.build_command(Path("/p/src/A/A.csproj"), Path("/p"), files, tmp_path)
+    joined = " ".join(cmd)
+    for key in ("BaseIntermediateOutputPath", "MSBuildProjectExtensionsPath", "BaseOutputPath"):
+        assert f"-p:{key}={tmp_path}" in joined
+
+
+def test_on_request_step_runs_only_when_asked(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(standards_dotnet, "run_step", lambda *a, **k: calls.append(a[2]["id"]) or [])
+    monkeypatch.setattr(standards_pipeline.standards_run, "_out_dir", lambda project: tmp_path)
+    monkeypatch.setattr(standards_pipeline.standards_run, "run_ast_grep", lambda *a, **k: [])
+    standards_pipeline.check(tmp_path, SELECTION)
+    assert calls == []
+    standards_pipeline.check(tmp_path, SELECTION, on_request=True)
+    assert calls == ["types"]

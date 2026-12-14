@@ -29,7 +29,7 @@ def runner(preset: dict):
         raise standards.StandardsError(f"preset '{preset['name']}': unknown runner '{preset.get('runner')}'") from exc
 
 
-def check(project: Path, selection: dict | None, with_types: bool = True) -> list[dict]:
+def check(project: Path, selection: dict | None, with_types: bool = True, on_request: bool = False) -> list[dict]:
     preset = _preset(selection)
     mod = runner(preset)
     result = standards.resolve(selection)
@@ -38,7 +38,7 @@ def check(project: Path, selection: dict | None, with_types: bool = True) -> lis
     out = standards_run._out_dir(project)
     found: list[dict] = []
     for step in preset["pipeline"]["checkers"]["steps"]:
-        if step["id"] in off or (step["modules"] and not enabled & set(step["modules"])):
+        if step["id"] in off or (step.get("on_request") and not on_request) or (step["modules"] and not enabled & set(step["modules"])):
             continue
         if step["tool"] == "ast-grep":
             rules, roots = step.get("rules"), None
