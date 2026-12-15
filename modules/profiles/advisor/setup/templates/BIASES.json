@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "version": "0.0-empty",
+    "created": "YYYY-MM-DD",
+    "purpose": "Patterns that may be habit or blind spot rather than value. The decider must not copy them blindly.",
+    "status": "empty",
+    "dropped": []
+  },
+  "biases": [
+    {
+      "id": "B01",
+      "description": "",
+      "evidence_ids": [],
+      "related": [],
+      "owner_resolution": ""
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "date": "YYYY-MM-DD",
+    "split": "eval = last N days of events",
+    "cases": 0,
+    "decider": "how the predictions were produced",
+    "note": "aggregates only; raw cases and predictions stay in gitignored data/eval/"
+  },
+  "classes": {
+    "picked": 0,
+    "free_text": 0,
+    "defer": 0
+  },
+  "run_1": {
+    "decider_accuracy_picked": "0/0",
+    "baseline_always_recommended": "0/0",
+    "decider_when_owner_rejected_recommended": "0/0",
+    "free_text_recall": "0/0",
+    "free_text_precision": "0/0",
+    "confidence_accuracy": {
+      "low": "0/0",
+      "medium": "0/0",
+      "high": "0/0"
+    }
+  },
+  "caveats": []
+}

@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "version": "0.0-empty",
+    "created": "YYYY-MM-DD",
+    "source": "describe the data the principles come from",
+    "caveats": [],
+    "contexts": {
+      "example-context": "what kind of questions this context covers"
+    },
+    "context_rule": "The decider classifies the question's context first and uses a principle only inside its context (or when its scope is global).",
+    "review": ""
+  },
+  "principles": [
+    {
+      "id": "P01",
+      "statement": "",
+      "heuristic": "",
+      "kind": "normative | descriptive",
+      "topics": [],
+      "scope": "global | <context name>",
+      "evidence_count": 0,
+      "evidence_ids": [],
+      "counter_example_ids": [],
+      "confidence": "low | medium | high",
+      "status": "candidate | active",
+      "tension_with": [],
+      "seed": "",
+      "owner_resolution": ""
+    }
+  ]
+}

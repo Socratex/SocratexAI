@@ -35,3 +35,6 @@ audits/
 
 # Generated install targets (sox install regenerates them; marker header + hash detect hand edits)
 /targets/
+
+# advisor module: raw data lives in local/advisor/<profile>/data; this is a safety net
+modules/profiles/advisor/*/data/

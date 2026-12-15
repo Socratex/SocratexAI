@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "date": "2026-12-14",
+    "split": "eval = last 14 days of events",
+    "cases": 104,
+    "decider": "4 blind sonnet runs, AGENT.md + PRINCIPLES.json + BIASES.json, no answer key",
+    "note": "aggregates only; raw cases and predictions stay in gitignored data/eval/"
+  },
+  "classes": {
+    "picked": 67,
+    "free_text": 37,
+    "defer": 0
+  },
+  "run_1": {
+    "decider_accuracy_picked": "52/67 = 0.776",
+    "baseline_always_recommended": "51/67 = 0.761",
+    "decider_when_owner_rejected_recommended": "1/16",
+    "free_text_recall": "3/37",
+    "free_text_precision": "3/3",
+    "confidence_accuracy": {
+      "low": "4/5",
+      "medium": "31/43",
+      "high": "17/19"
+    }
+  },
+  "caveats": [
+    "Decider is within 1.5 points of the baseline: no measurable gain yet.",
+    "It copies Recommended and almost never predicts FREE_TEXT or DEFER.",
+    "Assistant context of a case can contain an earlier decision, which leaks the answer.",
+    "Principle resolutions from the 2026-12-14 review may overlap eval topics.",
+    "Only 67 picked cases: a 1-case difference is noise.",
+    "Run 2: principles alone score 0.70, below the Recommended baseline (0.76); they do flip 4 of 16 rejections that run 1 missed."
+  ],
+  "run_2_blind_no_marker_no_context": {
+    "decider_accuracy_picked": "47/67 = 0.701",
+    "baseline_always_recommended": "51/67 = 0.761",
+    "decider_when_owner_rejected_recommended": "4/16",
+    "free_text_recall": "4/37",
+    "free_text_precision": "4/5",
+    "confidence_accuracy": {
+      "low": "8/13",
+      "medium": "27/39",
+      "high": "12/15"
+    },
+    "setup": "Recommended marker hidden, assistant context removed, options shuffled"
+  }
+}

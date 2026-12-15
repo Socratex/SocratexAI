@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "version": "0.1-draft",
+    "created": "2026-12-14",
+    "purpose": "Patterns that may be habit or blind spot rather than value. The decider must not copy them blindly; descriptive vs normative is the point (see PRINCIPLES.json kind).",
+    "status": "candidates from one read of the train split; the owner should review each",
+    "dropped": [
+      {
+        "id": "B04",
+        "reason": "owner 2026-12-14: deliberate priority, moved to P37"
+      },
+      {
+        "id": "B05",
+        "reason": "owner 2026-12-14: same rule as P09/P10, absorbed"
+      },
+      {
+        "id": "B07",
+        "reason": "owner 2026-12-14: trial vs adoption, absorbed into P01"
+      },
+      {
+        "id": "B06",
+        "reason": "owner 2026-12-14: not rubber-stamping; trusts the agent's research on tools, compares tradeoffs and asks about features. Kept as evaluation note."
+      },
+      {
+        "id": "B08",
+        "reason": "owner 2026-12-14: quick reversals come from seeing the result and judging it as a user; absorbed into P26"
+      }
+    ]
+  },
+  "biases": [
+    {
+      "id": "B01",
+      "description": "Casual attitude to already-leaked or low-stakes local secrets (demo passwords, passwords seen in chats). Not a rule exception: P18 stands. Decider flags it: a leaked or reused credential is not 'fine because local'; rotate it, and keep the sudo-on-own-device exception narrow.",
+      "evidence_ids": [
+        "d5a8ebae60890d1a",
+        "c83d6d69e9d17ef7",
+        "5be125f8c43adcfb"
+      ],
+      "related": [
+        "P18",
+        "P16"
+      ],
+      "owner_resolution": "2026-12-14: only local sudo on own device is a real exception; local DB passwords should be scripted, not read."
+    },
+    {
+      "id": "B02",
+      "description": "Narrow warning: 'do it like the sibling or reference system' is the default (see P02), but flag it when the sibling option has a different cost than the problem needs.",
+      "evidence_ids": [
+        "1db359f9465273b6",
+        "952ae2c1f95e7be9",
+        "840d235e39b9ec7a",
+        "8b077e7f0714c0dd"
+      ],
+      "related": [
+        "P02",
+        "P01"
+      ],
+      "owner_resolution": "2026-12-14: parity is the default; warn only on cost mismatch."
+    },
+    {
+      "id": "B03",
+      "description": "Tends to widen scope or merge all options through side branches of thought (tree-like thinking), which grows scope and lowers completeness. Not a value: the owner prefers modular work. Handling: capture the branch as a separate note or session.",
+      "evidence_ids": [
+        "04a7e53a31d3f450",
+        "32a7e373511483b2",
+        "4f4c54583cdb4586",
+        "b7bd382064a945d7"
+      ],
+      "related": [
+        "P27",
+        "P36",
+        "P06"
+      ]
+    }
+  ]
+}
