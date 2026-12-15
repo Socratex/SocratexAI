@@ -1,0 +1,1138 @@
+{
+  "meta": {
+    "version": "0.1-draft",
+    "created": "2026-12-14",
+    "source": "train split of the session archive (events before the last 14 days), tagged by haiku, clustered by opus; the 10 GPT seed principles checked against it",
+    "caveats": [
+      "evidence counts are approximate (about 20 percent): clusters were sized by one manual read",
+      "duplicates in the events inflate some counts; deduplicate by owner text before the next pass",
+      "game-design and house-design events are domain choices, not decision principles, and inflate scope and product clusters",
+      "status active = evidence at least 2 with at least one stated reason; candidate otherwise",
+      "no company, people or project names; ids are event hashes (raw text stays in gitignored data/)"
+    ],
+    "contexts": {
+      "tooling-ai-workflow": "how SocratexAI, agents, rules and AI tooling are designed and run",
+      "product-code": "architecture and code of applications",
+      "product-ui": "screens, lists, dialogs, colours",
+      "game-design": "game mechanics and world design",
+      "process": "git, tickets, communication with people",
+      "communication": "how replies and documents are written"
+    },
+    "context_rule": "Principles are contextual: owner 2026-12-14: he designs tooling and AI-workflow differently from projects. The decider classifies the question's context first and uses a principle only inside its context (or when its scope is global). The scope field is a first version; a second tagging pass should add a contexts list to every principle.",
+    "review": {
+      "date": "2026-12-14",
+      "status": "all principles and biases reviewed with the owner",
+      "biases_left": [
+        "B01",
+        "B02",
+        "B03"
+      ]
+    }
+  },
+  "principles": [
+    {
+      "id": "P01",
+      "statement": "Borrow proven solutions before inventing",
+      "heuristic": "Before building anything custom, look for a pattern from a sibling product, a framework component, a platform built-in or an existing connector, and build your own only when none fits. Owner 2026-12-14: always check for a better path, but do not absorb everything. Trying a tool is cheap and reversible; adopting it needs a cost check: extra database, required framework, security holes, required infrastructure. Order: existing tool or library, then adaptation, then configuration, then fork, and only then custom code. He dislikes rewriting what exists.",
+      "kind": "normative",
+      "topics": [
+        "architecture",
+        "product",
+        "tooling",
+        "process"
+      ],
+      "scope": "global",
+      "evidence_count": 30,
+      "evidence_ids": [
+        "342da5141be28c32",
+        "65dca7903be14713",
+        "56db234bc01045d7",
+        "840d235e39b9ec7a",
+        "70446e13ccc5e9d8",
+        "d1e738af2e3ccc31"
+      ],
+      "counter_example_ids": [
+        "ea2f4df7fdb274fd",
+        "ceb2ad4f7e26b82b",
+        "1a0333994dbfc8e2"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P05",
+        "P30"
+      ],
+      "seed": "P01 Borrowed > Invented",
+      "owner_resolution": "2026-12-14: B07 absorbed: trial vs adoption have different bars; adoption cost check; ladder existing > adapt > configure > fork > custom."
+    },
+    {
+      "id": "P02",
+      "statement": "Reuse and mirror your own core; ownership decides how far",
+      "heuristic": "In own projects, keep one evolving core, reuse it, and make sibling projects twins (SocratexAI standards make that possible). If the core cannot be reused, copy pieces of it. In code the owner does not own (inherited legacy, a module inside a larger app with imposed standards), follow the host's standards and ownership boundaries instead of forcing parity.",
+      "kind": "normative",
+      "topics": [
+        "architecture",
+        "scope",
+        "product",
+        "process"
+      ],
+      "scope": "global",
+      "evidence_count": 22,
+      "evidence_ids": [
+        "d385aadff6fb85cd",
+        "28e38d1e2194f843",
+        "a501a1a2a6d3afad",
+        "1db359f9465273b6",
+        "47b6382f3a8c8eb5",
+        "3448da990af8cabb"
+      ],
+      "counter_example_ids": [
+        "3dd9b7e90cd78425",
+        "6eb66a86e47b9c60",
+        "a7f7fd7098a46397"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P15",
+        "P29"
+      ],
+      "owner_resolution": "Owner 2026-12-14: parity is driven by ownership. Own projects (e.g. Mule, Stork): twins on his evolving core. Omega: split out by him from inherited legacy, but carried the cost of step-by-step parity. Inherited legacy and modules inside a larger app with imposed standards: not his to align. Always prefers keeping and reusing his own core, or at least copying pieces of it."
+    },
+    {
+      "id": "P03",
+      "statement": "Shared code is generic and exists once",
+      "heuristic": "Put reusable parts in the shared library as a single copy with no names or business logic from one consumer; specifics stay in the apps that configure it.",
+      "kind": "normative",
+      "topics": [
+        "architecture"
+      ],
+      "scope": "code",
+      "evidence_count": 25,
+      "evidence_ids": [
+        "7770d88f94fff048",
+        "63335185ce78ff84",
+        "276fcaafc75eec31",
+        "54e322ef2d15e976",
+        "610824e5fcd33e23",
+        "dadcc33aaf2c0076"
+      ],
+      "counter_example_ids": [
+        "d7b2602f8ef35d3b",
+        "3dd9b7e90cd78425"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "contexts": [
+        "product-code"
+      ],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P04",
+      "statement": "One central source of truth with layered overrides",
+      "heuristic": "Keep knowledge and rules in one central, deterministic place with a minimal core, let lower layers override only their own traits, and delete stale duplicates.",
+      "kind": "normative",
+      "topics": [
+        "architecture",
+        "process",
+        "tooling"
+      ],
+      "scope": "tooling-ai-workflow",
+      "evidence_count": 20,
+      "evidence_ids": [
+        "39e2469e5b6ed181",
+        "8876b1bd685e2a52",
+        "19d779b97e39e8d6",
+        "6192e8725a3ef439",
+        "3239761bb956815d",
+        "b20ae55922fe4829"
+      ],
+      "counter_example_ids": [],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "note": "at risk of being tooling-project specific",
+      "owner_resolution": "Owner 2026-12-14: these are how SocratexAI works and its value. Contextual: applies to tooling and AI-workflow design, not to projects."
+    },
+    {
+      "id": "P05",
+      "statement": "External services and frameworks sit behind our own boundary",
+      "heuristic": "Wrap integrations that may change (billing, logging, error handling) in an interface or adapter with a fake for tests, and let framework hooks call our code rather than the reverse.",
+      "kind": "normative",
+      "topics": [
+        "architecture"
+      ],
+      "scope": "code",
+      "evidence_count": 12,
+      "evidence_ids": [
+        "5fc10f400f7735a0",
+        "6022ac6a84dcbe75",
+        "0e73fd3972bb2f65",
+        "91464c1233b9877b",
+        "f52c3131f2991939",
+        "42bc8f581b4486cd"
+      ],
+      "counter_example_ids": [
+        "96d6dcc62affbe6b",
+        "c664fe509d0782e0",
+        "a61c97797e973250"
+      ],
+      "confidence": "medium",
+      "status": "active",
+      "tension_with": [
+        "P01",
+        "P06"
+      ],
+      "seed": "P07 Explicit Contracts (partly)",
+      "contexts": [
+        "product-code"
+      ],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P06",
+      "statement": "Simplest sufficient solution, minimal footprint",
+      "heuristic": "Choose the simplest mechanism that meets the stated need, include only the parts actually used, keep unused integrations off, and do not overengineer.",
+      "kind": "normative",
+      "topics": [
+        "architecture",
+        "quality",
+        "tooling"
+      ],
+      "scope": "global",
+      "evidence_count": 18,
+      "evidence_ids": [
+        "48fe5bcd2986f809",
+        "9fa790c05cd93ebe",
+        "fadfafffeca4cb8f",
+        "2011ae5f89b315b9",
+        "f2cf38d875fd0703",
+        "23dcd6b61f02501e"
+      ],
+      "counter_example_ids": [
+        "04a7e53a31d3f450",
+        "7ce55ff2559bddf7",
+        "0e631ed46ba919a2"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P27",
+        "P30",
+        "P35"
+      ],
+      "seed": "P04 ROI > Perfection (partly: a tension with P30, not a stable rule)",
+      "owner_resolution": "Owner resolution 2026-12-14 (P06 vs P30): depends on risk, ownership and app size. Owned, smaller code: fix at the source and clean the mess around it. Not fully owned or inherited legacy: the simplest sufficient fix, with a comment marking it as a workaround."
+    },
+    {
+      "id": "P07",
+      "statement": "Forward development: prefer choices that are easy to change later",
+      "heuristic": "When options are close, pick the one that is cheap to switch later, defer splits that cannot be undone, back up before changing configuration, and set old material aside rather than deleting it. Scope: implementation going forward (feature development). Ease of change, not only reversibility (see P09/P10). Not about refactoring or cleanup.",
+      "kind": "normative",
+      "topics": [
+        "architecture",
+        "risk",
+        "process"
+      ],
+      "scope": "global",
+      "evidence_count": 14,
+      "evidence_ids": [
+        "b9a2e3e1243e2011",
+        "ffb2d2ca37e700b2",
+        "bd9c246f93d440ba",
+        "565f8981af9ca7f1",
+        "25f2fed05e5e882f",
+        "184c8a5a13cdaaa4"
+      ],
+      "counter_example_ids": [
+        "9e24ab33fe36ca7f",
+        "f5af7ae3aff1cec6",
+        "3239761bb956815d",
+        "a92498d7dca01b7c"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P27"
+      ],
+      "seed": "P05 Reversibility",
+      "owner_resolution": "2026-12-14: scope is forward development; P37 covers maintenance without behaviour change; they do not conflict.",
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P08",
+      "statement": "Verify the real state and measure before acting",
+      "heuristic": "Check current numbers, actual responses and the source definitions, and measure the real bottleneck, before concluding, comparing or optimizing; never trust names or old measurements.",
+      "kind": "normative",
+      "topics": [
+        "quality",
+        "tooling",
+        "process"
+      ],
+      "scope": "global",
+      "evidence_count": 20,
+      "evidence_ids": [
+        "9a2b04b41d177b01",
+        "04c3cab72260d594",
+        "b58638c06f80721b",
+        "0c35749e0323d695",
+        "e17deafa74be0365",
+        "698a340f10e82df9"
+      ],
+      "counter_example_ids": [
+        "3b06ff47e37c8a80",
+        "23619b7d4c47fa57"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P10"
+      ],
+      "seed": "P03 Evidence > Intuition; P08 Empiricism (partly)",
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P09",
+      "statement": "Do not guess unknowns; park them and route them",
+      "heuristic": "When a fact or business answer is missing, mark it as open, separate it from requests and known answers, send it to the person who can answer, and keep the guess out of the code. Owner 2026-12-14: do not push what you do not understand; discuss first what it is, how it works, the tradeoff. If it can be pushed, shown and easily improved, build first and look at the effect (observability). A 'let's discuss' answer is a separate outcome (defer), not an error.",
+      "kind": "normative",
+      "topics": [
+        "process",
+        "quality",
+        "communication"
+      ],
+      "scope": "process",
+      "evidence_count": 14,
+      "evidence_ids": [
+        "7caa87ac518385f9",
+        "254f592e2e67e807",
+        "d147400523e2fd32",
+        "cafb11952d3a194d",
+        "e4366bb127dca14c",
+        "e25fee2e3459c384"
+      ],
+      "counter_example_ids": [
+        "23619b7d4c47fa57",
+        "fccfb593143b4146",
+        "2c0101d2c98aa222"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P10"
+      ],
+      "owner_resolution": "Owner resolution 2026-12-14 (P09 vs P10): the test is ease of change, not only reversibility. If the answer would be a simple switch in one place, an open question is not a blocker: proceed on a sound default and mark it. | B05 absorbed: understanding decides between discuss and push."
+    },
+    {
+      "id": "P10",
+      "statement": "Keep moving on unblocked work",
+      "heuristic": "Do all the work that needs no pending answer first, put placeholders where values are missing, and when answers stall too long, proceed on a sound and reversible default. Owner 2026-12-14: do not push what you do not understand; discuss first what it is, how it works, the tradeoff. If it can be pushed, shown and easily improved, build first and look at the effect (observability). A 'let's discuss' answer is a separate outcome (defer), not an error.",
+      "kind": "normative",
+      "topics": [
+        "process"
+      ],
+      "scope": "process",
+      "evidence_count": 12,
+      "evidence_ids": [
+        "23619b7d4c47fa57",
+        "cdf6396ce0eb05b7",
+        "2275e2054c95476c",
+        "2b943acb441fdcc8",
+        "a055cfb5f9e61747",
+        "0762a38ceac18068"
+      ],
+      "counter_example_ids": [
+        "6b3c4066b3e940b1",
+        "f7d6f6ae1a2de24e"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P09",
+        "P12"
+      ],
+      "owner_resolution": "Owner resolution 2026-12-14 (P09 vs P10): same as P09; cheap-to-change unknowns do not block work. | B05 absorbed: understanding decides between discuss and push."
+    },
+    {
+      "id": "P11",
+      "statement": "Inside an agreed plan, work autonomously until a real blocker",
+      "heuristic": "Once the steps are agreed, execute them in order without asking per step, gather or infer what you can yourself, and report decisions needed at the end.",
+      "kind": "normative",
+      "topics": [
+        "process"
+      ],
+      "scope": "process",
+      "evidence_count": 12,
+      "evidence_ids": [
+        "a11518caca2c98bf",
+        "9ca3dab9b4a385ac",
+        "a572dcd723b770af",
+        "c9271f58011253d4",
+        "32f03eff1a103554",
+        "40b083ebd4da8752"
+      ],
+      "counter_example_ids": [
+        "ae161121d3db09f4",
+        "3f57376a60f16fad",
+        "1fc67d6d3c40f1bf"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P12",
+        "P13"
+      ],
+      "note": "candidate only because no reason was tagged",
+      "reviewed": "2026-12-14",
+      "owner_resolution": "2026-12-14: confirmed, promoted from candidate"
+    },
+    {
+      "id": "P12",
+      "statement": "Problem first: investigate, plan and discuss before building",
+      "heuristic": "For new or structural work, restate the problem, check the foundation for contradictions, and agree the plan before you change code.",
+      "kind": "normative",
+      "topics": [
+        "process",
+        "quality",
+        "architecture"
+      ],
+      "scope": "global",
+      "evidence_count": 12,
+      "evidence_ids": [
+        "7d0bcc3e07ed3258",
+        "d10b50c8ec4afdd1",
+        "d1e738af2e3ccc31",
+        "0fc96040373e2de6",
+        "9030ae0ebd1ac08e",
+        "1fc67d6d3c40f1bf"
+      ],
+      "counter_example_ids": [
+        "cdf6396ce0eb05b7",
+        "a11518caca2c98bf"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P10",
+        "P11"
+      ],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P13",
+      "statement": "The owner keeps decision control; the assistant executes",
+      "heuristic": "Let the assistant do mechanical work and local commits, while rules, deviations, pushing and conflict choices go back to the owner as a structured question.",
+      "kind": "normative",
+      "topics": [
+        "process",
+        "communication"
+      ],
+      "scope": "process",
+      "evidence_count": 14,
+      "evidence_ids": [
+        "d7e65e0e14b51020",
+        "eb0c6a294d038089",
+        "4929c7ed61c89017",
+        "27fc474535ee0c22",
+        "eef896cb3632a55b",
+        "7fdbcab9aa85fa21"
+      ],
+      "counter_example_ids": [
+        "01f6289a4f2a921f",
+        "cb1813636c59665a",
+        "1ce613cbe011055e"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P11",
+        "P20"
+      ],
+      "seed": "P10 Human Ownership (the line is about decisions, not actions: he delegates pushing in his own repos)",
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P14",
+      "statement": "Commit finished work promptly, squashed and plainly described",
+      "heuristic": "Commit your own finished work without asking, squash related unpushed commits into one per topic or phase, write plain messages without technical detail, and use real merges.",
+      "kind": "normative",
+      "topics": [
+        "process"
+      ],
+      "scope": "process",
+      "evidence_count": 16,
+      "evidence_ids": [
+        "0ddda2f57d4f8753",
+        "60f65e111220050e",
+        "5e8fc6d95adb85ff",
+        "7066158123e21c45",
+        "f41f9bc05e51ba1d",
+        "340f4a015e27ff91"
+      ],
+      "counter_example_ids": [
+        "986b04667c43a5c3",
+        "9ac160a8fcc27cea"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P15",
+      "statement": "Respect the boundaries of other people's work",
+      "heuristic": "Touch and fix only your own changes, send others' findings to their authors, add nothing that was not requested, and never silently change downstream projects.",
+      "kind": "normative",
+      "topics": [
+        "process",
+        "scope",
+        "risk"
+      ],
+      "scope": "process",
+      "evidence_count": 9,
+      "evidence_ids": [
+        "1a66ea6882a78e87",
+        "d0e4877c5007ab16",
+        "e5b96b91d305fcaa",
+        "01e5b9948be50a6c",
+        "5512bb86fb030b13",
+        "febe5647d4d70771"
+      ],
+      "counter_example_ids": [
+        "d385aadff6fb85cd",
+        "06e4c7defeca5918"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P02"
+      ],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P16",
+      "statement": "Writes are unsafe by default; production is read-only",
+      "heuristic": "Check production read-only, keep writes to the intended store, and put any real write behind an explicit flag or a dry-run default with a way to undo it. Safety precedence: in a conflict with other principles, this one wins (like P18).",
+      "kind": "normative",
+      "topics": [
+        "risk",
+        "quality"
+      ],
+      "scope": "global",
+      "evidence_count": 16,
+      "evidence_ids": [
+        "215c4372b27b9fe9",
+        "b3a7ea3182f3c4c1",
+        "28983ad30944eb4b",
+        "ff7c2a20c4cbb92b",
+        "d7b2602f8ef35d3b",
+        "184c8a5a13cdaaa4"
+      ],
+      "counter_example_ids": [
+        "23619b7d4c47fa57",
+        "5be125f8c43adcfb"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P10"
+      ],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P17",
+      "statement": "Test and dev behaviour never reaches production",
+      "heuristic": "Keep test-only switches, instrumentation and dev tools inside the test layer or limited to local environments, and test with clearly marked test data. Safety precedence: in a conflict with other principles, this one wins (like P18).",
+      "kind": "normative",
+      "topics": [
+        "risk",
+        "quality",
+        "tooling",
+        "architecture"
+      ],
+      "scope": "code",
+      "evidence_count": 10,
+      "evidence_ids": [
+        "b495f7949495cf53",
+        "28ac3c144c7b4e67",
+        "677bee31efdda7d2",
+        "4aeb89ba22f48398",
+        "59e859907f28c818",
+        "50fa0c4e5aceac8f"
+      ],
+      "counter_example_ids": [
+        "2b51eb04f1776456"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P18",
+      "statement": "Secrets never reach repos, public places or AI eyes; read them by script, not by hand",
+      "heuristic": "Production data and secrets are never exposed anywhere (100% protected, no exceptions). No secret ever lands in any repo or public place. Local DB and service credentials: script it. A script reads the keys and builds the connection, the agent never reads a key value. A local sudo password on his own machine is fine (he can change or remove it).",
+      "kind": "normative",
+      "topics": [
+        "risk",
+        "tooling"
+      ],
+      "scope": "global",
+      "evidence_count": 9,
+      "evidence_ids": [
+        "2b8c5d487f8c99de",
+        "23f89af0ed98a1f5",
+        "fafc12e57ee0c8ed",
+        "c98af4e3aa41260b",
+        "75aaeee180ae3f75",
+        "d16764522bb50cff"
+      ],
+      "counter_example_ids": [],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "owner_resolution": "2026-12-14: production never exposed; local credentials handled by script that reads keys without showing them; sudo on own device is ok; no secret in any repo or public place, ever."
+    },
+    {
+      "id": "P19",
+      "statement": "Truth over appearance: errors, status and claims must be real",
+      "heuristic": "Surface failures with a real error status and a specific cause, show status from real sources, fail fast on required settings, and never claim a result or an advantage you have not seen.",
+      "kind": "normative",
+      "topics": [
+        "quality",
+        "communication",
+        "risk"
+      ],
+      "scope": "global",
+      "evidence_count": 18,
+      "evidence_ids": [
+        "a57b710aa6ed9f1c",
+        "36212a916d2e67aa",
+        "c32dce30e1ef1ec7",
+        "19228527a8860c90",
+        "3396c9a8f814ae96",
+        "e508f00acce332a3"
+      ],
+      "counter_example_ids": [
+        "62c2baea6640c677",
+        "1770238fe60d5bf5"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P20",
+      "statement": "Build correctness and repeated chores into the system, not into memory",
+      "heuristic": "When a rule or manual step recurs, add an automated test, script, switch or built-in default so that the correct path happens without anyone remembering it.",
+      "kind": "normative",
+      "topics": [
+        "quality",
+        "automation",
+        "tooling"
+      ],
+      "scope": "global",
+      "evidence_count": 14,
+      "evidence_ids": [
+        "3ef2be2299066f4e",
+        "8b61e58d46887bdc",
+        "ef3b2d03695b4c41",
+        "9f7dfa2f4eee8677",
+        "623a314f744563f1",
+        "61b40a7ec9ae215b"
+      ],
+      "counter_example_ids": [
+        "bd5fc80c53d3f565",
+        "9eb7a41be0363a47",
+        "6e4639b6e0445ce0"
+      ],
+      "confidence": "medium",
+      "status": "active",
+      "tension_with": [
+        "P06",
+        "P13",
+        "P32"
+      ],
+      "seed": "P02 Constraints > Discipline; P09 Automation (limited by an anti-nag preference)",
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P21",
+      "statement": "Tests check behaviour, generically and leanly",
+      "heuristic": "Test one generic mechanism rather than many scenarios, check behaviour and hidden failures rather than wording or styling, re-run the exact failing tests, and delete tests that check nothing. Owner 2026-12-14: this is what SocratexAI says about tests (defaults/rules/TESTS.md, SOCRATEX-CODE-STYLE tests section), including using providers in tests and generic checks.",
+      "kind": "normative",
+      "topics": [
+        "quality"
+      ],
+      "scope": "code",
+      "evidence_count": 14,
+      "evidence_ids": [
+        "9ff985ed6b827af6",
+        "062b187b2a4bfe68",
+        "1e2ae6a46fe69ec7",
+        "011017cbdd0d4f76",
+        "72cdfaaeccc6b9ee",
+        "cc83736ebcef159e"
+      ],
+      "counter_example_ids": [],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "owner_resolution": "2026-12-14: P21 mirrors SocratexAI Tests rules; providers in tests and generic checks.",
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P22",
+      "statement": "Communicate short, plain and scannable",
+      "heuristic": "Write one thought per line in short lists with no filler, ceremony or recap, start with the result in plain words, and give details only on request.",
+      "kind": "normative",
+      "topics": [
+        "communication"
+      ],
+      "scope": "communication",
+      "evidence_count": 30,
+      "evidence_ids": [
+        "4f19966015b1ae5b",
+        "5f0a71449a6c45fb",
+        "b4ce2e0974559ff6",
+        "0fd9ac2f78c4c6f6",
+        "e844b56c7a3a0f1d",
+        "66dbd8f99c608c1c"
+      ],
+      "counter_example_ids": [
+        "64df04d1dfc118e3",
+        "0619baab7a895b8a"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "seed": "P06 Cognitive Compression (partly: mostly about the reader)",
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P23",
+      "statement": "Write for the reader: names over IDs, self-contained documents",
+      "heuristic": "Use readable names and real links instead of internal IDs or references the reader must track, keep shared documents standalone, and explain technical choices in business terms.",
+      "kind": "normative",
+      "topics": [
+        "communication"
+      ],
+      "scope": "communication",
+      "evidence_count": 15,
+      "evidence_ids": [
+        "ff624c2d041d7749",
+        "25bd5970ba253179",
+        "80d4f7f5bbda0050",
+        "d801ba4a53a8cc71",
+        "fd2c76426e44e314",
+        "12b6bfb89ed8528f"
+      ],
+      "counter_example_ids": [
+        "c32e7dba29626070",
+        "9962def1f20b0935"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P24",
+      "statement": "Shared artifacts in English, private talk in the owner's language",
+      "heuristic": "Write code, repository content, specs and outgoing messages in English, and use the owner's language only for chat with him and for local notes.",
+      "kind": "normative",
+      "topics": [
+        "communication"
+      ],
+      "scope": "communication",
+      "evidence_count": 11,
+      "evidence_ids": [
+        "438e0c0bc0059a4d",
+        "492531746749321e",
+        "374fc743b3fb7b01",
+        "a34f7c800510210d",
+        "477c0385c210f1fe",
+        "83d5d6ef57505a2a"
+      ],
+      "counter_example_ids": [
+        "4fa910e4fb5ca19a"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P25",
+      "statement": "Perceived speed first, no wasted requests",
+      "heuristic": "Render the page shell at once, load each data section from its own endpoint with a stable-height loader, show the last known data, and never fetch or reload what the client already has.",
+      "kind": "normative",
+      "topics": [
+        "product",
+        "architecture",
+        "quality"
+      ],
+      "scope": "product",
+      "evidence_count": 18,
+      "evidence_ids": [
+        "dbf7e2937853a104",
+        "57cc57e231010276",
+        "a6a92a083ac42f42",
+        "bd4230fcf8b2a4e8",
+        "e1c436936cf91ab1",
+        "bd8fe8e995f9cf18"
+      ],
+      "counter_example_ids": [
+        "e905da2b22e57ecd"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14",
+      "contexts": [
+        "product-ui"
+      ]
+    },
+    {
+      "id": "P26",
+      "statement": "Visual consistency inside an app; value first, standardisation after",
+      "heuristic": "Give new screens the same list, dialog, badge, icon and button standard as the rest of the app. Deviate only for a special case, when the standard would hide something that matters on that view (readability, a view-specific need), or when ownership covers only part of the app. Colours and theme stay consistent app-wide always. Use consistent colour-coding that tells the mind what a thing means. UI decisions are made by seeing the result and stepping into the user's role: what do I want where, what bothers me. A quick reversal after seeing it is the method working (observability), not whim.",
+      "kind": "normative",
+      "topics": [
+        "product",
+        "quality"
+      ],
+      "scope": "product",
+      "evidence_count": 25,
+      "evidence_ids": [
+        "6df673a5a72b1726",
+        "8efe477b2bd6b6c5",
+        "436aa738d706bb23",
+        "33a2498cd16e95ca",
+        "47b6382f3a8c8eb5",
+        "83f7e7c26735fd3c"
+      ],
+      "counter_example_ids": [
+        "3dd9b7e90cd78425"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "owner_resolution": "Owner 2026-12-14: keep as a principle (not removed). Rule: UI value-first, standardisation after. Taste-of-the-moment only counts when he sees real value in the change (readability, a view where something else matters more). Ownership limits: do not change shared look in a way that touches other people's ownership. Colour and theme always consistent; likes consistent meaningful colour-coding. | B08 absorbed."
+    },
+    {
+      "id": "P27",
+      "statement": "Answers carry side branches; park them, do not widen scope",
+      "heuristic": "The owner thinks like a tree: while answering he often opens side topics and merges options into one picture. Do not silently widen the scope. Note each side branch separately (side-notes list) and offer it as its own session; finish the current aspect completely first.",
+      "kind": "descriptive",
+      "topics": [
+        "scope",
+        "architecture",
+        "risk"
+      ],
+      "scope": "global",
+      "evidence_count": 8,
+      "evidence_ids": [
+        "1a0333994dbfc8e2",
+        "04a7e53a31d3f450",
+        "32a7e373511483b2",
+        "bed8bda76b15922b",
+        "4eeabcfdb675d4a0",
+        "4f4c54583cdb4586"
+      ],
+      "counter_example_ids": [
+        "5ab8bd778f41f4f1",
+        "18756b5ce6375089"
+      ],
+      "confidence": "medium",
+      "status": "active",
+      "tension_with": [
+        "P06"
+      ],
+      "owner_resolution": "Owner 2026-12-14: prefers modular work and staying in scope. Side topics in his answers are real but hurt session coherence and completeness when they grow the scope. Wants them noted on the side and run in separate sessions. Merging options is acceptable in product design where the options excluded things he wants together."
+    },
+    {
+      "id": "P28",
+      "statement": "Precise names and self-explaining code",
+      "heuristic": "Name things for what they are and for their role, use short forms people actually say, keep terms precise, and replace comments with clearer code.",
+      "kind": "normative",
+      "topics": [
+        "quality",
+        "architecture",
+        "communication"
+      ],
+      "scope": "code",
+      "evidence_count": 9,
+      "evidence_ids": [
+        "01f6289a4f2a921f",
+        "c55acd291b20dfac",
+        "e72a57ab760e639d",
+        "5eceeeb850ead15e",
+        "4b913bc922a69b55",
+        "1ce005e265388567"
+      ],
+      "counter_example_ids": [],
+      "confidence": "medium",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P29",
+      "statement": "Work in small steps and the smallest useful slice",
+      "heuristic": "Split big ports and refactors into phases and small slices, adopt components one by one, and start with the minimal tool, to keep quality and cost under control. A small step bounds one change; it does not forbid small cleanup on the way (P37).",
+      "kind": "normative",
+      "topics": [
+        "process",
+        "scope",
+        "architecture"
+      ],
+      "scope": "process",
+      "evidence_count": 12,
+      "evidence_ids": [
+        "10e1d3e2b7986fa1",
+        "342da5141be28c32",
+        "8bfff05bfe8e17ed",
+        "e2114272bd9be169",
+        "13ae414c7f3a117b",
+        "519cb30cfb2c7c7a"
+      ],
+      "counter_example_ids": [
+        "6e9324975a4bcdd4",
+        "d74148259161c48d",
+        "ceb2ad4f7e26b82b"
+      ],
+      "confidence": "medium",
+      "status": "active",
+      "tension_with": [
+        "P02"
+      ],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P30",
+      "statement": "Fix root causes completely",
+      "heuristic": "Fix the cause cleanly rather than patch the symptom, apply the same fix wherever the defect occurs, and confirm every review note is really closed.",
+      "kind": "normative",
+      "topics": [
+        "quality"
+      ],
+      "scope": "code",
+      "evidence_count": 10,
+      "evidence_ids": [
+        "19aaa66f76635d30",
+        "5eb81e301f24c333",
+        "c34484cee435f483",
+        "a227fea703c14758",
+        "781da750fc4a0f95",
+        "60ac5f4920f55399"
+      ],
+      "counter_example_ids": [
+        "3a68bf193e4d6c1b",
+        "09b0ff07a5dfcdbb",
+        "5be125f8c43adcfb"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P06"
+      ],
+      "owner_resolution": "Owner resolution 2026-12-14 (P06 vs P30): usually fix at the source (the source is often extra clutter to clean up, and he always goes for that). Exception: code he does not fully own or inherited legacy: simplest sufficient fix plus a workaround comment."
+    },
+    {
+      "id": "P31",
+      "statement": "Economy of context and model cost",
+      "heuristic": "Start separate tasks in fresh minimal sessions, load only what the task needs through a small index, and default to the cheaper model, moving up only when needed.",
+      "kind": "normative",
+      "topics": [
+        "tooling",
+        "process"
+      ],
+      "scope": "tooling-ai-workflow",
+      "evidence_count": 12,
+      "evidence_ids": [
+        "10e1d3e2b7986fa1",
+        "9894a0a7c2fc4a4c",
+        "930ca430402f6fd7",
+        "008806b01ee740c1",
+        "0b99191e23c6ca7f",
+        "019f2dec58bbf8cd"
+      ],
+      "counter_example_ids": [],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "note": "at risk of being tooling-project specific",
+      "owner_resolution": "Owner 2026-12-14: these are how SocratexAI works and its value. Contextual: applies to tooling and AI-workflow design, not to projects."
+    },
+    {
+      "id": "P32",
+      "statement": "High bar for adopting tools; optional tooling off by default",
+      "heuristic": "Adopt a new tool only where its assumptions hold and it clearly beats the current workflow, check free and safe options first, and leave extra agents or tools disabled until needed. Owner 2026-12-14: on tool choices he trusts the agent's research (faster, more current); he still compares tradeoffs and requirements and asks about features. Recommended is accepted often (~92%) by informed trust, not by habit.",
+      "kind": "normative",
+      "topics": [
+        "tooling"
+      ],
+      "scope": "tooling-ai-workflow",
+      "evidence_count": 12,
+      "evidence_ids": [
+        "73a119941c1a54bc",
+        "a628bfb75e124783",
+        "c726ef784175f36f",
+        "74ee12fe21e4a7ee",
+        "47cdf2c4f8a3ed3d",
+        "a4b2537a1ec8970a"
+      ],
+      "counter_example_ids": [
+        "eec07dfe4633c49c",
+        "a7659dffa3df0cc8"
+      ],
+      "confidence": "medium",
+      "status": "active",
+      "tension_with": [
+        "P20"
+      ],
+      "note": "at risk of being tooling-project specific; see B07",
+      "owner_resolution": "B06 dropped: informed trust in agent research on tools."
+    },
+    {
+      "id": "P33",
+      "statement": "Keep the private and the shared apart",
+      "heuristic": "Keep personal AI configuration, working notes and people rosters out of project repositories, and keep employer traces out of personal repositories.",
+      "kind": "normative",
+      "topics": [
+        "architecture",
+        "process",
+        "risk"
+      ],
+      "scope": "global",
+      "evidence_count": 10,
+      "evidence_ids": [
+        "be6ee749b4d90736",
+        "5eef0f108ed79f90",
+        "d917d451f1d793bc",
+        "6e0a80010248887a",
+        "96f8cd1aa59ccbce",
+        "1647d16c71d1181a"
+      ],
+      "counter_example_ids": [],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P34",
+      "statement": "Make failures diagnosable",
+      "heuristic": "Give errors a reference ID that can be traced across systems, log constant messages with structured fields, persist run results, and make failing runs leave evidence even when a step crashes.",
+      "kind": "normative",
+      "topics": [
+        "quality",
+        "automation",
+        "tooling"
+      ],
+      "scope": "code",
+      "evidence_count": 14,
+      "evidence_ids": [
+        "8b61e58d46887bdc",
+        "9962def1f20b0935",
+        "bb436e38222c5234",
+        "a05fae7ad77f8ce7",
+        "fd7034bb549fe221",
+        "faaba5c5f20b5336"
+      ],
+      "counter_example_ids": [
+        "5631ed455eb1fcc6",
+        "28ac3c144c7b4e67"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P35",
+      "statement": "Clear layering and separation of responsibilities",
+      "heuristic": "Keep controllers thin and logic in services, keep persistence in repositories rather than entities, put shared behaviour in one base place, and separate domain code from support code and test code.",
+      "kind": "normative",
+      "topics": [
+        "architecture"
+      ],
+      "scope": "code",
+      "evidence_count": 12,
+      "evidence_ids": [
+        "89fa34e7b71af25a",
+        "ec966938708e9a61",
+        "b02f30869abdcb5c",
+        "160e5e211e57158c",
+        "1fc67d6d3c40f1bf",
+        "be93d6ad7b87d903"
+      ],
+      "counter_example_ids": [
+        "d7b2602f8ef35d3b",
+        "48fe5bcd2986f809"
+      ],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P06"
+      ],
+      "reviewed": "2026-12-14"
+    },
+    {
+      "id": "P36",
+      "statement": "Stay modular and in scope; finish one aspect completely",
+      "heuristic": "Keep each session to one aspect and complete it before widening. Park side topics as separate notes and start them in their own sessions.",
+      "kind": "normative",
+      "topics": [
+        "process",
+        "scope",
+        "quality"
+      ],
+      "scope": "process",
+      "evidence_count": 8,
+      "evidence_ids": [
+        "1a0333994dbfc8e2",
+        "04a7e53a31d3f450",
+        "32a7e373511483b2",
+        "bed8bda76b15922b"
+      ],
+      "counter_example_ids": [],
+      "confidence": "medium",
+      "status": "active",
+      "tension_with": [
+        "P27"
+      ],
+      "owner_resolution": "Stated directly by the owner on 2026-12-14 during the principles review (evidence ids are the events where he widened scope, i.e. the behaviour this principle corrects)."
+    },
+    {
+      "id": "P37",
+      "statement": "Pay a small cleanup cost now; build on a clean base",
+      "heuristic": "When work reveals more mess nearby, clean it now if the cost is small, so it is not forgotten and does not cost more later. Priorities: readability, simplicity, observability, diagnosability, overall maintainability. Deleting without a way back depends on the case; he does not want junk or a silly thing even in a commit, so judge each example, no blanket rule. Scope: refactoring and cleanup, i.e. maintenance without behaviour change. Different scope than P07 (forward development).",
+      "kind": "normative",
+      "topics": [
+        "process",
+        "code-quality"
+      ],
+      "scope": "global",
+      "evidence_count": 4,
+      "evidence_ids": [
+        "9e24ab33fe36ca7f",
+        "f5af7ae3aff1cec6",
+        "3239761bb956815d",
+        "a92498d7dca01b7c"
+      ],
+      "counter_example_ids": [],
+      "confidence": "high",
+      "status": "active",
+      "tension_with": [
+        "P36",
+        "P27"
+      ],
+      "owner_resolution": "2026-12-14: broader cleanup is deliberate (fear of forgetting, cost later). Irreversible deletion: depends on the example."
+    }
+  ]
+}

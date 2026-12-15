@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "about": "Versioned rule that combines the assistant's Recommended option with the principles. Tuned in steps: each new data batch is first a blind test of the current version, then promoted to training, then the next version is proposed. Change parameters here, not in code.",
+    "owner_decision": "2026-12-14: build now, refine later (easy to change, see P09/P10)"
+  },
+  "current": "v0",
+  "versions": {
+    "v0": {
+      "default": "recommended",
+      "override_with_principles": {
+        "min_confidence": "high",
+        "contexts": [
+          "product-code",
+          "process"
+        ],
+        "needs_named_principle": true
+      },
+      "never_override_in_contexts": [
+        "tooling-ai-workflow"
+      ],
+      "free_text_cues": [
+        "answer likely a side branch, correction or scope question",
+        "options do not cover the need"
+      ],
+      "defer_cues": [
+        "decision not yet understood (P09/P10)",
+        "owner asks what it is or how it works"
+      ],
+      "output": "SocratexBrain: let's do <A> because <B>",
+      "basis": "Phase 2 run 2: overriding Recommended was right 4 of 12 (high confidence 0 of 1); tooling 100% with Recommended."
+    }
+  },
+  "history": [
+    {
+      "version": "v0",
+      "batch": "holdout-14d",
+      "cases_picked": 67,
+      "baseline_recommended": "51/67",
+      "principles_alone": "47/67",
+      "rule_score": "50/67 (1 override, 0 right) on run 2 predictions; 51/67 on run 1",
+      "note": "score filled by tools/score_rule.py"
+    }
+  ]
+}

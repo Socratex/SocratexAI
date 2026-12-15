@@ -81,6 +81,12 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox ext remove` | delete a local manifest and drop it from the owner's config layers |
 | `sox ext install` | kind install only: print the commands; with --yes back up the agent config, then run them |
 | `sox ledger find` | up to 3 ledger items or extensions matching the text; exit 1 when none |
+| `sox standards show` | enabled modules, pulled-in dependencies, conflicts, overrides; exit 1 on conflict or bad id |
+| `sox standards check` | checkers (read-only): print findings for the AI to fix; exit 1 when any |
+| `sox standards fix` | fixers: style fixer on the given files, in place (pre-commit step) |
+| `sox standards test` | the project's own tests; exit code of the test run |
+| `sox standards hook` | print the pre-commit script (nothing is installed) |
+| `sox standards rename` | Rector rename of classes and methods from a rename map (dry-run unless --write) |
 | `sox context` | ordered list of files to read for a project, general to most important |
 | `sox project check` | read-only audit: with a repo path the repo files plus its knowledge; without a path the whole hub; exit 1 on errors |
 | `sox project init` | create the missing project files from templates (repo files and the knowledge skeleton); dry run unless --write |
@@ -100,7 +106,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `modules/engine/` | wspólny silnik review i planning |
 | `modules/routing/` | role, wielu agentów, eskalacja |
 | `modules/memory/` | kod pamięci (dane w `state/`) |
-| `modules/profiles/` | profile projektów (np. `gamedev`): paczki reguł włączane kluczem `profiles` |
+| `modules/profiles/` | profile (np. `gamedev`, `advisor`): paczki reguł lub moduł doradcy, włączane kluczem `profiles` |
 | `modules/tools/scripts/` | skrypty: install, backup, update, check_leaks, build_index, risk_score, routing_*, skill_learn, subrepos, state |
 | `modules/extensions/gpt/` | narzędzia do rozmów z ChatGPT (link udostępniania, archiwum) |
 | `modules/extensions/` | manifesty rozszerzeń: pluginy, MCP, mody, skille, paczki referencyjne |

@@ -29,7 +29,7 @@ DIRECTORY_MAP = (
     ("modules/engine/", "wspólny silnik review i planning"),
     ("modules/routing/", "role, wielu agentów, eskalacja"),
     ("modules/memory/", "kod pamięci (dane w `state/`)"),
-    ("modules/profiles/", "profile projektów (np. `gamedev`): paczki reguł włączane kluczem `profiles`"),
+    ("modules/profiles/", "profile (np. `gamedev`, `advisor`): paczki reguł lub moduł doradcy, włączane kluczem `profiles`"),
     ("modules/tools/scripts/", "skrypty: install, backup, update, check_leaks, build_index, risk_score, routing_*, skill_learn, subrepos, state"),
     ("modules/extensions/gpt/", "narzędzia do rozmów z ChatGPT (link udostępniania, archiwum)"),
     ("modules/extensions/", "manifesty rozszerzeń: pluginy, MCP, mody, skille, paczki referencyjne"),
