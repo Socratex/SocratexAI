@@ -10,7 +10,7 @@ PLAN, SPEC, README stay normal documents. Status lives only in `STATUS-MAP.html`
 
 ## File
 - Next to PLAN.md / SPEC.md in the project docs. Whole project: `STATUS-MAP.html`. One feature: `STATUS-MAP-<feature>.html`, the feature is the centre.
-- One self-contained HTML (works offline): the data is JSON in `<script type="application/json" id="map-data">`, the viewer is plain JS (radial layout, pan/zoom, drag, magnetic push-apart, hover brings a node to the front for good, `tighten` pulls nodes closer, `relax` spreads them again, clicking the blue node name in a `blocked by node` line jumps to that node, clicking a node title copies the whole node as text).
+- One self-contained HTML (works offline): the data is JSON in `<script type="application/json" id="map-data">`, the viewer is plain JS (radial layout, pan/zoom, drag, magnetic push-apart, hover brings a node to the front for good, `tighten` pulls nodes closer, `relax` spreads them again, clicking the blue node name in a `blocked by node` line jumps to that node, clicking a node title copies the whole node as text, the filter box hides every node whose text does not contain all typed words, Esc clears it; the status buttons ✅⏳❌🔒▶️ toggle a status filter that combines with the text).
 - New map: `python3 modules/tools/scripts/status_map.py FILE.html --new "Title"`, then edit the JSON.
 - Update: edit the JSON in the file (Edit tool, small changes only), then run `python3 modules/tools/scripts/status_map.py FILE.html` (validates and re-wraps the data in the current viewer, template `skills/status-map/template.html`).
 - A project with an older `STATUS.md` keeps it. Never overwrite it.
