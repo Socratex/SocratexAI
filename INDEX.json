@@ -73,6 +73,10 @@
       "what": "Opt-in dictionary for SocratexCodeStyle: a name ending in a role does work, any other name is data; the er/or rule, path independence and where per-language lists live (presets)."
     },
     {
+      "path": "defaults/rules/DOCS.md",
+      "what": "What goes into project documentation: formats, statuses, business data, plans; never branch names, paths or other mirrors of code and git state."
+    },
+    {
       "path": "defaults/rules/TASK-GATING.md",
       "what": "When to just do it, when to plan first, when to research first and when to ask."
     },

@@ -14,6 +14,7 @@
         {"when": "choose a model or effort, spawn a subagent or delegate", "follow": "defaults/rules/ROUTING.md and defaults/ROUTING.json"},
         {"when": "plan a multi-stage pipeline where a human reviews each stage", "follow": "defaults/templates/STAGE-CONTRACT.md"},
         {"when": "write a knowledge note, rule document or project doc", "follow": "defaults/templates/KNOWLEDGE-NOTE.md (frontmatter), then update the nearest INDEX.json"},
+        {"when": "write or update project documentation (status, plan, spec, README)", "follow": "defaults/rules/DOCS.md (formats, statuses, business data, plans; never mirrors of code or git state)"},
         {"when": "read big diffs, logs or wide searches; repeat a manual fix; commit AI findings; unsure what counts as a named solution", "follow": "defaults/rules/WORKFLOW-DETAILS.md"},
         {"when": "read or edit big JSON documents", "follow": "modules/tools/scripts/json_read.py for single fields; never dump whole ledgers"},
         {"when": "look for a document, skill, script or tool, or add one", "follow": "INDEX.json here, then the project's INDEX.json; update the index after adding, moving or removing"},
