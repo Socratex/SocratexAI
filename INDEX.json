@@ -349,6 +349,12 @@
       "what": "Turn logged skill learnings (LEARNINGS.jsonl next to each skill) into small owner-approved edits of SKILL.md. Use on /skill-reflect, during memory-review, or when skill_learn.py reports a skill as READY. Not for writing new skills from scratch."
     },
     {
+      "name": "status-map",
+      "path": "skills/status-map",
+      "for": "claude+codex",
+      "what": "Build or update STATUS-MAP.md, a Mermaid mindmap of project or feature status growing from the centre outwards (done, open, blocked and by whom), saved next to PLAN and SPEC. Use on /status-map or when the owner asks for a status tree (\"mapa statusu\", \"drzewko statusu\"). Not for PLAN, SPEC or README."
+    },
+    {
       "name": "spec",
       "path": "skills/spec",
       "for": "claude+codex",
