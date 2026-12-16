@@ -41,11 +41,11 @@ These rules load in every session for Claude and Codex. `$SOCRATEX_HOME` is the 
 
 ## 💰 Context economy
 - Every tool result stays in context and is paid again each turn. Bring into the main context only what the next decision needs.
-- Filter big JSON, diffs, logs and wide searches before they enter context; subagents read the large ones (details: `defaults/rules/WORKFLOW-DETAILS.md`).
+- Raw output of unknown size never enters context. Ladder: `rtk log|err|test`, then `tail`/`rg`/`json_read.py`; still not enough: a `scout` reads it and answers in 15 lines (`defaults/rules/WORKFLOW-DETAILS.md`).
 - Warn before work that will burn unusual usage (large sweeps, long retry loops) and offer a cheaper scoped option.
 
 ## 🤖 Model routing (details: `defaults/ROUTING.json`, `defaults/rules/ROUTING.md`)
-- The session is a router and ALWAYS delegates (owner decision 2026-11-20): plan, delegate to the tier agents, integrate and verify. Search, implementation, test runs, log reading and review are never done in the main session; only answering, simple edits already clear from context (size does not matter, complexity does), commit/finalizer and integration are. Anything complex (multi-file, several steps, design or rules with edge cases, e.g. a forest biome with its trees) is always delegated. Start at the first step of the first task, without a reminder.
+- The session is a router (owner decision 2026-12-16, replaces ALWAYS delegates of 2026-11-20: subagents were 46% of cost). It plans, integrates and verifies. Delegate when the work needs more than about 5 tool calls, produces big or unknown-size output (logs, tests, wide search, big diffs), runs in parallel, or needs another tier (plan, review). Do it yourself: answering, edits in known files, 1-5 calls, a brief longer than the work. One subagent per task, not per step; reuse it (SendMessage); its report is at most 20 lines.
 - Plan with the high tier once, execute cheaper, verify with a deterministic gate; escalate one tier on evidence (failed gate, BLOCKED report); two failed attempts on a tier: stop and move up or ask.
 - One main agent (the one running this session) by default. A second agent is its subcontractor only when enabled in config (`codex.enabled`; `sox config show`): then expensive work needing no decision (tests, reviews, search, research, art, summaries, mechanical edits) may go to it; code, maths and maths-based graphics stay with the main agent (`defaults/rules/ROUTING.md`, load balancing). Disabled: tier agents do everything.
 - Review runs in a separate context. Top tier only after an explained owner yes. Delegate one level deep, and check the result before reporting.

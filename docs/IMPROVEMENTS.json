@@ -3528,6 +3528,30 @@
         "persistent shell",
         "mcp shell"
       ]
+    },
+    {
+      "id": 177,
+      "tag": "A",
+      "area": "Context, usage, compaction",
+      "title": "Log compressors for agent context (rtk log vs log-essence, logzip, logreducer, log-context-mcp, sqz, lean-ctx)",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-16",
+      "source": "owner request 2026-12-16; PyPI/npm/glama listings, Buildkite MCP write-up",
+      "what": "Tools that dedupe, template-mine (Drain3) or fold logs before they reach the LLM. We already have `rtk log` / `rtk err` / `rtk test`; rule: rtk first, then tail/rg, then a haiku scout.",
+      "why": "rtk log measured 2026-12-16 on a synthetic 6000-line, 431 KB log: 0.4 KB, errors grouped with counts. The MCP variants add fixed tool-definition cost to every session, which is the cost we are cutting. All savings claims of the third-party tools (50-98%) are self-reported, no independent benchmark found. Buildkite's finding: plain tail helps little, structured navigation helps; revisit if rtk log loses detail on real logs.",
+      "expected_result": "Log reading costs a few hundred tokens instead of tens of thousands",
+      "result": "rtk log works on the synthetic test; not yet measured on real project logs.",
+      "result_evidence": "own: synthetic 431100 B -> 396 B with rtk log (9 errors grouped into 3 unique); not yet on a real log",
+      "keywords": [
+        "log compression",
+        "rtk log",
+        "drain3",
+        "logzip",
+        "log-essence",
+        "logreducer",
+        "log reading"
+      ]
     }
   ]
 }
