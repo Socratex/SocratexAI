@@ -102,5 +102,47 @@ class LogdigFormatsTest(unittest.TestCase):
             self.assertIn("ERROR x1 at lines 2001", out.render())
 
 
+class LogdigFastEngineTest(unittest.TestCase):
+    def write_big(self, folder: str) -> Path:
+        path = Path(folder) / "big.log"
+        body = "".join(f"[2026-12-16 10:00:00] INFO line {i} options=ERROR,UNKNOWN\n" for i in range(300))
+        body += "[2026-12-16 10:00:01] ERROR boom order=1\n#0 /app/A.php(1): f()\n#1 /app/B.php(2): g()\n"
+        body += "".join(f"[2026-12-16 10:00:02] INFO more {i}\n" for i in range(300))
+        body += "[2026-12-16 10:00:03] ERROR boom order=2\n#0 /app/A.php(1): f()\n"
+        path.write_text(body)
+        return path
+
+    def run_fast(self, path: Path) -> str:
+        saved = tool.BIG_BYTES
+        tool.BIG_BYTES = 1000
+        try:
+            tool.choose_window(path, False)
+            out = tool.Cap(8000)
+            tool.digest_fast(path, 1, 8, out)
+            return out.render()
+        finally:
+            tool.BIG_BYTES = saved
+            tool.choose_window(path, True)
+
+    @unittest.skipUnless(tool.shutil.which("rg"), "ripgrep not installed")
+    def test_fast_engine_finds_the_same_errors_and_keeps_stack_trace(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            text = self.run_fast(self.write_big(folder))
+        self.assertIn("ERROR x2 at lines 301, 604", text)
+        self.assertIn("#1 /app/B.php(2): g()", text)
+
+    @unittest.skipUnless(tool.shutil.which("rg"), "ripgrep not installed")
+    def test_ripgrep_failure_is_never_reported_as_no_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write_big(folder)
+            saved = tool.RG_PATTERNS
+            tool.RG_PATTERNS = ["("]  # invalid regex: ripgrep exits with 2
+            try:
+                with self.assertRaises(RuntimeError):
+                    self.run_fast(path)
+            finally:
+                tool.RG_PATTERNS = saved
+
+
 if __name__ == "__main__":
     unittest.main()
