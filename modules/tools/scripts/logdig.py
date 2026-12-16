@@ -8,6 +8,8 @@ stack trace or context is cut out of a block it shows. Occurrences it does not s
 Usage:
     logdig.py FILE                          # digest: levels, distinct errors with line numbers, first/last raw block
     logdig.py FILE --grep REGEX [--ctx 3]   # raw records matching the regex, with context (like rg -C, record aware)
+    logdig.py FILE --trace TERM [-F]        # everything about one entry: one timeline line per match, kinds, time range
+    logdig.py FILE --between A B            # what happened in a time window (e.g. '2026-02-05 14:35' '2026-02-05 14:40')
     logdig.py FILE --line N [--ctx 15]      # raw lines around line N
     logdig.py FILE --tail 40                # last lines
     Files over 300 MB: with ripgrep installed the digest and --grep scan the whole file (about 1 s per GB, only ERROR/WARN records parsed);
@@ -227,9 +229,9 @@ RG_PATTERNS = [
 ]
 
 
-def rg_hits(path: Path, patterns: list[str]) -> Iterator[tuple[int, int, str]]:
+def rg_hits(path: Path, patterns: list[str], fixed: bool = False) -> Iterator[tuple[int, int, str]]:
     """(line number, byte offset, line) of every line matching any pattern, over the whole file."""
-    command = ["rg", "-n", "-b", "--no-heading", "--no-config", "-a"]
+    command = ["rg", "-n", "-b", "--no-heading", "--no-config", "-a"] + (["-F"] if fixed else [])
     for pattern in patterns:
         command += ["-e", pattern]
     with subprocess.Popen([*command, str(path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace") as process:
@@ -479,6 +481,181 @@ def grep(path: Path, pattern: str, ctx: int, max_hits: int, out: Cap) -> None:
         out.add(f"... {count - len(hits)} more matches (raise --max-hits or narrow the regex)")
 
 
+STAMP_KEY = re.compile(r"(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})|(?<!\d)(\d{2}:\d{2}:\d{2})")
+KIND_LIMIT = 2000
+
+
+def stamp_key(line: str) -> str | None:
+    """'YYYY-MM-DD HH:MM:SS' (or 'HH:MM:SS' for logs without dates) of a stamped line, else None."""
+    if not STAMP.match(line):
+        return None
+    found = STAMP_KEY.search(line[:48])
+    if not found:
+        return None
+    return f"{found.group(1)} {found.group(2)}" if found.group(1) else found.group(3)
+
+
+def matching_lines(path: Path, pattern: str, fixed: bool) -> Iterator[tuple[int, str]]:
+    """(line number, text) of every line matching: ripgrep over the whole file when installed, else Python over the readable part."""
+    if shutil.which("rg") and path.suffix != ".gz":
+        for number, _, text in rg_hits(path, [pattern], fixed):
+            yield number, text
+        return
+    regex = re.compile(re.escape(pattern) if fixed else pattern)
+    for number, line in numbered(path):
+        if regex.search(line):
+            yield number, line
+
+
+def trace(path: Path, pattern: str, fixed: bool, max_lines: int, out: Cap) -> None:
+    """Everything one entry did: a one-line-per-match timeline (first and last matches), the kinds of events and the time range."""
+    jsonl = is_json_lines(path)
+    first_rows: list[tuple[int, str]] = []
+    last_rows: deque[tuple[int, str]] = deque(maxlen=max_lines // 2)
+    kinds: dict[str, int] = {}
+    count, low, high, first_line, last_line = 0, None, None, 0, 0
+    for number, text in matching_lines(path, pattern, fixed):
+        count += 1
+        key = stamp_key(text)
+        if key:
+            low = low or key
+            high = key
+        first_line = first_line or number
+        last_line = number
+        if len(first_rows) < max_lines // 2:
+            first_rows.append((number, text))
+        else:
+            last_rows.append((number, text))
+        kind = template(text)
+        if kind in kinds or len(kinds) < KIND_LIMIT:
+            kinds[kind] = kinds.get(kind, 0) + 1
+    where = f"lines {first_line}..{last_line}" + (f", {low} .. {high}" if low else "")
+    out.add(f"logdig {path.name}: {count} line(s) match /{pattern}/ ({where})" + (f"; window: newest {WINDOW_BYTES // 1024 // 1024} MB only" if VIEW[0] and not shutil.which("rg") else ""))
+    if not count:
+        out.add("no match. Check the spelling, try a shorter part of the id, or --grep with a looser regex.")
+        return
+    top = sorted(kinds.items(), key=lambda item: -item[1])[:5]
+    out.add("event kinds: " + "; ".join(f"x{n} {kind[:90]}" for kind, n in top))
+    omitted = count - len(first_rows) - len(last_rows)
+    out.add()
+    for number, text in first_rows:
+        out.add(f"{number:>10}| " + (compact(text) if jsonl else text[:220]))
+    if omitted > 0:
+        out.add(f"           ... {omitted} more matches omitted (narrow with --between A B, or a longer term) ...")
+    for number, text in last_rows:
+        out.add(f"{number:>10}| " + (compact(text) if jsonl else text[:220]))
+    out.add()
+    out.add("Next: --line N --ctx K for raw context; take an id from these lines (request id, session) and --trace it too; --between A B to see everything in a time window.")
+
+
+def bound_text(text: str, end: bool) -> str:
+    """A user time bound as 'YYYY-MM-DD HH:MM:SS' (or 'HH:MM:SS'); a bare date means the start or the end of that day."""
+    value = text.strip().replace("T", " ")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return value + (" 23:59:59" if end else " 00:00:00")
+    if re.fullmatch(r"(\d{4}-\d{2}-\d{2} )?\d{2}:\d{2}", value):
+        return value + (":59" if end else ":00")
+    if re.fullmatch(r"(\d{4}-\d{2}-\d{2} )?\d{2}:\d{2}:\d{2}", value):
+        return value
+    raise ValueError(f"cannot read time '{text}': use 'YYYY-MM-DD HH:MM[:SS]' or 'HH:MM[:SS]'")
+
+
+def start_of_window(path: Path, bound: str) -> tuple[int, int]:
+    """(byte offset, line number) from which to read to find the first stamped line >= bound: bisection on the stamps (logs are in time order)."""
+    size = path.stat().st_size
+    low, high = 0, size
+    with open(path, "rb") as handle:
+        while high - low > 1 << 16:
+            middle = (low + high) // 2
+            handle.seek(middle)
+            handle.readline()
+            key = None
+            for _ in range(2000):
+                raw = handle.readline()
+                if not raw:
+                    break
+                key = stamp_key(raw.decode("utf-8", "replace"))
+                if key:
+                    break
+            if key is None or key >= bound:
+                high = middle
+            else:
+                low = middle
+        lines = 0
+        handle.seek(0)
+        remaining = low
+        while remaining > 0:
+            chunk = handle.read(min(remaining, 1 << 24))
+            if not chunk:
+                break
+            lines += chunk.count(b"\n")
+            remaining -= len(chunk)
+        if low:
+            handle.seek(low)
+            if handle.readline().endswith(b"\n"):
+                lines += 1
+            return handle.tell(), lines + 1
+    return 0, 1
+
+
+def between(path: Path, start: str, end: str, max_lines: int, out: Cap) -> None:
+    """What happened in a time window: counts, every ERROR/WARN record (capped), and the first and last records of the window."""
+    low, high = bound_text(start, False), bound_text(end, True)
+    if low > high:
+        out.add(f"the window is empty: {low} is after {high}")
+        return
+    jsonl = is_json_lines(path)
+    offset, first = (0, 1) if path.suffix == ".gz" else start_of_window(path, low)
+    levels = {"ERROR": 0, "WARN": 0, "OTHER": 0}
+    problems: list[tuple[int, str]] = []
+    head_rows: list[tuple[int, str]] = []
+    tail_rows: deque[tuple[int, str]] = deque(maxlen=max_lines // 2)
+    total, seen_dates = 0, None
+    with open_text(path) as handle:
+        if offset:
+            handle.seek(offset)
+        for number, line in enumerate(handle, first):
+            line = line.rstrip("\n")
+            key = stamp_key(line)
+            if key is None:
+                continue
+            seen_dates = seen_dates if seen_dates is not None else (" " in key)
+            if (" " in key) != (" " in low):
+                out.add(f"this log {'has' if ' ' in key else 'has no'} dates in its stamps: give the bounds {'with' if ' ' in key else 'without'} a date")
+                return
+            if key < low:
+                continue
+            if key > high:
+                break
+            total += 1
+            kind = classify(line, jsonl)[0]
+            levels[kind] += 1
+            if kind != "OTHER" and len(problems) < 30:
+                problems.append((number, line))
+            if len(head_rows) < max_lines // 4:
+                head_rows.append((number, line))
+            else:
+                tail_rows.append((number, line))
+    out.add(f"logdig {path.name}: window {low} .. {high}: {total} records (ERROR {levels['ERROR']}, WARN {levels['WARN']}, other {levels['OTHER']})")
+    if not total:
+        out.add("nothing in this window (the log may not cover it; check with --tail 3 and the first line via --line 1)")
+        return
+    show_row = lambda number, text: f"{number:>10}| " + (compact(text) if jsonl else text[:220])
+    if problems:
+        out.add(f"-- ERROR/WARN records in the window (first {len(problems)}) --")
+        for number, text in problems:
+            out.add(show_row(number, text))
+    out.add("-- first records --")
+    for number, text in head_rows:
+        out.add(show_row(number, text))
+    if tail_rows:
+        if total - len(head_rows) - len(tail_rows) > 0:
+            out.add(f"           ... {total - len(head_rows) - len(tail_rows)} more records omitted ...")
+        for number, text in tail_rows:
+            out.add(show_row(number, text))
+    out.add("Next: --line N --ctx K for raw context, --trace ID for one entry, a narrower --between.")
+
+
 def run_mode(args, out: Cap, fast_call, slow_call) -> None:
     """Use the ripgrep engine for a big file; if it fails, say so and fall back to the Python reader (newest 200 MB)."""
     if fast_engine(args.file, args.full):
@@ -498,6 +675,10 @@ def main() -> int:
     parser.add_argument("--grep")
     parser.add_argument("--line", type=int)
     parser.add_argument("--tail", type=int)
+    parser.add_argument("--trace", metavar="TERM")
+    parser.add_argument("--between", nargs=2, metavar=("FROM", "TO"))
+    parser.add_argument("-F", "--fixed", action="store_true", help="--trace TERM is a plain string, not a regex")
+    parser.add_argument("--max-lines", type=int, default=40)
     parser.add_argument("--ctx", type=int)
     parser.add_argument("--max-groups", type=int, default=8)
     parser.add_argument("--max-hits", type=int, default=10)
@@ -512,6 +693,13 @@ def main() -> int:
     if args.line is not None:
         ctx = 15 if args.ctx is None else args.ctx
         show(out, wanted_lines(args.file, [(args.line - ctx, args.line + ctx)]), args.line - ctx, args.line + ctx, mark=args.line, cap=4000)
+    elif args.trace is not None:
+        trace(args.file, args.trace, args.fixed, args.max_lines, out)
+    elif args.between:
+        try:
+            between(args.file, args.between[0], args.between[1], args.max_lines, out)
+        except ValueError as problem:
+            out.add(str(problem))
     elif args.tail is not None:
         tail = deque(numbered(args.file), maxlen=args.tail)
         show(out, dict(tail), tail[0][0] if tail else 1, tail[-1][0] if tail else 0, jsonl=is_json_lines(args.file))

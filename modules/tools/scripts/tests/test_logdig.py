@@ -144,5 +144,49 @@ class LogdigFastEngineTest(unittest.TestCase):
                 tool.RG_PATTERNS = saved
 
 
+class LogdigTraceTest(unittest.TestCase):
+    def lines(self) -> str:
+        rows = []
+        for minute in range(0, 10):
+            rows.append(f"[2026-12-16 10:{minute:02d}:00] INFO user=42 login ok session=s{minute}")
+            rows.append(f"[2026-12-16 10:{minute:02d}:30] INFO user=7 view page")
+        rows.append("[2026-12-16 10:09:45] ERROR user=42 payment failed order=99")
+        rows.append("#0 /app/Pay.php(1): charge()")
+        return "\n".join(rows) + "\n"
+
+    def run_tool(self, **kwargs) -> str:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "t.log"
+            path.write_text(self.lines())
+            out = tool.Cap(8000)
+            if "trace" in kwargs:
+                tool.trace(path, kwargs["trace"], kwargs.get("fixed", False), kwargs.get("max_lines", 40), out)
+            else:
+                tool.between(path, kwargs["start"], kwargs["end"], 40, out)
+            return out.render()
+
+    def test_trace_gives_one_line_per_match_with_time_range_and_kinds(self) -> None:
+        text = self.run_tool(trace="user=42", fixed=True)
+        self.assertIn("11 line(s) match", text)
+        self.assertIn("2026-12-16 10:00:00 .. 2026-12-16 10:09:45", text)
+        self.assertIn("event kinds:", text)
+        self.assertNotIn("user=7", text)
+
+    def test_trace_omits_the_middle_and_says_how_many(self) -> None:
+        text = self.run_tool(trace="user=", fixed=True, max_lines=4)
+        self.assertIn("more matches omitted", text)
+
+    def test_between_counts_and_lists_problems_in_the_window(self) -> None:
+        text = self.run_tool(start="2026-12-16 10:09", end="2026-12-16 10:09")
+        self.assertIn("window 2026-12-16 10:09:00 .. 2026-12-16 10:09:59: 3 records (ERROR 1", text)
+        self.assertIn("payment failed order=99", text)
+
+    def test_between_needs_a_date_when_the_log_has_dates(self) -> None:
+        self.assertIn("give the bounds with a date", self.run_tool(start="10:00", end="10:05"))
+
+    def test_between_outside_the_log_says_nothing_found(self) -> None:
+        self.assertIn("nothing in this window", self.run_tool(start="2026-12-17 00:00", end="2026-12-17 01:00"))
+
+
 if __name__ == "__main__":
     unittest.main()
