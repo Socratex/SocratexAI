@@ -30,6 +30,16 @@
                         "timeout": 10
                     }
                 ]
+            },
+            {
+                "matcher": "Bash|Read",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "\"{PYTHON}\" -I -B \"{SOCRATEX_HOME}/claude/hooks/logguard.py\"",
+                        "timeout": 10
+                    }
+                ]
             }
         ]
     },

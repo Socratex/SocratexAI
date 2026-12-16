@@ -29,6 +29,10 @@
       "what": "When and how Claude and Codex commit, push and squash."
     },
     {
+      "path": "defaults/rules/DOCS.md",
+      "what": "Docs hold formats, statuses, business data, specs, plans and decisions; never mirrors of code or git state such as branch names, paths or line positions."
+    },
+    {
       "path": "defaults/rules/EASY-QUESTIONS.md",
       "what": "How to write to people who answer slowly or read a foreign language badly. Ask only what blocks; for cheap-to-change things send a one-line notice with a default, not a question. Read before drafting any message that asks others something."
     },
@@ -71,10 +75,6 @@
     {
       "path": "defaults/rules/SOCRATEX-NAMING.md",
       "what": "Opt-in dictionary for SocratexCodeStyle: a name ending in a role does work, any other name is data; the er/or rule, path independence and where per-language lists live (presets)."
-    },
-    {
-      "path": "defaults/rules/DOCS.md",
-      "what": "What goes into project documentation: formats, statuses, business data, plans; never branch names, paths or other mirrors of code and git state."
     },
     {
       "path": "defaults/rules/TASK-GATING.md",
@@ -349,16 +349,16 @@
       "what": "Turn logged skill learnings (LEARNINGS.jsonl next to each skill) into small owner-approved edits of SKILL.md. Use on /skill-reflect, during memory-review, or when skill_learn.py reports a skill as READY. Not for writing new skills from scratch."
     },
     {
-      "name": "status-map",
-      "path": "skills/status-map",
-      "for": "claude+codex",
-      "what": "Build or update STATUS-MAP.md, a Mermaid mindmap of project or feature status growing from the centre outwards (done, open, blocked and by whom), saved next to PLAN and SPEC. Use on /status-map or when the owner asks for a status tree (\"mapa statusu\", \"drzewko statusu\"). Not for PLAN, SPEC or README."
-    },
-    {
       "name": "spec",
       "path": "skills/spec",
       "for": "claude+codex",
       "what": "Interview with one form before non-trivial work, ending with a SPEC.md file (goal, out of scope, decisions, acceptance criteria, edge cases, verification). Use on /spec or when a task is larger than about an hour, touches architecture, data, saves, payments or auth, or the requirements are unclear. Not for small fixes or one-off scripts."
+    },
+    {
+      "name": "status-map",
+      "path": "skills/status-map",
+      "for": "claude+codex",
+      "what": "Build or update a STATUS-MAP.md, a Mermaid mindmap of project status growing from the centre outwards (phases, tasks, subtasks, what is done, open, blocked and by whom). Use on /status-map or when the owner asks for a status tree (\"mapa statusu\", \"drzewko statusu\", \"co zrobione, co blokuje\"). Whole project or one feature. Not for PLAN, SPEC or README (those stay normal text)."
     },
     {
       "name": "token-efficient-code",
