@@ -24,6 +24,10 @@
   .node .t{cursor:copy}
   #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2e7d32;color:#fff;padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:100001}
   #toast.on{opacity:1}
+  #q{background:#1b1b1d;color:#eee;border:1px solid #58585e;border-radius:5px;padding:3px 8px;width:170px;font-size:13px}
+  #cnt{color:#9a9aa2}
+  .chip{opacity:.55}
+  .chip.on{opacity:1;background:#4a5a7a !important;border-color:#8fb0ff !important}
   .goto{color:#7fd1ff;text-decoration:underline;cursor:pointer}
   .node.pulse{animation:pulse 1.6s ease-out 1}
   @keyframes pulse{0%{box-shadow:0 0 0 0 #7fd1ffdd}70%{box-shadow:0 0 0 30px #7fd1ff00}100%{box-shadow:0 2px 8px #0008}}
@@ -36,8 +40,10 @@
 <div id="bar">
   <b id="ttl"></b><span class="k" id="upd"></span>
   <button id="zi" title="zoom in">+</button><button id="zo" title="zoom out">&minus;</button>
+  <input id="q" type="search" placeholder="filter nodes..." autocomplete="off"><span id="cnt"></span>
+  <span id="chips"><button class="chip" data-st="done" title="done">✅</button><button class="chip" data-st="doing" title="in progress">⏳</button><button class="chip" data-st="todo" title="not started">❌</button><button class="chip" data-st="blocked" title="blocked">🔒</button><button class="chip" data-st="ready" title="doable now">▶️</button></span>
   <button id="fit" title="fit to window">fit</button><button id="tight" title="pull nodes closer together (press again for more)">tighten</button><button id="relax" title="back to the spread-out layout">relax</button>
-  <span class="k"><span class="y"></span> ▶️ doable now &nbsp; <span class="r"></span> 🔒 blocked &nbsp;|&nbsp; wheel = zoom, drag background = move, drag node = push others, hover = bring to front, click a blue node name in a blocker = jump to it, click a title = copy the node</span>
+  <span class="k"><span class="y"></span> ▶️ doable now &nbsp; <span class="r"></span> 🔒 blocked &nbsp;|&nbsp; wheel = zoom, drag background = move, drag node = push others, type in the box or press ✅⏳❌🔒▶️ = hide non-matching, hover = bring to front, click a blue node name in a blocker = jump to it, click a title = copy the node</span>
 </div>
 <div id="toast">copied</div>
 <div id="view"><div id="stage"><svg id="links"></svg></div></div>
@@ -116,7 +122,7 @@ __DATA__
     const REACH_ = reach(), MARGIN_ = margin();
     for (const n of nodes) { n.fx = 0; n.fy = 0; }
     for (const n of nodes) {
-      if (n.parent) {
+      if (n.parent && !n.hidden && !n.parent.hidden) {
         const p = n.parent, dx = n.x - p.x, dy = n.y - p.y, d = Math.hypot(dx, dy) || 1;
         const rest = (RING[Math.min(n.depth, RING.length - 1)] - RING[Math.min(n.depth - 1, RING.length - 1)]) * spread;
         const f = (d - rest) * 0.012;
@@ -126,6 +132,7 @@ __DATA__
     }
     for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
       const a = nodes[i], b = nodes[j];
+      if (a.hidden || b.hidden) continue;
       const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 1;
       if (d < REACH_) {                                  // soft magnetic push
         const f = 1.4 * (1 - d / REACH_);
@@ -146,6 +153,7 @@ __DATA__
     for (let pass = 0; pass < 3; pass++) {               // hard projection: no overlap survives
       for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
         const A = nodes[i], B = nodes[j];
+        if (A.hidden || B.hidden) continue;
         const dx = A.x - B.x, dy = A.y - B.y;
         const ox = (A.w + B.w) / 2 + MARGIN_ - Math.abs(dx), oy = (A.h + B.h) / 2 + MARGIN_ - Math.abs(dy);
         if (ox <= 0 || oy <= 0) continue;
@@ -159,6 +167,7 @@ __DATA__
   function draw() {
     for (const n of nodes) {
       n.el.style.left = (n.x - n.w / 2) + 'px'; n.el.style.top = (n.y - n.h / 2) + 'px';
+      if (n.path) n.path.style.display = (n.hidden || n.parent.hidden) ? 'none' : '';
       if (n.parent) {
         const p = n.parent, mx = (p.x + n.x) / 2, my = (p.y + n.y) / 2;
         n.path.setAttribute('d', `M${p.x} ${p.y} Q${mx + (n.y - p.y) * 0.08} ${my - (n.x - p.x) * 0.08} ${n.x} ${n.y}`);
@@ -178,7 +187,8 @@ __DATA__
   const apply = () => { stage.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; };
   function fit() {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const n of nodes) { x0 = Math.min(x0, n.x - n.w / 2); x1 = Math.max(x1, n.x + n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); y1 = Math.max(y1, n.y + n.h / 2); }
+    for (const n of nodes) { if (n.hidden) continue; x0 = Math.min(x0, n.x - n.w / 2); x1 = Math.max(x1, n.x + n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); y1 = Math.max(y1, n.y + n.h / 2); }
+    if (x0 > x1) return;
     const top = document.getElementById('bar').offsetHeight + 16;
     const vw = view.clientWidth, vh = view.clientHeight - top, w = x1 - x0, h = y1 - y0;
     s = Math.min(vw / w, vh / h) * 0.96; tx = (vw - w * s) / 2 - x0 * s; ty = top + (vh - h * s) / 2 - y0 * s; apply();
@@ -199,8 +209,29 @@ __DATA__
     const fallback = () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
   }
+  const q = document.getElementById('q'), cnt = document.getElementById('cnt');
+  let qTimer = null;
+  const sel = new Set();
+  function applyFilter() {
+    const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const n of nodes) {
+      const text = nodeText(n).toLowerCase();
+      const stOk = sel.size === 0 || sel.has(n.d.s) || (sel.has('ready') && !!n.d.ready);
+      n.hidden = !stOk || (terms.length > 0 && !terms.every(t => text.includes(t)));
+      n.el.style.display = n.hidden ? 'none' : '';
+      if (!n.hidden) shown++;
+    }
+    cnt.textContent = (terms.length || sel.size) ? shown + '/' + nodes.length : '';
+    draw(); heat(0.3);
+    clearTimeout(qTimer); qTimer = setTimeout(() => { touched = true; fit(); }, 200);
+  }
+  q.addEventListener('input', applyFilter);
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { const k = b.dataset.st; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle('on', sel.has(k)); applyFilter(); });
+  q.addEventListener('keydown', e => { if (e.key === 'Escape') { q.value = ''; applyFilter(); q.blur(); } });
   function focusNode(name) {
     const n = nodes.find(m => m.d.name === name); if (!n) return;
+    if (n.hidden) { q.value = ''; sel.clear(); document.querySelectorAll('.chip').forEach(b => b.classList.remove('on')); applyFilter(); }
     n.el.style.zIndex = ++zTop; n.el.classList.remove('pulse'); void n.el.offsetWidth; n.el.classList.add('pulse');
     setTimeout(() => n.el.classList.remove('pulse'), 1700);
     const ns = Math.max(s, 0.7), vw = view.clientWidth, vh = view.clientHeight;
