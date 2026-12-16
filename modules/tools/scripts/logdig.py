@@ -10,7 +10,8 @@ Usage:
     logdig.py FILE --grep REGEX [--ctx 3]   # raw records matching the regex, with context (like rg -C, record aware)
     logdig.py FILE --line N [--ctx 15]      # raw lines around line N
     logdig.py FILE --tail 40                # last lines
-    Files over 300 MB: digest, --grep and --tail look at the newest 200 MB only (line numbers stay true; --full overrides).
+    Files over 300 MB: with ripgrep installed the digest and --grep scan the whole file (about 1 s per GB, only ERROR/WARN records parsed);
+    without it they read the newest 200 MB only (line numbers stay true). --full forces the slow full Python parse.
     (a command's output: run it into a file first, `cmd > /tmp/x.log 2>&1`, then logdig that file; .gz is read too)
 Every mode caps its output (--max-chars, default 8000) and says so when it cuts.
 """
@@ -21,6 +22,8 @@ import argparse
 import gzip
 import json
 import re
+import shutil
+import subprocess
 import sys
 from collections import deque
 from pathlib import Path
@@ -212,6 +215,115 @@ class Cap:
         return "\n".join(self.lines + tail)
 
 
+def fast_engine(path: Path, full: bool) -> bool:
+    """Big plain-text files are scanned by ripgrep (about 1 GB per second) when it is installed; Python then parses only the hits."""
+    return bool(shutil.which("rg")) and not full and path.suffix != ".gz" and path.stat().st_size > BIG_BYTES and not is_json_lines(path)
+
+
+# Plain literals so ripgrep stays at memory speed (a \b word-boundary alternation took over 100 s on 2.5 GB); Python re-checks every hit with the strict patterns.
+RG_PATTERNS = [
+    "ERROR|FATAL|CRITICAL|EMERGENCY|ALERT|SEVERE|PANIC|WARN|Traceback \\(most recent|Exception:",
+    """(?i)level["']?\\s*[:=]\\s*["']?(error|fatal|critical|warn)""",
+]
+
+
+def rg_hits(path: Path, patterns: list[str]) -> Iterator[tuple[int, int, str]]:
+    """(line number, byte offset, line) of every line matching any pattern, over the whole file."""
+    command = ["rg", "-n", "-b", "--no-heading", "--no-config", "-a"]
+    for pattern in patterns:
+        command += ["-e", pattern]
+    with subprocess.Popen([*command, str(path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace") as process:
+        assert process.stdout is not None
+        for row in process.stdout:
+            number, _, rest = row.partition(":")
+            offset, _, text = rest.partition(":")
+            if number.isdigit() and offset.isdigit():
+                yield int(number), int(offset), text.rstrip("\n")
+    if process.returncode not in (0, 1):  # 1 = no match; anything else is a failure and must never read as "no errors"
+        raise RuntimeError(f"ripgrep failed with exit code {process.returncode}")
+
+
+def block_around(path: Path, offset: int, number: int, before: int, after: int) -> dict[int, str]:
+    """Raw lines around the line that starts at byte `offset`, read by seeking (no scan of the file)."""
+    start = max(0, offset - 16384)
+    with open(path, "rb") as handle:
+        handle.seek(start)
+        data = handle.read(offset - start + 65536)
+    head = data[: offset - start].decode("utf-8", "replace").split("\n")
+    if start:
+        head = head[1:]  # first line of the chunk may be cut
+    head = head[:-1] if head and head[-1] == "" else head
+    tail = data[offset - start :].decode("utf-8", "replace").split("\n")
+    found = {number - len(head) + index: text for index, text in enumerate(head)}
+    found.update({number + index: text for index, text in enumerate(tail)})
+    return {n: t for n, t in found.items() if number - before <= n <= number + after}
+
+
+def record_end(lines: dict[int, str], start: int, stamps: bool) -> int:
+    end = start
+    while end + 1 in lines and end - start < BLOCK_AFTER and is_continuation(lines[end + 1], stamps):
+        end += 1
+    return end
+
+
+def digest_fast(path: Path, ctx: int, max_groups: int, out: Cap) -> None:
+    stamps = uses_stamps(path)
+    groups: dict[str, dict] = {}
+    warn_groups: dict[str, dict] = {}
+    offsets: dict[int, int] = {}
+    levels = {"ERROR": 0, "WARN": 0}
+    for number, offset, text in rg_hits(path, RG_PATTERNS):
+        if stamps and not STAMP.match(text):
+            continue
+        kind = severity(text)
+        if kind == "OTHER":
+            continue
+        levels[kind] += 1
+        add_to(groups if kind == "ERROR" else warn_groups, template(text), number, number)
+        offsets[number] = offset
+    total = path.stat().st_size // 1024
+    out.add(f"logdig {path.name}: {total} KB, whole file scanned with ripgrep (only ERROR/WARN records are parsed; no 'other' statistics)")
+    out.add(f"levels: ERROR {levels['ERROR']} ({len(groups)} distinct), WARN {levels['WARN']} ({len(warn_groups)} distinct)")
+    table = groups or warn_groups
+    label = "ERROR" if groups else "WARN"
+    if not table:
+        out.add("no ERROR or WARN records found. Look with --grep REGEX or --tail 40.")
+        return
+    ordered = sorted(table.items(), key=lambda item: (-item[1]["count"], item[1]["starts"][0]))
+    out.add()
+    for index, (text, group) in enumerate(ordered[:max_groups], 1):
+        starts = group["starts"]
+        listing = ", ".join(map(str, starts)) + (f", ... last {group['last']}" if group["count"] > len(starts) else "")
+        out.add(f"[{index}] {label} x{group['count']} at lines {listing}")
+        out.add(f"    pattern: {text}")
+        shown = [starts[0]] + ([group["last"]] if group["count"] > 1 else [])
+        for which, start in zip(("first", "last"), shown):
+            lines = block_around(path, offsets[start], start, ctx, BLOCK_AFTER + 1)
+            end = record_end(lines, start, stamps)
+            out.add(f"  -- {which} occurrence, line {start} --")
+            show(out, lines, start - ctx, end, mark=start)
+        out.add()
+    if len(ordered) > max_groups:
+        out.add(f"{len(ordered) - max_groups} more distinct {label} patterns not shown (--grep to look for them).")
+    out.add("Occurrences not shown differ only in what the pattern masks (numbers, ids). Raw lines: --grep REGEX or --line N.")
+
+
+def grep_fast(path: Path, pattern: str, ctx: int, max_hits: int, out: Cap) -> None:
+    stamps = uses_stamps(path)
+    count, shown = 0, []
+    for number, offset, text in rg_hits(path, [pattern]):
+        count += 1
+        if len(shown) < max_hits:
+            shown.append((number, offset))
+    out.add(f"logdig {path.name}: {count} match(es) for /{pattern}/ in the whole file, showing {len(shown)}")
+    for number, offset in shown:
+        lines = block_around(path, offset, number, ctx, BLOCK_AFTER + 1)
+        out.add("  --")
+        show(out, lines, number - ctx, record_end(lines, number, stamps), mark=number)
+    if count > len(shown):
+        out.add(f"... {count - len(shown)} more matches (raise --max-hits or narrow the regex)")
+
+
 def wanted_lines(path: Path, ranges: list[tuple[int, int]]) -> dict[int, str]:
     """Only the lines inside the given ranges (never everything between the first and the last range)."""
     if not ranges:
@@ -222,7 +334,13 @@ def wanted_lines(path: Path, ranges: list[tuple[int, int]]) -> dict[int, str]:
             merged[-1][1] = max(merged[-1][1], high)
         else:
             merged.append([low, high])
-    found: dict[int, str] = {}
+    if path.stat().st_size > BIG_BYTES and shutil.which("sed") and path.suffix != ".gz" and merged[0][0] < VIEW[1]:
+        found = {}
+        for low, high in merged:  # sed is much faster than Python for a line far into a huge file
+            text = subprocess.run(["sed", "-n", f"{max(low, 1)},{high}p;{high}q", str(path)], capture_output=True, text=True, errors="replace").stdout
+            found.update({max(low, 1) + i: row for i, row in enumerate(text.split("\n")[:-1])})
+        return found
+    found = {}
     index = 0
     for number, line in numbered(path, whole=merged[0][0] < VIEW[1]):
         while index < len(merged) and number > merged[index][1]:
@@ -361,6 +479,19 @@ def grep(path: Path, pattern: str, ctx: int, max_hits: int, out: Cap) -> None:
         out.add(f"... {count - len(hits)} more matches (raise --max-hits or narrow the regex)")
 
 
+def run_mode(args, out: Cap, fast_call, slow_call) -> None:
+    """Use the ripgrep engine for a big file; if it fails, say so and fall back to the Python reader (newest 200 MB)."""
+    if fast_engine(args.file, args.full):
+        try:
+            fast_call()
+            return
+        except RuntimeError as problem:
+            out.lines.clear()
+            out.size, out.cut = 0, False
+            out.add(f"note: {problem}; fell back to the Python reader (newest {WINDOW_BYTES // 1024 // 1024} MB only)")
+    slow_call()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("file", type=Path)
@@ -385,9 +516,11 @@ def main() -> int:
         tail = deque(numbered(args.file), maxlen=args.tail)
         show(out, dict(tail), tail[0][0] if tail else 1, tail[-1][0] if tail else 0, jsonl=is_json_lines(args.file))
     elif args.grep:
-        grep(args.file, args.grep, 3 if args.ctx is None else args.ctx, args.max_hits, out)
+        ctx = 3 if args.ctx is None else args.ctx
+        run_mode(args, out, lambda: grep_fast(args.file, args.grep, ctx, args.max_hits, out), lambda: grep(args.file, args.grep, ctx, args.max_hits, out))
     else:
-        digest(args.file, 3 if args.ctx is None else args.ctx, args.max_groups, out)
+        ctx = 3 if args.ctx is None else args.ctx
+        run_mode(args, out, lambda: digest_fast(args.file, ctx, args.max_groups, out), lambda: digest(args.file, ctx, args.max_groups, out))
     print(out.render())
     return 0
 
