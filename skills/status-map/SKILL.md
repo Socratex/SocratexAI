@@ -29,12 +29,11 @@ PLAN, SPEC, README stay normal documents. The status lives only in `STATUS-MAP.m
 ## Mindmap rules
 - Centre `root((name))` = scope. First level = phases or areas. Deeper = tasks, subtasks.
 - Every node starts with a status emoji: ✅ done · ⏳ in progress · 🔒 blocked · ❌ not started · ⚠️ risk · ❓ unknown.
-- Blocker = child node of the blocked one: `⛓️ waits for Marc BC-8`. This is how "what blocks what" shows (mindmap has no arrows).
+- Blocker lives inside the blocked node (no child nodes for blockers): `⛓️ decision <who> - what is needed` when a person must decide, or `⛓️ blocked by node <name> - why` when another node blocks it. A blocked node gets the 🔒 status.
 - A parent shows ✅ only when all children are ✅. Otherwise ⏳.
-2-8 words, a fact. Question ids (K-05) stay, they link to the register.
 - Depth at most 4 levels. More: split into a per-feature map.
-- Every node is `nN["<status> name<br/>short description"]`: name 2-6 words, description 2-6 words, telegraphic, a fact. Unique ids n1, n2, ... Quotes make `( ) [ ] { }` safe.
-- First line of the block: `%%{init: {"mindmap": {"padding": 28, "maxNodeWidth": 230}}}%%` (spacing between nodes).
+- Node = `nN["<status><topic emoji> name<br/><br/>what it is<br/><br/>blocker"]`. Name is only the name (no plan numbers, phase numbers or gap numbers). Description: 2-8 words, a fact. Blocker block only when blocked. Unique ids n1, n2, ... Quotes make `( ) [ ] { }` safe. Question ids (K-05) may appear only in the blocker line.
+- First line of the block: `%%{init: {"mindmap": {"padding": 28, "maxNodeWidth": 240}}}%%` (spacing between nodes).
 - Indent with spaces, one level = 2 spaces. Plain Mermaid only.
 
 ## Update
