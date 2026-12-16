@@ -21,6 +21,9 @@
   .node .t{font-weight:600;font-size:14px}
   .node .d{margin-top:9px;color:#cfcfd6}
   .node .b{margin-top:9px;color:#ffd7d7}
+  .node .t{cursor:copy}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2e7d32;color:#fff;padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:100001}
+  #toast.on{opacity:1}
   .goto{color:#7fd1ff;text-decoration:underline;cursor:pointer}
   .node.pulse{animation:pulse 1.6s ease-out 1}
   @keyframes pulse{0%{box-shadow:0 0 0 0 #7fd1ffdd}70%{box-shadow:0 0 0 30px #7fd1ff00}100%{box-shadow:0 2px 8px #0008}}
@@ -34,8 +37,9 @@
   <b id="ttl"></b><span class="k" id="upd"></span>
   <button id="zi" title="zoom in">+</button><button id="zo" title="zoom out">&minus;</button>
   <button id="fit" title="fit to window">fit</button><button id="tight" title="pull nodes closer together (press again for more)">tighten</button><button id="relax" title="back to the spread-out layout">relax</button>
-  <span class="k"><span class="y"></span> ▶️ doable now &nbsp; <span class="r"></span> 🔒 blocked &nbsp;|&nbsp; wheel = zoom, drag background = move, drag node = push others, hover = bring to front, click a blue node name in a blocker = jump to it</span>
+  <span class="k"><span class="y"></span> ▶️ doable now &nbsp; <span class="r"></span> 🔒 blocked &nbsp;|&nbsp; wheel = zoom, drag background = move, drag node = push others, hover = bring to front, click a blue node name in a blocker = jump to it, click a title = copy the node</span>
 </div>
+<div id="toast">copied</div>
 <div id="view"><div id="stage"><svg id="links"></svg></div></div>
 
 <script type="application/json" id="map-data">
@@ -181,6 +185,20 @@ __DATA__
   }
   function zoomAt(f, cx, cy) { const ns = Math.min(8, Math.max(0.1, s * f)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); }
   view.addEventListener('wheel', e => { touched = true; e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, {passive: false});
+  function nodeText(n) {                                  // whole node content as plain text
+    const d = n.d;
+    if (!n.parent) return [`${d.emoji || ''} ${d.name}`.trim(), d.desc || ''].filter(Boolean).join('\n\n');
+    const parts = [`${d.ready ? '▶️' : ''}${ST[d.s] || '❓'}${d.e || ''} ${d.name}`];
+    if (d.desc) parts.push(d.desc);
+    if (d.block) parts.push(`⛓️ ${d.block.decision ? 'decision ' + d.block.decision : 'blocked by node ' + d.block.node}${d.block.what ? ' - ' + d.block.what : ''}`);
+    return parts.join('\n\n');
+  }
+  function copyNode(n) {
+    const text = nodeText(n), toast = document.getElementById('toast');
+    const done = () => { toast.textContent = 'copied: ' + n.d.name; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 1200); };
+    const fallback = () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  }
   function focusNode(name) {
     const n = nodes.find(m => m.d.name === name); if (!n) return;
     n.el.style.zIndex = ++zTop; n.el.classList.remove('pulse'); void n.el.offsetWidth; n.el.classList.add('pulse');
@@ -200,14 +218,14 @@ __DATA__
     const el = e.target.closest('.node');
     if (el) {
       const n = nodes.find(m => m.el === el); n.pin = true; el.style.zIndex = ++zTop;
-      drag = {n, ox: n.x - e.clientX / s, oy: n.y - e.clientY / s}; el.setPointerCapture(e.pointerId); heat(0.6);
+      drag = {n, ox: n.x - e.clientX / s, oy: n.y - e.clientY / s, sx: e.clientX, sy: e.clientY, moved: false, title: !!e.target.closest('.t')}; el.setPointerCapture(e.pointerId); heat(0.6);
     } else { pan = {x: e.clientX, y: e.clientY, tx, ty}; view.classList.add('pan'); view.setPointerCapture(e.pointerId); }
   });
   view.addEventListener('pointermove', e => {
-    if (drag) { drag.n.x = drag.ox + e.clientX / s; drag.n.y = drag.oy + e.clientY / s; heat(0.6); }
+    if (drag) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) drag.moved = true; drag.n.x = drag.ox + e.clientX / s; drag.n.y = drag.oy + e.clientY / s; heat(0.6); }
     else if (pan) { tx = pan.tx + e.clientX - pan.x; ty = pan.ty + e.clientY - pan.y; apply(); }
   });
-  const up = () => { if (drag) { drag.n.pin = false; drag.n.tx = drag.n.x; drag.n.ty = drag.n.y; drag = null; heat(0.4); } pan = null; view.classList.remove('pan'); };
+  const up = () => { if (drag && drag.title && !drag.moved) copyNode(drag.n); if (drag) { drag.n.pin = false; drag.n.tx = drag.n.x; drag.n.ty = drag.n.y; drag = null; heat(0.4); } pan = null; view.classList.remove('pan'); };
   view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
   // hover = permanently on top
   nodes.forEach(n => n.el.addEventListener('pointerenter', () => { n.el.style.zIndex = ++zTop; }));
