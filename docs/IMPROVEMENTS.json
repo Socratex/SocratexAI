@@ -1,6 +1,6 @@
 {
   "schema": "socratex-improvements/v1",
-  "updated": "2026-12-12",
+  "updated": "2026-12-16",
   "usage": "Bare list of AI-workflow improvements for a receiving agent. Read all of it, do NOT apply in bulk. Ask the owner with one form which items fit (company policy, client NDA, repo, allowed hooks). Back up the configuration before any change (item 41). Do not copy secrets or private paths from this list. Details: AI-PRACTICES.md (findings log). Optional fields: keywords (lowercase strings; `sox ledger find` matches them first), scope (business or game; none = everywhere), verify (command that exits 0 when installed), install (how, needs consent). On a new computer run modules/tools/scripts/improvements_check.py after pull. Status field: adopted / rejected / considering (see status_legend). One file for every concept weighed, so check here before proposing a plugin or tool again.",
   "legend": {
     "P": "port as is",
@@ -3506,6 +3506,27 @@
         "karpathy",
         "claude.md template",
         "stars not proof"
+      ]
+    },
+    {
+      "id": 176,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "fastsh (QwinkleTee/fastsh)",
+      "status": "considering",
+      "decided": "recommended",
+      "date": "2026-12-16",
+      "source": "owner question 2026-12-16; README, benchmarks, third-party write-ups (explainx.ai, alphasignal)",
+      "what": "MIT Rust executable, Windows only: one persistent shell process behind an MCP server instead of a new PowerShell/Git Bash per tool call. Installer registers the MCP server and PreToolUse hooks for Claude Code Bash/PowerShell.",
+      "why": "Useless on Linux (no per-call shell startup cost). Possible win only on the owner's Windows machine. Needs agent config changes (backup + owner yes), young repo (~1.6k stars), a hook that reroutes Bash could collide with guard.py, an extra MCP adds fixed context cost. Entry condition: measure shell latency on Windows first; try only there, dry-run install, own benchmark.",
+      "expected_result": "Claude Code on Windows about 2x faster wall time, about half API cost (self-reported)",
+      "result": "Not evaluated yet.",
+      "result_evidence": "",
+      "keywords": [
+        "fastsh",
+        "windows shell",
+        "persistent shell",
+        "mcp shell"
       ]
     }
   ]
