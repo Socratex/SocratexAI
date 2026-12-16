@@ -3541,8 +3541,8 @@
       "what": "`modules/tools/scripts/logdig.py`: digest of levels and distinct errors with all line numbers, first/last raw block with context and stack trace, then --grep / --line / --tail on raw lines. Evaluated and not adopted: rtk log/err (drop stack traces and variable parts), log-essence, logzip, logreducer, log-context-mcp, sqz, lean-ctx.",
       "why": "Owner (2026-12-16): compression must not worsen diagnosis; one tool, no agent judgment about which of two to call. rtk log gives no line numbers and dropped all 9 stack traces in a test; the MCP compressors add fixed context cost and self-reported savings. Borrowed idea from Buildkite: structured navigation beats plain tail.",
       "expected_result": "Log reading costs hundreds of tokens, with the raw lines needed for the diagnosis still reachable by line number",
-      "result": "Works on a synthetic 6000-line log and on a real 5.8 MB PhpStorm log (1 real SEVERE found among 53870 WARN, 0.9 s). Not yet used in a real debugging session.",
-      "result_evidence": "own: synthetic log 9 errors -> 1 group with all line numbers and stack traces kept; real idea.log 5868 KB -> digest under 8 KB; fixed a false positive (level word inside INFO data); tests in tests/test_logdig.py",
+      "result": "Works on synthetic logs and on real ones: Laravel (work-portal, backend 19 MB), CodeIgniter/Omega error logs (115 MB: 363k errors -> 1 group, 586 MB, 2.5 GB db.log in 14 s via newest-200MB window), Riftbound JSON-lines runtime logs, PhpStorm idea.log. Not yet used in a real debugging session.",
+      "result_evidence": "own: real-log runs 2026-12-16; fixed on real data: level word inside INFO data, JSON-lines (15 KB lines), multi-line records with few stamped lines, 1.3 GB memory use (now 15 MB), 2.5 GB file timeout; 8 tests in tests/test_logdig.py",
       "keywords": [
         "log reading",
         "logdig",

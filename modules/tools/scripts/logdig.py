@@ -10,6 +10,7 @@ Usage:
     logdig.py FILE --grep REGEX [--ctx 3]   # raw records matching the regex, with context (like rg -C, record aware)
     logdig.py FILE --line N [--ctx 15]      # raw lines around line N
     logdig.py FILE --tail 40                # last lines
+    Files over 300 MB: digest, --grep and --tail look at the newest 200 MB only (line numbers stay true; --full overrides).
     (a command's output: run it into a file first, `cmd > /tmp/x.log 2>&1`, then logdig that file; .gz is read too)
 Every mode caps its output (--max-chars, default 8000) and says so when it cuts.
 """
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import json
 import re
 import sys
 from collections import deque
@@ -49,15 +51,50 @@ def open_text(path: Path):
     return opener(path, "rt", encoding="utf-8", errors="replace")
 
 
-def numbered(path: Path) -> Iterator[tuple[int, str]]:
+VIEW = [0, 1]  # [byte offset, line number there]: huge files are read from a window near the end, line numbers stay true
+BIG_BYTES = 300 * 1024 * 1024
+WINDOW_BYTES = 200 * 1024 * 1024
+
+
+def numbered(path: Path, whole: bool = False) -> Iterator[tuple[int, str]]:
+    offset, first = (0, 1) if whole else VIEW
     with open_text(path) as handle:
-        for number, line in enumerate(handle, 1):
+        if offset:
+            handle.seek(offset)
+        for number, line in enumerate(handle, first):
             yield number, line.rstrip("\n")
 
 
+def choose_window(path: Path, full: bool) -> None:
+    """Files over BIG_BYTES are analysed from the last WINDOW_BYTES only (the newest part); the skipped lines are counted, not parsed."""
+    size = path.stat().st_size
+    VIEW[0], VIEW[1] = 0, 1
+    if full or path.suffix == ".gz" or size <= BIG_BYTES:
+        return
+    lines, remaining = 0, size - WINDOW_BYTES
+    with open(path, "rb") as handle:
+        while remaining > 0:
+            chunk = handle.read(min(remaining, 1 << 24))
+            if not chunk:
+                break
+            lines += chunk.count(b"\n")
+            remaining -= len(chunk)
+        rest = handle.readline()
+        lines += 1 if rest.endswith(b"\n") else 0
+        VIEW[0], VIEW[1] = handle.tell(), lines + 1
+
+
 def uses_stamps(path: Path) -> bool:
-    sample = [line for _, line in zip(range(300), (text for _, text in numbered(path))) if line.strip()]
-    return bool(sample) and sum(1 for line in sample if STAMP.match(line)) * 2 >= len(sample)
+    """True when records start with a timestamp. Multi-line records (stack traces, dumped arrays) have many unstamped lines
+    per stamped one, so a small share of stamped lines in a bigger sample is enough; a log without stamps has about none."""
+    sample = []
+    for _, line in numbered(path):
+        if line.strip():
+            sample.append(line)
+            if len(sample) >= 2000:
+                break
+    stamped = sum(1 for line in sample if STAMP.match(line))
+    return stamped >= 3 and stamped * 100 >= 2 * len(sample)
 
 
 def is_continuation(line: str, stamps: bool) -> bool:
@@ -104,6 +141,57 @@ def template(head: str) -> str:
     return text[:160]
 
 
+LEVEL_KEYS = ("level", "severity", "lvl", "levelname")
+MESSAGE_KEYS = ("message", "msg", "event")
+TIME_KEYS = ("timestamp_utc", "timestamp", "time", "ts", "@timestamp")
+ERROR_LEVELS = {"error", "fatal", "critical", "severe", "panic", "alert", "emergency", "err"}
+JSON_CAP = 1500  # the marked record of a JSON-lines log is shown as its top-level scalar fields, up to this many characters
+
+
+def parse_json(head: str) -> dict | None:
+    if not head.startswith("{"):
+        return None
+    try:
+        data = json.loads(head)
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def first_key(data: dict, keys: tuple[str, ...]) -> str:
+    for key in keys:
+        if key in data and data[key] is not None:
+            return str(data[key])
+    return ""
+
+
+def compact(head: str) -> str:
+    """One short line for a JSON-lines record: time, level, message and the top-level keys; the raw line stays in the file."""
+    data = parse_json(head)
+    if data is None:
+        return head[:LINE_CAP]
+    return f"{first_key(data, TIME_KEYS)} {first_key(data, LEVEL_KEYS)} {first_key(data, MESSAGE_KEYS)} | keys: {','.join(list(data)[:8])} | {len(head)} chars"[:LINE_CAP]
+
+
+def scalars(head: str) -> str:
+    """Top-level scalar fields of a JSON-lines record (nested objects shown as their size), for the marked record."""
+    data = parse_json(head)
+    if data is None:
+        return head[:JSON_CAP]
+    parts = []
+    for key, value in data.items():
+        shown = f"{{{len(value)} keys}}" if isinstance(value, (dict, list)) else str(value)[:80]
+        parts.append(f"{key}={shown}")
+    return " ".join(parts)[:JSON_CAP]
+
+
+def is_json_lines(path: Path) -> bool:
+    for _, line in numbered(path):
+        if line.strip():
+            return parse_json(line) is not None
+    return False
+
+
 class Cap:
     """Collects output lines and cuts at a character limit."""
 
@@ -125,78 +213,121 @@ class Cap:
 
 
 def wanted_lines(path: Path, ranges: list[tuple[int, int]]) -> dict[int, str]:
+    """Only the lines inside the given ranges (never everything between the first and the last range)."""
     if not ranges:
         return {}
-    low, high = min(a for a, _ in ranges), max(b for _, b in ranges)
+    merged: list[list[int]] = []
+    for low, high in sorted(ranges):
+        if merged and low <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], high)
+        else:
+            merged.append([low, high])
     found: dict[int, str] = {}
-    for number, line in numbered(path):
-        if number > high:
+    index = 0
+    for number, line in numbered(path, whole=merged[0][0] < VIEW[1]):
+        while index < len(merged) and number > merged[index][1]:
+            index += 1
+        if index == len(merged):
             break
-        if number >= low:
+        if number >= merged[index][0]:
             found[number] = line
     return found
 
 
-def show(out: Cap, text: dict[int, str], first: int, last: int, mark: int | None = None) -> None:
+def show(out: Cap, text: dict[int, str], first: int, last: int, mark: int | None = None, jsonl: bool = False, cap: int = LINE_CAP) -> None:
     for number in range(max(first, 1), last + 1):
-        if number in text:
-            line = text[number] if len(text[number]) <= LINE_CAP else text[number][:LINE_CAP] + f" [...+{len(text[number]) - LINE_CAP} chars, use --line {number}]"
-            out.add(f"{'>' if number == mark else ' '}{number:>7}| {line}")
+        if number not in text:
+            continue
+        raw = text[number]
+        if jsonl:
+            line = compact(raw) if number != mark else scalars(raw) + f"  [{len(raw)} chars, raw: --line {number}]"
+        else:
+            line = raw if len(raw) <= cap else raw[:cap] + f" [...+{len(raw) - cap} chars, use --line {number}]"
+        out.add(f"{'>' if number == mark else ' '}{number:>7}| {line}")
+
+
+def classify(head: str, jsonl: bool) -> tuple[str, str, str]:
+    """(ERROR|WARN|OTHER, grouping key, level name) of one record."""
+    data = parse_json(head) if jsonl else None
+    if data is not None:
+        level = first_key(data, LEVEL_KEYS).lower()
+        kind = "ERROR" if level in ERROR_LEVELS else "WARN" if level.startswith("warn") else "OTHER"
+        message = first_key(data, MESSAGE_KEYS) or "(no message field)"
+        key = template(message) if message else ""
+        return kind, f"[{level or 'no level'}] {key}", level or "no level"
+    return severity(head), template(head), ""
+
+
+def add_to(table: dict, key: str, first: int, last: int, limit: int = 5000) -> None:
+    """Group occurrences; only the first 8 starts, the last start and counts are kept so a huge log stays small in memory."""
+    group = table.get(key)
+    if group is None:
+        if len(table) >= limit:
+            return
+        group = table[key] = {"count": 0, "starts": [], "spans": {}}
+    group["count"] += 1
+    if len(group["starts"]) < 8:
+        group["starts"].append(first)
+        group["spans"][first] = last
+    group["last"], group["last_span"] = first, last
 
 
 def digest(path: Path, ctx: int, max_groups: int, out: Cap) -> None:
+    jsonl = is_json_lines(path)
     levels = {"ERROR": 0, "WARN": 0, "OTHER": 0}
+    names: dict[str, int] = {}
     groups: dict[str, dict] = {}
     warn_groups: dict[str, dict] = {}
+    other_groups: dict[str, dict] = {}
     total = 0
     for first, last, head in records(path):
         total += 1
-        kind = severity(head)
-        if kind == "ERROR":
-            table = groups
-        elif kind == "WARN":
-            table = warn_groups
-        else:
-            levels["OTHER"] += 1
-            continue
+        kind, key, name = classify(head, jsonl)
         levels[kind] += 1
-        group = table.setdefault(template(head), {"count": 0, "starts": [], "spans": {}})
-        group["count"] += 1
-        group["starts"].append(first)
-        group["spans"][first] = last
-    out.add(f"logdig {path.name}: {total} records, {path.stat().st_size // 1024} KB")
-    out.add(f"levels: ERROR {levels['ERROR']} ({len(groups)} distinct), WARN {levels['WARN']} ({len(warn_groups)} distinct), other {levels['OTHER']}")
+        if name:
+            names[name] = names.get(name, 0) + 1
+        add_to({"ERROR": groups, "WARN": warn_groups, "OTHER": other_groups}[kind], key, first, last)
+    out.add(f"logdig {path.name}: {total} records, {path.stat().st_size // 1024} KB" + (", JSON lines (shown compact, raw via --line N)" if jsonl else ""))
+    if VIEW[0]:
+        out.add(f"big file: analysed only the newest {WINDOW_BYTES // 1024 // 1024} MB (from line {VIEW[1]}); line numbers are true; --full reads everything (slow)")
+    summary = f"levels: ERROR {levels['ERROR']} ({len(groups)} distinct), WARN {levels['WARN']} ({len(warn_groups)} distinct), other {levels['OTHER']}"
+    if names:
+        summary += " | level field: " + ", ".join(f"{name} {count}" for name, count in sorted(names.items(), key=lambda item: -item[1])[:6])
+    out.add(summary)
+    noise = sorted(other_groups.items(), key=lambda item: -item[1]["count"])[:3]
+    if noise and noise[0][1]["count"] >= 20:
+        out.add("most frequent other records: " + "; ".join(f"x{group['count']} {text[:70]}" for text, group in noise))
     table = groups or warn_groups
     label = "ERROR" if groups else "WARN"
     if not table:
-        out.add("no ERROR or WARN records found; last 30 lines:")
+        out.add(f"no ERROR or WARN records found; last {30 if not jsonl else 10} lines:")
         out.add()
-        tail = deque(numbered(path), maxlen=30)
-        show(out, dict(tail), tail[0][0] if tail else 1, tail[-1][0] if tail else 0)
+        tail = deque(numbered(path), maxlen=30 if not jsonl else 10)
+        show(out, dict(tail), tail[0][0] if tail else 1, tail[-1][0] if tail else 0, jsonl=jsonl)
         return
     ordered = sorted(table.items(), key=lambda item: (-item[1]["count"], item[1]["starts"][0]))
     ranges: list[tuple[int, int]] = []
-    plan: list[tuple[int, str, dict, list[int]]] = []
+    plan: list[tuple[int, str, dict, list[tuple[int, int]]]] = []
     for index, (text, group) in enumerate(ordered[:max_groups], 1):
-        starts = group["starts"]
-        shown = [starts[0]] + ([starts[-1]] if len(starts) > 1 else [])
-        for start in shown:
-            ranges.append((start - ctx, min(group["spans"][start], start + BLOCK_AFTER)))
+        shown = [(group["starts"][0], group["spans"][group["starts"][0]])]
+        if group["count"] > 1:
+            shown.append((group["last"], group["last_span"]))
+        for start, end in shown:
+            ranges.append((start - ctx, min(end, start + BLOCK_AFTER)))
         plan.append((index, text, group, shown))
     lines = wanted_lines(path, ranges)
     out.add()
     for index, text, group, shown in plan:
         starts = group["starts"]
-        listing = ", ".join(map(str, starts[:8])) + (f", ... last {starts[-1]}" if len(starts) > 8 else "")
+        listing = ", ".join(map(str, starts)) + (f", ... last {group['last']}" if group["count"] > len(starts) else "")
         out.add(f"[{index}] {label} x{group['count']} at lines {listing}")
         out.add(f"    pattern: {text}")
-        for which, start in zip(("first", "last"), shown):
-            end = min(group["spans"][start], start + BLOCK_AFTER)
-            hidden = group["spans"][start] - end
+        for which, (start, end_all) in zip(("first", "last"), shown):
+            end = min(end_all, start + BLOCK_AFTER)
             out.add(f"  -- {which} occurrence, line {start} --")
-            show(out, lines, start - ctx, end, mark=start)
-            if hidden > 0:
-                out.add(f"  ... {hidden} more lines of this record (use --line {start} --ctx {BLOCK_AFTER + 20})")
+            show(out, lines, start - ctx, end, mark=start, jsonl=jsonl)
+            if end_all > end:
+                out.add(f"  ... {end_all - end} more lines of this record (use --line {start} --ctx {BLOCK_AFTER + 20})")
         out.add()
     if len(ordered) > max_groups:
         out.add(f"{len(ordered) - max_groups} more distinct {label} patterns not shown (--grep to look for them).")
@@ -205,6 +336,7 @@ def digest(path: Path, ctx: int, max_groups: int, out: Cap) -> None:
 
 def grep(path: Path, pattern: str, ctx: int, max_hits: int, out: Cap) -> None:
     regex = re.compile(pattern)
+    jsonl = is_json_lines(path)
     hits: list[tuple[int, int]] = []
     count = 0
     for first, last, head in records(path):
@@ -224,7 +356,7 @@ def grep(path: Path, pattern: str, ctx: int, max_hits: int, out: Cap) -> None:
     out.add(f"logdig {path.name}: {count} match(es) for /{pattern}/, showing {len(hits)}")
     for first, last in hits:
         out.add("  --")
-        show(out, lines, first - ctx, min(last, first + BLOCK_AFTER), mark=first)
+        show(out, lines, first - ctx, min(last, first + BLOCK_AFTER), mark=first, jsonl=jsonl)
     if count > len(hits):
         out.add(f"... {count - len(hits)} more matches (raise --max-hits or narrow the regex)")
 
@@ -239,17 +371,19 @@ def main() -> int:
     parser.add_argument("--max-groups", type=int, default=8)
     parser.add_argument("--max-hits", type=int, default=10)
     parser.add_argument("--max-chars", type=int, default=8000)
+    parser.add_argument("--full", action="store_true", help="read huge files completely instead of the newest 200 MB")
     args = parser.parse_args()
     if not args.file.is_file():
         print(f"logdig: no such file: {args.file}", file=sys.stderr)
         return 2
     out = Cap(args.max_chars)
+    choose_window(args.file, args.full)
     if args.line is not None:
         ctx = 15 if args.ctx is None else args.ctx
-        show(out, wanted_lines(args.file, [(args.line - ctx, args.line + ctx)]), args.line - ctx, args.line + ctx, mark=args.line)
+        show(out, wanted_lines(args.file, [(args.line - ctx, args.line + ctx)]), args.line - ctx, args.line + ctx, mark=args.line, cap=4000)
     elif args.tail is not None:
         tail = deque(numbered(args.file), maxlen=args.tail)
-        show(out, dict(tail), tail[0][0] if tail else 1, tail[-1][0] if tail else 0)
+        show(out, dict(tail), tail[0][0] if tail else 1, tail[-1][0] if tail else 0, jsonl=is_json_lines(args.file))
     elif args.grep:
         grep(args.file, args.grep, 3 if args.ctx is None else args.ctx, args.max_hits, out)
     else:
