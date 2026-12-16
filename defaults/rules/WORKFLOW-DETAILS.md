@@ -30,13 +30,15 @@ Opened from `defaults/RULES.md` when you actually do the thing described. The te
 
 ## Context economy (details)
 - Why: a tool result is re-read every turn (context rent was 83% of the 2026-12 bill, tool output 47% of context cost). A 400 KB log read once costs more than the whole answer.
-- Logs: never `cat` or `Read` a log of unknown size. Ladder: (1) `rtk log <file>` (dedupes, counts errors; measured 431 KB -> 0.4 KB), or `rtk err <cmd>` / `rtk test <cmd>` for commands; (2) `tail -n 80`, `rg -n -C2 "ERROR|Exception" <file> | head -60`; (3) if the cause is still unclear, brief a `scout` (haiku): file path, the question, "answer in at most 15 lines with the log line numbers as evidence". Never a sonnet or opus agent for log reading.
-- Build, test and linter output: run through `rtk err` or `rtk test`; the full output only when a failure cannot be understood from the filtered one.
+- Logs: never `cat` or `Read` a log of unknown size; one tool, `python $SOCRATEX_HOME/modules/tools/scripts/logdig.py FILE`. Digest = level counts, each distinct error once with ALL its line numbers, and the first and last occurrence as raw lines with their surrounding lines and full stack trace. Then, in the same tool: `--grep REGEX` (raw records with context), `--line N --ctx K` (raw lines around N), `--tail N`. Output is capped (8000 chars) and says when it cut. A command's output: `cmd > /tmp/x.log 2>&1`, then logdig on the file.
+- Diagnosis rule (owner decision 2026-12-16): the digest only triages and locates. Name a cause only after reading the raw block (`--grep` or `--line`) of the error you blame; never from the digest, and never from `rtk log` / `rtk err` (measured: they drop stack traces and the variable parts of grouped errors).
+- Many logs or a question that needs reading across files: a `scout` (haiku) uses logdig itself and answers in at most 15 lines with line numbers. Never a sonnet or opus agent for log reading.
+- Build, test and linter output: `rtk test` / `rtk err` are fine to see pass or fail; for the cause, capture to a file and use logdig `--grep` on the failure.
 - Big JSON: `modules/tools/scripts/json_read.py`; `rtk json` for a shape overview.
 - Diffs: `git diff --stat` first; full diff only for logic files; over about 150 lines goes to a `reviewer` that returns a verdict.
 - Wide searches across many files: a `scout` returns the conclusion, not the dump.
-- Safety net: `BASH_MAX_OUTPUT_LENGTH` (15000 chars, set in `claude/settings.json`) truncates any one Bash result; if the cut hides the answer, re-run narrower, do not raise the limit.
-- Third-party log compressors (log-essence, logzip, logreducer, log-context-mcp) were evaluated 2026-12-16 and not adopted: `rtk log` covers it with no extra MCP cost (ledger item 177).
+- Safety net: `BASH_MAX_OUTPUT_LENGTH` (15000 chars, set in `claude/settings.json`) truncates any one Bash result; if the cut hides the answer, re-run narrower (logdig `--grep`), do not raise the limit.
+- Third-party log compressors (log-essence, logzip, logreducer, log-context-mcp) were evaluated 2026-12-16 and not adopted: their MCP variants add fixed context cost and their savings are self-reported; `logdig.py` keeps raw lines and line numbers (ledger item 177).
 
 ## Env files (details)
 - Agents never read `.env*` directly (the guard blocks it). To learn which variables a project needs or how two env files differ, run `python $SOCRATEX_HOME/modules/tools/scripts/env_safe.py <file>`: it prints `KEY=value` only when the value is provably non-secret (empty, boolean, small integer or port, local host, URL without credentials, path, placeholder, `${VAR}` reference) and `KEY=<masked>` for everything else, unknown values included. Secret-looking key names (password, secret, token, key, dsn, auth, salt, ...) are always masked.

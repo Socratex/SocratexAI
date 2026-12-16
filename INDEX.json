@@ -29,16 +29,16 @@
       "what": "When and how Claude and Codex commit, push and squash."
     },
     {
+      "path": "defaults/rules/EASY-QUESTIONS.md",
+      "what": "How to write to people who answer slowly or read a foreign language badly. Ask only what blocks; for cheap-to-change things send a one-line notice with a default, not a question. Read before drafting any message that asks others something."
+    },
+    {
       "path": "defaults/rules/FLOWS.md",
       "what": "One flow per task type (feature, bug, refactor, review, docs, big task) with research gate, closure evidence and file-based handoff for large work."
     },
     {
       "path": "defaults/rules/MEASUREMENTS.md",
       "what": "Before trusting or reporting a measured number (FPS, latency, speedup, eval result): decide first, find the limiter, rule out a wrong measurement."
-    },
-    {
-      "path": "defaults/rules/EASY-QUESTIONS.md",
-      "what": "EQ mode: when writing to others, ask only blockers; cheap-to-change points go as one-line notices with a default."
     },
     {
       "path": "defaults/rules/REVIEW.md",
@@ -70,7 +70,7 @@
     },
     {
       "path": "defaults/rules/SOCRATEX-NAMING.md",
-      "what": "Dictionary of what a role is in a class name (er/or rule, extra roles, data exceptions, guard regex); part of SocratexCodeStyle."
+      "what": "Opt-in dictionary for SocratexCodeStyle: a name ending in a role does work, any other name is data; the er/or rule, path independence and where per-language lists live (presets)."
     },
     {
       "path": "defaults/rules/TASK-GATING.md",
@@ -109,38 +109,6 @@
       "what": "Jedna strona o tym, co odpalać i kiedy - tabela głównego flow, kolejność warstw, komendy sox i mapa katalogów (generowana z danych)"
     },
     {
-      "path": "docs/SOCRATEX-ARCH-STYLE-PROPOSAL.md",
-      "what": "Proposal: SocratexArchitecture and SocratexCodeStyle vs Graca (DDD, hexagonal, clean, CQRS), per-project module configurator, static-analysis candidates; open decisions."
-    },
-    {
-      "path": "modules/standards/registry.json",
-      "what": "Registry of language-neutral architecture and code-style modules (ids, dependencies, conflicts, checkable); a project selects them with code_standard."
-    },
-    {
-      "path": "modules/standards/presets/php.json",
-      "what": "PHP language preset for the standards: role words, framework suffixes, data exceptions, analyser tools. Other languages add their own preset."
-    },
-    {
-      "path": "core/standards_run.py",
-      "what": "PHP runner of the standards pipeline (deptrac, phparkitect, phpstan, php-cs-fixer, rector) plus the shared ast-grep helper; generated configs go to state/standards/<project>/."
-    },
-    {
-      "path": "core/standards_pipeline.py",
-      "what": "Language-neutral entry of sox standards check|fix|test|hook|rename: picks the runner named by the preset, applies step switches and module gating."
-    },
-    {
-      "path": "core/standards_dotnet.py",
-      "what": "Runner of the csharp-unity preset: pure-library roots, class-name rule, dotnet format and dotnet test commands."
-    },
-    {
-      "path": "modules/standards/presets/csharp-unity.json",
-      "what": "C# with Unity language preset for the standards: role words, tools, pipeline (ast-grep checks, dotnet format, dotnet test), assembly-based layers."
-    },
-    {
-      "path": "core/standards.py",
-      "what": "Resolves code_standard (use all, except, only, preset, overrides) against the standards registry; backs `sox standards show`."
-    },
-    {
       "path": "docs/OBSIDIAN.md",
       "what": "How to open the SocratexAI notes in Obsidian as a viewer and graph; the extension is on by default per project, the app is optional."
     },
@@ -159,6 +127,10 @@
     {
       "path": "docs/SETUP-NOTES.md",
       "what": "Operational notes for a Claude Code setup that AI-PRACTICES does not cover - usage metrics, session hygiene, settings, memory conventions, monthly review, self-growth safety."
+    },
+    {
+      "path": "docs/SOCRATEX-ARCH-STYLE-PROPOSAL.md",
+      "what": "Proposal for the owner's TODO: (1) mapping to Graca's Explicit Architecture (DDD, hexagonal, onion, clean, CQRS) and ADIV, (2) a per-project module configurator in one JSON file, (3) rules that static analysis can check. Open decisions at the end."
     },
     {
       "path": "claude/CLAUDE.md",
@@ -451,6 +423,10 @@
       "what": "`sox ledger find`: deterministic text search of docs/IMPROVEMENTS.json and the extension manifests."
     },
     {
+      "path": "modules/tools/scripts/logdig.py",
+      "what": "Read a log without dumping it: a digest that says what is in it and where, then exact raw lines on request."
+    },
+    {
       "path": "modules/tools/scripts/panel_stack.py",
       "what": "Optional desktop side panel: Work map (lot-map) and Flow (flow-panel) stacked in one pane (side-stack)."
     },
@@ -563,6 +539,22 @@
       "what": "Redirect shims at the old tools/<name>.py paths, kept for projects that still call $SOCRATEX_HOME/tools/...."
     },
     {
+      "path": "core/standards.py",
+      "what": "Resolve which SocratexArchitecture / SocratexCodeStyle modules a project uses (`sox standards`)."
+    },
+    {
+      "path": "core/standards_dotnet.py",
+      "what": "Runner of the `csharp-unity` preset: the dotnet-specific parts of the three automatic layers."
+    },
+    {
+      "path": "core/standards_pipeline.py",
+      "what": "Language-neutral entry of `sox standards check|fix|test|hook|rename`: picks the runner by `preset.runner`."
+    },
+    {
+      "path": "core/standards_run.py",
+      "what": "Run the three automatic layers of a standards preset against a project (`sox standards check|fix|test|hook`)."
+    },
+    {
       "path": "core/targets.py",
       "what": "Generated install targets: targets/claude/* and targets/codex/* (build output, gitignored, never edited by hand)."
     },
@@ -621,6 +613,18 @@
     {
       "path": "tests/test_shims.py",
       "what": "Tests for the tools/ redirect shims and `sox shims`: forwarding, usage log, failure silence, template drift."
+    },
+    {
+      "path": "tests/test_standards.py",
+      "what": "Tests for the standards registry, language presets and module selection (core/standards.py, `sox standards`)."
+    },
+    {
+      "path": "tests/test_standards_dotnet.py",
+      "what": "test_standards_dotnet"
+    },
+    {
+      "path": "tests/test_standards_run.py",
+      "what": "Tests for the standards runner pieces that need no external tool (core/standards_run.py)."
     },
     {
       "path": "tests/test_storage_mode.py",
@@ -798,6 +802,7 @@
         "python modules/tools/scripts/check_leaks.py",
         "python modules/tools/scripts/build_index.py --check",
         "python modules/tools/scripts/json_read.py <file> [<path>]",
+        "python modules/tools/scripts/logdig.py <log> [--grep REGEX | --line N | --tail N]",
         "python modules/tools/scripts/env_safe.py <env file> [--keys-only | --compare <other>]",
         "python modules/tools/scripts/subrepos.py list",
         "python core/sox shims",
@@ -811,6 +816,7 @@
         "modules/tools/scripts/check_leaks.py",
         "modules/tools/scripts/build_index.py",
         "modules/tools/scripts/json_read.py",
+        "modules/tools/scripts/logdig.py",
         "modules/tools/scripts/env_safe.py",
         "modules/tools/scripts/subrepos.py",
         "modules/tools/scripts/state.py",
