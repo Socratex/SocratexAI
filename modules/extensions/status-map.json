@@ -6,7 +6,7 @@
   "source": {
     "path": "skills/status-map"
   },
-  "when_to_use": "Project or feature status has to be shown as a Mermaid mindmap (centre outwards) saved as STATUS-MAP.md next to PLAN and SPEC: done, open, blocked by whom (/status-map).",
+  "when_to_use": "Project or feature status has to be shown as an interactive tree (centre outwards) saved as STATUS-MAP.html next to PLAN and SPEC: done, open, doable now, blocked by whom (/status-map).",
   "status": "adopted",
   "default_enabled": true,
   "context_cost": {

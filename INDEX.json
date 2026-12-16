@@ -358,7 +358,7 @@
       "name": "status-map",
       "path": "skills/status-map",
       "for": "claude+codex",
-      "what": "Build or update a STATUS-MAP.md, a Mermaid mindmap of project status growing from the centre outwards (phases, tasks, subtasks, what is done, open, blocked and by whom). Use on /status-map or when the owner asks for a status tree (\"mapa statusu\", \"drzewko statusu\", \"co zrobione, co blokuje\"). Whole project or one feature. Not for PLAN, SPEC or README (those stay normal text)."
+      "what": "Build or update STATUS-MAP.html, an interactive status tree growing from the centre outwards (phases, tasks, subtasks, done, open, blocked and by whom, doable-now nodes framed). Use on /status-map or when the owner asks for a status tree (\"mapa statusu\", \"drzewko statusu\", \"co zrobione, co blokuje\"). Whole project or one feature. Not for PLAN, SPEC or README (those stay normal text)."
     },
     {
       "name": "token-efficient-code",
@@ -465,8 +465,8 @@
       "what": "Shared helper for machine output that lives in `state/` (outside git), so `local/` holds only owner settings."
     },
     {
-      "path": "modules/tools/scripts/status_map_render.py",
-      "what": "Render the mermaid mindmap of a STATUS-MAP.md into one self-contained HTML file with pan and zoom."
+      "path": "modules/tools/scripts/status_map.py",
+      "what": "Build or refresh a STATUS-MAP.html: one self-contained file, no Markdown twin."
     },
     {
       "path": "modules/tools/scripts/subrepos.py",
@@ -821,7 +821,7 @@
         "python modules/tools/scripts/subrepos.py list",
         "python core/sox shims",
         "python core/sox ledger find \"<problem in 2-5 words>\" [--project <repo>]",
-        "python modules/tools/scripts/status_map_render.py <dir>/STATUS-MAP.md"
+        "python modules/tools/scripts/status_map.py <dir>/STATUS-MAP.html"
       ],
       "paths": [
         "modules/tools/scripts/install.py",
@@ -834,7 +834,7 @@
         "modules/tools/scripts/logdig.py",
         "modules/tools/scripts/env_safe.py",
         "modules/tools/scripts/subrepos.py",
-        "modules/tools/scripts/status_map_render.py",
+        "modules/tools/scripts/status_map.py",
         "modules/tools/scripts/state.py",
         "modules/tools/scripts/ledger_find.py",
         "core/shims.py",
