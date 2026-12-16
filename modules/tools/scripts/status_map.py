@@ -42,10 +42,24 @@ def validate(node: dict, path: str, errors: list[str]) -> None:
         validate(k, f"{path}/{k.get('name', '?')}", errors)
 
 
+def names(node: dict) -> list[str]:
+    return [node.get("name", "")] + [x for k in node.get("kids", []) for x in names(k)]
+
+
+def block_refs(node: dict) -> list[str]:
+    own = [node["block"]["node"]] if node.get("block", {}).get("node") else []
+    return own + [x for k in node.get("kids", []) for x in block_refs(k)]
+
+
 def render(data: dict) -> str:
     errors: list[str] = []
     for n in data.get("nodes", []):
         validate(n, n.get("name", "?"), errors)
+    all_names = [x for n in data.get("nodes", []) for x in names(n)]
+    for n in data.get("nodes", []):
+        for ref in block_refs(n):
+            if all_names.count(ref) != 1:
+                errors.append(f"block node {ref!r} must match exactly one node name (found {all_names.count(ref)})")
     if errors:
         sys.exit("invalid map:\n  " + "\n  ".join(errors))
     body = json.dumps(data, ensure_ascii=False, indent=1).replace("</", "<\\/")
