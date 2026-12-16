@@ -41,7 +41,7 @@ These rules load in every session for Claude and Codex. `$SOCRATEX_HOME` is the 
 
 ## 💰 Context economy
 - Every tool result stays in context and is paid again each turn. Bring into the main context only what the next decision needs.
-- Raw output of unknown size never enters context. Ladder: `rtk log|err|test`, then `tail`/`rg`/`json_read.py`; still not enough: a `scout` reads it and answers in 15 lines (`defaults/rules/WORKFLOW-DETAILS.md`).
+- Raw output of unknown size never enters context. Logs: `logdig.py FILE` (digest with line numbers), then `--grep`/`--line` for the raw text; never decide a cause from a digest alone. Big JSON: `json_read.py`. A `scout` only for wide searches (`defaults/rules/WORKFLOW-DETAILS.md`).
 - Warn before work that will burn unusual usage (large sweeps, long retry loops) and offer a cheaper scoped option.
 
 ## 🤖 Model routing (details: `defaults/ROUTING.json`, `defaults/rules/ROUTING.md`)

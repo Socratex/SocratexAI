@@ -3533,24 +3533,25 @@
       "id": 177,
       "tag": "A",
       "area": "Context, usage, compaction",
-      "title": "Log compressors for agent context (rtk log vs log-essence, logzip, logreducer, log-context-mcp, sqz, lean-ctx)",
+      "title": "Log reading for agents: own logdig.py (digest + raw drill-down) instead of rtk log or third-party compressors",
       "status": "adopted",
       "decided": "owner",
       "date": "2026-12-16",
       "source": "owner request 2026-12-16; PyPI/npm/glama listings, Buildkite MCP write-up",
-      "what": "Tools that dedupe, template-mine (Drain3) or fold logs before they reach the LLM. We already have `rtk log` / `rtk err` / `rtk test`; rule: rtk first, then tail/rg, then a haiku scout.",
-      "why": "rtk log measured 2026-12-16 on a synthetic 6000-line, 431 KB log: 0.4 KB, errors grouped with counts. The MCP variants add fixed tool-definition cost to every session, which is the cost we are cutting. All savings claims of the third-party tools (50-98%) are self-reported, no independent benchmark found. Buildkite's finding: plain tail helps little, structured navigation helps; revisit if rtk log loses detail on real logs.",
-      "expected_result": "Log reading costs a few hundred tokens instead of tens of thousands",
-      "result": "rtk log works on the synthetic test; not yet measured on real project logs.",
-      "result_evidence": "own: synthetic 431100 B -> 396 B with rtk log (9 errors grouped into 3 unique); not yet on a real log",
+      "what": "`modules/tools/scripts/logdig.py`: digest of levels and distinct errors with all line numbers, first/last raw block with context and stack trace, then --grep / --line / --tail on raw lines. Evaluated and not adopted: rtk log/err (drop stack traces and variable parts), log-essence, logzip, logreducer, log-context-mcp, sqz, lean-ctx.",
+      "why": "Owner (2026-12-16): compression must not worsen diagnosis; one tool, no agent judgment about which of two to call. rtk log gives no line numbers and dropped all 9 stack traces in a test; the MCP compressors add fixed context cost and self-reported savings. Borrowed idea from Buildkite: structured navigation beats plain tail.",
+      "expected_result": "Log reading costs hundreds of tokens, with the raw lines needed for the diagnosis still reachable by line number",
+      "result": "Works on a synthetic 6000-line log and on a real 5.8 MB PhpStorm log (1 real SEVERE found among 53870 WARN, 0.9 s). Not yet used in a real debugging session.",
+      "result_evidence": "own: synthetic log 9 errors -> 1 group with all line numbers and stack traces kept; real idea.log 5868 KB -> digest under 8 KB; fixed a false positive (level word inside INFO data); tests in tests/test_logdig.py",
       "keywords": [
+        "log reading",
+        "logdig",
         "log compression",
         "rtk log",
         "drain3",
         "logzip",
         "log-essence",
-        "logreducer",
-        "log reading"
+        "logreducer"
       ]
     }
   ]
