@@ -34,9 +34,10 @@ PLAN, SPEC, README stay normal documents. The status lives only in `STATUS-MAP.m
 - Blocker lives inside the blocked node (no child nodes for blockers): `⛓️ decision <who> - what is needed` when a person must decide, or `⛓️ blocked by node <name> - why` when another node blocks it. A blocked node gets the 🔒 status.
 - A parent shows ✅ only when all children are ✅. Otherwise ⏳.
 - Doable now: a node that is not ✅, has no blocker of its own and no unfinished blocking node gets the badge `▶️` before the status and a line `:::ready` directly under it (same indent, its own line; never on the node line). The init line carries the CSS that draws a bright yellow frame, fill stays. Only real tasks, not group parents. When only a part is blocked (for example real calls vs the fake client), the node stays doable and the blocked part is a child node.
+- Blocked: every 🔒 node gets a line `:::blocked` directly under it (same rules as `:::ready`), drawn with a red frame.
 - Depth at most 4 levels. More: split into a per-feature map.
 - Node = `nN["<status><topic emoji> name<br/><br/>what it is<br/><br/>blocker"]`. Name is only the name (no plan numbers, phase numbers or gap numbers). Description: 2-8 words, a fact. Blocker block only when blocked. Unique ids (n1, n2, n7a, ...) Quotes make `( ) [ ] { }` safe. Question ids (K-05) may appear only in the blocker line.
-- First line of the block: `%%{init: {"themeCSS": ".ready rect, .ready path, .ready polygon {stroke:#ffe600 !important; stroke-width:4px !important;}", "mindmap": {"padding": 28, "maxNodeWidth": 240}}}%%` (frame of doable nodes, spacing between nodes).
+- First line of the block: `%%{init: {"themeCSS": ".ready rect, .ready path, .ready polygon {stroke:#ffe600 !important; stroke-width:4px !important;} .blocked rect, .blocked path, .blocked polygon {stroke:#ff1744 !important; stroke-width:4px !important;}", "mindmap": {"padding": 28, "maxNodeWidth": 240}}}%%` (frame of doable nodes, spacing between nodes).
 - Indent with spaces, one level = 2 spaces. Plain Mermaid only.
 
 ## Update
