@@ -9,6 +9,8 @@ Goal: the owner sees in one picture what is done, what is open and what blocks w
 PLAN, SPEC, README stay normal documents. The status lives only in `STATUS-MAP.md`.
 
 ## Where the file goes
+- Source of truth: `STATUS-MAP.md` (agents edit it). Zoomable view: `STATUS-MAP.html`, generated, never edited by hand.
+- After every change of the map run `python3 modules/tools/scripts/status_map_render.py <path>/STATUS-MAP.md` (headless Chrome, offline, writes the .html next to it).
 - Next to PLAN.md / SPEC.md in the project docs (for example `backend/STATUS-MAP.md`).
 - Whole project: `STATUS-MAP.md`. One feature: `STATUS-MAP-<feature>.md`, the feature is the centre.
 - A project with an older `STATUS.md` keeps it. Never overwrite it.
@@ -40,5 +42,5 @@ PLAN, SPEC, README stay normal documents. The status lives only in `STATUS-MAP.m
 ## Update
 - Edit the changed nodes and `updated`. Do not rewrite the whole tree.
 - A finished task flips its node, adds nothing else.
-- Finish every task that changes a phase, task or blocker with a map update.
+- Finish every task that changes a phase, task or blocker with a map update and a re-render of the .html.
 - Reply to the owner per `defaults/STYLE.md`: one result line, what flipped, one ❓ if a decision is open.

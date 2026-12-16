@@ -465,6 +465,10 @@
       "what": "Shared helper for machine output that lives in `state/` (outside git), so `local/` holds only owner settings."
     },
     {
+      "path": "modules/tools/scripts/status_map_render.py",
+      "what": "Render the mermaid mindmap of a STATUS-MAP.md into one self-contained HTML file with pan and zoom."
+    },
+    {
       "path": "modules/tools/scripts/subrepos.py",
       "what": "Reference packs of other agent toolkits: download on request, pin, bump and search (read-only, never run)."
     },
@@ -816,7 +820,8 @@
         "python modules/tools/scripts/env_safe.py <env file> [--keys-only | --compare <other>]",
         "python modules/tools/scripts/subrepos.py list",
         "python core/sox shims",
-        "python core/sox ledger find \"<problem in 2-5 words>\" [--project <repo>]"
+        "python core/sox ledger find \"<problem in 2-5 words>\" [--project <repo>]",
+        "python modules/tools/scripts/status_map_render.py <dir>/STATUS-MAP.md"
       ],
       "paths": [
         "modules/tools/scripts/install.py",
@@ -829,6 +834,7 @@
         "modules/tools/scripts/logdig.py",
         "modules/tools/scripts/env_safe.py",
         "modules/tools/scripts/subrepos.py",
+        "modules/tools/scripts/status_map_render.py",
         "modules/tools/scripts/state.py",
         "modules/tools/scripts/ledger_find.py",
         "core/shims.py",
