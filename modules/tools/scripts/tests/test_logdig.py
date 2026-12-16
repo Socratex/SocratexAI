@@ -61,5 +61,46 @@ class LogdigTest(unittest.TestCase):
         self.assertIn("output cut", run(limit=120))
 
 
+def digest_of(text: str, name: str = "x.log") -> str:
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / name
+        path.write_text(text, encoding="utf-8")
+        tool.choose_window(path, False)
+        out = tool.Cap(8000)
+        tool.digest(path, 2, 8, out)
+        return out.render()
+
+
+class LogdigFormatsTest(unittest.TestCase):
+    def test_json_lines_group_by_message_and_show_compact(self) -> None:
+        big = '{"level":"warn","message":"low fps","timestamp_utc":"2026-05-19 14:49:11","context":{"a":"' + "x" * 5000 + '"}}'
+        text = digest_of("\n".join([big, '{"level":"event","message":"tick","context":{}}'] * 3))
+        self.assertIn("JSON lines", text)
+        self.assertIn("WARN x3", text)
+        self.assertIn("message=low fps", text)
+        self.assertLess(len(text), 3000)
+
+    def test_multiline_records_with_few_stamped_lines_are_still_records(self) -> None:
+        dump = "\n".join(["Array", "(", "    [a] => 1", ")", ""] * 8)
+        text = digest_of("[2026-11-10 15:34:09] [ERROR] boom\n" + dump + "\n[2026-11-10 15:34:10] [ERROR] boom\n" + dump)
+        self.assertIn("ERROR x2", text)
+
+    def test_window_keeps_true_line_numbers(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "big.log"
+            path.write_text("".join(f"[2026-12-16 10:00:00] INFO line {i}\n" for i in range(2000)) + "[2026-12-16 10:00:01] ERROR late\n")
+            saved = (tool.BIG_BYTES, tool.WINDOW_BYTES)
+            tool.BIG_BYTES, tool.WINDOW_BYTES = 1000, 500
+            try:
+                tool.choose_window(path, False)
+                out = tool.Cap(8000)
+                tool.digest(path, 1, 8, out)
+            finally:
+                tool.BIG_BYTES, tool.WINDOW_BYTES = saved
+                tool.choose_window(path, True)
+            self.assertIn("big file", out.render())
+            self.assertIn("ERROR x1 at lines 2001", out.render())
+
+
 if __name__ == "__main__":
     unittest.main()
