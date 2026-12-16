@@ -31,9 +31,10 @@ PLAN, SPEC, README stay normal documents. The status lives only in `STATUS-MAP.m
 - Every node starts with a status emoji: ✅ done · ⏳ in progress · 🔒 blocked · ❌ not started · ⚠️ risk · ❓ unknown.
 - Blocker = child node of the blocked one: `⛓️ waits for Marc BC-8`. This is how "what blocks what" shows (mindmap has no arrows).
 - A parent shows ✅ only when all children are ✅. Otherwise ⏳.
-- Node text: 2-8 words, a fact. Question ids (K-05) stay, they link to the register.
+2-8 words, a fact. Question ids (K-05) stay, they link to the register.
 - Depth at most 4 levels. More: split into a per-feature map.
-- Text with `( ) [ ] { }` breaks the parser: leave them out or quote the node `id["text"]`.
+- Every node is `nN["<status> name<br/>short description"]`: name 2-6 words, description 2-6 words, telegraphic, a fact. Unique ids n1, n2, ... Quotes make `( ) [ ] { }` safe.
+- First line of the block: `%%{init: {"mindmap": {"padding": 28, "maxNodeWidth": 230}}}%%` (spacing between nodes).
 - Indent with spaces, one level = 2 spaces. Plain Mermaid only.
 
 ## Update
