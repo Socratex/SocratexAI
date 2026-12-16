@@ -2,7 +2,7 @@
 type: rules
 title: AI model routing and feedback loop
 description: Which model and effort to use, when to delegate or escalate, risk-based verification and the outcome log.
-updated: 2026-12-02
+updated: 2026-12-16
 ---
 
 # 🤖 AI model routing
@@ -14,7 +14,7 @@ Source of truth: `defaults/ROUTING.json` (mirrored by `claude/agents/*.md` and `
 - Send predictable, well-specified steps to the cheapest tier that passes the gate; escalate only the ambiguous remainder.
 - Escalate on evidence: a failed gate or a blocked report moves the task one tier up with the evidence; after two failed attempts on a tier, stop and move up or ask the owner.
 - Review runs in a separate context from the implementation.
-- The session is a router and ALWAYS delegates (owner decision 2026-11-20, replaces the small-things exception of 2026-11-19): it plans, delegates to the tier agents (`scout`, `implementer`, `planner`, `reviewer`; for Codex as main agent `socratex_*`), then integrates and verifies. It does no search, implementation, test run, log reading or review itself. It acts directly only for: answering the owner, simple edits it already fully understands (judged by complexity, not line count), the finalizer/commit, and integrating results. Complex tasks (multi-file, several steps, design, many edge cases) are always delegated. A brief longer than the work is not an excuse; write the short brief. Start delegating at the first step of the first task of a session, not after a reminder. One level of delegation, exact ownership, no full-history forks.
+- The session is a router (owner decision 2026-12-16; replaces ALWAYS delegates of 2026-11-20, which made subagents 46% of the cost): it plans, integrates and verifies, and delegates by cost rather than by habit. Delegate when the work needs more than about 5 tool calls, produces big or unknown-size output (logs, tests, wide search, big diffs), is independent and can run in parallel, or needs another tier (plan, review). Why it pays: the router carries about 130-180k tokens of context, so every router turn is rent on all of it, while a fresh subagent context is small. Why it can lose: each subagent pays its own start (tools, rules) and its handoff can drop detail. Do it yourself: answering the owner, edits in known files, 1-5 tool calls, a brief longer than the work, the finalizer and commit. One subagent per task, not per step; continue it with SendMessage instead of starting a second one; its report is at most 20 lines (no dumps, no full file contents). Log reading goes to `scout` only after `rtk log` (`defaults/rules/WORKFLOW-DETAILS.md`). One level of delegation, exact ownership, no full-history forks.
 - Watch the mix: high or top tier above about 15 percent of tasks means routing is too conservative.
 
 ## 🪜 Tiers
