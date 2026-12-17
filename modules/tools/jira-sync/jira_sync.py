@@ -10,10 +10,12 @@ Layout of one scope (default root: local/tickets/jira-sync/<scope>/):
 
 Workflow:  pull -> edit desired/ -> diff -> push (dry run) -> push --apply
 
-Usage:
+Usage (same through `sox jira ...` from any folder):
+    jira_sync.py init                      once per device: asks for email + API token, writes the credentials file (mode 600)
     jira_sync.py pull SCOPE [--jql JQL]    first call needs --jql, it is saved in scope.json
     jira_sync.py diff SCOPE [--json]       desired vs actual (+ conflicts where Jira changed too)
     jira_sync.py push SCOPE [--apply]      dry run unless --apply; only fields YOU changed are written
+    --root DIR (before the command)        where scopes live; default env JIRA_SYNC_ROOT or local/tickets/jira-sync
 
 Credentials (never in git): env JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN, or the file
 ~/.config/jira-sync/credentials.json {"base_url": "...", "email": "...", "token": "..."} (mode 600).
@@ -34,7 +36,8 @@ from typing import Any, Protocol
 
 DEFAULT_BASE_URL = "https://your-site.atlassian.net"
 CRED_FILE = Path.home() / ".config" / "jira-sync" / "credentials.json"
-ROOT = Path(os.environ.get("JIRA_SYNC_ROOT", Path(__file__).resolve().parents[3] / "local" / "tickets" / "jira-sync"))
+# Mirror root: --root, else env JIRA_SYNC_ROOT, else <SocratexAI>/local/tickets/jira-sync (this file sits 3 levels below it).
+DEFAULT_ROOT = Path(__file__).resolve().parents[3] / "local" / "tickets" / "jira-sync"
 FETCH_FIELDS = "summary,description,status,assignee,labels,issuetype,parent,project"
 # Fields a push may write. Everything else in the files is context only.
 SYNCED = ("summary", "description", "status", "assignee", "labels")
@@ -302,7 +305,7 @@ class RestClient:
 def load_client() -> RestClient:
     cred: dict[str, str] = {}
     if CRED_FILE.exists():
-        if CRED_FILE.stat().st_mode & 0o077:
+        if os.name != "nt" and CRED_FILE.stat().st_mode & 0o077:
             raise SystemExit(f"{CRED_FILE} must be mode 600 (chmod 600)")
         cred = json.loads(CRED_FILE.read_text())
     base = os.environ.get("JIRA_BASE_URL") or cred.get("base_url") or DEFAULT_BASE_URL
@@ -313,9 +316,26 @@ def load_client() -> RestClient:
     return RestClient(base, email, token)
 
 
+def init_credentials() -> None:
+    import getpass
+
+    base = input(f"Jira base URL [{DEFAULT_BASE_URL}]: ").strip() or DEFAULT_BASE_URL
+    email = input("Atlassian account email: ").strip()
+    token = getpass.getpass("API token (id.atlassian.com/manage-profile/security/api-tokens, input hidden): ").strip()
+    if not email or not token:
+        raise SystemExit("email and token are required")
+    CRED_FILE.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(CRED_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        json.dump({"base_url": base, "email": email, "token": token}, fh, indent=2)
+    print(f"saved {CRED_FILE}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", help="directory that holds the scopes")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("init")
     p = sub.add_parser("pull")
     p.add_argument("scope")
     p.add_argument("--jql")
@@ -326,7 +346,11 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("scope")
     s.add_argument("--apply", action="store_true")
     args = ap.parse_args(argv)
-    scope_dir = ROOT / args.scope
+    if args.cmd == "init":
+        init_credentials()
+        return 0
+    root = Path(args.root or os.environ.get("JIRA_SYNC_ROOT") or DEFAULT_ROOT)
+    scope_dir = root / args.scope
     if args.cmd == "pull":
         report = pull(load_client(), scope_dir, args.jql)
         for name, keys in report.items():
