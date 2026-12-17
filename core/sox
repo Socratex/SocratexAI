@@ -721,6 +721,9 @@ for _action in ("list", "show", "add", "enable", "disable", "remove", "install")
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["jira"]:  # passthrough: jira_sync has its own parser (leading options like --root)
+        return cmd_jira(argparse.Namespace(rest=argv[1:]))
     args = build_parser().parse_args(argv)
     try:
         return COMMANDS[(args.command, args.action)](args)
