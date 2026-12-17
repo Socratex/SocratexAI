@@ -69,6 +69,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox state rotate` | delete old and surplus files in the known state subdirectories (modules/tools/scripts/state.py) |
 | `sox state adopt-logs` | move legacy local/flow-debug-*.log into state/flow-debug/ (never deletes) |
 | `sox backup` | zip the agent config (modules/tools/scripts/backup.py); list or restore backups |
+| `sox jira` | local Jira mirror: init, pull, diff, push (modules/tools/jira-sync) |
 | `sox test` | run this repo's test suite the way it is normally run |
 | `sox migrate` | upgrade config files whose schema_version is older than supported |
 | `sox shims` | list the tools/ redirect shims and how often external callers used them |
