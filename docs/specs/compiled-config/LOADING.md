@@ -40,6 +40,17 @@ Ryzyka:
 - Dowiązanie wymaga, by `compiled/` istniało na tej maszynie. Zwykły plik (kopia) tego nie wymaga, ale się starzeje; dowiązanie nigdy.
 - Projekty bez katalogu `.git` (np. Riftbound Vanguard) nie mają `.git/info/exclude`; tam trzeba innego ukrycia albo zgody na wpis w `.gitignore`.
 - Pliki `CLAUDE.local.md` istniejące już w projektach nie mogą zostać nadpisane (kompilator sprawdza własny znacznik albo dowiązanie).
-- Test tylko w `claude -p`; zachowanie w aplikacji desktopowej sprawdzić przez `/context` w nowej sesji.
+- Test w `claude -p` plus weryfikacja w aplikacji desktopowej (patrz niżej, D1).
 
 Warianty zapasowe: 1a (działa, ale wymaga flagi CLI, więc nie w aplikacji), 5 w kawałkach poniżej 10 tys. znaków (niesprawdzone).
+
+## D1: weryfikacja w aplikacji desktopowej (2026-12-19)
+Katalog testowy pod `$HOME` z repo git, `CLAUDE.local.md` jako dowiązanie do pliku 38 568 znaków (znaczniki na początku, w środku i na końcu), wpis w `.git/info/exclude`. Nowa sesja Code w tym katalogu: właściciel widzi wszystkie trzy znaczniki, plik nieobcięty. **Wynik: działa** (zwykły plik projektu ładowany w całości, bez limitu hooka).
+
+## Wdrożenie (faza 3a)
+- `sox compile --project <katalog repo>` tworzy dowiązanie `CLAUDE.local.md` -> `compiled/<projekt>/CLAUDE.md` i dopisuje do `info/exclude` dwie linie (komentarz znacznikowy i `CLAUDE.local.md`). Powtórzenie nic nie zmienia.
+- Cudzy `CLAUDE.local.md` (zwykły plik albo dowiązanie gdzie indziej): ostrzeżenie, brak zmiany.
+- Katalog bez `.git`: dowiązanie powstaje, ale nic nie jest ukryte; komunikat prosi o decyzję właściciela (własny plik ignorowania w tym katalogu albo globalny `core.excludesFile`; narzędzie nie zmienia globalnych ustawień gita).
+- `sox compile --clean --project <katalog repo>` usuwa tylko własne dowiązanie (wskazujące do `compiled/`) i wpis z naszym znacznikiem.
+- Hook SessionStart kompiluje z `--no-link` (nic nie tworzy w repo); gdy dowiązanie wskazuje na aktualny compiled, podaje krótki komunikat, bez treści. Zmiana źródeł działa od następnej sesji.
+- Włączenie dla prawdziwego projektu: `python3 /home/socratex/PhpstormProjects/SocratexAI/core/sox compile --project <katalog repo>`.

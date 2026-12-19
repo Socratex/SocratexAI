@@ -529,6 +529,10 @@
       "what": "Config resolver: merges layered config files, validates them and records where every value came from."
     },
     {
+      "path": "core/delivery.py",
+      "what": "Delivery of the compiled project part: a `CLAUDE.local.md` link in the project folder (docs/specs/compiled-config/SPEC.md, phase 3a)."
+    },
+    {
       "path": "core/extensions.py",
       "what": "Extension registry: manifests of plugins, MCP servers, mods, skills and reference packs, and the `sox ext` actions."
     },
@@ -607,6 +611,10 @@
     {
       "path": "tests/test_core.py",
       "what": "Tests for core/core.py (config resolver) and core/sox (CLI)."
+    },
+    {
+      "path": "tests/test_delivery.py",
+      "what": "Tests for the CLAUDE.local.md delivery of compiled project instructions (core/delivery.py, `sox compile --project/--clean`, hook)."
     },
     {
       "path": "tests/test_env_safe.py",

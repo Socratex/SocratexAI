@@ -452,6 +452,16 @@ def cmd_compile(args: argparse.Namespace) -> int:
     if (args.rules_mode or args.group or args.rule) and not args.project:
         print("error: --rules-mode, --group and --rule need --project", file=sys.stderr)
         return 2
+    if args.clean:
+        import delivery
+        import knowledge
+        repo, _key = knowledge._split_project_arg(args.project)
+        if repo is None:
+            print("error: --clean needs --project with the project repo folder", file=sys.stderr)
+            return 2
+        done = delivery.unlink(repo, compiler.compiled_dir(root))
+        print(json.dumps(done, ensure_ascii=False) if args.json else done["message"])
+        return 0
     choice = {"mode": args.rules_mode, "groups": args.group, "ids": args.rule} if args.rules_mode else None
     if (args.group or args.rule) and not args.rules_mode:
         print("error: --group and --rule need --rules-mode include or exclude", file=sys.stderr)
@@ -462,6 +472,14 @@ def cmd_compile(args: argparse.Namespace) -> int:
     except compiler.CompileError as exc:
         print(f"error: compile: {exc}", file=sys.stderr)
         return 1
+    if args.project and not args.dry_run and not args.no_link:
+        import delivery
+        import knowledge
+        repo, _key = knowledge._split_project_arg(args.project)
+        if repo is None:
+            result["link"] = {"status": "skipped", "message": "no CLAUDE.local.md link: --project is a key, not a repo folder"}
+        else:
+            result["link"] = delivery.link(repo, Path(result["file"]), compiler.compiled_dir(root))
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     elif result.get("dry_run"):
@@ -469,6 +487,9 @@ def cmd_compile(args: argparse.Namespace) -> int:
               f"{'fits' if result['fits'] else 'over'} the hook limit {compiler.LIMIT}")
     else:
         print(f"{'written' if result['changed'] else 'unchanged'}: {result['file']} ({result['chars']} chars)")
+        if "link" in result:
+            status = result["link"]["status"]
+            print(result["link"]["message"], file=sys.stderr if status in ("foreign", "skipped") or status.endswith("-visible") else sys.stdout)
     return 0
 
 
@@ -743,6 +764,8 @@ def build_parser() -> argparse.ArgumentParser:
     compile_cmd.add_argument("--group", action="append", default=[], help="with --rules-mode: a rule group (repeatable)")
     compile_cmd.add_argument("--rule", action="append", default=[], help="with --rules-mode: a rule id (repeatable)")
     compile_cmd.add_argument("--dry-run", action="store_true", help="with --project: check and size the result, write nothing")
+    compile_cmd.add_argument("--clean", action="store_true", help="with --project <repo folder>: remove the CLAUDE.local.md link and its info/exclude line (only what the compiler created)")
+    compile_cmd.add_argument("--no-link", action="store_true", help="with --project: compile only, do not create the CLAUDE.local.md link (the SessionStart hook uses this)")
     compile_cmd.add_argument("--force", action="store_true", help="rewrite even when the source hash is unchanged")
     compile_cmd.add_argument("--json", action="store_true", help="print the result as JSON")
     compile_cmd.add_argument("--out", help="with --measure: also write the report (Markdown) to this file")

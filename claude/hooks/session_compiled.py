@@ -4,7 +4,8 @@
 Flow (docs/specs/compiled-config/SPEC.md, decisions 5-7 and 15):
 1. cwd outside the workspace (the parent folder of SocratexAI): print nothing.
 2. `sox compile --project <repo> --json` (recompiles only when the source hash changed).
-3. compiled/<key>/CLAUDE.md fits LIMIT chars: inject it whole; else inject DIGEST.md (the full file stays on disk).
+3. <repo>/CLAUDE.local.md already links to compiled/<key>/CLAUDE.md (phase 3a): Claude Code loads it whole, so inject only a short note.
+   Otherwise compiled/<key>/CLAUDE.md fits LIMIT chars: inject it whole; else inject DIGEST.md (the full file stays on disk).
 4. Any failure: fall back to the old `sox context` read list with a visible message. A session never starts empty.
 
 The machine-wide part (compiled/_GLOBAL) is not injected here: ~/.claude/CLAUDE.md imports it (phase 3)."""
@@ -49,13 +50,19 @@ def build_context(cwd: str, sox_home: Path, workspace: Path) -> str | None:
     except (OSError, subprocess.SubprocessError):
         repo = str(here)
     try:
-        done = _run(sox, "compile", "--project", repo, "--json")
+        done = _run(sox, "compile", "--project", repo, "--json", "--no-link")
         if done.returncode != 0:
             body = _fallback(sox, repo, (done.stderr or done.stdout or f"exit {done.returncode}").strip())
         else:
             info = json.loads(done.stdout)
             full = Path(info["file"]).read_text(encoding="utf-8")
-            if len(full) <= LIMIT:
+            link = Path(repo) / "CLAUDE.local.md"
+            if link.is_symlink() and link.resolve() == Path(info["file"]).resolve():
+                body = (f"Compiled project instructions for {info['key']} are loaded natively from CLAUDE.local.md "
+                        f"(link to {info['file']}; global rules are loaded separately).")
+                if info.get("changed"):
+                    body += " The sources changed and were recompiled just now: the new text applies from the next session, not this one."
+            elif len(full) <= LIMIT:
                 body = f"Compiled project instructions for {info['key']} (global rules are loaded separately):\n\n{full}"
             else:
                 body = Path(info["digest"]).read_text(encoding="utf-8")
