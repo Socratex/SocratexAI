@@ -30,7 +30,10 @@ Sesja Claude dla projektu ładuje tylko instrukcje tego projektu, w postaci jedn
 10. Auto-wyzwalanie zostaje przez linie w compiled: dla każdej włączonej akcji z wyzwalaczem jedna linia "gdy X, uruchom `/sox <akcja>`". Nieużywane akcje nic nie kosztują.
 11. Konfigurator: `sox configure` startuje mały serwer na 127.0.0.1 (losowy wolny port), otwiera przeglądarkę. Strona: rozwijane sekcje i podsekcje (global, grupa, projekt; style kodu, architektura, skille, reguły), tabele z checkboxami i selektorami. Zapis idzie do config JSON i od razu kompiluje. Serwer kończy się po zamknięciu strony albo po czasie bezczynności. Generowane pola pochodzą ze schematu, nie są pisane ręcznie.
 12. Konfigurator pokazuje przy każdej opcji koszt w tokenach i sumę dla projektu.
-13. Kolejność prac (fazy): 1 kompilator + hook + pomiar tokenów przed i po; 2 schemat config JSON i migracja istniejących projektów; 3 skill `sox` z indeksem i aliasami, usunięcie reszty z `~/.claude/skills`; 4 konfigurator HTML. Każda faza ma własny commit i działa sama.
+13. Compiled globalny na maszynę: `compiled/_GLOBAL/CLAUDE.md` (RULES, STYLE, reguły Claude, profil, włączone rozszerzenia). Wczytywany przez `@import` w `~/.claude/CLAUDE.md`, nie przez hook. Powód: hook SessionStart ma limit kontekstu ok. 10 tys. znaków (zmierzone w fazie 1), natywny import go nie ma (do potwierdzenia testem). Compiled projektu zawiera tylko warstwy projektowe: grupa, wiedza projektu, odchylenia, wyzwalacze akcji.
+14. Stub `~/.claude/CLAUDE.md` ma inline kilka linii Safety, żeby brak lub błąd importu `_GLOBAL` nie zdejmował zabezpieczeń. W fazie 1 powstaje i jest mierzony `_GLOBAL`; podmiana stubu to zmiana konfiguracji agenta, więc dopiero w fazie 3, po backupie i wyraźnej zgodzie właściciela.
+15. Limit hooka: gdy compiled projektu przekracza ok. 9 tys. znaków, hook wstrzykuje skrót (bezpieczeństwo, routing, styl, lista plików), a pełny plik leży na dysku i jest czytany na żądanie. Projekty mieszczące się w limicie dostają pełny compiled. Treść reguł nie jest przycinana.
+16. Kolejność prac (fazy): 1 kompilator + hook + pomiar tokenów przed i po; 2 schemat config JSON i migracja istniejących projektów; 3 skill `sox` z indeksem i aliasami, usunięcie reszty z `~/.claude/skills`; 4 konfigurator HTML. Każda faza ma własny commit i działa sama.
 
 ## Kryteria akceptacji
 Faza 1 (kompilator i hook)
@@ -41,6 +44,10 @@ Faza 1 (kompilator i hook)
 5. Brak compiled lub błąd: hook używa `sox context` i wypisuje komunikat; sesja startuje.
 6. Raport tokenów: `sox compile --measure` podaje rozmiar przed (obecny zestaw) i po (compiled) dla każdego projektu z `local/projects`.
 7. `compiled/` jest w `.gitignore`.
+7a. `sox compile --global` tworzy `compiled/_GLOBAL/CLAUDE.md` z manifestem i hashem źródeł; idempotentne jak compiled projektu.
+7b. Test na prawdziwym `claude -p` potwierdza, że `@import` pliku większego niż 10 tys. znaków dociera do modelu w całości (inaczej decyzja 13 wraca do przeglądu).
+7c. Skompilowany projekt nie zawiera treści `_GLOBAL` (brak duplikacji); `--measure` podaje osobno rozmiar `_GLOBAL` i części projektowej.
+7d. Gdy część projektowa przekracza ok. 9 tys. znaków, hook podaje skrót, a pełny plik jest na dysku; test z projektem poniżej i powyżej limitu.
 Faza 2 (konfiguracja)
 8. Schemat JSON opisuje sekcje, pola, typy (checkbox, select) i domyślne wartości; walidacja odrzuca nieznane pola z czytelnym błędem.
 9. Projekt bez config JSON kompiluje się na domyślnych wartościach i daje wynik równoważny dzisiejszemu `sox context`.
@@ -64,6 +71,8 @@ Faza 4 (konfigurator)
 - Dwie sesje startują naraz: kompilacja zapisuje przez plik tymczasowy i rename, żadna sesja nie widzi pół pliku.
 - Zmiana źródeł w trakcie sesji: obecna sesja nie przeładowuje; nowa dostaje nowe compiled.
 - Reguła bezpieczeństwa wyłączona w config: kompilator ją pomija i odrzuca konfigurację (reguły Safety nie są opcjonalne).
+- Brak `compiled/_GLOBAL` albo błąd importu: sesja działa na inline Safety ze stubu; `sox compile --global` naprawia. Hook ostrzega o braku `_GLOBAL`.
+- Zmiana źródła globalnego (RULES, STYLE): przekompilowuje `_GLOBAL`, a projekty nie wymagają rekompilacji, bo go nie zawierają.
 - Alias pasuje do dwóch akcji: komunikat z wyborem, bez uruchamiania.
 - Port serwera zajęty: wybór innego wolnego portu.
 
