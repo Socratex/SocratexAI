@@ -31,7 +31,7 @@ CONV = "19:aaa111@thread.v2"
 
 
 def rest() -> list[dict]:
-    msgs, shape = adapter.parse_rest("https://x.invalid/v1/users/ME/conversations/19%3Aaaa111%40thread.v2/messages",
+    msgs, shape = adapter.parse_rest("https://x.invalid/v1/self/conversations/19%3Aaaa111%40thread.v2/messages",
                                      (FIX / "rest_messages.json").read_text())
     assert shape is None
     return msgs
@@ -475,7 +475,7 @@ class DaemonTests(Tmp):
         d = daemon.Daemon(self.root)
         d.cdp = mock.Mock()
         d.cdp.call.return_value = {"body": (FIX / "rest_messages.json").read_text(), "base64Encoded": False}
-        url = "https://x.invalid/v1/users/ME/conversations/19%3Aaaa111%40thread.v2/messages"
+        url = "https://x.invalid/v1/self/conversations/19%3Aaaa111%40thread.v2/messages"
         for _ in range(2):  # replay
             d.handle_event({"method": "Network.responseReceived", "params": {"requestId": "r1", "response": {"url": url, "mimeType": "application/json"}}})
             d.handle_event({"method": "Network.loadingFinished", "params": {"requestId": "r1"}})
