@@ -102,8 +102,13 @@ def test_shipped_reference_packs_are_pinned_github_manifests():
 
 def test_shipped_local_skills_mods_and_plugins_are_seeded():
     found = extensions.load_manifests(REPO)
-    for skill in ("spec", "memory-review", "skill-reflect", "gpt-share-read", "token-efficient-code", "usage-optimize"):
-        assert found[skill]["kind"] == "install" and found[skill]["default_enabled"] and "path" in found[skill]["source"]
+    for skill in ("spec", "memory-review", "skill-reflect", "token-efficient-code", "usage-optimize"):
+        assert found[skill]["kind"] == "install" and "path" in found[skill]["source"]
+    for skill in ("spec", "token-efficient-code"):  # only these add a startup line; the other internal skills are trimmed (no line)
+        assert found[skill]["default_enabled"]
+    for skill in ("memory-review", "skill-reflect", "usage-optimize", "explain", "diagramize", "obsidian"):
+        assert not found[skill]["default_enabled"]
+    assert not {"status-map", "progress", "gpt-share-read"} & set(found)  # moved into packs/<name>/extension.json
     assert found["flow-panel"]["kind"] == "install" and found["codex"]["source"]["id"] == "codex@openai-codex"
     assert {"rtk", "ast-grep", "serena", "graphify", "toon", "repomix"} <= set(found)
 
@@ -127,7 +132,7 @@ def test_real_defaults_fit_the_startup_budget(tmp_path):
     (copy / "core").mkdir()
     shutil.copy(REPO / "core" / "INIT.md", copy / "core" / "INIT.md")
     values = core.resolve(None, copy)["values"]
-    assert set(values["extensions"]) == set(extensions.default_enabled(REPO)) and len(values["extensions"]) >= 6
+    assert set(values["extensions"]) == set(extensions.default_enabled(REPO)) and len(values["extensions"]) >= 2
     assert core.init_size(None, copy) <= core.INIT_TOTAL_MAX_BYTES
 
 

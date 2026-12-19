@@ -272,14 +272,6 @@ def cmd_pack(args: argparse.Namespace) -> int:
     return pack.main(args.rest)
 
 
-def cmd_jira(args: argparse.Namespace) -> int:
-    """`sox jira init|pull|diff|push ...`: delegates to modules/tools/jira-sync/jira_sync.py (no logic copy)."""
-    sys.path.insert(0, str(core.ROOT / "modules" / "tools" / "jira-sync"))
-    import jira_sync
-
-    return jira_sync.main(args.rest)
-
-
 def pytest_command(paths: list[str], which=None) -> list[str]:
     """The pytest command this repo's suite uses: through `uv run --with pytest --with jsonschema` when uv exists."""
     import shutil
@@ -596,8 +588,6 @@ def build_parser() -> argparse.ArgumentParser:
     backup_mode = backup_cmd.add_mutually_exclusive_group()
     backup_mode.add_argument("--list", action="store_true", help="list existing backups")
     backup_mode.add_argument("--restore", metavar="ZIP", help="put a backup back in place (backs up the current state first)")
-    jira_cmd = top.add_parser("jira", help="local Jira mirror: init, pull, diff, push (modules/tools/jira-sync)", add_help=False)
-    jira_cmd.add_argument("rest", nargs=argparse.REMAINDER)
     pack_cmd = top.add_parser("pack", help="optional packs on demand: list, show, install, remove, run (packs/)", add_help=False)
     pack_cmd.add_argument("rest", nargs=argparse.REMAINDER)
     test_cmd = top.add_parser("test", help="run this repo's test suite the way it is normally run")
@@ -716,7 +706,7 @@ COMMANDS = {("config", "show"): cmd_config_show, ("config", "resolve"): cmd_conf
             ("flow", "show"): cmd_flow_show, ("flow", "check"): cmd_flow_check, ("flow", "doc"): cmd_flow_doc,
             ("shims", None): cmd_shims,
             ("index", None): cmd_index, ("install", None): cmd_install, ("modules", None): cmd_modules,
-            ("backup", None): cmd_backup, ("jira", None): cmd_jira, ("pack", None): cmd_pack, ("test", None): cmd_test, ("migrate", None): cmd_migrate}
+            ("backup", None): cmd_backup, ("pack", None): cmd_pack, ("test", None): cmd_test, ("migrate", None): cmd_migrate}
 for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
     COMMANDS[("project", _action)] = cmd_project
 COMMANDS[("context", None)] = cmd_context
@@ -731,8 +721,6 @@ for _action in ("list", "show", "add", "enable", "disable", "remove", "install")
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] == ["jira"]:  # passthrough: jira_sync has its own parser (leading options like --root)
-        return cmd_jira(argparse.Namespace(rest=argv[1:]))
     if argv[:1] == ["pack"]:  # passthrough: pack.py has its own parser
         return cmd_pack(argparse.Namespace(rest=argv[1:]))
     args = build_parser().parse_args(argv)

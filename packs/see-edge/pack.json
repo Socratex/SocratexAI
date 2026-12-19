@@ -1,0 +1,19 @@
+{
+  "schema": "socratex-pack/v1",
+  "name": "see-edge",
+  "what": "Screenshot the owner's open Microsoft Edge tab and look at it",
+  "when": "Owner explicitly asks to look at Edge (see edge, look at my browser)",
+  "default": "enabled",
+  "entry": null,
+  "changes_config": true,
+  "skills": [
+    "see-edge"
+  ],
+  "installs": [
+    "symlink ~/.claude/skills/see-edge -> packs/see-edge/skills/see-edge"
+  ],
+  "commands": [
+    "sox pack install see-edge --yes",
+    "sox pack remove see-edge --yes"
+  ]
+}

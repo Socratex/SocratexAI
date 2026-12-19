@@ -1,0 +1,20 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "progress",
+  "kind": "install",
+  "category": "workflow",
+  "source": {
+    "path": "packs/progress/skills/progress"
+  },
+  "when_to_use": "A medium or big task needs a visible progress bar, or the owner asks for one (/progress).",
+  "status": "adopted",
+  "default_enabled": false,
+  "context_cost": {
+    "level": "low",
+    "note": "skill description is listed at session start only while the pack is installed; the body loads on use"
+  },
+  "risks": "Pack `progress`: not part of the core. Link it with `sox pack install progress --yes`.",
+  "install": [
+    "sox pack install progress --yes"
+  ]
+}

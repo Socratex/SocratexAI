@@ -44,7 +44,7 @@ def fake(tmp_path):
 def test_real_manifests_are_valid():
     manifests, errors = build_index.validate_manifests(ROOT)
     assert errors == []
-    assert {m["name"] for m in manifests} >= {"review", "planning", "engine", "routing", "memory", "scripts", "gpt"}
+    assert {m["name"] for m in manifests} >= {"review", "planning", "engine", "routing", "memory", "scripts"}
 
 
 def test_every_real_path_and_test_exists():

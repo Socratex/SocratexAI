@@ -536,6 +536,7 @@ def install_steps(python: str, report: list[str], check: bool, mode: str = "chec
 
 def install_panel_stack(report: list[str], check: bool, mode: str) -> None:
     """Optional combo pane: see panel_stack.py. Built only by a full install (it clones third-party code)."""
+    sys.path.insert(0, str(SOCRATEX / "packs" / "panel-stack"))  # pack `panel-stack`
     import panel_stack
     if check or mode != "full":
         report.extend(panel_stack.check())

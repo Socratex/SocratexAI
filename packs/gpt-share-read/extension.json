@@ -1,0 +1,20 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "gpt-share-read",
+  "kind": "install",
+  "category": "data",
+  "source": {
+    "path": "packs/gpt-share-read/skills/gpt-share-read"
+  },
+  "when_to_use": "A public ChatGPT share link (chatgpt.com/share/...) has to be read or searched.",
+  "status": "adopted",
+  "default_enabled": false,
+  "context_cost": {
+    "level": "low",
+    "note": "skill description is listed at session start only while the pack is installed; the body loads on use"
+  },
+  "risks": "Pack `gpt-share-read`: not part of the core. Link it with `sox pack install gpt-share-read --yes`.",
+  "install": [
+    "sox pack install gpt-share-read --yes"
+  ]
+}

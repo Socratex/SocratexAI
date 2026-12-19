@@ -12,5 +12,10 @@
   "commands": [
     "sox pack install account-switch --yes",
     "sox pack remove account-switch --yes"
-  ]
+  ],
+  "skills": [
+    "chat-handoff",
+    "chat-import"
+  ],
+  "default": "disabled"
 }

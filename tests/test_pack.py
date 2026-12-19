@@ -30,6 +30,28 @@ class PackTest(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("plan only: nothing changed", out)
 
+    def test_every_pack_has_files_and_skill_sources(self) -> None:
+        import json
+
+        for meta_path in sorted(pack.PACKS.glob("*/pack.json")):
+            here, meta = meta_path.parent, json.loads(meta_path.read_text(encoding="utf-8"))
+            self.assertEqual(meta["name"], here.name)
+            for name in ("README.md", "install.py", "remove.py"):
+                self.assertTrue((here / name).is_file(), f"{here.name}: missing {name}")
+            self.assertTrue((here / "README.md").read_text(encoding="utf-8").startswith("---\ntype: pack"))
+            for skill in meta.get("skills", []):
+                self.assertTrue((here / "skills" / skill / "SKILL.md").is_file(), f"{here.name}: skill {skill}")
+            for need in meta.get("needs", []):
+                self.assertTrue((pack.PACKS / need / "pack.json").is_file())
+
+    def test_skill_pack_plan_changes_nothing(self) -> None:
+        rc, out = run("install", "status-map")
+        self.assertEqual(rc, 0)
+        self.assertIn("plan only", out)
+
+    def test_run_without_entry_fails(self) -> None:
+        self.assertEqual(run("run", "status-map")[0], 2)
+
     def test_unknown_pack_and_usage(self) -> None:
         with self.assertRaises(SystemExit):
             run("show", "nope")
