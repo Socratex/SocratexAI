@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-module/v1",
+  "name": "teams-sync",
+  "kind": "tools",
+  "what": "Permanent local archive of Teams chats and live-caption transcripts (teams-for-linux over CDP) in the local archive folder (outside git), plus read helper and on-demand media fetch. Stdlib only. Archive data never enters git or any index",
+  "when": "Owner or agent needs what was written or said in Teams (today's chat with X, a search, a transcript, a picture or file from a chat)",
+  "entry": [
+    "python core/sox teams status",
+    "python core/sox teams show <who|chat> [--today | --date D | --from D --to D]",
+    "python core/sox teams find <text> [--chat X] [--days N]",
+    "python core/sox teams fetch <conversation> <message-id> [--index N | --all] [--force]",
+    "python core/sox teams run",
+    "python core/sox teams launch [--restart]"
+  ],
+  "paths": [
+    "modules/tools/teams-sync/teams_sync.py",
+    "modules/tools/teams-sync/daemon.py",
+    "modules/tools/teams-sync/store.py",
+    "modules/tools/teams-sync/adapter.py",
+    "modules/tools/teams-sync/cdp.py",
+    "modules/tools/teams-sync/fetcher.py",
+    "modules/tools/teams-sync/inject.js",
+    "modules/tools/teams-sync/README.md",
+    "modules/tools/teams-sync/service/socratex-teams-sync.service",
+    "modules/tools/teams-sync/service/Teams.desktop"
+  ],
+  "tests": [
+    "modules/tools/teams-sync/tests"
+  ]
+}
