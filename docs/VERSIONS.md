@@ -17,4 +17,4 @@ Original tags (`vX.Y`) are unchanged. Named tags (`vX.Y-<name>`) point at the sa
 | 2.0 | backbone | `v2.0-backbone` | Global AI core for Claude Code and Codex; legacy pipeline removed from main |
 | 3.0 | blueprint | `v3.0-blueprint` | New structure: core, defaults, modules, targets, state, local; extensions registry; flow as data |
 | 3.1 | schema | `v3.1-schema` | Flow panel reconciles from real sources and is split into layers; startup context trimmed; generated entry files refreshed |
-| 4.0 | module | (phase 6) | Planned; tag and final name are set in phase 6 of the compiled-config spec |
+| 4.0 | module | `v4.0-module` | Compiled instructions per project, rule atoms with ids, one `sox` skill, HTML configurator |

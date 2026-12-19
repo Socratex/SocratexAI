@@ -519,7 +519,8 @@ SocratexAI/
 
 ## 🏷️ Version history
 
-🏷️ Version 3.0 (tag `v3.0`): core, defaults, modules, targets, state and local layers.  
+🏷️ Version 4.0 (tag `v4.0`, name `module`): compiled instructions per project, rule atoms with ids, one `sox` skill, HTML configurator.  
+Earlier: version 3.0 (tag `v3.0`): core, defaults, modules, targets, state and local layers.  
 The flow, safety rules, adapters and extensions are data you can override per project.  
 Earlier tags: `v2.0` (global core, legacy pipeline removed), `v1.2` (last version with the legacy pipeline, branch `legacy`).
 

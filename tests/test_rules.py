@@ -120,15 +120,12 @@ def test_every_committed_source_is_atomized_without_a_stray_preamble():
 
 # ---------- R4: the default set reproduces the content from before the migration ----------
 
-BASELINE = "1f0a1fc"                      # last commit before any rule marker; the test skips when history no longer has it
+BASELINE_DIR = REPO / "tests" / "data" / "pre-migration"   # copies of the sources from before any rule marker (former commit 1f0a1fc)
 
 
 def baseline_lines(rel: str, preamble: str) -> list[str]:
     """Non-blank lines of the pre-migration file: frontmatter gone and the H1 titles above the first marker gone, nothing else."""
-    shown = subprocess.run(["git", "-C", str(REPO), "show", f"{BASELINE}:{rel}"], capture_output=True, text=True)
-    if shown.returncode != 0:
-        pytest.skip(f"commit {BASELINE} is not in this history")
-    body = re.sub(r"\A---\n.*?\n---\n", "", shown.stdout, count=1, flags=re.S)
+    body = re.sub(r"\A---\n.*?\n---\n", "", (BASELINE_DIR / rel).read_text(encoding="utf-8"), count=1, flags=re.S)
     lines = [line.strip() for line in body.splitlines() if line.strip()]
     for title in (line.strip() for line in preamble.splitlines() if line.strip()):
         assert title.startswith("# "), f"{rel}: only H1 titles may sit above the first marker, found {title!r}"
