@@ -414,6 +414,31 @@ def cmd_ledger(args: argparse.Namespace) -> int:
     return 0 if hits else 1
 
 
+def cmd_compile(args: argparse.Namespace) -> int:
+    """`sox compile --project P | --global | --measure`: see core/compiler.py. Exit 1 when a source is inconsistent."""
+    import compiler
+
+    root = Path(args.root) if getattr(args, "root", None) else None
+    if args.measure:
+        import time
+        rows = compiler.measure_all(root)
+        report = compiler.format_report(rows, time.strftime("%Y-%m-%d"))
+        if args.out:
+            Path(args.out).write_text(report, encoding="utf-8")
+        print(json.dumps(rows, indent=2, ensure_ascii=False) if args.json else report)
+        return 0
+    try:
+        result = compiler.compile_global(root, args.force) if args.global_ else compiler.compile_project(args.project, root, args.force)
+    except compiler.CompileError as exc:
+        print(f"error: compile: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        print(f"{'written' if result['changed'] else 'unchanged'}: {result['file']} ({result['chars']} chars)")
+    return 0
+
+
 def _root(args: argparse.Namespace) -> Path | None:
     return Path(args.root) if getattr(args, "root", None) else None
 
@@ -654,6 +679,15 @@ def build_parser() -> argparse.ArgumentParser:
         if _name == "rename":
             _p.add_argument("--map", required=True, help="rename map JSON (classes {old: new}, methods [{class, old, new}]) or a class map (list of rows {from, to})")
             _p.add_argument("--write", action="store_true", help="really change files")
+    compile_cmd = top.add_parser("compile", help="write compiled/<project>/CLAUDE.md (plain instructions) and compiled/_GLOBAL; --measure reports sizes")
+    compile_cmd.add_argument("--root", help=argparse.SUPPRESS)
+    compile_what = compile_cmd.add_mutually_exclusive_group(required=True)
+    compile_what.add_argument("--project", help="project repo folder (or project key) to compile; also refreshes _GLOBAL")
+    compile_what.add_argument("--global", dest="global_", action="store_true", help="compile only compiled/_GLOBAL")
+    compile_what.add_argument("--measure", action="store_true", help="size before and after for every project in local/projects (writes nothing in compiled/)")
+    compile_cmd.add_argument("--force", action="store_true", help="rewrite even when the source hash is unchanged")
+    compile_cmd.add_argument("--json", action="store_true", help="print the result as JSON")
+    compile_cmd.add_argument("--out", help="with --measure: also write the report (Markdown) to this file")
     context_cmd = top.add_parser("context", help="ordered list of files to read for a project, general to most important")
     context_cmd.add_argument("--project", help="project repo folder (or a project key); without it only the global layers are listed")
     context_cmd.add_argument("--json", action="store_true")
@@ -710,6 +744,7 @@ COMMANDS = {("config", "show"): cmd_config_show, ("config", "resolve"): cmd_conf
 for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
     COMMANDS[("project", _action)] = cmd_project
 COMMANDS[("context", None)] = cmd_context
+COMMANDS[("compile", None)] = cmd_compile
 COMMANDS[("ledger", "find")] = cmd_ledger
 for _action in ("show", "check", "fix", "test", "hook", "rename"):
     COMMANDS[("standards", _action)] = cmd_standards

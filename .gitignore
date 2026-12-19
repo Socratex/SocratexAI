@@ -29,6 +29,9 @@ __pycache__/
 /state/
 audits/
 
+# Derived instructions written by `sox compile` (per project and _GLOBAL); always rebuildable
+/compiled/
+
 
 # Reference packs live outside the repo; this guards against a stray clone being committed
 /subrepos/

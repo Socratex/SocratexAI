@@ -20,6 +20,17 @@
         ]
     },
     "hooks": {
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "\"{PYTHON}\" -I -B \"{SOCRATEX_HOME}/claude/hooks/session_compiled.py\"",
+                        "timeout": 30
+                    }
+                ]
+            }
+        ],
         "PreToolUse": [
             {
                 "matcher": "Bash|Read|Edit|Write",
