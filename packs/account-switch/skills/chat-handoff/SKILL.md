@@ -12,11 +12,11 @@ description: Zapisuje listę niezarchiwizowanych czatów (sesji Claude) z sideba
 1. Załaduj narzędzia: `ToolSearch select:mcp__ccd_session_mgmt__list_sessions,mcp__ccd_session_mgmt__get_session`.
 2. `list_sessions` z `include_archived: false`, `limit: 100`.
    Bez filtra `group`: "WORK" w sidebarze to projekt (cwd), nie grupa (`group` bywa null).
-   Filtruj po `cwd` (domyślnie `/home/socratex/PhpstormProjects/SocratexAI`), chyba że user wskazał inny projekt.
+   Filtruj po `cwd` (domyślnie `<SOCRATEX_HOME>`), chyba że user wskazał inny projekt.
    Bieżąca sesja jest pominięta przez narzędzie, dopisz ją ręcznie przez `get_session self`.
 3. Dla każdego czatu zbierz: tytuł, grupa, ostatnia aktywność, branch/PR, `link`.
    Niczego nie zgaduj. Brak pola = puste.
-4. Zapisz `/home/socratex/PhpstormProjects/SocratexAI/local/handovers/ACTIVE-CHATS.md`:
+4. Zapisz `<SOCRATEX_HOME>/local/handovers/ACTIVE-CHATS.md`:
    - nagłówek z datą i projektem (cwd)
    - tabela: Tytuł | Ostatnia aktywność | Branch/PR | Ticket (jeśli jest w tytule/branchu) | Link
    - sekcja "Luki": czego nie dało się ustalić
