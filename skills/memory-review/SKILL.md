@@ -1,6 +1,6 @@
 ---
 name: memory-review
-description: Monthly review of agent memory, scripts, skills and rule documents - merges duplicates, flags stale or unused items, asks the owner in one form what to change. Use on /memory-review or when the owner asks to clean up memory or tidy the tools.
+description: Monthly clean-up of agent memory, scripts, skills and rules. Use on /memory-review or when the owner asks to tidy memory or tools.
 ---
 
 # 🧹 Memory and tool review

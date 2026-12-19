@@ -1,6 +1,6 @@
 ---
 name: explain
-description: Explain a code change or how something works to the human operator in plain business language, as named UCE sections with Mermaid diagrams. Use on /explain or when the owner asks to explain a diff, commit, PR, plan or module ("wyjaśnij zmianę", "jak to działa", "po co ta zmiana"). For the human reader, not for agents. Not for tiny edits the owner already understands.
+description: Explain a change or mechanism to the owner in plain language with UCE sections and Mermaid. Use on /explain or "wyjaśnij zmianę", "jak to działa".
 ---
 
 # 🧑‍🏫 Explain (for the operator, less reading)
