@@ -1,0 +1,13 @@
+# Template. Installing it changes agent configuration: back up first (sox backup) and get the owner's yes.
+# Install: copy to ~/.config/systemd/user/, then: systemctl --user daemon-reload && systemctl --user enable --now socratex-teams-sync
+[Unit]
+Description=SocratexAI Teams sync (passive archive of Teams chats)
+
+[Service]
+ExecStart=/usr/bin/python3 %h/PhpstormProjects/SocratexAI/core/sox teams run
+Restart=always
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target
