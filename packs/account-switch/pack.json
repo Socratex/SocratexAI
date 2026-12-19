@@ -1,0 +1,16 @@
+{
+  "schema": "socratex-pack/v1",
+  "name": "account-switch",
+  "what": "Two skills for moving Claude chats to another account: chat-handoff lists active chats into local/handovers/ACTIVE-CHATS.md, chat-import imports exported session zips back into the sidebar",
+  "when": "Owner switches Claude account and wants to take active chats along (handoff, export, import of chats)",
+  "entry": null,
+  "changes_config": true,
+  "installs": [
+    "symlink ~/.claude/skills/chat-handoff -> packs/account-switch/skills/chat-handoff",
+    "symlink ~/.claude/skills/chat-import -> packs/account-switch/skills/chat-import"
+  ],
+  "commands": [
+    "sox pack install account-switch --yes",
+    "sox pack remove account-switch --yes"
+  ]
+}
