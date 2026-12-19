@@ -46,9 +46,9 @@ These rules load in every session for Claude and Codex. `$SOCRATEX_HOME` is the 
 
 ## 🤖 Model routing (details: `defaults/ROUTING.json`, `defaults/rules/ROUTING.md`)
 - The session is a router (owner decision 2026-12-16): it plans, integrates and verifies. Delegate when work needs over about 5 tool calls, gives big or unknown-size output, runs in parallel, or needs another tier. Do it yourself: answering, edits in known files, 1-5 calls. One subagent per task, reused (SendMessage); report at most 20 lines.
-- Plan with the high tier once, execute cheaper, verify with a deterministic gate; escalate one tier on evidence (failed gate, BLOCKED report); two failed attempts on a tier: stop and move up or ask.
+- Plan high once, execute cheaper, gate deterministically, escalate on evidence (Principles: `defaults/rules/ROUTING.md`).
 - One main agent by default. A second agent is its subcontractor only when `codex.enabled` (`sox config show`): then costly work needing no decision may go to it; code and maths stay with the main agent (`defaults/rules/ROUTING.md`). Disabled: tier agents do everything.
-- Review runs in a separate context. Top tier only after an explained owner yes. Delegate one level deep, and check the result before reporting.
+- Top tier only after an explained owner yes. Delegate one level deep, and check the result before reporting.
 
 ## 🔒 Safety
 - Never touch other agents' or sessions' uncommitted changes. Commit only your own paths, never `git add -A`.
