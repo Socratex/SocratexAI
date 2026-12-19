@@ -137,6 +137,10 @@
       "what": "Proposal for the owner's TODO: (1) mapping to Graca's Explicit Architecture (DDD, hexagonal, onion, clean, CQRS) and ADIV, (2) a per-project module configurator in one JSON file, (3) rules that static analysis can check. Open decisions at the end."
     },
     {
+      "path": "docs/VERSIONS.md",
+      "what": "Code name, tag and one-line meaning for every SocratexAI release"
+    },
+    {
       "path": "claude/CLAUDE.md",
       "what": "Claude Code additions to the shared core (subagents, hooks, environment, tools); imported by the generated ~/.claude/CLAUDE.md."
     },
@@ -167,6 +171,26 @@
     {
       "path": "templates/knowledge/PROJECT.md",
       "what": "Facts about the {{name}} project (stack, zones, layout, secrets policy)"
+    },
+    {
+      "path": "docs/specs/compiled-config/ACTIONS.md",
+      "what": "Jak skille SocratexAI stały się akcjami jednego skilla sox, jak działa dopasowanie aliasów, włączanie w projekcie, linie wyzwalaczy i stub CLAUDE.md"
+    },
+    {
+      "path": "docs/specs/compiled-config/CONFIGURATOR.md",
+      "what": "Jak działa sox configure, co zapisuje, jak liczy tokeny i czym się zabezpiecza"
+    },
+    {
+      "path": "docs/specs/compiled-config/LOADING.md",
+      "what": "Test pięciu natywnych dróg wczytania dużego pliku (36 tys. znaków) do sesji Claude dla jednego projektu, z rekomendacją"
+    },
+    {
+      "path": "docs/specs/compiled-config/MEASUREMENTS.md",
+      "what": "Rozmiar instrukcji sesji dla każdego projektu z local/projects, dziś i po kompilacji"
+    },
+    {
+      "path": "docs/specs/compiled-config/SPEC.md",
+      "what": "Konfiguracja projektu jako dane, kompilator do compiled/<projekt>, wstrzykiwanie hookiem zamiast ladowania wszystkiego, jeden skill sox z indeksem aliasow, konfigurator w przegladarce"
     },
     {
       "path": "docs/specs/planning-pipeline/SPEC.md",
@@ -271,6 +295,10 @@
       "what": "socratex-model-routing/v1"
     },
     {
+      "path": "defaults/actions.json",
+      "what": "socratex-actions/v1"
+    },
+    {
       "path": "defaults/config.json",
       "what": "Shipped default values of the layered config (lowest layer, read by core/core.py)"
     },
@@ -341,6 +369,12 @@
       "path": "skills/skill-reflect",
       "for": "claude+codex",
       "what": "Turn logged skill learnings into small owner-approved SKILL.md edits. Use on /skill-reflect or when skill_learn.py reports READY."
+    },
+    {
+      "name": "sox",
+      "path": "skills/sox",
+      "for": "claude+codex",
+      "what": "Run a SocratexAI action by name or phrase (/sox spec, /sox jira export, /sox list). Use on /sox or when a compiled trigger line says to run /sox <action>."
     },
     {
       "name": "spec",
@@ -505,8 +539,24 @@
       "what": "Select for test-necessity: Python tests without any assertion and tests whose body duplicates an earlier test."
     },
     {
+      "path": "core/actions.py",
+      "what": "Action registry: the SocratexAI skills as actions of the one `sox` skill (docs/specs/compiled-config/SPEC.md, phase 4)."
+    },
+    {
+      "path": "core/compiler.py",
+      "what": "Compiler: turns the SocratexAI layers into plain instruction files under compiled/ (see docs/specs/compiled-config/SPEC.md)."
+    },
+    {
+      "path": "core/configurator.py",
+      "what": "Configurator: `sox configure` serves one local page that edits the `compile` section of a project's config JSON"
+    },
+    {
       "path": "core/core.py",
       "what": "Config resolver: merges layered config files, validates them and records where every value came from."
+    },
+    {
+      "path": "core/delivery.py",
+      "what": "Delivery of the compiled project part: a `CLAUDE.local.md` link in the project folder (docs/specs/compiled-config/SPEC.md, phase 3a)."
     },
     {
       "path": "core/extensions.py",
@@ -537,6 +587,10 @@
       "what": "`sox project check | init | explain`: audit a project against the current SocratexAI setup and onboard it."
     },
     {
+      "path": "core/rules.py",
+      "what": "Rule atoms: parse id markers in Markdown sources, build and validate the rule index (see docs/specs/compiled-config/SPEC.md, phase 2)."
+    },
+    {
       "path": "core/shims.py",
       "what": "Redirect shims at the old tools/<name>.py paths, kept for projects that still call $SOCRATEX_HOME/tools/...."
     },
@@ -565,6 +619,10 @@
       "what": "sox: the SocratexAI command line (config, index, modules; more subcommands register in COMMANDS)."
     },
     {
+      "path": "tests/test_actions.py",
+      "what": "Tests for the action registry and the `sox` skill (phase 4): core/actions.py, `sox actions`, trigger lines in compiled,"
+    },
+    {
       "path": "tests/test_backup.py",
       "what": "sox backup also saves the knowledge kept only in local/ (spec decision 12), and restores it."
     },
@@ -573,8 +631,24 @@
       "what": "Tests for the cleanup phase: sox state/backup/test/migrate, checker provenance, flow `needs`, routing config keys."
     },
     {
+      "path": "tests/test_compile_config.py",
+      "what": "Tests for the project config of compiled instructions (phase 3): the `compile` section of core/config.schema.json,"
+    },
+    {
+      "path": "tests/test_compiler.py",
+      "what": "Tests for `sox compile` (core/compiler.py) and the SessionStart hook (claude/hooks/session_compiled.py)."
+    },
+    {
+      "path": "tests/test_configurator.py",
+      "what": "Tests for the configurator server (core/configurator.py, phase 5): state, preview, save, security checks, shutdown."
+    },
+    {
       "path": "tests/test_core.py",
       "what": "Tests for core/core.py (config resolver) and core/sox (CLI)."
+    },
+    {
+      "path": "tests/test_delivery.py",
+      "what": "Tests for the CLAUDE.local.md delivery of compiled project instructions (core/delivery.py, `sox compile --project/--clean`, hook)."
     },
     {
       "path": "tests/test_env_safe.py",
@@ -611,6 +685,10 @@
     {
       "path": "tests/test_project_check.py",
       "what": "Tests for `sox project check | init | explain` (core/project_check.py, defaults/project-check.json). Fixtures live in temp dirs."
+    },
+    {
+      "path": "tests/test_rules.py",
+      "what": "Tests for rule atoms (core/rules.py), `sox rules index`, rule selection in the compiler and per-rule measurement (phase 2)."
     },
     {
       "path": "tests/test_safety.py",

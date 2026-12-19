@@ -7,8 +7,10 @@ updated: 2026-11-16
 
 # 🔀 Task flows
 
+<!-- rule: flows.intro -->
 Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flow by task type, then follow only that flow. Tool and model choices come from `defaults/rules/ROUTING.md`, gating from `defaults/rules/TASK-GATING.md`.
 
+<!-- rule: flows.pick-the-flow -->
 ## 🧭 Pick the flow
 | Task type | Read first | Do | Done when |
 |---|---|---|---|
@@ -21,6 +23,7 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 | Review | diff or target files | findings first, then verification gaps, no unrelated rewrites | verdict plus list of defects |
 | Does not fit | nothing broad yet | state the mismatch, propose goal, scope, verification, ask once | owner approved, unless small, local, reversible |
 
+<!-- rule: flows.problem-frame -->
 ## 🎯 Problem frame (before any analysis or design, non-trivial work)
 - Write the problem in two lines before looking at solutions: what hurts, and what must be true afterwards (success condition).
 - Owner opened with a mechanism (folders, cache, new class)? Separate the need from the proposed mechanism, treat the mechanism as one candidate, and say if another shape serves the need better.
@@ -28,6 +31,7 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 - Synergy: recommend with reasons, accept a reasoned override; the owner sets priorities, you bring tradeoffs and risks (`defaults/RULES.md`, Doing the work).
 - Skip for a trivial edit or an already clear local fix.
 
+<!-- rule: flows.research-gate -->
 ## 🔬 Research gate (before non-obvious code)
 - Obvious small fix: go straight to the change.
 - Non-obvious feature, architecture, bug, performance or structural task: research first.
@@ -36,6 +40,7 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 - Name the mechanism in one line before editing: "using X because Y, rejected Z".
 - Building custom instead of borrowing: state the cost in one line.
 
+<!-- rule: flows.closure-evidence -->
 ## ✅ Closure evidence (every non-trivial task, at the end)
 - What changed: the changed files, in one line.
 - What was checked: the gate or tests that ran, and what did not run.
@@ -44,6 +49,7 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 - Complex or risky diff (architecture, hot path, migration): one adversarial pass. Compare what the commit message claims with what the diff really does. Verification depth comes from `modules/tools/scripts/risk_score.py`.
 - Checks run at boundaries, after all edits of the scope. Not after every small edit.
 
+<!-- rule: flows.big-task -->
 ## 🪜 Big task (file-based state, not chat memory)
 Use when at least one holds:
 - the needed context is above about 1500 lines of code,
@@ -68,10 +74,12 @@ How:
 - A fresh session starts by reading the file and running a basic check.
 - When done: remove the file, or keep only durable facts in the project docs.
 
+<!-- rule: flows.spec-step -->
 ## 📝 Spec step (only when it pays)
 - Big or risky work: write a short spec, then have the spec itself reviewed before coding (`skill spec`).
 - Small, local work: no spec. Plan mode is enough.
 
+<!-- rule: flows.stop-and-ask-when -->
 ## 🛑 Stop and ask when
 - scope grows outside the approved group,
 - product direction is needed,

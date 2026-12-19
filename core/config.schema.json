@@ -59,6 +59,63 @@
         "glossary": {"type": "string"}
       }
     },
+    "compile": {
+      "title": "Compiled instructions",
+      "description": "Which rules reach compiled/<project>/ (see docs/specs/compiled-config/SPEC.md). Layers inherit: defaults, local overrides, group, project. Required rules (safety, routing) can never be left out.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rules": {
+          "title": "Rule selection",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "title": "Mode",
+              "description": "all: every rule. include: only the listed groups and rules (plus required and shared). exclude: everything except the listed groups and rules.",
+              "type": "string",
+              "enum": ["all", "include", "exclude"],
+              "default": "all",
+              "x-widget": "select"
+            },
+            "groups": {
+              "title": "Rule groups",
+              "description": "Group names (the id prefix, for example code-style, plan-com).",
+              "type": "array",
+              "items": {"type": "string"},
+              "default": [],
+              "x-widget": "checkboxes",
+              "x-options": "rule-groups"
+            },
+            "ids": {
+              "title": "Single rules",
+              "description": "Rule ids (<group>.<name>), see `sox rules index`.",
+              "type": "array",
+              "items": {"type": "string"},
+              "default": [],
+              "x-widget": "checkboxes",
+              "x-options": "rule-ids"
+            }
+          }
+        },
+        "actions": {
+          "title": "Skill actions",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "title": "Enabled actions",
+              "description": "Names of the skill actions switched on in this project (read by the `sox` skill). Not set at all: the registry defaults apply (core skills and the packs that are enabled by default); a list replaces them.",
+              "type": "array",
+              "items": {"type": "string"},
+              "default": [],
+              "x-widget": "checkboxes",
+              "x-options": "actions"
+            }
+          }
+        }
+      }
+    },
     "project_check": {
       "type": "object",
       "additionalProperties": false,

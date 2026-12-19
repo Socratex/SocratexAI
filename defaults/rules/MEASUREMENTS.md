@@ -5,6 +5,7 @@ description: Before trusting or reporting a measured number (FPS, latency, speed
 updated: 2026-11-18
 ---
 
+<!-- rule: measurements.main -->
 # 📏 Explain the number
 
 Borrowed from pstack `principle-explain-the-number`. Load only when you measure or report a number.

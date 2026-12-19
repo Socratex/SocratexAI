@@ -34,11 +34,13 @@ def test_strip_frontmatter():
     assert install.strip_frontmatter("# No meta\n") == "# No meta\n"
 
 
-def test_claude_block_imports_core_and_local_profile():
+def test_claude_block_is_a_stub_with_safety_and_one_import():
     block = install.claude_block()
     assert block.startswith(install.BEGIN) and block.endswith(install.END)
-    for item in install.CLAUDE_IMPORTS:
-        assert item in block
+    assert block.count("\n@") == 1 and f"@{install.posix(install.global_compiled())}" in block
+    for line in install.STUB_SAFETY:
+        assert line in block
+    assert "/sox" in block and "core/INIT.md" not in block and "local/profile.md" not in block
 
 
 def test_leak_scanner_flags_user_paths_and_tokens(tmp_path):

@@ -28,7 +28,13 @@ def installed(here: Path) -> bool:
 
 
 def main(here: Path, argv: list[str], remove: bool = False) -> int:
+    """Install no longer links skills: since phase 4 they are actions of the one `sox` skill (`sox actions list`).
+    Remove still deletes links of older installs that point at this pack."""
     names, verb = skills(here), "unlink" if remove else "link"
+    if not remove:
+        print(f"install ({here.name}): its skills ({', '.join(names)}) are actions of the `sox` skill; nothing is linked into {TARGET}.")
+        print("Run `/sox list` to see them; `compile.actions.enabled` in the project config switches them per project.")
+        return 0
     print(f"{'remove' if remove else 'install'} plan ({here.name}):")
     for name in names:
         print(f"  {verb} {TARGET / name}" + ("" if remove else f" -> {here / 'skills' / name}"))

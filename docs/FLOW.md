@@ -85,6 +85,12 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox standards test` | the project's own tests; exit code of the test run |
 | `sox standards hook` | print the pre-commit script (nothing is installed) |
 | `sox standards rename` | Rector rename of classes and methods from a rename map (dry-run unless --write) |
+| `sox compile` | write compiled/<project>/CLAUDE.md (plain instructions) and compiled/_GLOBAL; --measure reports sizes |
+| `sox rules index` | scan rule markers, validate, write state/rules-index.json; exit 1 on errors |
+| `sox configure` | graphical configurator: choose rules and skill actions for a project in the browser (127.0.0.1 only) |
+| `sox actions index` | join skills and defaults/actions.json, validate, write state/actions-index.json; exit 1 on errors |
+| `sox actions list` | actions enabled in a project |
+| `sox actions resolve` | map a phrase to an action: exit 2 unknown, 3 ambiguous, 4 disabled |
 | `sox context` | ordered list of files to read for a project, general to most important |
 | `sox project check` | read-only audit: with a repo path the repo files plus its knowledge; without a path the whole hub; exit 1 on errors |
 | `sox project init` | create the missing project files from templates (repo files and the knowledge skeleton); dry run unless --write |
