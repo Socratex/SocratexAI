@@ -137,6 +137,10 @@
       "what": "Proposal for the owner's TODO: (1) mapping to Graca's Explicit Architecture (DDD, hexagonal, onion, clean, CQRS) and ADIV, (2) a per-project module configurator in one JSON file, (3) rules that static analysis can check. Open decisions at the end."
     },
     {
+      "path": "docs/VERSIONS.md",
+      "what": "Code name, tag and one-line meaning for every SocratexAI release"
+    },
+    {
       "path": "claude/CLAUDE.md",
       "what": "Claude Code additions to the shared core (subagents, hooks, environment, tools); imported by the generated ~/.claude/CLAUDE.md."
     },
