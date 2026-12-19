@@ -427,6 +427,8 @@ def cmd_compile(args: argparse.Namespace) -> int:
         except compiler.CompileError as exc:
             print(f"error: compile: {exc}", file=sys.stderr)
             return 1
+        for line in cost["warnings"]:
+            print(f"warning: {line}", file=sys.stderr)
         report = compiler.format_report(rows, time.strftime("%Y-%m-%d"), cost)
         if args.out:
             out = Path(args.out)
@@ -454,7 +456,9 @@ def cmd_rules(args: argparse.Namespace) -> int:
     """`sox rules index [--json]`: scan rule markers, validate (unique ids, group, orphaned references), write state/rules-index.json."""
     import rules as rule_atoms
 
-    index, errors, written = rule_atoms.write_index(Path(args.root) if getattr(args, "root", None) else None)
+    index, errors, warnings, written = rule_atoms.write_index(Path(args.root) if getattr(args, "root", None) else None)
+    for line in warnings:
+        print(f"warning: {line}", file=sys.stderr)
     for line in errors:
         print(f"error: {line}", file=sys.stderr)
     if errors:

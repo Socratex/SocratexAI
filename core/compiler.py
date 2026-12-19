@@ -35,6 +35,7 @@ GLOBAL_FILES = [
     ("defaults/STYLE.md", "reply style"),
     ("defaults/DIRECTIVES.json", "which rule document applies to what you do"),
     ("claude/CLAUDE.md", "Claude-specific rules"),
+    ("defaults/rules/SAFETY.md", "safety of configuration changes (required rule)"),
     ("local/profile.md", "owner profile (language, owner facts)"),
 ]
 # What a session loads today before any project work: the always-imported files of ~/.claude/CLAUDE.md.
@@ -91,8 +92,9 @@ def _section(text: str, needle: str) -> str:
 
 # ---------- sources ----------
 
-def _items_for(path: str, text: str | None, why: str, layer: str | None, inline: bool, selection: set[str] | None) -> list[dict]:
-    """One item per rule for a file with markers (filtered by `selection`), else one whole-file item."""
+def _items_for(path: str, text: str | None, why: str, layer: str | None, inline: bool) -> list[dict]:
+    """One item per rule for a file with markers, else one whole-file item. Selection happens later (select_items), so the
+    required and uniqueness checks see every rule of every compiled file."""
     base = {"why": why, "inline": inline, **({"layer": layer} if layer else {})}
     try:
         atoms = rule_atoms.parse_text(text)["rules"] if text and inline and path.endswith(".md") else []
@@ -101,15 +103,38 @@ def _items_for(path: str, text: str | None, why: str, layer: str | None, inline:
     if not atoms:
         return [{"file": path, "source": path, "text": text, **base}]
     return [{"file": f"{path}#{a['id']}", "source": path, "rule": a["id"], "group": a["group"], "required": a["required"],
-             "text": a["text"], **base} for a in atoms if selection is None or a["shared"] or a["id"] in selection]
+             "shared": a["shared"], "atom": {**a, "source": path}, "text": a["text"], **base} for a in atoms]
 
 
-def check_rules(selection: set[str] | None, root: Path | None = None) -> None:
-    """Reject a selection that omits a required rule, names an unknown rule, or breaks a dependency or conflict."""
+def select_items(items: list[dict], selection: set[str] | None) -> list[dict]:
+    """Keep whole-file items, shared rules and the rules named in `selection` (None: everything)."""
     if selection is None:
-        return
-    library, errors = rule_atoms.scan(root)
-    problems = errors + rule_atoms.validate(library) + rule_atoms.check_selection(library, set(selection))
+        return items
+    return [i for i in items if "rule" not in i or i["shared"] or i["rule"] in selection]
+
+
+def check_rules(selection: set[str] | None, root: Path | None, items: list[dict]) -> None:
+    """One rule library for the index, the checks and the compiler: every scanned source plus the atoms of the files this
+    compile actually reads (a project repo's AGENTS.md, for example). Rejects duplicate ids and orphaned references always;
+    with a `selection` also an omitted required rule, an unknown id, a missing dependency or a conflict. A required rule
+    in a global source that `_GLOBAL` does not include is an error too: the flag must match the compiled content."""
+    base = _base(root)
+    library, errors, _warnings = rule_atoms.scan(root)
+    scanned = {str(p) for p in rule_atoms.source_files(root)}
+    seen = {(r["source"], r["id"]) for r in library}
+    for item in items:
+        atom = item.get("atom")
+        if atom is not None and item["source"] not in scanned and (item["source"], atom["id"]) not in seen:
+            library.append({**atom, "source": item["source"]})
+            seen.add((item["source"], atom["id"]))
+    problems = errors + rule_atoms.validate(library)
+    compiled = {str(base / rel) for rel, _ in GLOBAL_FILES}
+    for rule in library:
+        absolute = str(base / rule["source"]) if not Path(rule["source"]).is_absolute() else rule["source"]
+        if rule["required"] and rule["source"].split("/")[0] in ("defaults", "claude", "core") and absolute not in compiled:
+            problems.append(f"required rule '{rule['id']}' lives in {rule['source']}, which _GLOBAL does not include")
+    if selection is not None:
+        problems += rule_atoms.check_selection(library, set(selection))
     if problems:
         raise CompileError("rules: " + "; ".join(problems))
 
@@ -121,14 +146,14 @@ def global_sources(root: Path | None = None, rules: set[str] | None = None) -> l
     items = []
     for rel, why in GLOBAL_FILES:
         path = str(base / rel)
-        items += _items_for(path, _read(base / rel), why, None, True, rules)
+        items += _items_for(path, _read(base / rel), why, None, True)
     try:
         lines = core.extension_block(core.resolve(None, root)["values"], root)
     except core.ConfigError as exc:
         raise CompileError(f"config: {exc}") from exc
     if lines:
         items.append({"file": "(config) extensions", "source": "(config) extensions", "why": "enabled extensions", "text": "\n".join(lines)})
-    return items
+    return select_items(items, rules)
 
 
 def project_sources(project: str, root: Path | None = None, rules: set[str] | None = None) -> tuple[str, list[dict]]:
@@ -144,7 +169,7 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
         text = _read(path) if row["exists"] else None
         if row["exists"] and text is None:
             raise CompileError(f"cannot read {path}")
-        items += _items_for(row["file"], text, row["why"], row["layer"], path.name not in REFERENCE_NAMES, rules)
+        items += _items_for(row["file"], text, row["why"], row["layer"], path.name not in REFERENCE_NAMES)
     extra = []
     repo, _ = knowledge._split_project_arg(project)
     if repo is not None:
@@ -157,7 +182,7 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
         items.append({"file": "(config) code_standard", "source": "(config) code_standard", "why": "code standard modules",
                       "layer": "project", "text": "\n".join(extra), "inline": True})
     key = result["project"]["key"] or (repo.name if repo else str(project))
-    return key, items
+    return key, select_items(items, rules)
 
 
 def sources_hash(kind: str, items: list[dict]) -> str:
@@ -173,7 +198,8 @@ def _blocks(items: list[dict]) -> list[tuple[dict, str]]:
     for item in items:
         if item["text"] is None:
             continue
-        body = _strip_frontmatter(item["text"]).strip()
+        # a rule's text may start with a `---` line; only whole files can carry frontmatter
+        body = (item["text"] if "rule" in item else _strip_frontmatter(item["text"])).strip()
         source = item.get("source", item["file"])
         if out and out[-1][0].get("source", out[-1][0]["file"]) == source:
             out[-1] = (out[-1][0], out[-1][1] + "\n\n" + body)
@@ -276,9 +302,13 @@ def _store(folder: Path, files: dict[str, str], manifest: dict, force: bool) -> 
     return True
 
 
-def compile_global(root: Path | None = None, force: bool = False, rules: set[str] | None = None) -> dict:
-    check_rules(rules, root)
-    items = global_sources(root, rules)
+def compile_global(root: Path | None = None, force: bool = False, rules: set[str] | None = None, checked: bool = False) -> dict:
+    """`checked=True`: the caller already ran check_rules over a wider library (compile_project, whose selection may name
+    project rules that this global part does not know)."""
+    everything = global_sources(root)
+    if not checked:
+        check_rules(rules, root, everything)
+    items = select_items(everything, rules)
     text = render_global(items)
     manifest = {"version": VERSION, "kind": "global", "hash": sources_hash("global", items), "chars": len(text),
                 "sources": [{"file": i["file"], "sha256": _sha(i["text"])} for i in items]}
@@ -290,9 +320,10 @@ def compile_global(root: Path | None = None, force: bool = False, rules: set[str
 def compile_project(project: str, root: Path | None = None, force: bool = False, rules: set[str] | None = None) -> dict:
     """Compile the project part (and refresh _GLOBAL). Raises CompileError; on error nothing of the project is touched.
     `rules` selects rule ids (None: all); a selection that omits a required rule is rejected before anything is written."""
-    check_rules(rules, root)
-    key, items = project_sources(project, root, rules)
-    glob = compile_global(root, force, rules)
+    key, everything = project_sources(project, root)
+    check_rules(rules, root, global_sources(root) + everything)
+    items = select_items(everything, rules)
+    glob = compile_global(root, force, rules, checked=True)
     folder = compiled_dir(root) / _safe_dir_name(key)
     text = render_project(key, items)
     digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))
@@ -352,7 +383,8 @@ def group_chars(items: list[dict]) -> dict[str, int]:
 
 def measure_rules(root: Path | None = None) -> dict:
     """Cost of every rule in the library: {'rules': [{id, group, required, chars, tokens}], 'groups': {group: {rules, chars, tokens}}}."""
-    library, errors = rule_atoms.scan(root)
+    library, errors, warnings = rule_atoms.scan(root)
+    errors += rule_atoms.validate(library)
     if errors:
         raise CompileError("rules: " + "; ".join(errors))
     rows = [{"id": r["id"], "group": r["group"], "required": r["required"], "chars": r["chars"], "tokens": tokens(r["chars"])}
@@ -364,7 +396,7 @@ def measure_rules(root: Path | None = None) -> dict:
         slot["chars"] += row["chars"]
     for slot in groups.values():
         slot["tokens"] = tokens(slot["chars"])
-    return {"rules": rows, "groups": dict(sorted(groups.items()))}
+    return {"rules": rows, "groups": dict(sorted(groups.items())), "warnings": warnings}
 
 
 def measure_all(root: Path | None = None) -> list[dict]:
@@ -373,7 +405,10 @@ def measure_all(root: Path | None = None) -> list[dict]:
 
 def format_rules_report(cost: dict) -> list[str]:
     """Markdown lines: cost per group, then per rule (all rules of the library, chars and estimated tokens)."""
-    lines = ["", "## Koszt per grupa reguł", "", "Grupa to prefiks id reguły. Tokeny szacunkowo (znaki / %d)." % CHARS_PER_TOKEN, "",
+    lines = []
+    if cost.get("warnings"):
+        lines += ["", "## Ostrzeżenia: tekst poza regułami", ""] + [f"- {w}" for w in cost["warnings"]]
+    lines += ["", "## Koszt per grupa reguł", "", "Grupa to prefiks id reguły. Tokeny szacunkowo (znaki / %d)." % CHARS_PER_TOKEN, "",
              "| Grupa | Reguły | Znaki | Tokeny |", "|---|---|---|---|"]
     for name, slot in cost["groups"].items():
         lines.append(f"| {name} | {slot['rules']} | {slot['chars']:,} | ~{slot['tokens']:,} |".replace(",", " "))

@@ -20,9 +20,11 @@ MARKER = re.compile(r"^<!--\s*rule:\s*(.+?)\s*-->\s*$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$")
 FLAGS = {"required", "shared"}
 LISTS = {"requires", "conflicts"}
-# Source files that may carry markers (relative to the SocratexAI root); everything else is read whole.
+# Source files that may carry markers (relative to the SocratexAI root). The compiler reads the same kinds of files
+# (global files, preferences, group and project knowledge); a project repo's own AGENTS.md is added by the compiler.
 SOURCE_GLOBS = ["defaults/RULES.md", "defaults/STYLE.md", "defaults/rules/*.md", "claude/CLAUDE.md", "local/profile.md",
-                "local/groups/*/rules/*.md"]
+                "AGENTS.md", "local/groups/*/*.md", "local/groups/*/rules/*.md", "local/projects/*/*.md"]
+FRONTMATTER_KEY = re.compile(r"^[A-Za-z0-9_-]+:")
 
 
 class RuleError(Exception):
@@ -30,12 +32,18 @@ class RuleError(Exception):
 
 
 def _frontmatter_end(lines: list[str]) -> int:
-    """Index of the first line after the frontmatter block (0 when there is none)."""
-    if lines and lines[0].strip() == "---":
+    """Index of the first line after the frontmatter block (0 when there is none). Frontmatter exists only at the very
+    start of the file and its first line is `key: value`; a `---` rule line anywhere else is ordinary text."""
+    if len(lines) > 1 and lines[0].strip() == "---" and FRONTMATTER_KEY.match(lines[1]):
         for number in range(1, len(lines)):
             if lines[number].strip() == "---":
                 return number + 1
     return 0
+
+
+def stray_chars(preamble: str) -> int:
+    """Chars of text above the first marker that are not H1 titles: text that would silently stay out of compiled."""
+    return sum(len(line.strip()) for line in preamble.splitlines() if line.strip() and not line.startswith("# "))
 
 
 def parse_marker(body: str) -> dict:
@@ -75,7 +83,7 @@ def parse_text(text: str) -> dict:
     rules: list[dict] = []
     current: dict | None = None
     body: list[str] = []
-    fenced = False
+    fence = ""                      # the opening fence run (``` or ~~~) while inside a code block
 
     def close() -> None:
         if current is not None:
@@ -87,9 +95,10 @@ def parse_text(text: str) -> dict:
 
     for number in range(start, len(lines)):
         line = lines[number]
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-        match = None if fenced else MARKER.match(line)
+        opener = line.lstrip()[:3]
+        if opener in ("```", "~~~") and (not fence or opener == fence):
+            fence = "" if fence else opener
+        match = None if fence else MARKER.match(line)
         if match:
             close()
             current = parse_marker(match.group(1))
@@ -115,11 +124,13 @@ def source_files(root: Path | None = None) -> list[Path]:
     return out
 
 
-def scan(root: Path | None = None) -> tuple[list[dict], list[str]]:
-    """(rules, errors) over every source file, in source order. Each rule gets `source` (path relative to the root)."""
+def scan(root: Path | None = None) -> tuple[list[dict], list[str], list[str]]:
+    """(rules, errors, warnings) over every source file, in source order. Each rule gets `source` (path relative to the root).
+    A warning names a file whose text above the first marker (besides H1 titles) is not part of any rule."""
     base = Path(root) if root else knowledge.ROOT
     rules: list[dict] = []
     errors: list[str] = []
+    warnings: list[str] = []
     for path in source_files(root):
         rel = path.relative_to(base).as_posix()
         try:
@@ -127,10 +138,13 @@ def scan(root: Path | None = None) -> tuple[list[dict], list[str]]:
         except (OSError, RuleError) as exc:
             errors.append(f"{rel}: {exc}")
             continue
+        lost = stray_chars(parsed["preamble"]) if parsed["rules"] else 0
+        if lost:
+            warnings.append(f"{rel}: {lost} chars above the first rule marker are not part of any rule and stay out of compiled")
         for rule in parsed["rules"]:
             rule["source"] = rel
             rules.append(rule)
-    return rules, errors
+    return rules, errors, warnings
 
 
 def validate(rules: list[dict]) -> list[str]:
@@ -177,13 +191,13 @@ def index_path(root: Path | None = None) -> Path:
     return (Path(root) if root else knowledge.ROOT) / "state" / "rules-index.json"
 
 
-def write_index(root: Path | None = None) -> tuple[dict, list[str], bool]:
-    """Scan, validate, and write state/rules-index.json when valid and changed. Returns (index, errors, written)."""
-    rules, errors = scan(root)
+def write_index(root: Path | None = None) -> tuple[dict, list[str], list[str], bool]:
+    """Scan, validate, and write state/rules-index.json when valid and changed. Returns (index, errors, warnings, written)."""
+    rules, errors, warnings = scan(root)
     errors += validate(rules)
     index = build_index(rules)
     if errors:
-        return index, errors, False
+        return index, errors, warnings, False
     path = index_path(root)
     text = json.dumps(index, indent=2, ensure_ascii=False) + "\n"
     try:
@@ -193,7 +207,7 @@ def write_index(root: Path | None = None) -> tuple[dict, list[str], bool]:
     if not same:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
-    return index, [], not same
+    return index, [], warnings, not same
 
 
 def check_selection(rules: list[dict], selected: set[str]) -> list[str]:
