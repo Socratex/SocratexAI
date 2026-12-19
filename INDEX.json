@@ -177,6 +177,10 @@
       "what": "Jak skille SocratexAI stały się akcjami jednego skilla sox, jak działa dopasowanie aliasów, włączanie w projekcie, linie wyzwalaczy i stub CLAUDE.md"
     },
     {
+      "path": "docs/specs/compiled-config/CONFIGURATOR.md",
+      "what": "Jak działa sox configure, co zapisuje, jak liczy tokeny i czym się zabezpiecza"
+    },
+    {
       "path": "docs/specs/compiled-config/LOADING.md",
       "what": "Test pięciu natywnych dróg wczytania dużego pliku (36 tys. znaków) do sesji Claude dla jednego projektu, z rekomendacją"
     },
@@ -543,6 +547,10 @@
       "what": "Compiler: turns the SocratexAI layers into plain instruction files under compiled/ (see docs/specs/compiled-config/SPEC.md)."
     },
     {
+      "path": "core/configurator.py",
+      "what": "Configurator: `sox configure` serves one local page that edits the `compile` section of a project's config JSON"
+    },
+    {
       "path": "core/core.py",
       "what": "Config resolver: merges layered config files, validates them and records where every value came from."
     },
@@ -629,6 +637,10 @@
     {
       "path": "tests/test_compiler.py",
       "what": "Tests for `sox compile` (core/compiler.py) and the SessionStart hook (claude/hooks/session_compiled.py)."
+    },
+    {
+      "path": "tests/test_configurator.py",
+      "what": "Tests for the configurator server (core/configurator.py, phase 5): state, preview, save, security checks, shutdown."
     },
     {
       "path": "tests/test_core.py",

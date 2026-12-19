@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SocratexAI configurator</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2330; --muted: #5f6b7a; --line: #d9dee5; --accent: #2457d6; --accent-ink: #ffffff;
+  --ok: #17803d; --warn: #9a5b00; --bad: #b3261e; --chip: #eef1f5; --lock: #f0f2f5; --focus: #2457d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181f; --panel: #1b212b; --ink: #e6eaf0; --muted: #98a3b3; --line: #2c3542; --accent: #6b97ff; --accent-ink: #0c1220;
+    --ok: #4cc47a; --warn: #e0a64a; --bad: #ff8077; --chip: #252d39; --lock: #212834; --focus: #8ab0ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 20px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; max-width: 1100px; margin: 0 auto; }
+.bar h1 { font-size: 16px; margin: 0; }
+.bar .grow { flex: 1 1 auto; }
+.meta { color: var(--muted); font-size: 12.5px; max-width: 1100px; margin: 4px auto 0; word-break: break-all; }
+.chip { display: inline-block; background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; white-space: nowrap; }
+.chip.ok { color: var(--ok); } .chip.warn { color: var(--warn); } .chip.bad { color: var(--bad); }
+.chip b { font-weight: 650; }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+main { max-width: 1100px; margin: 16px auto 60px; padding: 0 20px; }
+.banner { border: 1px solid var(--line); border-left-width: 4px; background: var(--panel); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
+.banner.bad { border-left-color: var(--bad); } .banner.ok { border-left-color: var(--ok); } .banner.warn { border-left-color: var(--warn); }
+.banner ul { margin: 4px 0 0; padding-left: 18px; }
+.field { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+.field label { font-weight: 600; }
+.field p { margin: 4px 0 8px; color: var(--muted); }
+select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; }
+details details { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; }
+summary { cursor: pointer; padding: 9px 14px; display: flex; gap: 10px; align-items: center; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "\25B8"; color: var(--muted); width: 12px; flex: none; }
+details[open] > summary::before { content: "\25BE"; }
+summary .title { font-weight: 600; }
+summary .grow { flex: 1; }
+details details > summary { padding-left: 28px; background: transparent; }
+details details > summary .title { font-weight: 550; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: 6px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+td.check { width: 34px; text-align: center; }
+td.tok { width: 80px; text-align: right; white-space: nowrap; color: var(--muted); }
+td .id { font-weight: 600; } td .sub { color: var(--muted); font-size: 12.5px; }
+tr.locked td { background: var(--lock); }
+tr.off td:not(.check) { opacity: .55; }
+tr.err td { box-shadow: inset 3px 0 0 var(--bad); }
+.tag { display: inline-block; font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; color: var(--muted); }
+.tag.req { color: var(--warn); border-color: var(--warn); }
+.errmsg { color: var(--bad); font-size: 12.5px; margin-top: 2px; }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+.note { color: var(--muted); padding: 6px 14px 10px; font-size: 12.5px; }
+.stale { opacity: .6; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>SocratexAI configurator</h1>
+    <span id="project" class="chip"></span>
+    <span class="grow"></span>
+    <span id="totals" aria-live="polite"></span>
+    <button id="reload" type="button">Discard changes</button>
+    <button id="save" class="primary" type="button" disabled>Save and compile</button>
+  </div>
+  <div class="meta" id="meta"></div>
+</header>
+<main id="main"><p>Loading...</p></main>
+<script>
+"use strict";
+const params = new URLSearchParams(location.search);
+if (params.get("t")) { sessionStorage.setItem("sox-token", params.get("t")); history.replaceState(null, "", location.pathname); }
+const TOKEN = sessionStorage.getItem("sox-token") || "";
+
+const S = { data: null, mode: "all", sel: new Set(), actions: new Set(), actionsDirty: false, preview: null, previewing: false,
+            notice: null, saveResult: null, serverErrors: [], dirty: false };
+let previewTimer = 0;
+const OPEN = new Map();           // details key -> open; survives re-rendering
+function det(key, openByDefault, ...kids) {
+  const open = OPEN.has(key) ? OPEN.get(key) : openByDefault;
+  return h("details", { open, ontoggle: e => { if (e.target.isConnected) OPEN.set(key, e.target.open); } }, ...kids);
+}
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== "list") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+}
+const fmt = n => Math.round(n).toLocaleString("en");
+const tok = chars => Math.round(chars / S.data.chars_per_token);
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? { headers: { "X-Sox-Token": TOKEN } } :
+    { method: "POST", headers: { "X-Sox-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ error: "unreadable answer" }));
+  if (!res.ok) { const err = new Error(data.error || res.statusText); err.details = data.details || []; err.status = res.status; throw err; }
+  return data;
+}
+
+// ---------- model ----------
+const mine = () => S.data.items.filter(r => r.scope === "project" && r.kind === "rule");
+const byId = id => mine().find(r => r.id === id);
+const isIn = r => r.scope === "global" || r.kind !== "rule" || r.shared || S.mode === "all" ||
+  (S.mode === "include" ? S.sel.has(r.id) : !S.sel.has(r.id));
+
+function load(data) {
+  S.data = data;
+  S.mode = data.choice.mode;
+  S.sel = new Set(mine().filter(r => data.choice.groups.includes(r.group) || data.choice.ids.includes(r.id)).map(r => r.id));
+  if (S.mode === "include") mine().filter(r => r.required).forEach(r => S.sel.add(r.id));
+  if (S.mode === "exclude") mine().filter(r => r.required || r.shared).forEach(r => S.sel.delete(r.id));
+  S.actions = new Set(data.actions.enabled);
+  S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
+}
+
+function setIn(r, value) {
+  if (S.mode === "include") value ? S.sel.add(r.id) : S.sel.delete(r.id);
+  else value ? S.sel.delete(r.id) : S.sel.add(r.id);
+}
+function requiresClosure(r, seen = new Set()) {
+  for (const id of r.requires) { const d = byId(id); if (d && !seen.has(id)) { seen.add(id); requiresClosure(d, seen); } }
+  return [...seen].map(byId);
+}
+function dependents(r, seen = new Set()) {
+  for (const x of mine()) if (x.requires.includes(r.id) && !seen.has(x.id)) { seen.add(x.id); dependents(x, seen); }
+  return [...seen].map(byId);
+}
+
+function toggle(r, want) {
+  if (r.required || r.shared || S.mode === "all") return;
+  if (want) {
+    const group = [r, ...requiresClosure(r)];
+    for (const x of group) for (const c of x.conflicts) {
+      const other = S.data.items.find(i => i.id === c && i.kind === "rule");
+      if (other && isIn(other) && !group.includes(other)) {
+        S.notice = { kind: "warn", text: `${r.id} cannot be added: ${x.id} conflicts with ${other.id}, which is included. Remove ${other.id} first.` };
+        return;
+      }
+    }
+    group.filter(x => !isIn(x)).forEach(x => setIn(x, true));
+    const added = group.filter(x => x !== r).map(x => x.id);
+    S.notice = added.length ? { kind: "ok", text: `${r.id} needs ${added.join(", ")}: included as well.` } : null;
+  } else {
+    const victims = [r, ...dependents(r)].filter(isIn);
+    if (victims.some(x => x.required)) {
+      const need = victims.find(x => x.required);
+      S.notice = { kind: "warn", text: `${r.id} cannot be removed: the required rule ${need.id} depends on it.` };
+      return;
+    }
+    victims.forEach(x => setIn(x, false));
+    const gone = victims.filter(x => x !== r).map(x => x.id);
+    S.notice = gone.length ? { kind: "ok", text: `${gone.join(", ")} depend on ${r.id}: removed as well.` } : null;
+  }
+  changed();
+}
+
+function changeMode(next) {
+  const all = mine().filter(r => !r.shared);
+  const was = new Set(all.filter(isIn).map(r => r.id));
+  S.mode = next;
+  S.sel = new Set();
+  if (next === "include") all.filter(r => was.has(r.id) || r.required).forEach(r => S.sel.add(r.id));
+  if (next === "exclude") all.filter(r => !was.has(r.id) && !r.required).forEach(r => S.sel.add(r.id));
+  S.notice = null;
+  changed();
+}
+
+function problems() {
+  const out = [];
+  const active = S.data.items.filter(i => i.kind === "rule" && isIn(i));
+  const ids = new Set(active.map(r => r.id));
+  for (const r of active) {
+    for (const c of r.conflicts) if (ids.has(c)) out.push({ id: r.id, text: `${r.id} conflicts with ${c}, and both are included.` });
+    for (const d of r.requires) if (!ids.has(d)) out.push({ id: r.id, text: `${r.id} requires ${d}, which is not included.` });
+  }
+  for (const r of mine()) if (r.required && !isIn(r)) out.push({ id: r.id, text: `Required rule ${r.id} cannot be left out.` });
+  return out;
+}
+
+function payload() {
+  if (S.mode === "all") return { mode: "all", groups: [], ids: [] };
+  const groups = [], covered = new Set();
+  for (const g of [...new Set(mine().map(r => r.group))].sort()) {
+    const members = mine().filter(r => r.group === g);
+    const named = members.filter(r => S.sel.has(r.id));
+    const satisfied = members.every(r => r.shared || S.sel.has(r.id) || (S.mode === "include" && r.required));
+    if (named.length && satisfied && members.every(r => S.sel.has(r.id) || r.shared || S.mode === "include")) {
+      groups.push(g); members.forEach(r => covered.add(r.id));
+    }
+  }
+  const ids = mine().filter(r => S.sel.has(r.id) && !covered.has(r.id)).map(r => r.id).sort();
+  return { mode: S.mode, groups, ids };
+}
+const body = () => ({ rules: payload(), actions: S.actionsDirty ? [...S.actions].sort() : null });
+
+function changed() {
+  S.dirty = true; S.saveResult = null; S.serverErrors = [];
+  clearTimeout(previewTimer);
+  S.previewing = true;
+  previewTimer = setTimeout(refreshPreview, 200);
+  render();
+}
+async function refreshPreview() {
+  try { S.preview = await api("/api/preview", body()); }
+  catch (e) { S.preview = { ok: false, errors: [e.message, ...(e.details || [])] }; }
+  S.previewing = false; renderHeader(); renderBanners();
+  document.getElementById("save").disabled = !canSave();
+}
+const canSave = () => S.dirty && !problems().length && S.preview && S.preview.ok && !S.previewing;
+
+// ---------- rendering ----------
+function renderHeader() {
+  const p = S.data.project, pv = S.preview;
+  const chips = [];
+  if (pv && pv.ok) {
+    chips.push(h("span", { class: "chip" + (S.previewing ? " stale" : "") }, "global ~", h("b", {}, fmt(pv.global_tokens)),
+      " + project ~", h("b", {}, fmt(pv.project_tokens)), " = ~", h("b", {}, fmt(pv.total_tokens)), " tokens"));
+    chips.push(h("span", { class: "chip " + (pv.fits ? "ok" : "warn"), title: "Informational. Since phase 3a the project part is delivered through CLAUDE.local.md, which has no size limit." },
+      `project part ${fmt(pv.project_chars)} / ${fmt(S.data.limit)} chars: ${pv.fits ? "fits the hook limit" : "over the hook limit"}`));
+  } else chips.push(h("span", { class: "chip bad" }, "not compilable"));
+  document.getElementById("totals").replaceChildren(...chips);
+  document.getElementById("project").textContent = p.key;
+  document.getElementById("meta").textContent = `${p.repo}  |  config: ${p.config_path}  |  storage: ${p.storage}  |  CLAUDE.local.md link: ${p.link}` +
+    (p.registered ? "" : "  |  not registered (sox project init)");
+}
+
+function renderBanners() {
+  const box = document.getElementById("banners");
+  if (!box) return;
+  const items = [];
+  const list = (kind, title, lines) => items.push(h("div", { class: "banner " + kind, role: kind === "bad" ? "alert" : "status" }, h("b", {}, title),
+    lines.length ? h("ul", {}, lines.map(l => h("li", {}, l))) : null));
+  if (S.saveResult) {
+    const r = S.saveResult;
+    list("ok", r.message, [`Config written: ${r.saved}`, `Compiled: ${fmt(r.compiled.chars)} chars (${r.compiled.changed ? "updated" : "unchanged"})`,
+      r.link ? r.link.message : "No CLAUDE.local.md link in this project, so none was touched."]);
+  }
+  if (S.serverErrors.length) list("bad", "Not saved", S.serverErrors);
+  const probs = problems();
+  if (probs.length) list("bad", "Fix these before saving", probs.map(p => p.text));
+  if (S.preview && !S.preview.ok) list("bad", "The compiler rejects this choice", S.preview.errors);
+  if (S.notice) list(S.notice.kind, S.notice.text, []);
+  box.replaceChildren(...items);
+    document.querySelectorAll("tr[data-id]").forEach(tr => {
+    const msgs = [...probs.filter(p => p.id === tr.dataset.id).map(p => p.text), ...(S.serverRowErrors?.[tr.dataset.id] || [])];
+    tr.classList.toggle("err", msgs.length > 0);
+    const cell = tr.querySelector(".errmsg"); if (cell) cell.textContent = msgs.join(" ");
+  });
+}
+
+function tags(r) {
+  const out = [];
+  if (r.required) out.push(h("span", { class: "tag req", title: "Required: safety and routing rules cannot be turned off" }, "required"));
+  if (r.shared) out.push(h("span", { class: "tag", title: "Shared: always included" }, "shared"));
+  if (r.requires?.length) out.push(h("span", { class: "tag", title: "Selecting this rule also selects these" }, "needs " + r.requires.join(", ")));
+  if (r.conflicts?.length) out.push(h("span", { class: "tag", title: "Cannot be combined with these" }, "conflicts " + r.conflicts.join(", ")));
+  return out;
+}
+
+function ruleRow(r) {
+  const locked = r.scope === "global" || r.required || r.shared || r.kind !== "rule" || S.mode === "all";
+  const on = isIn(r);
+  const reason = r.scope === "global" ? "Machine-wide rules are shared by every project." : r.required ? "Required rule." :
+    r.shared ? "Shared rule: always included." : r.kind !== "rule" ? "Whole file, not split into rules." : "Mode 'all' includes every rule.";
+  const box = h("input", { type: "checkbox", checked: on, disabled: locked, "aria-label": `${on ? "Included" : "Not included"}: ${r.id}`,
+    title: locked ? reason : "", onchange: e => { toggle(r, e.target.checked); render(); } });
+  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id },
+    h("td", { class: "check" }, box),
+    h("td", {}, h("div", {}, h("span", { class: "id mono" }, r.kind === "rule" ? r.id : r.title), tags(r)),
+      h("div", { class: "sub" }, (r.kind === "rule" ? r.title + "  |  " : "") + r.source), h("div", { class: "errmsg" })),
+    h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"));
+}
+
+function costChips(rows) {
+  const inc = rows.filter(isIn).reduce((a, r) => a + (r.inline ? r.chars : 0), 0), all = rows.reduce((a, r) => a + (r.inline ? r.chars : 0), 0);
+  return h("span", { class: "chip" }, `~${fmt(tok(inc))}`, inc !== all ? ` of ~${fmt(tok(all))}` : "", " tok");
+}
+
+function groupBox(rows, label) {
+  const rules = rows.filter(r => r.kind === "rule" && r.scope === "project" && !r.required && !r.shared);
+  const box = h("input", { type: "checkbox", "aria-label": `All ${label} rules`, disabled: !rules.length || S.mode === "all",
+    onclick: e => e.stopPropagation(), onchange: e => { groupToggle(rules, e.target.checked); render(); } });
+  const n = rules.filter(isIn).length;
+  box.checked = rules.length > 0 && n === rules.length; box.indeterminate = n > 0 && n < rules.length;
+  if (!rules.length) box.checked = true;
+  return box;
+}
+function groupToggle(rules, want) {
+  for (const r of rules) if (isIn(r) !== want) toggle(r, want);
+}
+
+function subsection(label, rows, open, parent) {
+  return det(parent + "/" + label, open, h("summary", {}, groupBox(rows, label), h("span", { class: "title" }, label), h("span", { class: "grow" }),
+    h("span", { class: "chip" }, `${rows.length} item${rows.length === 1 ? "" : "s"}`), costChips(rows)),
+    h("table", {}, h("tbody", {}, rows.map(ruleRow))));
+}
+
+function section(title, hint, rows, openFirst) {
+  const groups = new Map();
+  for (const r of rows) { const k = r.kind === "rule" ? r.group : "(whole files)"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  return det(title, openFirst,
+    h("summary", {}, h("span", { class: "title" }, title), h("span", { class: "grow" }), costChips(rows)),
+    hint ? h("div", { class: "note" }, hint) : null,
+    [...groups].map(([k, v]) => subsection(k, v, false, title)));
+}
+
+function actionsSection() {
+  const a = S.data.actions;
+  if (a.error) return h("div", { class: "banner bad" }, "Actions: " + a.error);
+  const spec = S.data.schema.properties.actions.properties.enabled;
+  const rows = a.all.map(x => h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-id": x.id },
+    h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
+      onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); } })),
+    h("td", {}, h("div", {}, h("span", { class: "id mono" }, x.id), x.default ? h("span", { class: "tag" }, "default") : null,
+      h("span", { class: "tag" }, x.source)), h("div", { class: "sub" }, x.summary), h("div", { class: "errmsg" })),
+    h("td", { class: "tok" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger")));
+  const cost = a.all.filter(x => S.actions.has(x.id)).reduce((s, x) => s + x.chars, 0);
+  return det("Skill actions", false,
+    h("summary", {}, h("span", { class: "title" }, spec.title || "Skill actions"), h("span", { class: "grow" }),
+      h("span", { class: "chip" }, `${S.actions.size} of ${a.all.length} enabled`), h("span", { class: "chip" }, `~${fmt(tok(cost + (cost ? a.header_chars : 0)))} tok`)),
+    h("div", { class: "note" }, spec.description + " Only enabled actions with a trigger add a line to the compiled text; the others cost nothing."),
+    h("table", {}, h("tbody", {}, rows)));
+}
+
+function modeField() {
+  const spec = S.data.schema.properties.rules.properties.mode;
+  const id = "mode-select";
+  const select = h("select", { id, onchange: e => { changeMode(e.target.value); render(); } },
+    spec.enum.map(v => h("option", { value: v, selected: v === S.mode }, v)));
+  const hints = { all: "Every rule goes into compiled.", include: "Only the ticked rules go into compiled (required and shared rules always do).",
+                  exclude: "Every rule except the ticked-off ones; unticked rows are left out." };
+  return h("div", { class: "field" }, h("label", { for: id }, spec.title + ": "), select, h("p", {}, spec.description + "  " + hints[S.mode]));
+}
+
+function render() {
+  const main = document.getElementById("main");
+  const layers = new Map();
+  for (const r of S.data.items.filter(i => i.scope === "project")) { if (!layers.has(r.layer)) layers.set(r.layer, []); layers.get(r.layer).push(r); }
+  const order = ["preference", "group", "project-repo", "project"];
+  const names = [...layers.keys()].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
+  const secs = [section("Global (machine-wide)", "Loaded for every project from compiled/_GLOBAL. Shown for cost only; these rules are not chosen per project.",
+    S.data.items.filter(i => i.scope === "global"), false)];
+  for (const n of names) secs.push(section(S.data.layer_labels[n] || n, n === "preference" ? "Code style and similar preferences." : "", layers.get(n), n === "preference" || n === "group"));
+  secs.push(actionsSection());
+  main.replaceChildren(h("div", { id: "banners" }), modeField(), ...secs);
+  renderHeader(); renderBanners();
+  document.getElementById("save").disabled = !canSave();
+}
+
+// ---------- save ----------
+async function save() {
+  const btn = document.getElementById("save"); btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    const r = await api("/api/save", body());
+    S.saveResult = r; S.dirty = false; S.preview = r.preview; S.serverErrors = []; S.serverRowErrors = {};
+  } catch (e) {
+    S.saveResult = null; S.serverErrors = [e.message, ...(e.details || [])];
+    S.serverRowErrors = {};
+    for (const line of e.details || []) for (const i of S.data.items) if (i.kind === "rule" && line.includes(`'${i.id}'`)) (S.serverRowErrors[i.id] ??= []).push(line);
+  }
+  btn.textContent = "Save and compile"; renderHeader(); renderBanners(); btn.disabled = !canSave();
+}
+
+async function start() {
+  try { load(await api("/api/state")); } catch (e) {
+    document.getElementById("main").replaceChildren(h("div", { class: "banner bad" }, "Cannot load the configuration: " + e.message,
+      e.status === 403 ? " Open the address printed by `sox configure` again." : ""));
+    return;
+  }
+  render();
+  document.getElementById("save").onclick = save;
+  document.getElementById("reload").onclick = async () => { load(await api("/api/state")); render(); };
+  setInterval(() => api("/api/ping", {}).catch(() => {}), 5000);
+  window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye?t=" + encodeURIComponent(TOKEN), new Blob(["{}"], { type: "application/json" })));
+  window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
+}
+start();
+</script>
+</body>
+</html>

@@ -497,6 +497,30 @@ def cmd_compile(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_configure(args: argparse.Namespace) -> int:
+    """`sox configure [--project DIR] [--no-open] [--port N]`: the graphical configurator (core/configurator.py)."""
+    import configurator
+
+    try:
+        session = configurator.Session(args.project or os.getcwd(), _root(args))
+        server = configurator.ConfigServer(session, args.port, idle_timeout=args.idle_timeout)
+    except configurator.ApiError as exc:
+        print(f"error: configure: {exc.message}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(f"error: configure: cannot listen on 127.0.0.1:{args.port}: {exc}", file=sys.stderr)
+        return 1
+    print(f"Configurator for {session.key}: {server.url}\nConfig file: {session.config_path}\n"
+          "It stops when the page is closed or after 15 idle minutes. Ctrl+C stops it now.", flush=True)
+    if not args.no_open and not configurator.open_browser(server.url):
+        print("Could not open a browser; open the address above by hand.", file=sys.stderr)
+    try:
+        print(f"stopped: {server.run()}")
+    except KeyboardInterrupt:
+        print("stopped: interrupted")
+    return 0
+
+
 def cmd_rules(args: argparse.Namespace) -> int:
     """`sox rules index [--json]`: scan rule markers, validate (unique ids, group, orphaned references), write state/rules-index.json."""
     import rules as rule_atoms
@@ -547,8 +571,7 @@ def cmd_actions(args: argparse.Namespace) -> int:
     elif result["status"] == "special" and result["action"] == "list":
         result["message"] = "\n".join(actions.format_list(index, enabled))
     elif result["status"] == "special":
-        result["message"] = ("The configurator arrives in phase 5. Until then edit compile.actions.enabled in the project's config.json "
-                             "(see core/config.schema.json).")
+        result["message"] = ("Run `python3 \"$SOCRATEX_HOME/core/sox\" configure --project \"$PWD\"` (it opens the configurator in the browser).")
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     elif result["status"] == "ok":
@@ -818,6 +841,12 @@ def build_parser() -> argparse.ArgumentParser:
     rules_sub = rules_cmd.add_subparsers(dest="action", required=True)
     rules_index = rules_sub.add_parser("index", parents=[root_opt_rules], help="scan rule markers, validate, write state/rules-index.json; exit 1 on errors")
     rules_index.add_argument("--json", action="store_true", help="print the index as JSON instead of a summary")
+    configure_cmd = top.add_parser("configure", help="graphical configurator: choose rules and skill actions for a project in the browser (127.0.0.1 only)")
+    configure_cmd.add_argument("--root", help=argparse.SUPPRESS)
+    configure_cmd.add_argument("--project", help="project repo folder (default: the current folder)")
+    configure_cmd.add_argument("--no-open", action="store_true", help="print the address, do not open a browser")
+    configure_cmd.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: a random free port)")
+    configure_cmd.add_argument("--idle-timeout", type=float, default=15 * 60, help="stop after this many seconds without requests (default 900)")
     actions_cmd = top.add_parser("actions", help="skill actions behind the one `sox` skill: build the index, list, resolve a phrase")
     actions_sub = actions_cmd.add_subparsers(dest="action", required=True)
     actions_index = actions_sub.add_parser("index", parents=[root_opt_rules], help="join skills and defaults/actions.json, validate, write state/actions-index.json; exit 1 on errors")
@@ -886,6 +915,7 @@ for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
     COMMANDS[("project", _action)] = cmd_project
 COMMANDS[("context", None)] = cmd_context
 COMMANDS[("compile", None)] = cmd_compile
+COMMANDS[("configure", None)] = cmd_configure
 COMMANDS[("rules", "index")] = cmd_rules
 for _action in ("index", "list", "resolve"):
     COMMANDS[("actions", _action)] = cmd_actions

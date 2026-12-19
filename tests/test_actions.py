@@ -171,7 +171,7 @@ def test_list_and_configure_are_special(registry):
     assert done.returncode == 0 and "- spec:" in done.stdout and "Disabled in this project: see-edge" in done.stdout
     assert run("resolve", "/sox", "--project", str(repo), root=registry).stdout == done.stdout      # empty means list
     configure = run("resolve", "configure", "--project", str(repo), root=registry)
-    assert configure.returncode == 0 and "phase 5" in configure.stdout
+    assert configure.returncode == 0 and "sox\" configure" in configure.stdout
 
 
 # ---------- trigger lines in compiled ----------

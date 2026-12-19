@@ -12,7 +12,8 @@ The one SocratexAI skill. All other SocratexAI skills are actions in a registry;
 2. Resolve it. `SOCRATEX_HOME` is named in `~/.claude/CLAUDE.md`; `--project` is the current project folder.
    `python3 "$SOCRATEX_HOME/core/sox" actions resolve "<text>" --project "$PWD"`
 3. Exit 0 and the output starts with `ACTION`: Read the `FILE` it names, then do what that file says. `ARGS` is what the owner added after the alias.
-4. Exit 0 and no `ACTION` line (`list`, `configure`): show the output to the owner as it is.
+4. Exit 0 and no `ACTION` line (`list`): show the output to the owner as it is.
+   `configure`: run `python3 "$SOCRATEX_HOME/core/sox" configure --project "$PWD"` as a background command (it serves the page until the owner closes it), read its first lines and give the owner the address it prints (it also opens the browser). Do not wait for it.
 5. Exit not 0 (2 unknown, 3 ambiguous, 4 disabled in this project, 1 broken registry): show the message, run nothing and do not guess another action. For 3 ask which one was meant.
 
 ## Rules

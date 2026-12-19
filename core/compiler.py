@@ -169,20 +169,27 @@ def global_sources(root: Path | None = None, rules: set[str] | None = None) -> l
     return select_items(items, rules)
 
 
-def action_lines(project: str, root: Path | None = None) -> list[str]:
+def action_lines(project: str, root: Path | None = None, enabled: list[str] | None = None) -> list[str]:
     """Trigger lines of the actions enabled in this project (`compile.actions.enabled`, else the registry defaults). Only
-    enabled actions with a trigger get a line, so unused actions cost nothing."""
+    enabled actions with a trigger get a line, so unused actions cost nothing. `enabled` overrides the config (the
+    configurator previews a choice that is not saved yet)."""
     import actions
     if not (_base(root) / actions.META_PATH).is_file():
         return []                      # a layout without a registry (test folders) has no actions
     try:
         index = actions.build(root)
+        if enabled is not None:
+            unknown = [i for i in enabled if i not in index["actions"]]
+            if unknown:
+                raise actions.ActionsError(f"unknown action(s) {', '.join(unknown)}")
+            return actions.trigger_lines(list(dict.fromkeys(enabled)), index)
         return actions.trigger_lines(actions.enabled_ids(config_values(project, root), index), index)
     except actions.ActionsError as exc:
         raise CompileError(f"actions: {exc}") from exc
 
 
-def project_sources(project: str, root: Path | None = None, rules: set[str] | None = None) -> tuple[str, list[dict]]:
+def project_sources(project: str, root: Path | None = None, rules: set[str] | None = None,
+                    actions: list[str] | None = None) -> tuple[str, list[dict]]:
     """(key, items) for the project part. Raises CompileError with the same wording as `sox context` on any error."""
     result = knowledge.build_context(project, root)
     if result["errors"]:
@@ -207,7 +214,7 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
     if extra:
         items.append({"file": "(config) code_standard", "source": "(config) code_standard", "why": "code standard modules",
                       "layer": "project", "text": "\n".join(extra), "inline": True})
-    lines = action_lines(project, root)
+    lines = action_lines(project, root, actions)
     if lines:
         items.append({"file": "(config) actions", "source": "(config) actions", "why": "skill action triggers", "layer": "project",
                       "text": "\n".join(lines), "inline": True})
@@ -411,12 +418,12 @@ def resolve_choice(choice: dict, global_items: list[dict], project_items: list[d
 
 
 def compile_project(project: str, root: Path | None = None, force: bool = False, rules: set[str] | None = None,
-                    choice: dict | None = None, dry_run: bool = False) -> dict:
+                    choice: dict | None = None, dry_run: bool = False, actions: list[str] | None = None) -> dict:
     """Compile the project part (and refresh _GLOBAL). Raises CompileError; on error nothing of the project is touched.
     `rules` selects rule ids directly (None: all). Without it the choice decides: `choice` ({mode, groups, ids}, from the
     command line) or else the config layers (`compile.rules`); no config means mode all. A selection that omits a required
     rule is rejected before anything is written. `dry_run` computes and checks everything and writes nothing."""
-    key, everything = project_sources(project, root)
+    key, everything = project_sources(project, root, actions=actions)
     wide_items = global_sources(root)
     selected_by = "ids"
     if rules is None:
@@ -430,7 +437,7 @@ def compile_project(project: str, root: Path | None = None, force: bool = False,
     digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))
     if dry_run:
         return {"key": key, "dir": str(folder), "changed": False, "dry_run": True, "chars": len(text), "digest_chars": len(digest),
-                "fits": len(text) <= LIMIT, "mode": selected_by, "rules": sorted(i["rule"] for i in items if "rule" in i)}
+                "global_chars": len(render_global(select_items(wide_items, rules))), "fits": len(text) <= LIMIT, "mode": selected_by, "rules": sorted(i["rule"] for i in items if "rule" in i)}
     glob = compile_global(root, force, rules, checked=True)
     manifest = {"version": VERSION, "kind": "project", "project": key, "hash": sources_hash("project:" + key, items),
                 "chars": len(text), "digest_chars": len(digest), "limit": LIMIT,
