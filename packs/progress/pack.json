@@ -1,0 +1,23 @@
+{
+  "schema": "socratex-pack/v1",
+  "name": "progress",
+  "what": "Task progress bar: skill plus progress.py (single writer of the state files the task-bar mod draws above the chat)",
+  "when": "Owner asks for a progress bar (/progress), or a medium or big task should show visible steps",
+  "default": "disabled",
+  "entry": "progress.py",
+  "changes_config": true,
+  "skills": [
+    "progress"
+  ],
+  "needs": [
+    "panel-stack"
+  ],
+  "installs": [
+    "symlink ~/.claude/skills/progress -> packs/progress/skills/progress"
+  ],
+  "commands": [
+    "sox pack install progress --yes",
+    "sox pack remove progress --yes",
+    "sox pack run progress <args>"
+  ]
+}

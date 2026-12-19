@@ -325,22 +325,10 @@
       "what": "Explain a code change or how something works to the human operator in plain business language, as named UCE sections with Mermaid diagrams. Use on /explain or when the owner asks to explain a diff, commit, PR, plan or module (\"wyjaśnij zmianę\", \"jak to działa\", \"po co ta zmiana\"). For the human reader, not for agents. Not for tiny edits the owner already understands."
     },
     {
-      "name": "gpt-share-read",
-      "path": "skills/gpt-share-read",
-      "for": "claude+codex",
-      "what": "Read a public ChatGPT conversation link (chatgpt.com/share/...) or a saved HTML of such a page and extract its messages as Markdown or JSON. Use whenever the owner pastes a GPT/ChatGPT link and wants it read, summarized, searched or continued. Do not use WebFetch or a browser for these links."
-    },
-    {
       "name": "memory-review",
       "path": "skills/memory-review",
       "for": "claude+codex",
       "what": "Monthly review of agent memory, scripts, skills and rule documents - merges duplicates, flags stale or unused items, asks the owner in one form what to change. Use on /memory-review or when the owner asks to clean up memory or tidy the tools."
-    },
-    {
-      "name": "progress",
-      "path": "skills/progress",
-      "for": "claude+codex",
-      "what": "Drive the task progress bar (rows drawn above the chat by the task-bar mod). Use on /progress, when the owner asks for a progress bar (\"pasek postępu\", \"progress rows\", \"pokaż postęp zadania\"), or at the start of a medium or big task. Not for trivial tasks."
     },
     {
       "name": "skill-reflect",
@@ -353,12 +341,6 @@
       "path": "skills/spec",
       "for": "claude+codex",
       "what": "Interview with one form before non-trivial work, ending with a SPEC.md file (goal, out of scope, decisions, acceptance criteria, edge cases, verification). Use on /spec or when a task is larger than about an hour, touches architecture, data, saves, payments or auth, or the requirements are unclear. Not for small fixes or one-off scripts."
-    },
-    {
-      "name": "status-map",
-      "path": "skills/status-map",
-      "for": "claude+codex",
-      "what": "Build or update STATUS-MAP.html, an interactive status tree growing from the centre outwards (phases, tasks, subtasks, done, open, blocked and by whom, doable-now nodes framed). Use on /status-map or when the owner asks for a status tree (\"mapa statusu\", \"drzewko statusu\", \"co zrobione, co blokuje\"). Whole project or one feature. Not for PLAN, SPEC or README (those stay normal text)."
     },
     {
       "name": "token-efficient-code",
@@ -435,14 +417,6 @@
     {
       "path": "modules/tools/scripts/logdig.py",
       "what": "Read a log without dumping it: a digest that says what is in it and where, then exact raw lines on request."
-    },
-    {
-      "path": "modules/tools/scripts/panel_stack.py",
-      "what": "Optional desktop side panel: Work map (lot-map) and Flow (flow-panel) stacked in one pane (side-stack)."
-    },
-    {
-      "path": "modules/tools/scripts/progress.py",
-      "what": "Per-task progress state files, read by a UI mod that draws one progress row per running task."
     },
     {
       "path": "modules/tools/scripts/risk_score.py",
@@ -547,6 +521,10 @@
     {
       "path": "core/pack.py",
       "what": "`sox pack list|show|install|remove|run`: optional packs under packs/<name>/ (zero lines in the always-loaded core)."
+    },
+    {
+      "path": "core/packskills.py",
+      "what": "Shared install/remove for packs that only link skills into ~/.claude/skills (pack.json key `skills`)."
     },
     {
       "path": "core/project_check.py",
@@ -673,20 +651,6 @@
       ]
     },
     {
-      "name": "gpt",
-      "kind": "gpt",
-      "what": "ChatGPT conversation tools: extract a public share page and search local conversation exports",
-      "when": "When the owner pastes a chatgpt.com/share link or asks to search an exported ChatGPT archive",
-      "entry": [
-        "python modules/extensions/gpt/gpt_shared_conversation_extract.py --help",
-        "python modules/extensions/gpt/gpt_conversation_archive.py list --source <conversations.json>"
-      ],
-      "paths": [
-        "modules/extensions/gpt",
-        "skills/gpt-share-read"
-      ]
-    },
-    {
       "name": "memory",
       "kind": "memory",
       "what": "Learning memory: skill learnings log and the ledger of named AI improvements with machine checks",
@@ -810,22 +774,6 @@
         "core/extension.schema.json",
         "core/extensions.py",
         "modules/extensions"
-      ]
-    },
-    {
-      "name": "jira-sync",
-      "kind": "tools",
-      "what": "Local Jira mirror: pull what IS, edit what SHOULD BE, diff, push. Stdlib only, works in any project and on any device (credentials per device, scopes per JQL)",
-      "when": "End of work or any time Jira state must be compared with or changed from local files; owner runs push --apply (agent never writes to Jira)",
-      "entry": [
-        "python core/sox jira init",
-        "python core/sox jira pull <scope> [--jql JQL]",
-        "python core/sox jira diff <scope>",
-        "python core/sox jira push <scope> [--apply]"
-      ],
-      "paths": [
-        "modules/tools/jira-sync/jira_sync.py",
-        "modules/tools/jira-sync/README.md"
       ]
     },
     {

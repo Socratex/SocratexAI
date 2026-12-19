@@ -1,0 +1,19 @@
+{
+  "schema": "socratex-pack/v1",
+  "name": "bugsink",
+  "what": "Read and triage errors in a Bugsink (Sentry-compatible) tracker via REST API or UI; read-only by default",
+  "when": "Owner asks to check, list, triage or analyse Bugsink or Sentry-DSN errors, or to find events behind a request_id",
+  "default": "enabled",
+  "entry": null,
+  "changes_config": true,
+  "skills": [
+    "bugsink"
+  ],
+  "installs": [
+    "symlink ~/.claude/skills/bugsink -> packs/bugsink/skills/bugsink"
+  ],
+  "commands": [
+    "sox pack install bugsink --yes",
+    "sox pack remove bugsink --yes"
+  ]
+}

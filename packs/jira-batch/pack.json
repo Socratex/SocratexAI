@@ -1,0 +1,19 @@
+{
+  "schema": "socratex-pack/v1",
+  "name": "jira-batch",
+  "what": "Create or edit many Jira issues in one go (parent task plus subtasks, or bulk edit) through the Atlassian MCP from a table or proposal file",
+  "when": "Owner hands over a list of tickets to create or update (batch Jira, subtasks)",
+  "default": "enabled",
+  "entry": null,
+  "changes_config": true,
+  "skills": [
+    "jira-batch"
+  ],
+  "installs": [
+    "symlink ~/.claude/skills/jira-batch -> packs/jira-batch/skills/jira-batch"
+  ],
+  "commands": [
+    "sox pack install jira-batch --yes",
+    "sox pack remove jira-batch --yes"
+  ]
+}

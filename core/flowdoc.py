@@ -31,7 +31,6 @@ DIRECTORY_MAP = (
     ("modules/memory/", "kod pamięci (dane w `state/`)"),
     ("modules/profiles/", "profile (np. `gamedev`, `advisor`): paczki reguł lub moduł doradcy, włączane kluczem `profiles`"),
     ("modules/tools/scripts/", "skrypty: install, backup, update, check_leaks, build_index, risk_score, routing_*, skill_learn, subrepos, state"),
-    ("modules/extensions/gpt/", "narzędzia do rozmów z ChatGPT (link udostępniania, archiwum)"),
     ("modules/extensions/", "manifesty rozszerzeń: pluginy, MCP, mody, skille, paczki referencyjne"),
     ("packs/", "opcjonalne paczki instalowane na żądanie (`sox pack list`): własny README, install.py, testy"),
     ("targets/", "wygenerowane pliki dla agentów (`sox install`), nie edytować"),

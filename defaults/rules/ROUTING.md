@@ -69,8 +69,4 @@ Applies only when a second agent is enabled in config (today `codex.enabled`; `s
 - Tests, gates, architecture approvals and owner acceptance are never relaxed by routing.
 
 ## 📊 Progress rows
-- The mod `claude/mods/task-bar` draws one row per running task above the chat; `modules/tools/scripts/progress.py` is the single writer API (never write its files by hand).
-- Router: after the plan run `progress.py start --title <short> --steps <PROGRESS_STEPS joined by commas>` and keep the printed id; one task = one id.
-- Pass the id in every delegate brief (delegates only update the label with `step --no-advance`).
-- After each reported step run `progress.py step --id <id>`; before the commit run `progress.py finish --id <id>`. A failed gate or abandoned task: `fail`, the owner decides.
-- No ETA, only done/total and the current step.
+- Optional pack `progress` (disabled by default; `sox pack show progress`). Not part of the core flow.

@@ -1,0 +1,19 @@
+{
+  "schema": "socratex-pack/v1",
+  "name": "jira-flow",
+  "what": "Seven-phase collaboration flow for ticketed Jira work (ticket and dependencies, PLAN, alignment, implementation, review, checks, PR and deployment plan); renamed from plan-com-flow",
+  "when": "Owner pastes a Jira ticket link or starts a new ticketed task and wants the standard ticket flow",
+  "default": "disabled",
+  "entry": null,
+  "changes_config": true,
+  "skills": [
+    "jira-flow"
+  ],
+  "installs": [
+    "symlink ~/.claude/skills/jira-flow -> packs/jira-flow/skills/jira-flow"
+  ],
+  "commands": [
+    "sox pack install jira-flow --yes",
+    "sox pack remove jira-flow --yes"
+  ]
+}

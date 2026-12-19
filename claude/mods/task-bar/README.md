@@ -10,7 +10,7 @@ The first row ends with a `▲` button (collapse). Both buttons sit at the far r
 
 ## File contract
 
-Written by `modules/tools/scripts/progress.py`, one JSON per task in `$SOCRATEX_PROGRESS_DIR` (default `~/.socratex/progress/`):
+Written by `packs/progress/progress.py`, one JSON per task in `$SOCRATEX_PROGRESS_DIR` (default `~/.socratex/progress/`):
 
 `id`, `title`, `project`, `steps` (list), `done`, `current`, `status` (`running` or `failed`), `updated` (seconds since the epoch).
 
@@ -34,7 +34,7 @@ To install permanently, follow the same route as the other mods in `claude/mods/
 Manual check:
 
 1. Install both mods and restart the session.
-2. `python modules/tools/scripts/progress.py start --title Demo --steps "a,b,c"`.
+2. `python packs/progress/progress.py start --title Demo --steps "a,b,c"`.
 3. Expect the Demo row above the usage band within about 2 s. If only one of them shows, swap the plugin order and retry; if still wrong, report it.
 4. `progress.py step --id <id>` moves the bar; `progress.py fail --id <id>` turns the row red; `progress.py finish --id <id>` removes it.
 

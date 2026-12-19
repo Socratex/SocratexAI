@@ -23,24 +23,21 @@ Ta strona jest generowana: `sox flow doc` zapisuje ją, `sox flow doc --check` w
 | 6 | `safe_config` | touches = agent_config | `rule:defaults/rules/SAFETY.md`, `ask` |
 | 7 | `plan` | (task_size ∈ {medium, big} lub touches ∈ {auth, data, saves, payments, architecture}) | `role:planner`, `rule:defaults/rules/TASK-GATING.md` |
 | 8 | `plan_check` | owner_answers i task_size ∈ {medium, big} | `stage:planning` |
-| 9 | `progress_start` | task_size ∈ {medium, big} | `tool:modules/tools/scripts/progress.py` |
-| 10 | `search` | task_size ≠ trivial | `role:scout` |
-| 11 | `delegate_codex` | codex i task_size ≠ trivial | `rule:defaults/rules/ROUTING.md` |
-| 12 | `code_style` | task_type ∈ {feature, bug, refactor} | `rule:defaults/rules/CODE-STYLE.md` |
-| 13 | `implement` | task_size ≠ trivial | `role:implementer` |
-| 14 | `progress_step` | task_size ∈ {medium, big} | `tool:modules/tools/scripts/progress.py` |
-| 15 | `risk` | zawsze | `tool:modules/tools/scripts/risk_score.py` |
-| 16 | `gate_fast` | zawsze | `gate:fast` |
-| 17 | `gate_full` | risk ∈ {standard, full} | `gate:full` |
-| 18 | `escalate_to_standard` | gate = failed i attempts_on_tier ≥ 2 i tier = cheap | `role:implementer` |
-| 19 | `escalate_to_high` | gate = failed i attempts_on_tier ≥ 2 i tier = standard | `role:planner` |
-| 20 | `escalate_to_owner` | gate = failed i attempts_on_tier ≥ 2 i tier ∈ {high, top} | `ask` |
-| 21 | `review_stage` | task_size ≠ trivial i gate ≠ failed | `stage:review` |
-| 22 | `review_independent` | risk = full | `role:reviewer`, `rule:defaults/rules/REVIEW.md` |
-| 23 | `security_review` | touches ∈ {auth, payments} | `rule:defaults/rules/SECURITY-REVIEW.md` |
-| 24 | `progress_finish` | task_size ∈ {medium, big} i gate ≠ failed | `tool:modules/tools/scripts/progress.py` |
-| 25 | `commit` | gate ≠ failed | `rule:defaults/rules/COMMITS.md` |
-| 26 | `log` | zawsze | `tool:modules/tools/scripts/risk_score.py`, `tool:modules/tools/scripts/routing_log.py` |
+| 9 | `search` | task_size ≠ trivial | `role:scout` |
+| 10 | `delegate_codex` | codex i task_size ≠ trivial | `rule:defaults/rules/ROUTING.md` |
+| 11 | `code_style` | task_type ∈ {feature, bug, refactor} | `rule:defaults/rules/CODE-STYLE.md` |
+| 12 | `implement` | task_size ≠ trivial | `role:implementer` |
+| 13 | `risk` | zawsze | `tool:modules/tools/scripts/risk_score.py` |
+| 14 | `gate_fast` | zawsze | `gate:fast` |
+| 15 | `gate_full` | risk ∈ {standard, full} | `gate:full` |
+| 16 | `escalate_to_standard` | gate = failed i attempts_on_tier ≥ 2 i tier = cheap | `role:implementer` |
+| 17 | `escalate_to_high` | gate = failed i attempts_on_tier ≥ 2 i tier = standard | `role:planner` |
+| 18 | `escalate_to_owner` | gate = failed i attempts_on_tier ≥ 2 i tier ∈ {high, top} | `ask` |
+| 19 | `review_stage` | task_size ≠ trivial i gate ≠ failed | `stage:review` |
+| 20 | `review_independent` | risk = full | `role:reviewer`, `rule:defaults/rules/REVIEW.md` |
+| 21 | `security_review` | touches ∈ {auth, payments} | `rule:defaults/rules/SECURITY-REVIEW.md` |
+| 22 | `commit` | gate ≠ failed | `rule:defaults/rules/COMMITS.md` |
+| 23 | `log` | zawsze | `tool:modules/tools/scripts/risk_score.py`, `tool:modules/tools/scripts/routing_log.py` |
 
 ## Kolejność warstw konfiguracji
 
@@ -69,7 +66,6 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox state rotate` | delete old and surplus files in the known state subdirectories (modules/tools/scripts/state.py) |
 | `sox state adopt-logs` | move legacy local/flow-debug-*.log into state/flow-debug/ (never deletes) |
 | `sox backup` | zip the agent config (modules/tools/scripts/backup.py); list or restore backups |
-| `sox jira` | local Jira mirror: init, pull, diff, push (modules/tools/jira-sync) |
 | `sox pack` | optional packs on demand: list, show, install, remove, run (packs/) |
 | `sox test` | run this repo's test suite the way it is normally run |
 | `sox migrate` | upgrade config files whose schema_version is older than supported |
@@ -110,7 +106,6 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `modules/memory/` | kod pamięci (dane w `state/`) |
 | `modules/profiles/` | profile (np. `gamedev`, `advisor`): paczki reguł lub moduł doradcy, włączane kluczem `profiles` |
 | `modules/tools/scripts/` | skrypty: install, backup, update, check_leaks, build_index, risk_score, routing_*, skill_learn, subrepos, state |
-| `modules/extensions/gpt/` | narzędzia do rozmów z ChatGPT (link udostępniania, archiwum) |
 | `modules/extensions/` | manifesty rozszerzeń: pluginy, MCP, mody, skille, paczki referencyjne |
 | `packs/` | opcjonalne paczki instalowane na żądanie (`sox pack list`): własny README, install.py, testy |
 | `targets/` | wygenerowane pliki dla agentów (`sox install`), nie edytować |
