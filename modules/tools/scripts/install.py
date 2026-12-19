@@ -67,6 +67,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(SOCRATEX / "core"))
 
 import generated  # noqa: E402
+import visual as visual_mod  # noqa: E402
 
 # While a plan is collected, write_if_changed also records (path, old text, new text) here.
 PLAN: list[tuple[Path, str | None, str]] | None = None
@@ -379,6 +380,15 @@ def merge_list(base: list, extra: list) -> list:
     return result
 
 
+def visual_switches() -> dict[str, bool]:
+    """The machine-wide `visual` config (sox visual): what the owner switched off must not be turned back on by an install."""
+    import visual
+    try:
+        return visual.wanted(SOCRATEX)
+    except (core.ConfigError, visual.VisualError):
+        return {}
+
+
 def settings_fragment(python: str) -> dict:
     """The settings.json fragment for the chosen options (optional parts are dropped, never forced)."""
     text = (SOCRATEX / "claude" / "settings.json").read_text(encoding="utf-8")
@@ -387,9 +397,10 @@ def settings_fragment(python: str) -> dict:
     if not PREFS["codex_plugin"]:
         fragment.pop("extraKnownMarketplaces", None)
         fragment.pop("enabledPlugins", None)
-    if not PREFS["flow_panel"]:
+    switches = visual_switches()
+    if not PREFS["flow_panel"] or not switches.get("flow_panel", True):
         fragment.get("env", {}).pop("CLAUDE_CODE_PLUGIN_DIRS", None)
-    if PREFS["panel_stack"]:
+    if PREFS["panel_stack"] and switches.get("lot_map", True):
         # keeps lot-map from putting "hook was skipped" notices into the chat; synced on every sync/pull
         fragment["pluginConfigs"] = {"lot-map@sox-local": {"options": {"guardedHooks": False}}}
     return fragment
@@ -400,7 +411,11 @@ def install_claude_settings(python: str, report: list[str], check: bool) -> None
         return
     path = CLAUDE / "settings.json"
     current = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    merged = deep_merge(current, settings_fragment(python))
+    fragment = settings_fragment(python)
+    merged = deep_merge(current, fragment)
+    dirs = visual_mod.merge_dirs((current.get("env") or {}).get("CLAUDE_CODE_PLUGIN_DIRS"), (fragment.get("env") or {}).get("CLAUDE_CODE_PLUGIN_DIRS"))
+    if dirs:  # keeps mods the owner added (task-bar) next to the one this install owns
+        merged.setdefault("env", {})["CLAUDE_CODE_PLUGIN_DIRS"] = dirs
     write_if_changed(path, json.dumps(merged, indent=2, ensure_ascii=False) + "\n", report, check)
 
 
@@ -578,7 +593,11 @@ def install_steps(python: str, report: list[str], check: bool, mode: str = "chec
     if PREFS["codex"]:
         install_codex(report, check)
     if PREFS["claude"] and PREFS["panel_stack"]:
-        install_panel_stack(report, check, mode)
+        switches = visual_switches()
+        if all(switches.get(name, True) for name in ("lot_map", "flow_panel", "side_stack")):
+            install_panel_stack(report, check, mode)
+        else:
+            report.append("panel stack: left alone, a visual element of it is switched off (sox visual list)")
     install_env(report, check)
     install_git_hooks(python, report, check)
     install_subrepos(mode, report)

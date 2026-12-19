@@ -49,6 +49,10 @@ def build_context(cwd: str, sox_home: Path, workspace: Path) -> str | None:
         repo = top.stdout.strip() if top.returncode == 0 and top.stdout.strip() else str(here)
     except (OSError, subprocess.SubprocessError):
         repo = str(here)
+    sys.path.insert(0, str(sox_home / "core"))
+    import hookswitch
+    if not hookswitch.enabled("session_compiled", repo, sox_home):
+        return None                                         # switched off in config (hooks.session_compiled: false)
     try:
         done = _run(sox, "compile", "--project", repo, "--json", "--no-link")
         if done.returncode != 0:

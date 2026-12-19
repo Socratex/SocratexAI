@@ -1,0 +1,75 @@
+{
+  "schema": "socratex-visual/v1",
+  "purpose": "Inventory of the visual elements of Claude (machine-wide). `sox visual list` shows them with their real state; the config section `visual` (key = id) switches them. A switch only enables or disables, never installs or uninstalls.",
+  "elements": [
+    {
+      "id": "lot_map",
+      "title": "Work map (lot-map)",
+      "kind": "plugin",
+      "plugin_id": "lot-map@sox-local",
+      "settings_key": "enabledPlugins[\"lot-map@sox-local\"]; pluginConfigs[\"lot-map@sox-local\"]",
+      "stack_name": "lot-map",
+      "default": true,
+      "description": "Live map of what Claude does (tool calls, agents, hooks), stacked above Flow in the side pane. Switching it off also drops its pluginConfigs entry (guardedHooks) and its place in the side-stack order.",
+      "depends": [{"id": "side_stack", "why": "only needed to stack several panels in one pane"}],
+      "install": ["sox pack install panel-stack --yes"]
+    },
+    {
+      "id": "flow_panel",
+      "title": "Flow with dots (flow-panel)",
+      "kind": "mod",
+      "mod_dir": "claude/mods/flow-panel",
+      "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/flow-panel)",
+      "stack_name": "flow-panel",
+      "default": true,
+      "description": "Animated graph of work between you, Claude, sub-agents and tools with moving dots and the 5-hour limit growth. Without the panel stack it opens its own pane (dots only).",
+      "depends": [],
+      "install": []
+    },
+    {
+      "id": "usage_band",
+      "title": "Limits bar (usage-band)",
+      "kind": "plugin",
+      "plugin_id": "usage-band@cc-usage-band",
+      "settings_key": "enabledPlugins[\"usage-band@cc-usage-band\"]",
+      "default": true,
+      "description": "One band above the prompt with the 5h and 7d limits, context window and cache hit rate.",
+      "depends": [],
+      "install": ["claude plugin marketplace add JetsonChan/CC-Usage-Band", "claude plugin install usage-band@cc-usage-band"]
+    },
+    {
+      "id": "side_stack",
+      "title": "Panel stack (side-stack)",
+      "kind": "plugin",
+      "plugin_id": "side-stack@sox-local",
+      "settings_key": "enabledPlugins[\"side-stack@sox-local\"]",
+      "default": true,
+      "description": "Puts several side panels (Work map, Flow) into one pane. Needed only to stack panels; it is not needed for a single panel.",
+      "depends": [],
+      "install": ["sox pack install panel-stack --yes"]
+    },
+    {
+      "id": "task_bar",
+      "title": "Task list bar (task-bar)",
+      "kind": "mod",
+      "mod_dir": "claude/mods/task-bar",
+      "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/task-bar)",
+      "default": false,
+      "description": "One progress row per running task above the prompt. Fed by the progress pack, which needs the panel stack; without progress files nothing is drawn.",
+      "depends": [{"id": "side_stack", "why": "the progress pack that feeds it needs the panel stack (pack panel-stack)"}],
+      "install": []
+    },
+    {
+      "id": "tui",
+      "title": "Terminal UI mode (tui)",
+      "kind": "setting",
+      "setting_key": "tui",
+      "settings_key": "tui",
+      "toggle": false,
+      "default": true,
+      "description": "Claude's own display mode. Shown for information only; change it in Claude's settings.",
+      "depends": [],
+      "install": []
+    }
+  ]
+}

@@ -193,7 +193,7 @@ def test_shared_rule_is_always_included():
 
 def test_unmarked_files_stay_whole_and_selection_ignores_them(root):
     repo = make_project(root)
-    compiler.compile_project(str(repo), root, rules=set())            # test fixture sources carry no markers
+    compiler.compile_project(str(repo), root, rules=set(), load={"layers": {"group": "always"}})   # fixture sources carry no markers
     assert "GROUP-FACT" in (root / "compiled" / "app" / "CLAUDE.md").read_text(encoding="utf-8")
 
 

@@ -49,11 +49,9 @@ def server(app):
     srv.server_close()
 
 
-def call(srv, method, path, body=None, headers=None, token=True, host=None):
+def call(srv, method, path, body=None, headers=None, host=None):
     conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=10)
     head = {"Host": host or f"127.0.0.1:{srv.port}", **(headers or {})}
-    if token:
-        head["X-Sox-Token"] = srv.token
     data = None
     if body is not None:
         data = json.dumps(body)
@@ -137,6 +135,35 @@ def test_save_writes_the_config_and_compiles(app, server):
     assert result["link"] is None and not (repo / "CLAUDE.local.md").exists()      # no new link is created
 
 
+def test_state_exposes_levels_and_preview_splits_always_from_on_demand(server):
+    _s, state = call(server, "GET", "/api/state")
+    top = next(i for i in state["items"] if i["id"] == "arch.top")
+    assert top["level"] in ("always", "on-demand", "off") and top["default_level"] in ("always", "on-demand", "off")
+    must = next(i for i in state["items"] if i["id"] == "arch.must")
+    assert must["level"] == "always"
+    _s, base = call(server, "POST", "/api/preview", {"rules": ALL})
+    _s, cold = call(server, "POST", "/api/preview", {"rules": ALL, "load": {"ids": {"arch.top": "on-demand"}}})
+    assert cold["ok"] and cold["levels"]["arch.top"] == "on-demand"
+    assert cold["on_demand_chars"] >= base["on_demand_chars"]
+    assert cold["project_chars"] <= base["project_chars"] or "arch.top" in base["levels"]
+
+
+def test_preview_rejects_a_stray_or_bad_load(server):
+    status, _r = call(server, "POST", "/api/preview", {"rules": ALL, "load": {"bogus": {}}})
+    assert status == 422
+    status, _r = call(server, "POST", "/api/preview", {"rules": ALL, "load": {"ids": {"arch.top": "sometimes"}}})
+    assert status == 422
+
+
+def test_save_writes_the_load_choice(app, server):
+    base, _repo = app
+    load = {"ids": {"arch.top": "off"}}
+    status, result = call(server, "POST", "/api/save", {"rules": {"mode": "all", "groups": [], "ids": []}, "load": load})
+    assert status == 200
+    saved = json.loads((base / "local" / "projects" / "app" / "config.json").read_text(encoding="utf-8"))
+    assert saved["compile"]["load"]["ids"] == {"arch.top": "off"}
+
+
 def test_save_keeps_other_keys_and_refreshes_an_existing_link(app, server):
     base, repo = app
     compiler.compile_project(str(repo), base)
@@ -189,14 +216,10 @@ def test_unregistered_project_cannot_be_saved(root, tmp_path):
 
 # ---------- security ----------
 
-def test_bad_or_missing_token_is_rejected(server):
-    assert call(server, "GET", "/api/state", token=False)[0] == 403
-    assert call(server, "GET", "/api/state", headers={"X-Sox-Token": "wrong"}, token=False)[0] == 403
-    assert call(server, "POST", "/api/save", {"rules": ALL}, token=False)[0] == 403
-    assert call(server, "GET", "/", token=False)[0] == 403
-    assert call(server, "GET", "/?t=wrong", token=False)[0] == 403
-    status, page = call(server, "GET", f"/?t={server.token}", token=False)
-    assert status == 200 and "SocratexAI configurator" in page
+def test_page_and_api_need_no_token(server):
+    status, page = call(server, "GET", "/")
+    assert status == 200 and "SocratexAI configurator" in page          # a reload must always work
+    assert call(server, "GET", "/api/state")[0] == 200
 
 
 def test_foreign_origin_and_host_are_rejected(server):
@@ -208,7 +231,7 @@ def test_foreign_origin_and_host_are_rejected(server):
 
 def test_post_needs_json_and_a_bounded_body(server):
     conn = http.client.HTTPConnection("127.0.0.1", server.port)
-    conn.request("POST", "/api/preview", "x", {"Host": f"127.0.0.1:{server.port}", "X-Sox-Token": server.token, "Content-Type": "text/plain"})
+    conn.request("POST", "/api/preview", "x", {"Host": f"127.0.0.1:{server.port}", "Content-Type": "text/plain"})
     assert conn.getresponse().status == 415
     conn.close()
     big = {"rules": {"mode": "include", "groups": [], "ids": ["x" * 100] * 4000}}
@@ -251,7 +274,7 @@ def test_server_ends_after_bye(app):
     thread = threading.Thread(target=lambda: result.setdefault("why", srv.run(poll=0.05)))
     thread.start()
     time.sleep(0.2)
-    assert call(srv, "POST", f"/api/bye?t={srv.token}", {}, token=False)[0] == 200
+    assert call(srv, "POST", "/api/bye", {})[0] == 200
     thread.join(5)
     assert result.get("why") == "page closed"
 
@@ -263,7 +286,7 @@ def test_cli_prints_the_address_and_stops_when_idle(app):
     done = subprocess.run([sys.executable, str(SOX), "configure", "--root", str(base), "--project", str(repo), "--no-open", "--idle-timeout", "1"],
                           capture_output=True, text=True, timeout=30)
     assert done.returncode == 0
-    assert "http://127.0.0.1:" in done.stdout and "?t=" in done.stdout and "stopped: idle" in done.stdout
+    assert "http://127.0.0.1:" in done.stdout and "?t=" not in done.stdout and "stopped: idle" in done.stdout
 
 
 def test_cli_rejects_a_missing_folder(app):
@@ -271,3 +294,45 @@ def test_cli_rejects_a_missing_folder(app):
     done = subprocess.run([sys.executable, str(SOX), "configure", "--root", str(base), "--project", str(base / "nope"), "--no-open"],
                           capture_output=True, text=True, timeout=30)
     assert done.returncode == 1 and "not a project folder" in done.stderr
+
+
+def test_save_writes_global_levels_to_the_machine_wide_layer(app, server, monkeypatch):
+    monkeypatch.setattr(configurator.visual, "_backup", lambda: "backup.zip")
+    base, _repo = app
+    status, state = call(server, "GET", "/api/state")
+    free = [i for i in state["items"] if i["scope"] == "global" and i["kind"] == "rule" and not i["required"] and i["inline"]]
+    assert free, "the fixture needs a machine-wide rule that can change level"
+    target = free[0]["id"]
+    body = {"rules": ALL, "global_load": {"ids": {target: "off"}}}
+    status, preview = call(server, "POST", "/api/preview", body)
+    assert status == 200 and preview["levels"].get(target) in (None, "off")
+    status, result = call(server, "POST", "/api/save", body)
+    assert status == 200 and result["backup"] == "backup.zip"
+    saved = json.loads((base / "local" / "overrides" / "config.json").read_text(encoding="utf-8"))
+    assert saved["compile"]["global_load"]["ids"] == {target: "off"}
+    assert "load" not in json.loads((base / "local" / "projects" / "app" / "config.json").read_text(encoding="utf-8")).get("compile", {})
+    status, state = call(server, "GET", "/api/state")
+    assert next(i for i in state["items"] if i["scope"] == "global" and i["id"] == target)["level"] == "off"
+
+
+def test_server_ends_after_a_successful_save(app):
+    base, repo = app
+    srv = configurator.ConfigServer(configurator.Session(repo, base), idle_timeout=60)
+    result = {}
+    thread = threading.Thread(target=lambda: result.setdefault("why", srv.run(poll=0.05)))
+    thread.start()
+    time.sleep(0.2)
+    assert call(srv, "POST", "/api/save", {"rules": ALL})[0] == 200
+    thread.join(configurator.SAVED_GRACE + 5)
+    assert result.get("why") == "saved"
+
+
+def test_cli_registers_an_unregistered_project_first(root, tmp_path):
+    repo = tmp_path / "loose"
+    repo.mkdir()
+    done = subprocess.run([sys.executable, str(SOX), "configure", "--root", str(root), "--project", str(repo), "--no-open", "--idle-timeout", "1"],
+                          capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    assert "was not registered" in done.stdout and "stopped: idle" in done.stdout
+    assert (root / "local" / "projects" / "loose" / "project.json").is_file()
+    assert not (repo / ".socratex").exists()                    # storage local adds nothing to the repo

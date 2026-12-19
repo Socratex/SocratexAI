@@ -5,34 +5,47 @@ The page is generated from the config schema (core/config.schema.json) and the r
 sources, previews a choice with the compiler's dry run (the same arithmetic as `sox compile --measure`), and on save writes
 the project's own config file, compiles, and refreshes a CLAUDE.local.md link only when the project already has one.
 
-Security: 127.0.0.1 only, a random token (page URL query, then an `X-Sox-Token` header), Host and Origin checks, the config
+Security: 127.0.0.1 only, no token (a local overlay on local files), Host and Origin checks, the config
 path is derived on the server (the client never sends a path), a request body limit, and a watchdog that ends the server when
-the page is closed (heartbeat) or nothing happens for `idle_timeout` seconds. Standard library only."""
+the page is closed (heartbeat), the config is saved, or nothing happens for `idle_timeout` seconds. Standard library only."""
 
 from __future__ import annotations
 
-import hmac
+import hashlib
 import json
-import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
 import actions as action_registry
 import compiler
 import core
 import delivery
+import features
 import knowledge
+import options
+import visual
 
 PAGE = Path(__file__).resolve().parent / "configurator.html"
 MAX_BODY = 256 * 1024
 IDLE_TIMEOUT = 15 * 60            # seconds without any request
 HEARTBEAT_TIMEOUT = 150           # seconds without a ping once the page has pinged (hidden tabs throttle timers to ~1/min)
+SAVED_GRACE = 3                   # the server stops this long after a successful save (the page shows the result first)
 BYE_GRACE = 3                     # a page that said bye is gone unless a new request arrives (a reload) within this time
 LAYER_LABELS = {"preference": "Preferences", "group": "Group", "project": "Project", "project-repo": "Project repo files",
                 "global": "Global"}
+
+
+def _summary(text: str) -> str:
+    """First content line of a rule text (heading and markdown marks dropped): what the rule tells the agent."""
+    for line in text.splitlines():
+        line = line.strip().lstrip("-*> ").strip()
+        if line and not line.startswith("#") and not line.startswith("|---"):
+            line = line.replace("**", "").replace("`", "")
+            return line if len(line) <= 170 else line[:167].rstrip() + "..."
+    return ""
 
 
 class ApiError(Exception):
@@ -44,7 +57,8 @@ class ApiError(Exception):
 class Session:
     """What the configurator knows about one project. Pure of HTTP, so tests call it directly."""
 
-    def __init__(self, repo: Path | str, root: Path | None = None) -> None:
+    def __init__(self, repo: Path | str, root: Path | None = None, visual_paths: visual.Paths | None = None) -> None:
+        self.visual_paths = visual_paths or visual.default_paths(Path(root) if root else None)
         self.repo = Path(repo).expanduser().resolve()
         if not self.repo.is_dir():
             raise ApiError(400, f"{repo} is not a project folder")
@@ -71,24 +85,32 @@ class Session:
 
     # ----- state -----
 
-    def _items(self) -> list[dict]:
-        wide = compiler.global_sources(self.root)
+    def _items(self, load: dict | None = None, global_load: dict | None = None) -> list[dict]:
+        """One row per rule or whole file with its load level (`load`: a choice that is not saved yet)."""
+        wide = compiler.leveled_global(self.root, None, global_load)
         _key, mine = compiler.project_sources(self._argument(), self.root)
-        out = []
+        values = compiler.config_values(self._argument(), self.root)
+        mine = compiler.apply_levels(mine, load if load is not None else compiler.load_from_values(values), "project",
+                                     {i["id"] for i in wide if "id" in i}, compiler.builtin_levels(self.root))
+        out, tree = [], features.load(self.root)
         for scope, items in (("global", wide), ("project", mine)):
             for item in items:
                 if item["text"] is None or item["source"] == "(config) actions":
                     continue
                 chars = len(item["text"])
                 row = {"scope": scope, "layer": item.get("layer", "global"), "source": _label(item["source"], self.base),
-                       "chars": chars, "tokens": compiler.tokens(chars), "inline": bool(item.get("inline", True))}
+                       "chars": chars, "tokens": compiler.tokens(chars), "inline": bool(item.get("inline", True)),
+                       "summary": _summary(item["text"]),
+                       "level": compiler.level_of(item), "default_level": item.get("default_level", "always"), "when": item.get("when", "")}
                 if "rule" in item:
                     atom = item["atom"]
                     row.update({"kind": "rule", "id": item["rule"], "group": item["group"], "title": atom["title"],
                                 "required": item["required"], "shared": item["shared"],
-                                "requires": atom["requires"], "conflicts": atom["conflicts"]})
+                                "requires": atom["requires"], "conflicts": atom["conflicts"],
+                                "overrides": item.get("overrides", ""), "override_mode": item.get("override_mode", "")})
                 else:
-                    row.update({"kind": "file", "id": item["file"], "title": item["why"]})
+                    row.update({"kind": "file", "id": item.get("id", item["file"]), "title": item["why"]})
+                row["feature"] = features.feature_of(row["id"], row["layer"], tree)
                 out.append(row)
         return out
 
@@ -100,13 +122,14 @@ class Session:
         except (action_registry.ActionsError, compiler.CompileError) as exc:
             return {"error": str(exc), "all": [], "enabled": [], "explicit": False}
         section = ((values.get("compile") or {}).get("actions")) or {}
-        rows = []
+        rows, tree = [], features.load(self.root)
         for ident, entry in index["actions"].items():
             lines = action_registry.trigger_lines([ident], index)
             line = lines[1] if len(lines) > 1 else ""
             rows.append({"id": ident, "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
                          "trigger": entry["trigger"], "chars": len(line) + 1 if line else 0,
-                         "tokens": compiler.tokens(len(line) + 1) if line else 0})
+                         "tokens": compiler.tokens(len(line) + 1) if line else 0,
+                         "feature": features.feature_of(ident, "", tree, "action")})
         header = len(action_registry.trigger_lines(list(index["actions"])[:1], index)[0]) if index["actions"] else 0
         return {"all": rows, "enabled": enabled, "explicit": "enabled" in section, "header_chars": header}
 
@@ -118,6 +141,8 @@ class Session:
             raise ApiError(500, f"cannot read the project sources: {exc}") from exc
         schema = core._schema()["properties"]["compile"]
         choice = compiler.choice_from_values(values)
+        load = compiler.load_from_values(values)
+        global_load = compiler.global_load(self.root)
         link = self.repo / delivery.LINK_NAME
         project = {"key": self.key, "repo": str(self.repo), "config_path": str(self.config_path),
                    "registered": self.project_json.is_file(), "storage": knowledge.storage_mode(
@@ -125,15 +150,164 @@ class Session:
                    "link": "linked" if delivery._ours(link, compiler.compiled_dir(self.root)) else
                    ("foreign file" if link.exists() or link.is_symlink() else "none")}
         acts = self._actions()
-        return {"project": project, "schema": schema, "choice": choice, "items": items, "actions": acts,
-                "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
-                "preview": self.preview({"rules": choice, "actions": acts["enabled"]})}
+        return {"visual": self.visual_state(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
+                "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
+                "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
+                "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
+
+    # ----- visual switches (machine-wide, phase 7) -----
+
+    def visual_state(self) -> dict:
+        try:
+            return {"rows": visual.listing(self.visual_paths), "restart": "Restart the app to apply.", "error": None}
+        except (visual.VisualError, core.ConfigError) as exc:
+            return {"rows": [], "restart": "Restart the app to apply.", "error": str(exc)}
+
+    def _visual_choice(self, body: object) -> dict[str, bool]:
+        """The client sends only {visual: {<element id>: bool}}; ids outside the inventory and non-booleans are refused."""
+        if not isinstance(body, dict) or not isinstance(body.get("visual"), dict):
+            raise ApiError(400, "body must be {visual: {<element id>: true|false}}")
+        known = {e["id"] for e in visual.inventory(self.visual_paths.root) if visual.toggleable(e)}
+        choice = body["visual"]
+        stray = sorted(set(choice) - known)
+        if stray:
+            raise ApiError(422, "unknown visual element", [f"unknown key 'visual.{k}'" for k in stray])
+        bad = [k for k, v in choice.items() if not isinstance(v, bool)]
+        if bad:
+            raise ApiError(422, "visual switches must be true or false", [f"visual.{k} is not a boolean" for k in bad])
+        return choice
+
+    def visual_plan(self, body: object) -> dict:
+        choice = self._visual_choice(body)
+        try:
+            result = visual.plan(choice, self.visual_paths)
+        except (visual.VisualError, core.ConfigError) as exc:
+            raise ApiError(409, str(exc)) from exc
+        config_change = {k: v for k, v in choice.items() if visual.configured(self.visual_paths.root).get(k) != v}
+        return {"id": result["id"], "changes": result["changes"], "skipped": result["skipped"], "config_changes": config_change,
+                "lines": visual.render_plan(result), "restart": "Restart the app to apply."}
+
+    def visual_apply(self, body: object) -> dict:
+        choice = self._visual_choice(body)
+        plan_id = body.get("plan_id") if isinstance(body, dict) else None
+        if not isinstance(plan_id, str) or not plan_id:
+            raise ApiError(400, "plan_id is required: review the list of changes first")
+        try:
+            result = visual.apply(choice, self.visual_paths, expect_id=plan_id, save_config=True)
+        except visual.VisualError as exc:
+            raise ApiError(409, str(exc)) from exc
+        return {"applied": result["applied"], "backup": result["backup"], "lines": visual.render_plan(result),
+                "state": self.visual_state(), "message": "Saved. Restart the app to apply."}
+
+    # ----- options: profiles, extensions, packs -----
+
+    def _project_raw(self) -> dict:
+        path = self.config_path
+        try:
+            data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        except ValueError as exc:
+            raise ApiError(409, f"{path} is not valid JSON ({exc}); fix it by hand first") from exc
+        if not isinstance(data, dict):
+            raise ApiError(409, f"{path}: top level must be an object")
+        return data
+
+    def options_state(self, values: dict | None = None) -> dict:
+        try:
+            values = values if values is not None else compiler.config_values(self._argument(), self.root)
+            lists = options.list_state(self._project_raw(), values, self.root)
+            tree = features.load(self.root)
+            rows = options.rows(lists, self.root)
+            for row in rows:
+                row["feature"] = features.feature_of(row["id"], "", tree, row["kind"], row.get("category", ""))
+            return {"lists": lists, "rows": rows, "error": None}
+        except (options.OptionsError, ext_errors(), compiler.CompileError, ValueError) as exc:     # ValueError: a broken defaults/hooks.json
+            return {"lists": {}, "rows": [], "error": str(exc)}
+
+    def _options_request(self, body: object) -> dict:
+        keys = options.LISTS + options.MAPS
+        if not isinstance(body, dict) or not (set(body) & set(keys)):
+            raise ApiError(400, "body must be {extensions: {mode, enabled}, profiles: {mode, enabled}, hooks: {name: bool}, profile_variants: {profile: variant}}")
+        return {k: body[k] for k in keys if k in body}
+
+    def options_plan(self, body: object) -> dict:
+        request = self._options_request(body)
+        try:
+            state = options.list_state(self._project_raw(), compiler.config_values(self._argument(), self.root), self.root)
+            _data, lines = options.plan(self._project_raw(), state, request)
+        except options.OptionsError as exc:
+            raise ApiError(422, str(exc)) from exc
+        except compiler.CompileError as exc:
+            raise ApiError(409, str(exc)) from exc
+        return {"id": options.plan_id(request, lines, self._file_hash()), "lines": lines or ["Nothing changes."], "file": str(self.config_path)}
+
+    def _file_hash(self) -> str:
+        """Hash of the project config as it is on disk now: a plan is valid only for this exact file (no hand edit in between)."""
+        return hashlib.sha256(self.config_path.read_bytes()).hexdigest() if self.config_path.is_file() else "absent"
+
+    def options_apply(self, body: object) -> dict:
+        request = self._options_request(body)
+        plan_id = body.get("plan_id") if isinstance(body, dict) else None
+        path, old_text = self.config_path, (self.config_path.read_text(encoding="utf-8") if self.config_path.is_file() else None)
+        try:
+            state = options.list_state(self._project_raw(), compiler.config_values(self._argument(), self.root), self.root)
+            data, lines = options.plan(self._project_raw(), state, request)
+        except options.OptionsError as exc:
+            raise ApiError(422, str(exc)) from exc
+        except compiler.CompileError as exc:
+            raise ApiError(409, str(exc)) from exc
+        if plan_id != options.plan_id(request, lines, self._file_hash()):
+            raise ApiError(409, "the plan is out of date: review the changes again")
+        if not lines:
+            return {"lines": ["Nothing changes."], "state": self.options_state(), "backup": None}
+        data.setdefault("schema_version", core.SUPPORTED_VERSION)
+        compiler._atomic_write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        try:
+            core.load_layer_file(path)
+            problems = options.verify(compiler.config_values(self._argument(), self.root), request)
+            if problems:
+                raise ApiError(422, "the written config does not give the wanted result; the old file was restored", problems)
+        except (core.ConfigError, compiler.CompileError) as exc:
+            self._restore(path, old_text)
+            raise ApiError(422, "the written config is invalid; the old file was restored", [str(exc)]) from exc
+        except BaseException:                               # ApiError or anything unexpected: never leave an unchecked file behind
+            self._restore(path, old_text)
+            raise
+        return {"lines": lines, "state": self.options_state(), "backup": None, "message": "Saved. The change applies from the next session."}
+
+    def pack_plan(self, body: object) -> dict:
+        name, action = self._pack_args(body)
+        try:
+            code, out = options.pack_run(self.root, name, action, False)
+        except options.OptionsError as exc:
+            raise ApiError(422, str(exc)) from exc
+        return {"id": options.plan_id(name, action, out), "lines": out.splitlines(), "ok": code == 0}
+
+    def pack_apply(self, body: object) -> dict:
+        name, action = self._pack_args(body)
+        try:
+            code, plan_out = options.pack_run(self.root, name, action, False)
+            if body.get("plan_id") != options.plan_id(name, action, plan_out):
+                raise ApiError(409, "the plan is out of date: review the changes again")
+            if code:
+                raise ApiError(422, f"the plan failed, nothing was changed:\n{plan_out}")
+            code, out = options.pack_run(self.root, name, action, True)
+        except options.OptionsError as exc:
+            raise ApiError(422, str(exc)) from exc
+        if code:
+            raise ApiError(500, f"{action} {name} failed (exit {code})", out.splitlines())
+        return {"lines": out.splitlines(), "state": self.options_state(), "message": f"{action} {name}: done."}
+
+    @staticmethod
+    def _pack_args(body: object) -> tuple[str, str]:
+        if not isinstance(body, dict) or not isinstance(body.get("name"), str) or body.get("action") not in ("install", "remove"):
+            raise ApiError(400, "body must be {name, action: install|remove}")
+        return body["name"], body["action"]
 
     # ----- preview and save -----
 
-    def _read_payload(self, body: object) -> tuple[dict, list[str] | None]:
+    def _read_payload(self, body: object) -> tuple[dict, list[str] | None, dict | None, dict | None]:
         if not isinstance(body, dict) or not isinstance(body.get("rules"), dict):
-            raise ApiError(400, "body must be {rules: {mode, groups, ids}, actions: [...]}")
+            raise ApiError(400, "body must be {rules: {mode, groups, ids}, load: {layers, groups, ids}, actions: [...]}")
         rules = body["rules"]
         stray = sorted(set(rules) - {"mode", "groups", "ids"})
         if stray:
@@ -143,27 +317,45 @@ class Session:
         if acts is not None and not (isinstance(acts, list) and all(isinstance(a, str) for a in acts)):
             raise ApiError(400, "actions must be a list of action names")
         fragment = {"schema_version": core.SUPPORTED_VERSION, "compile": {"rules": choice}}
+        load = body.get("load")
+        if load is not None:
+            stray = sorted(set(load) - set(compiler.LOAD_KEYS)) if isinstance(load, dict) else ["(not an object)"]
+            if stray:
+                raise ApiError(422, "the choice does not match the config schema", [f"unknown key 'compile.load.{k}'" for k in stray])
+            fragment["compile"]["load"] = load
+        gload = body.get("global_load")
+        if gload is not None:
+            stray = sorted(set(gload) - set(compiler.LOAD_KEYS)) if isinstance(gload, dict) else ["(not an object)"]
+            if stray:
+                raise ApiError(422, "the choice does not match the config schema", [f"unknown key 'compile.global_load.{k}'" for k in stray])
+            fragment["compile"]["global_load"] = gload
         if acts is not None:
             fragment["compile"]["actions"] = {"enabled": acts}
         problems = core.validate(fragment, core._schema(), "$")
         if problems:
             raise ApiError(422, "the choice does not match the config schema", problems)
-        return choice, acts
+        def norm(v):
+            return {k: dict(v.get(k) or {}) for k in compiler.LOAD_KEYS} if v is not None else None
+        return choice, acts, norm(load), norm(gload)
 
     def preview(self, body: object) -> dict:
         """Sizes of the compiled result for a choice that is not saved. Errors are returned, not raised (the page shows them)."""
-        choice, acts = self._read_payload(body)
+        choice, acts, load, gload = self._read_payload(body)
         try:
-            result = compiler.compile_project(self._argument(), self.root, choice=choice, dry_run=True, actions=acts)
+            result = compiler.compile_project(self._argument(), self.root, choice=choice, dry_run=True, actions=acts, load=load,
+                                              global_load_override=gload)
+            items = self._items(load, gload)
         except compiler.CompileError as exc:
             return {"ok": False, "errors": [str(exc)]}
         glob = result["global_chars"]
+        cold = result["on_demand_chars"] + result["global_on_demand_chars"]
         return {"ok": True, "errors": [], "project_chars": result["chars"], "global_chars": glob, "total_chars": glob + result["chars"],
                 "project_tokens": compiler.tokens(result["chars"]), "global_tokens": compiler.tokens(glob),
-                "total_tokens": compiler.tokens(glob + result["chars"]), "fits": result["fits"], "rules": result["rules"]}
+                "total_tokens": compiler.tokens(glob + result["chars"]), "on_demand_chars": cold, "on_demand_tokens": compiler.tokens(cold),
+                "fits": result["fits"], "rules": result["rules"], "levels": {i["id"]: i["level"] for i in items}}
 
     def save(self, body: object) -> dict:
-        choice, acts = self._read_payload(body)
+        choice, acts, load, gload = self._read_payload(body)
         if not self.project_json.is_file():
             raise ApiError(409, f"project '{self.key}' has no local/projects/{self.key}/project.json; run `sox project init` first")
         check = self.preview(body)
@@ -182,15 +374,25 @@ class Session:
             raise ApiError(409, f"{path}: key 'compile' is not a plain object; edit it by hand")
         data["compile"] = section
         data["compile"]["rules"] = choice
+        if load is not None:
+            data["compile"]["load"] = load
         if acts is not None:
             data["compile"]["actions"] = {"enabled": list(dict.fromkeys(acts))}
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        wide_path = self.base / "local" / "overrides" / "config.json"
+        wide_old = wide_path.read_text(encoding="utf-8") if wide_path.is_file() else None
+        wide_text = self._machine_wide_text(wide_path, wide_old, gload) if gload is not None else None
+        backup = None
+        if wide_text is not None and wide_text != wide_old:
+            backup = str(visual._backup())
+            compiler._atomic_write(wide_path, wide_text)
         compiler._atomic_write(path, text)
         try:
             core.load_layer_file(path)
             result = compiler.compile_project(self._argument(), self.root)
         except (core.ConfigError, compiler.CompileError) as exc:
             self._restore(path, old_text)
+            self._restore(wide_path, wide_old)
             raise ApiError(422, "the saved config did not compile; the old file was restored", [str(exc)]) from exc
         link = None
         target = self.repo / delivery.LINK_NAME
@@ -198,7 +400,26 @@ class Session:
             link = delivery.link(self.repo, Path(result["file"]), compiler.compiled_dir(self.root))
         return {"saved": str(path), "compiled": {"changed": result["changed"], "chars": result["chars"], "file": result["file"],
                                                   "fits": result["fits"]},
-                "link": link, "preview": check, "message": "Saved and compiled. The change applies from the next session."}
+                "link": link, "preview": check, "backup": backup, "message": "Saved and compiled. The change applies from the next session."}
+
+    @staticmethod
+    def _machine_wide_text(path: Path, old_text: str | None, gload: dict) -> str:
+        """The machine-wide override file with compile.global_load replaced; nothing else in it is touched."""
+        try:
+            data = json.loads(old_text) if old_text else {"schema_version": core.SUPPORTED_VERSION}
+        except ValueError as exc:
+            raise ApiError(409, f"{path} is not valid JSON ({exc}); fix it by hand first") from exc
+        section = data.get("compile", {}) if isinstance(data, dict) else None
+        if not isinstance(section, dict) or core._directive(section):
+            raise ApiError(409, f"{path}: key 'compile' is not a plain object; edit it by hand")
+        data["compile"] = section
+        if any(gload.values()):
+            section["global_load"] = gload
+        else:
+            section.pop("global_load", None)
+            if not section:
+                del data["compile"]
+        return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
     @staticmethod
     def _restore(path: Path, old_text: str | None) -> None:
@@ -206,6 +427,11 @@ class Session:
             path.unlink(missing_ok=True)
         else:
             compiler._atomic_write(path, old_text)
+
+
+def ext_errors():
+    import extensions
+    return extensions.ExtensionError
 
 
 def _label(source: str, base: Path) -> str:
@@ -228,6 +454,7 @@ class Guard:
         self.last_request = now
         self.last_ping: float | None = None
         self.bye_at: float | None = None
+        self.saved_at: float | None = None
 
     def touch(self, ping: bool = False) -> None:
         now = time.monotonic()
@@ -238,8 +465,13 @@ class Guard:
     def bye(self) -> None:
         self.bye_at = time.monotonic()
 
+    def saved(self) -> None:
+        self.saved_at = time.monotonic()
+
     def reason(self, now: float | None = None) -> str | None:
         now = time.monotonic() if now is None else now
+        if self.saved_at is not None and now - self.saved_at > SAVED_GRACE:
+            return "saved"
         if self.bye_at is not None and now - self.bye_at > self.bye_grace:
             return "page closed"
         if self.last_ping is not None and now - self.last_ping > self.heartbeat_timeout:
@@ -253,18 +485,17 @@ class ConfigServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
 
-    def __init__(self, session: Session, port: int = 0, token: str | None = None, idle_timeout: float = IDLE_TIMEOUT,
+    def __init__(self, session: Session, port: int = 0, idle_timeout: float = IDLE_TIMEOUT,
                  heartbeat_timeout: float = HEARTBEAT_TIMEOUT, bye_grace: float = BYE_GRACE) -> None:
         super().__init__(("127.0.0.1", port), _Handler)
         self.session = session
-        self.token = token or secrets.token_urlsafe(24)
         self.guard = Guard(idle_timeout, heartbeat_timeout, bye_grace)
         self.stop_reason: str | None = None
         self.port = self.server_address[1]
 
     @property
     def url(self) -> str:
-        return f"http://127.0.0.1:{self.port}/?t={self.token}"
+        return f"http://127.0.0.1:{self.port}/"
 
     def run(self, poll: float = 0.5) -> str:
         """Serve until the guard says stop; returns the reason."""
@@ -301,10 +532,6 @@ class _Handler(BaseHTTPRequestHandler):
         if origin is not None and origin not in {f"http://{h}" for h in self._allowed_hosts()}:
             raise ApiError(403, "unexpected Origin")
 
-    def _check_token(self, given: str | None) -> None:
-        if not given or not hmac.compare_digest(given, self.server.token):
-            raise ApiError(403, "bad or missing session token")
-
     # ----- replies -----
 
     def _send(self, status: int, body: bytes, kind: str) -> None:
@@ -332,13 +559,10 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             self._check_origin()
             url = urlsplit(self.path)
-            query = parse_qs(url.query)
             if url.path == "/":
-                self._check_token((query.get("t") or [""])[0])
                 self.server.guard.touch()
                 self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             elif url.path == "/api/state":
-                self._check_token(self.headers.get("X-Sox-Token"))
                 self.server.guard.touch()
                 self._json(200, self.server.session.state())
             else:
@@ -350,9 +574,7 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             self._check_origin()
             url = urlsplit(self.path)
-            token = self.headers.get("X-Sox-Token") or (parse_qs(url.query).get("t") or [""])[0]
-            self._check_token(token)
-            if url.path == "/api/bye":                       # sendBeacon cannot set headers, so the token may come in the query
+            if url.path == "/api/bye":
                 self.server.guard.bye()
                 self._json(200, {"ok": True})
                 return
@@ -362,8 +584,21 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": True})
             elif url.path == "/api/preview":
                 self._json(200, self.server.session.preview(body))
+            elif url.path == "/api/visual/plan":
+                self._json(200, self.server.session.visual_plan(body))
+            elif url.path == "/api/visual/apply":
+                self._json(200, self.server.session.visual_apply(body))
+            elif url.path == "/api/options/plan":
+                self._json(200, self.server.session.options_plan(body))
+            elif url.path == "/api/options/apply":
+                self._json(200, self.server.session.options_apply(body))
+            elif url.path == "/api/pack/plan":
+                self._json(200, self.server.session.pack_plan(body))
+            elif url.path == "/api/pack/apply":
+                self._json(200, self.server.session.pack_apply(body))
             elif url.path == "/api/save":
                 self._json(200, self.server.session.save(body))
+                self.server.guard.saved()                    # the server stops a moment after a successful save
             else:
                 raise ApiError(404, "not found")
         except ApiError as exc:

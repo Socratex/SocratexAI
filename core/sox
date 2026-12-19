@@ -503,6 +503,11 @@ def cmd_configure(args: argparse.Namespace) -> int:
 
     try:
         session = configurator.Session(args.project or os.getcwd(), _root(args))
+        if not session.project_json.is_file():      # an unregistered project cannot be saved: register it first
+            if args.storage != "local":
+                print("\n".join(project_check.init_project(str(session.repo), True, _root(args))))
+            print("\n".join(knowledge.init_knowledge(session.repo, True, _root(args), None, None, None, None, args.storage)))
+            print(f"Project {session.key} was not registered: ran `sox project init` with storage {args.storage}.", flush=True)
         server = configurator.ConfigServer(session, args.port, idle_timeout=args.idle_timeout)
     except configurator.ApiError as exc:
         print(f"error: configure: {exc.message}", file=sys.stderr)
@@ -518,6 +523,40 @@ def cmd_configure(args: argparse.Namespace) -> int:
         print(f"stopped: {server.run()}")
     except KeyboardInterrupt:
         print("stopped: interrupted")
+    return 0
+
+
+def cmd_visual(args: argparse.Namespace) -> int:
+    """`sox visual list [--json]` and `sox visual apply [--plan | --yes]`: machine-wide visual switches (core/visual.py).
+    apply shows the planned changes by default; --yes backs up and writes only the allowed keys."""
+    import visual
+
+    root = _root(args)
+    try:
+        paths = visual.default_paths(root)
+        if args.action == "list":
+            rows = visual.listing(paths)
+            if args.json:
+                print(json.dumps(rows, indent=2, ensure_ascii=False))
+                return 0
+            for row in rows:
+                want = "-" if not row["toggle"] else ("on" if row["wanted"] else "off")
+                flag = "  <- differs from config" if row["mismatch"] else ""
+                print(f"{row['id']:<12} state={row['state']:<13} config={want:<4} {row['title']}{flag}")
+                if row["note"]:
+                    print(f"{'':<12} {row['note']}")
+            return 0
+        result = visual.apply(None, paths) if args.yes and not args.plan else visual.plan(None, paths)
+    except visual.VisualError as exc:
+        print(f"error: visual: {exc}", file=sys.stderr)
+        return 1
+    print("\n".join(visual.render_plan(result)))
+    if args.yes and not args.plan:
+        print(f"backup: {result['backup']}" if result["backup"] else "nothing written")
+        if result["changes"]:
+            print("Restart the app to apply.")
+    elif result["changes"]:
+        print("Plan only. Add --yes to back up and write; restart the app afterwards.")
     return 0
 
 
@@ -846,7 +885,18 @@ def build_parser() -> argparse.ArgumentParser:
     configure_cmd.add_argument("--project", help="project repo folder (default: the current folder)")
     configure_cmd.add_argument("--no-open", action="store_true", help="print the address, do not open a browser")
     configure_cmd.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: a random free port)")
+    configure_cmd.add_argument("--storage", choices=knowledge.STORAGE_MODES, default="local",
+                               help="where `sox project init` keeps the data when the project is not registered yet (default local: nothing is added to the repo)")
     configure_cmd.add_argument("--idle-timeout", type=float, default=15 * 60, help="stop after this many seconds without requests (default 900)")
+    visual_cmd = top.add_parser("visual", help="machine-wide visual switches (lot-map, Flow dots, limits bar, task bar): list the real state, plan or apply")
+    visual_sub = visual_cmd.add_subparsers(dest="action", required=True)
+    visual_list = visual_sub.add_parser("list", help="every visual element with its real state (on, off, not-installed) and the config value")
+    visual_list.add_argument("--json", action="store_true")
+    visual_list.add_argument("--root", help=argparse.SUPPRESS)
+    visual_apply = visual_sub.add_parser("apply", help="make settings.json match the config section `visual` (default: only show the plan)")
+    visual_apply.add_argument("--plan", action="store_true", help="show the changes, write nothing (default)")
+    visual_apply.add_argument("--yes", action="store_true", help="back up the agent config, then write the allowed keys")
+    visual_apply.add_argument("--root", help=argparse.SUPPRESS)
     actions_cmd = top.add_parser("actions", help="skill actions behind the one `sox` skill: build the index, list, resolve a phrase")
     actions_sub = actions_cmd.add_subparsers(dest="action", required=True)
     actions_index = actions_sub.add_parser("index", parents=[root_opt_rules], help="join skills and defaults/actions.json, validate, write state/actions-index.json; exit 1 on errors")
@@ -916,6 +966,8 @@ for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
 COMMANDS[("context", None)] = cmd_context
 COMMANDS[("compile", None)] = cmd_compile
 COMMANDS[("configure", None)] = cmd_configure
+for _action in ("list", "apply"):
+    COMMANDS[("visual", _action)] = cmd_visual
 COMMANDS[("rules", "index")] = cmd_rules
 for _action in ("index", "list", "resolve"):
     COMMANDS[("actions", _action)] = cmd_actions

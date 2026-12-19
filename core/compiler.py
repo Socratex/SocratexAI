@@ -9,6 +9,10 @@ Sources are rule atoms (core/rules.py): a Markdown file with `<!-- rule: group.n
 (`file` is `<path>#<id>`, `source` the path); a file without markers stays one whole item. `rules=None` selects every rule;
 a set of ids selects those (plus shared rules) and must keep every `required` rule, otherwise CompileError.
 
+Load levels (SPEC decision 21): every rule or whole file is `always` (full text in compiled), `on-demand` (one index line in
+compiled, full text in <folder>/rules/<id>.md, read when the condition holds) or `off`. Defaults rebuild 3.1: core, style,
+routing and PROJECT.md always, the rest on demand; `compile.load` overrides per layer, group or id; `required` stays always.
+
 Everything under compiled/ is derived and git-ignored. Writes go through a temp file and rename."""
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ import core
 import knowledge
 import rules as rule_atoms
 
-VERSION = 2
+VERSION = 3
 LIMIT = 9000                      # chars the hook may inject whole (the hook context cap is about 10,000; measured)
 GLOBAL_KEY = "_GLOBAL"
 CHARS_PER_TOKEN = 4               # rough estimate; real tokenizers differ by language and content
@@ -91,12 +95,21 @@ def _section(text: str, needle: str) -> str:
     return "\n".join(out).strip()
 
 
+LEVELS = ("always", "on-demand", "off")
+PROJECT_ALWAYS_MAX = 3000         # chars: a PROJECT.md above this is not worth its place in every session; it goes on demand
+LOAD_KEYS = ("layers", "groups", "ids")
+_WHEN_BY_FILE = {"DOMAIN.md": "changing business logic or a domain term is unclear",
+                 "DEVIATIONS.md": "writing or reviewing code (where this project differs from the standards)",
+                 "AGENTS.md": "the work touches this repo's own rules",
+                 "GROUP.md": "the work touches the shared facts of the project group"}
+
+
 # ---------- sources ----------
 
-def _items_for(path: str, text: str | None, why: str, layer: str | None, inline: bool) -> list[dict]:
+def _items_for(path: str, text: str | None, why: str, layer: str | None, inline: bool, when: str = "") -> list[dict]:
     """One item per rule for a file with markers, else one whole-file item. Selection happens later (select_items), so the
     required and uniqueness checks see every rule of every compiled file."""
-    base = {"why": why, "inline": inline, **({"layer": layer} if layer else {})}
+    base = {"why": why, "inline": inline, **({"layer": layer} if layer else {}), **({"when": when} if when else {})}
     try:
         atoms = rule_atoms.parse_text(text)["rules"] if text and inline and path.endswith(".md") else []
     except rule_atoms.RuleError as exc:
@@ -202,7 +215,8 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
         text = _read(path) if row["exists"] else None
         if row["exists"] and text is None:
             raise CompileError(f"cannot read {path}")
-        items += _items_for(row["file"], text, row["why"], row["layer"], path.name not in REFERENCE_NAMES)
+        items += _items_for(row["file"], text, row["why"], row["layer"], path.name not in REFERENCE_NAMES,
+                            row.get("load_when") or row.get("when") or "")
     extra = []
     repo, _ = knowledge._split_project_arg(project)
     if repo is not None:
@@ -219,11 +233,161 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
         items.append({"file": "(config) actions", "source": "(config) actions", "why": "skill action triggers", "layer": "project",
                       "text": "\n".join(lines), "inline": True})
     key = result["project"]["key"] or (repo.name if repo else str(project))
-    return key, select_items(items, rules)
+    return key, select_items(apply_overrides(items, root), rules)
+
+
+def apply_overrides(items: list[dict], root: Path | None = None) -> list[dict]:
+    """Rules that carry `overrides=<id> mode=replace|append`. A replace drops the overridden rule from the project part and
+    the overriding rule takes its place; an append keeps both. The overriding rule must come from a later layer than the one
+    it overrides (items are in layer order), and a machine-wide rule can only be appended to, because every project shares
+    the machine-wide part. Each overriding item gets `overrides` and `override_mode` so the configurator can show it."""
+    wide = {i["rule"] for i in global_sources(root) if "rule" in i}
+    position = {i["rule"]: n for n, i in enumerate(items) if "rule" in i}
+    dropped: set[str] = set()
+    out = [dict(i) for i in items]
+    for n, item in enumerate(out):
+        atom = item.get("atom") or {}
+        target, mode = atom.get("overrides"), atom.get("mode")
+        if not target:
+            continue
+        if target in wide:
+            if mode == "replace":
+                raise CompileError(f"rule '{item['rule']}' cannot replace the machine-wide rule '{target}': every project shares it; "
+                                   "use mode=append or switch the rule off at machine level")
+        elif target not in position:
+            raise CompileError(f"rule '{item['rule']}' overrides '{target}', which is not part of this project's rules")
+        elif position[target] >= n:
+            raise CompileError(f"rule '{item['rule']}' comes before '{target}', which it overrides: "
+                               "an override must come after the rule it overrides (a later layer or a later place in the file)")
+        item["overrides"], item["override_mode"] = target, mode
+        if mode == "replace" and target in position:
+            dropped.add(target)
+    return [i for i in out if i.get("rule") not in dropped]
+
+
+# ---------- load levels ----------
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "file"
+
+
+def _whole_id(item: dict) -> str:
+    """Stable id of a whole-file item (no rule markers): <group>.<file> for group files, else <layer>.<file>."""
+    parts = Path(item["source"]).parts
+    stem = _slug(Path(item["source"]).stem)
+    if "groups" in parts and parts.index("groups") + 1 < len(parts) - 1:
+        return f"{_slug(parts[parts.index('groups') + 1])}.{stem}"
+    return f"{_slug(item.get('layer') or 'global')}.{stem}"
+
+
+def default_level(item: dict, scope: str) -> str:
+    """The 3.1 behaviour: machine-wide rules, config lines, required rules and PROJECT.md always; everything else on demand."""
+    if item.get("required") or scope == "global" or item["source"].startswith("("):
+        return "always"
+    return "always" if Path(item["source"]).name == "PROJECT.md" and item.get("small_project", True) else "on-demand"
+
+
+def load_from_values(values: dict) -> dict:
+    """The `compile.load` section with its defaults: {layers, groups, ids}."""
+    section = ((values.get("compile") or {}).get("load")) or {}
+    return {k: dict(section.get(k) or {}) for k in LOAD_KEYS}
+
+
+def builtin_levels(root: Path | None = None) -> dict:
+    """defaults/load-levels.json: {ids: {id: level}, when: {id: condition}} that replaces the plain default for single rules."""
+    try:
+        data = json.loads((_base(root) / "defaults" / "load-levels.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    return {"ids": dict(data.get("ids") or {}), "when": dict(data.get("when") or {})}
+
+
+def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set[str] = frozenset(),
+                 builtin: dict | None = None) -> list[dict]:
+    """Copies of the inline items with `id`, `level` and `when`. Precedence: config ids, groups, layers, then the built-in
+    table (defaults/load-levels.json), then the plain default; `required` rules stay always (an explicit id below always is
+    an error). Unknown layers, groups and ids are errors, so a typo cannot pass; naming a machine-wide id in a project
+    choice is an error too."""
+    builtin = builtin or {"ids": {}, "when": {}}
+    load = {k: dict((load or {}).get(k) or {}) for k in LOAD_KEYS}
+    out, seen = [], set()
+    for item in items:
+        if not item.get("inline", True) or item["text"] is None:
+            out.append(dict(item))
+            continue
+        ident = item.get("rule") or _whole_id(item)
+        while ident in seen and "rule" not in item:
+            ident += "-2"
+        seen.add(ident)
+        out.append({**item, "id": ident})
+    layers = {i.get("layer", "global") for i in out if "id" in i}
+    groups = {i["group"] for i in out if "id" in i and "group" in i}
+    ids = {i["id"] for i in out if "id" in i}
+    problems = [f"load.layers: unknown layer '{k}' (this part has: {', '.join(sorted(layers))})" for k in load["layers"] if k not in layers]
+    problems += [f"load.groups: unknown rule group '{k}' (this part has: {', '.join(sorted(groups))})" for k in load["groups"] if k not in groups]
+    problems += [f"load.ids: rule '{k}' belongs to the machine-wide rules, which every project shares" if k in wide_ids else
+                 f"load.ids: '{k}' is not part of this part's sources (see `sox rules index`)" for k in load["ids"] if k not in ids]
+    problems += [f"load.{kind}: '{k}' must be one of {list(LEVELS)}, not '{v}'" for kind in LOAD_KEYS for k, v in load[kind].items() if v not in LEVELS]
+    sizes: dict[str, int] = {}
+    for item in out:
+        if "id" in item and Path(item["source"]).name == "PROJECT.md":
+            sizes[item["source"]] = sizes.get(item["source"], 0) + len(item["text"])
+    for item in out:
+        if "id" in item and item["source"] in sizes:
+            item["small_project"] = sizes[item["source"]] <= PROJECT_ALWAYS_MAX
+    for item in out:
+        if "id" in item and item.get("required") and load["ids"].get(item["id"], "always") != "always":
+            problems.append(f"load.ids: required rule '{item['id']}' cannot be below always")
+    if problems:
+        raise CompileError("compile.load: " + "; ".join(problems))
+    for item in out:
+        if "id" not in item:
+            continue
+        level = load["ids"].get(item["id"]) or load["groups"].get(item.get("group", "")) or load["layers"].get(item.get("layer", "global")) \
+            or builtin["ids"].get(item["id"]) or default_level(item, scope)
+        item["level"] = "always" if item.get("required") else level
+        item["when"] = item.get("when") or builtin["when"].get(item["id"]) or _WHEN_BY_FILE.get(Path(item["source"]).name, "")
+        item["default_level"] = builtin["ids"].get(item["id"]) or default_level(item, scope)
+    return out
+
+
+def _item_title(item: dict) -> str:
+    """A short title: the marker title, else the first line of the text that is not a quote; a whole file uses its description."""
+    atom = item.get("atom")
+    title = atom["title"] if atom and atom.get("title") else item["why"]
+    if title.lstrip().startswith(">"):
+        title = next((ln.strip().lstrip("#").strip() for ln in item["text"].splitlines()
+                      if ln.strip() and not ln.lstrip().startswith(">")), "")
+    return re.sub(r"\s+", " ", title).strip()[:60]
+
+
+def _title_adds(item: dict) -> bool:
+    """False when every word of the title already appears in the id (ids are mostly slugs of the title): the index line then
+    shows the id alone."""
+    words = set(_slug(item["id"].split(".", 1)[-1]).split("-")) | set(_slug(item["id"].split(".", 1)[0]).split("-"))
+    return not set(_slug(_item_title(item)).split("-")) <= words
+
+
+def level_of(item: dict) -> str:
+    return item.get("level", "always")
+
+
+def on_demand(items: list[dict]) -> list[dict]:
+    return [i for i in items if i.get("text") is not None and level_of(i) == "on-demand" and i.get("inline", True)]
+
+
+def visible(items: list[dict]) -> list[dict]:
+    """The items that are rendered inline: not off, not on demand."""
+    return [i for i in items if level_of(i) == "always"]
+
+
+def rule_files(items: list[dict]) -> dict[str, str]:
+    """{rules/<id>.md: full text} of the on-demand items (the rule text, byte for byte as in the source, frontmatter of whole files stripped)."""
+    return {f"rules/{i['id']}.md": ((i["text"] if "rule" in i else _strip_frontmatter(i["text"])).strip() + "\n") for i in on_demand(items)}
 
 
 def sources_hash(kind: str, items: list[dict]) -> str:
-    rows = [[i["file"], _sha(i["text"]), bool(i.get("inline", True))] for i in items]
+    rows = [[i["file"], _sha(i["text"]), bool(i.get("inline", True)), level_of(i)] for i in items]
     return hashlib.sha256(json.dumps([VERSION, kind, rows], ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
@@ -250,24 +414,86 @@ def _title(item: dict) -> str:
     return Path(source).name if source.startswith("/") else source
 
 
-def render_global(items: list[dict]) -> str:
+def _index_lines(items: list[dict], rules_dir: str) -> list[str]:
+    """The on-demand index: one line per rule (id, title, when to read, path of the full text)."""
+    by_when: dict[str, list[dict]] = {}
+    for i in on_demand(items):
+        by_when.setdefault(i["when"], []).append(i)
+    if not by_when:
+        return []
+    out = ["", "## Rules on demand (not loaded)", "",
+           f"Rule <id> = file {rules_dir}/<id>.md: Read it when the condition holds, never guess it. `p{{a,b}}` = p+a, p+b."]
+    for when, group in by_when.items():
+        out += ["", f"Read when {when}:" if when else "Read when the task touches the topic of the id:"] + _index_run(group)
+    return out
+
+
+def _boundary_prefix(first: str, second: str) -> str:
+    """The common prefix of two ids, cut after its last `-` or `.`."""
+    prefix = os.path.commonprefix([first, second])
+    return prefix[:max(prefix.rfind("-"), prefix.rfind(".")) + 1]
+
+
+def _index_run(group: list[dict]) -> list[str]:
+    """Index lines for one condition: neighbours with a common id prefix of 12+ chars become one `prefix{a,b,c}` line."""
+    lines: list[str] = []
+    run: list[dict] = []
+    prefix = ""
+
+    def flush() -> None:
+        if len(run) >= 3 and len(prefix) >= 12:
+            lines.append(f"- {prefix}{{" + ",".join(i["id"][len(prefix):] for i in run) + "}")
+        else:
+            lines.extend(f"- {i['id']}" + (f" | {_item_title(i)}" if _title_adds(i) else "") for i in run)
+        run.clear()
+
+    for item in group:
+        merged = _boundary_prefix(prefix or item["id"], item["id"]) if run else item["id"]
+        if run and len(merged) < 12:
+            flush()
+            merged = item["id"]
+        run.append(item)
+        prefix = merged
+    flush()
+    return lines
+
+
+def render_global(items: list[dict], rules_dir: str = "rules") -> str:
     parts = ["# SocratexAI compiled: global", "",
              "Machine-wide rules, generated by `sox compile --global`. Do not edit; change the sources and recompile."]
-    for item, body in _blocks(items):
-        parts += ["", f"## {_title(item)} - {item['why']}", "", body]
-    return "\n".join(parts).rstrip() + "\n"
+    for item, body in _blocks(visible(items)):
+        parts += ["", f"## {_title(item)} - {item['why']}", "", _directives_text(item, body)]
+    return "\n".join(parts + _index_lines(items, rules_dir)).rstrip() + "\n"
 
 
-def render_project(key: str, items: list[dict]) -> str:
+def _directives_text(item: dict, body: str) -> str:
+    """defaults/DIRECTIVES.json as one line per row (`when -> follow`): the same rows, without the JSON punctuation."""
+    if not item["source"].endswith("DIRECTIVES.json"):
+        return body
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return body
+    if not data.get("rows"):
+        return body
+    lines = ["Row: what you are about to do -> which document applies (paths relative to the SocratexAI root unless `project:`)."]
+    lines += [f"- {r['when']} -> {r['follow']}" for r in data.get("rows", [])]
+    if data.get("enforced_by_hooks"):
+        lines.append(data["enforced_by_hooks"])
+    return "\n".join(lines) if lines else body
+
+
+def render_project(key: str, items: list[dict], rules_dir: str = "rules") -> str:
     parts = [f"# SocratexAI compiled: {key}", "",
              "Project layers only (preferences, group, project knowledge); a later section wins on conflict. "
-             "Machine-wide rules are in compiled/_GLOBAL/CLAUDE.md and are not repeated here."]
+             "Machine-wide rules: compiled/_GLOBAL/CLAUDE.md."]
     reference = []
-    for item, body in _blocks([i for i in items if i["inline"]]):
+    for item, body in _blocks([i for i in visible(items) if i["inline"]]):
         parts += ["", f"## [{item['layer']}] {_title(item)} - {item['why']}", "", body]
     for item in items:
         if item["text"] is not None and not item["inline"]:
             reference.append(f"- {item['file']} - {item['why']}")
+    parts += _index_lines(items, rules_dir)
     if reference:
         parts += ["", "## Reference files (read on demand, not inlined)", ""] + reference
     return "\n".join(parts).rstrip() + "\n"
@@ -277,7 +503,7 @@ def _file_totals(items: list[dict]) -> list[tuple[dict, str]]:
     """(first item with `source`, joined text) per file, reference files included, for the digest listing."""
     out: list[tuple[dict, str]] = []
     for item in items:
-        if item["text"] is None:
+        if item["text"] is None or level_of(item) == "off":
             continue
         source = item.get("source", item["file"])
         if out and out[-1][0]["source"] == source:
@@ -335,8 +561,22 @@ def _store(folder: Path, files: dict[str, str], manifest: dict, force: bool) -> 
             return False
     for name, text in files.items():
         _atomic_write(folder / name, text)
+    for stale in (folder / "rules").glob("*.md") if (folder / "rules").is_dir() else []:
+        if f"rules/{stale.name}" not in files:
+            stale.unlink()
     _atomic_write(folder / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     return True
+
+
+def global_load(root: Path | None = None) -> dict:
+    """`compile.global_load` of the machine-wide config layers (a project cannot change how the shared _GLOBAL part loads)."""
+    section = ((config_values(None, root).get("compile") or {}).get("global_load")) or {}
+    return {k: dict(section.get(k) or {}) for k in LOAD_KEYS}
+
+
+def leveled_global(root: Path | None = None, rules: set[str] | None = None, load: dict | None = None) -> list[dict]:
+    """The machine-wide items with load levels applied (`load`: preview override of the global choice)."""
+    return apply_levels(global_sources(root, rules), load if load is not None else global_load(root), "global", builtin=builtin_levels(root))
 
 
 def compile_global(root: Path | None = None, force: bool = False, rules: set[str] | None = None, checked: bool = False) -> dict:
@@ -345,12 +585,13 @@ def compile_global(root: Path | None = None, force: bool = False, rules: set[str
     everything = global_sources(root)
     if not checked:
         check_rules(rules, root, everything)
-    items = select_items(everything, rules)
-    text = render_global(items)
-    manifest = {"version": VERSION, "kind": "global", "hash": sources_hash("global", items), "chars": len(text),
-                "sources": [{"file": i["file"], "sha256": _sha(i["text"])} for i in items]}
     folder = compiled_dir(root) / GLOBAL_KEY
-    changed = _store(folder, {"CLAUDE.md": text}, manifest, force)
+    items = leveled_global(root, rules)
+    text = render_global(items, str(folder / "rules"))
+    manifest = {"version": VERSION, "kind": "global", "hash": sources_hash("global", items), "chars": len(text),
+                "sources": [{"file": i["file"], "sha256": _sha(i["text"]), "level": level_of(i)} for i in items],
+                "on_demand": sorted(i["id"] for i in on_demand(items))}
+    changed = _store(folder, {"CLAUDE.md": text, **rule_files(items)}, manifest, force)
     return {"key": GLOBAL_KEY, "dir": str(folder), "changed": changed, "chars": len(text), "file": str(folder / "CLAUDE.md")}
 
 
@@ -418,32 +659,43 @@ def resolve_choice(choice: dict, global_items: list[dict], project_items: list[d
 
 
 def compile_project(project: str, root: Path | None = None, force: bool = False, rules: set[str] | None = None,
-                    choice: dict | None = None, dry_run: bool = False, actions: list[str] | None = None) -> dict:
+                    choice: dict | None = None, dry_run: bool = False, actions: list[str] | None = None,
+                    load: dict | None = None, global_load_override: dict | None = None) -> dict:
     """Compile the project part (and refresh _GLOBAL). Raises CompileError; on error nothing of the project is touched.
     `rules` selects rule ids directly (None: all). Without it the choice decides: `choice` ({mode, groups, ids}, from the
-    command line) or else the config layers (`compile.rules`); no config means mode all. A selection that omits a required
-    rule is rejected before anything is written. `dry_run` computes and checks everything and writes nothing."""
+    command line) or else the config layers (`compile.rules`); no config means mode all. `load` ({layers, groups, ids}) sets
+    the load levels instead of the config (`compile.load`). A selection that omits a required rule is rejected before
+    anything is written. `dry_run` computes and checks everything and writes nothing."""
     key, everything = project_sources(project, root, actions=actions)
     wide_items = global_sources(root)
     selected_by = "ids"
+    values = None
+    if rules is None or load is None:
+        values = config_values(project, root)
     if rules is None:
-        choice = choice or choice_from_values(config_values(project, root))
+        choice = choice or choice_from_values(values)
         rules = resolve_choice(choice, wide_items, everything, root)
         selected_by = choice.get("mode", "all")
     check_rules(rules, root, wide_items + everything)
-    items = select_items(everything, rules)
     folder = compiled_dir(root) / _safe_dir_name(key)
-    text = render_project(key, items)
+    wide = leveled_global(root, rules, global_load_override)
+    items = apply_levels(select_items(everything, rules), load if load is not None else load_from_values(values), "project",
+                         {i["id"] for i in wide if "id" in i}, builtin_levels(root))
+    text = render_project(key, items, str(folder / "rules"))
     digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))
     if dry_run:
+        glob_text = render_global(wide, str(compiled_dir(root) / GLOBAL_KEY / "rules"))
         return {"key": key, "dir": str(folder), "changed": False, "dry_run": True, "chars": len(text), "digest_chars": len(digest),
-                "global_chars": len(render_global(select_items(wide_items, rules))), "fits": len(text) <= LIMIT, "mode": selected_by, "rules": sorted(i["rule"] for i in items if "rule" in i)}
+                "global_chars": len(glob_text), "fits": len(text) <= LIMIT, "mode": selected_by,
+                "rules": sorted(i["rule"] for i in items if "rule" in i and level_of(i) != "off"),
+                "on_demand_chars": sum(len(i["text"]) for i in on_demand(items)),
+                "global_on_demand_chars": sum(len(i["text"]) for i in on_demand(wide))}
     glob = compile_global(root, force, rules, checked=True)
     manifest = {"version": VERSION, "kind": "project", "project": key, "hash": sources_hash("project:" + key, items),
                 "chars": len(text), "digest_chars": len(digest), "limit": LIMIT,
-                "sources": [{"file": i["file"], "sha256": _sha(i["text"]), "inline": i["inline"]} for i in items],
-                "rules": sorted(i["rule"] for i in items if "rule" in i)}
-    changed = _store(folder, {"CLAUDE.md": text, "DIGEST.md": digest}, manifest, force)
+                "sources": [{"file": i["file"], "sha256": _sha(i["text"]), "inline": i["inline"], "level": level_of(i)} for i in items],
+                "rules": sorted(i["rule"] for i in items if "rule" in i), "on_demand": sorted(i["id"] for i in on_demand(items))}
+    changed = _store(folder, {"CLAUDE.md": text, "DIGEST.md": digest, **rule_files(items)}, manifest, force)
     return {"key": key, "dir": str(folder), "changed": changed, "chars": len(text), "digest_chars": len(digest),
             "file": str(folder / "CLAUDE.md"), "digest": str(folder / "DIGEST.md"), "fits": len(text) <= LIMIT,
             "global_changed": glob["changed"], "global_file": glob["file"]}
@@ -464,21 +716,33 @@ def project_targets(root: Path | None = None) -> list[tuple[str, str]]:
     return out
 
 
+# Fixed text the 3.1 SessionStart hook wrapped around the `sox context` listing (the hook itself is not in the repo; this is
+# the same frame the fallback in claude/hooks/session_compiled.py prints, so the size is an estimate of that frame).
+HOOK_FRAME_CHARS = 700
+
+
 def measure_project(key: str, argument: str, root: Path | None = None) -> dict:
-    """Chars before (always-loaded imports + every file `sox context` lists) and after (_GLOBAL + project part), in memory."""
+    """Sizes in chars, in memory. `before`: always-loaded imports + every file `sox context` lists. `v31_always`: what 3.1 put in
+    the context for sure (the five imported files + the `sox context` listing the hook printed). `after`: _GLOBAL + project
+    part as compiled now (always text plus the on-demand index); `on_demand`: text that is read only when a rule is needed."""
     base = _base(root)
     result = knowledge.build_context(argument, root)
     if result["errors"]:
         return {"key": key, "error": "; ".join(result["errors"])}
-    always = sum(len(_read(base / rel) or "") for rel in LEGACY_IMPORTS)
+    imports = sum(len(_read(base / rel) or "") for rel in LEGACY_IMPORTS)
     listed = sum(len(_read(Path(r["file"])) or "") for r in result["rows"] if r["exists"])
-    gitems = global_sources(root)
-    glob = render_global(gitems)
+    listing = len("\n".join(knowledge.format_context(result)))
+    wide = leveled_global(root)
+    glob = render_global(wide, str(compiled_dir(root) / GLOBAL_KEY / "rules"))
     pkey, items = project_sources(argument, root)
-    part = render_project(pkey, items)
-    digest = render_digest(pkey, items, "<compiled>/CLAUDE.md", global_sources(root))
-    return {"key": key, "before": always + listed, "global": len(glob), "project": len(part), "digest": len(digest),
-            "groups": group_chars(gitems + items),
+    items = apply_levels(items, load_from_values(config_values(argument, root)), "project", {i["id"] for i in wide if "id" in i},
+                         builtin_levels(root))
+    folder = compiled_dir(root) / _safe_dir_name(pkey)
+    part = render_project(pkey, items, str(folder / "rules"))
+    digest = render_digest(pkey, items, str(folder / "CLAUDE.md"), global_sources(root))
+    cold = sum(len(i["text"]) for i in on_demand(wide + items))
+    return {"key": key, "before": imports + listed, "global": len(glob), "project": len(part), "digest": len(digest),
+            "groups": group_chars(wide + items), "v31_always": imports + listing + HOOK_FRAME_CHARS, "on_demand": cold,
             "after": len(glob) + len(part), "fits": len(part) <= LIMIT,
             "after_injected": len(glob) + (len(part) if len(part) <= LIMIT else len(digest))}
 
@@ -487,7 +751,7 @@ def group_chars(items: list[dict]) -> dict[str, int]:
     """Chars of the inlined text per rule group; whole files without markers count under '(whole files)'."""
     out: dict[str, int] = {}
     for item in items:
-        if item["text"] is not None and item.get("inline", True):
+        if item["text"] is not None and item.get("inline", True) and level_of(item) == "always":
             name = item.get("group", "(whole files)")
             out[name] = out.get(name, 0) + len(item["text"])
     return dict(sorted(out.items()))

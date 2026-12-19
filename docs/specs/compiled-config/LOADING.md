@@ -54,3 +54,10 @@ Katalog testowy pod `$HOME` z repo git, `CLAUDE.local.md` jako dowiązanie do pl
 - `sox compile --clean --project <katalog repo>` usuwa tylko własne dowiązanie (wskazujące do `compiled/`) i wpis z naszym znacznikiem.
 - Hook SessionStart kompiluje z `--no-link` (nic nie tworzy w repo); gdy dowiązanie wskazuje na aktualny compiled, podaje krótki komunikat, bez treści. Zmiana źródeł działa od następnej sesji.
 - Włączenie dla prawdziwego projektu: `python3 $SOCRATEX_HOME/core/sox compile --project <katalog repo>`.
+
+## Poziomy ładowania (faza 8)
+- Reguła ma poziom `always` (pełny tekst w compiled), `on-demand` (w compiled tylko linia indeksu; pełny tekst w `compiled/<projekt>/rules/<id>.md`) albo `off`. Dotyczy też `_GLOBAL` (`compiled/_GLOBAL/rules/`).
+- Indeks stoi pod nagłówkiem „Rules on demand (not loaded)”: warunek („Read when ...”), potem id; ścieżka pliku to wzorzec `<katalog>/rules/<id>.md`.
+- Domyślne poziomy odtwarzają 3.1: rdzeń, styl, trasowanie i małe PROJECT.md `always`; preferencje, grupy, DOMAIN, DEVIATIONS `on-demand`. Wbudowane wyjątki globalne: `defaults/load-levels.json`. Wybór własny: `compile.load` w config (konfigurator ma pola).
+- Wiersze DIRECTIVES wracają do compiled jako lista „kiedy -> dokument”.
+- Model dociera do reguły po id przez Read pliku z indeksu (test na prawdziwym `claude -p`: MEASUREMENTS.md, Faza 8). Treść on-demand nie jest w kontekście sesji.

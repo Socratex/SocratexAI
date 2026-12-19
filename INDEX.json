@@ -193,6 +193,14 @@
       "what": "Konfiguracja projektu jako dane, kompilator do compiled/<projekt>, wstrzykiwanie hookiem zamiast ladowania wszystkiego, jeden skill sox z indeksem aliasow, konfigurator w przegladarce"
     },
     {
+      "path": "docs/specs/compiled-config/VERIFICATION-4.0.md",
+      "what": "Niezależny test, czy kompilacja i modułowość 4.0 (tag v4.0) dostarczają wszystkie reguły z 3.1 (tag v3.1), z dowodami z odczytu i pomiaru"
+    },
+    {
+      "path": "docs/specs/compiled-config/VISUAL.md",
+      "what": "Jak działa sekcja Visual (machine-wide) i sox visual: co przełącza, jakie klucze zmienia, jak wyłączyć lot-map zostawiając kropki Flow"
+    },
+    {
       "path": "docs/specs/planning-pipeline/SPEC.md",
       "what": "Planowanie w trzech tanich etapach (formularz, research, sprawdzenie interpretacji) na wspólnym schemacie rejestru i wspólnym runnerze z pipeline'em review."
     },
@@ -271,6 +279,10 @@
       "what": "Schema of core/safety.json: the named safety rules the guard hook enforces"
     },
     {
+      "path": "core/visual.schema.json",
+      "what": "Schema of defaults/visual.json: the inventory of visual elements switched by the config section `visual`"
+    },
+    {
       "path": "modules/stages/review/checkers.json",
       "what": "Registry of review micro-checkers (one concern each). A project may add, disable or retier them in .ai/review.json. Spec: docs/specs/review-pipeline/SPEC.md"
     },
@@ -303,12 +315,28 @@
       "what": "Shipped default values of the layered config (lowest layer, read by core/core.py)"
     },
     {
+      "path": "defaults/features.json",
+      "what": "socratex-features/v1"
+    },
+    {
       "path": "defaults/flow.json",
       "what": "The only place with the order of work steps: if (facts) then (stage, role, rule, gate, tool, ask). Facts and grammar: core/flow.schema.json"
     },
     {
+      "path": "defaults/hooks.json",
+      "what": "socratex-hooks/v1"
+    },
+    {
+      "path": "defaults/load-levels.json",
+      "what": "socratex-load-levels/v1"
+    },
+    {
       "path": "defaults/project-check.json",
       "what": "socratex-project-check/v1"
+    },
+    {
+      "path": "defaults/visual.json",
+      "what": "Inventory of the visual elements of Claude (machine-wide). `sox visual list` shows them with their real state; the config section `visual` (key = id) switches them. A switch only enables or disables, never installs or uninstalls."
     },
     {
       "path": "defaults/adapters/duo.json",
@@ -381,6 +409,12 @@
       "path": "skills/spec",
       "for": "claude+codex",
       "what": "Interview with one form before non-trivial work, ending with a SPEC.md file (goal, out of scope, decisions, acceptance criteria, edge cases, verification). Use on /spec or when a task is larger than about an hour, touches architecture, data, saves, payments or auth, or the requirements are unclear. Not for small fixes or one-off scripts."
+    },
+    {
+      "name": "staged-delivery",
+      "path": "skills/staged-delivery",
+      "for": "claude+codex",
+      "what": "Work profile for non-trivial work in seven stages - survey and discussion, borrowed-over-invented analysis, approach analysis, phased SPEC.md, iterative implementation, check of the result against the spec, functional review. Use on /sox staged-delivery or when the owner wants the full, gated way of working."
     },
     {
       "name": "token-efficient-code",
@@ -563,8 +597,16 @@
       "what": "Extension registry: manifests of plugins, MCP servers, mods, skills and reference packs, and the `sox ext` actions."
     },
     {
+      "path": "core/features.py",
+      "what": "Feature tree of the configurator: groups rules by what they do, not by where they live."
+    },
+    {
       "path": "core/flowdoc.py",
       "what": "Render docs/FLOW.md (Polish): the main flow table, layer order, sox commands and directory map, from the real data."
+    },
+    {
+      "path": "core/hookswitch.py",
+      "what": "Run-time switch of a hook (defaults/hooks.json, config key `hooks`)."
     },
     {
       "path": "core/knowledge.py",
@@ -573,6 +615,10 @@
     {
       "path": "core/migrate.py",
       "what": "Schema migrations for the config files that carry `schema_version` (`sox migrate`)."
+    },
+    {
+      "path": "core/options.py",
+      "what": "Options of the configurator: profiles, extensions and packs with their state, their source and how a project changes them."
     },
     {
       "path": "core/pack.py",
@@ -613,6 +659,10 @@
     {
       "path": "core/targets.py",
       "what": "Generated install targets: targets/claude/* and targets/codex/* (build output, gitignored, never edited by hand)."
+    },
+    {
+      "path": "core/visual.py",
+      "what": "Visual switches (phase 7): which visual Claude elements are on, machine-wide."
     },
     {
       "path": "core/sox",
@@ -659,6 +709,10 @@
       "what": "Tests for the extension registry (core/extensions.py, `sox ext`): manifests, layers, add, enable, install, startup budget."
     },
     {
+      "path": "tests/test_features.py",
+      "what": "The configurator's feature tree (defaults/features.json): valid, and every repo rule lands in a real feature."
+    },
+    {
       "path": "tests/test_flow.py",
       "what": "Tests for the flow table, adapters, preference indexes and the initializer budget (core/core.py, core/sox)."
     },
@@ -667,12 +721,28 @@
       "what": "Tests for `sox flow doc`: docs/FLOW.md is generated from defaults/flow.json, the parser help and the directory map."
     },
     {
+      "path": "tests/test_hooks_variants.py",
+      "what": "Hook switches (core/hookswitch.py, defaults/hooks.json), profile variants and their planning in core/options.py."
+    },
+    {
       "path": "tests/test_knowledge.py",
       "what": "Tests for the project knowledge hub: group layer, project.json, `sox context`, `sox project init|list|show|check|adopt`."
     },
     {
+      "path": "tests/test_load_levels.py",
+      "what": "Tests for the load levels of compiled instructions (SPEC phase 8, decision 21, criteria L1-L6)."
+    },
+    {
       "path": "tests/test_modules.py",
       "what": "Tests for module manifests (modules/**/module.json), their schema and the index generated from them."
+    },
+    {
+      "path": "tests/test_options.py",
+      "what": "Options of the configurator (core/options.py): list shapes, planning, the verify safety net, and the API on a temp layout."
+    },
+    {
+      "path": "tests/test_overrides.py",
+      "what": "Rule overrides: `overrides=<id> mode=replace|append` in a rule marker (core/rules.py, compiler.apply_overrides)."
     },
     {
       "path": "tests/test_pack.py",
@@ -717,6 +787,10 @@
     {
       "path": "tests/test_targets.py",
       "what": "Tests for generated targets (markers, hand-edit detection), `sox install --plan/--check/--yes` and startup.load_rules."
+    },
+    {
+      "path": "tests/test_visual.py",
+      "what": "Tests for the machine-wide visual switches (phase 7): inventory, `sox visual list/apply`, key scope, backup, the install"
     },
     {
       "path": "claude/hooks/guard.py",

@@ -282,7 +282,9 @@ def build_context(project: str | None = None, root: Path | None = None) -> dict:
             else:
                 path = Path(item) if Path(item).is_absolute() else base / item
             if not any(r["file"] == str(path) for r in rows):   # a file already listed (e.g. STYLE.md) keeps its first row
-                rows.append(_row("preference", path, f"preference {name}: load when {prefs[name].get('load_when', '')}"))
+                row = _row("preference", path, f"preference {name}: load when {prefs[name].get('load_when', '')}")
+                row["when"] = prefs[name].get("load_when", "")           # read by the compiler (on-demand index); not a conditional row
+                rows.append(row)
     rows.append(_row("global", base / "local" / "profile.md", "owner profile (language, owner facts)"))
     group = None
     info = {"key": key, "repo": str(repo) if repo else None, "group": None, "mode": None, "knowledge_dir": None}

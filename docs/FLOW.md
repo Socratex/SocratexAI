@@ -88,6 +88,8 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox compile` | write compiled/<project>/CLAUDE.md (plain instructions) and compiled/_GLOBAL; --measure reports sizes |
 | `sox rules index` | scan rule markers, validate, write state/rules-index.json; exit 1 on errors |
 | `sox configure` | graphical configurator: choose rules and skill actions for a project in the browser (127.0.0.1 only) |
+| `sox visual list` | every visual element with its real state (on, off, not-installed) and the config value |
+| `sox visual apply` | make settings.json match the config section `visual` (default: only show the plan) |
 | `sox actions index` | join skills and defaults/actions.json, validate, write state/actions-index.json; exit 1 on errors |
 | `sox actions list` | actions enabled in a project |
 | `sox actions resolve` | map a phrase to an action: exit 2 unknown, 3 ambiguous, 4 disabled |

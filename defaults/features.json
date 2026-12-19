@@ -1,0 +1,712 @@
+{
+  "schema": "socratex-features/v1",
+  "note": "How the configurator groups rules by what they do (feature), not by where they live. A row goes to the first `map` entry whose `id` glob (and optional `layer`) matches; no match means the `fallback` feature. Scope (machine-wide or project) is a badge on the row, never a section. An entry with `kind` (action, profile, extension, pack) matches only that kind (and its `category` for extensions); an entry without `kind` matches rules and whole files.",
+  "fallback": "other",
+  "features": [
+    {
+      "id": "communication",
+      "title": "Communication",
+      "icon": "💬",
+      "summary": "How replies look and how questions are asked.",
+      "children": [
+        {
+          "id": "communication.style",
+          "title": "Reply style (UCE)",
+          "summary": "Short emoji lines, four hard rules, tone."
+        },
+        {
+          "id": "communication.language",
+          "title": "Language and owner profile",
+          "summary": "Reply language, owner facts, machine facts."
+        },
+        {
+          "id": "communication.asking",
+          "title": "Asking questions",
+          "summary": "When to ask the owner, and how to ask other people."
+        }
+      ]
+    },
+    {
+      "id": "thinking",
+      "title": "Thinking",
+      "icon": "🧠",
+      "summary": "How claims are checked and problems are framed.",
+      "children": [
+        {
+          "id": "thinking.epistemics",
+          "title": "Epistemic style",
+          "summary": "Facts apart from guesses; no invented sources."
+        },
+        {
+          "id": "thinking.problem-first",
+          "title": "Problem first",
+          "summary": "State the problem, check ROI, borrow before inventing."
+        },
+        {
+          "id": "thinking.measurements",
+          "title": "Measurements",
+          "summary": "How a number is measured and reported."
+        },
+        {
+          "id": "thinking.advisor",
+          "title": "Advisor",
+          "summary": "Predicts the owner's decision from written principles; Socratex profile or another provider."
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "title": "Code",
+      "icon": "💻",
+      "summary": "How code is written, laid out and tested.",
+      "children": [
+        {
+          "id": "code.style",
+          "title": "Code style",
+          "summary": "Contract, readability, comments, quality, domain."
+        },
+        {
+          "id": "code.architecture",
+          "title": "Architecture (ADIV, hexagon)",
+          "summary": "Layers, aggregates, imports, events, migration."
+        },
+        {
+          "id": "code.naming",
+          "title": "Naming",
+          "summary": "How names are chosen and kept independent of paths."
+        },
+        {
+          "id": "code.tests",
+          "title": "Tests",
+          "summary": "Which tests to write, keep and delete."
+        },
+        {
+          "id": "code.stacks",
+          "title": "Stack standards",
+          "summary": "Omega PHP, inspections (PHP, JS, HTML/CSS, SQL), the employer conventions."
+        },
+        {
+          "id": "code.understand",
+          "title": "Understanding code",
+          "summary": "Explain code, draw diagrams."
+        }
+      ]
+    },
+    {
+      "id": "workflow",
+      "title": "Workflow",
+      "icon": "🔄",
+      "summary": "How a task starts, runs and ends.",
+      "children": [
+        {
+          "id": "workflow.start",
+          "title": "Starting a task",
+          "summary": "Gating, flows, research gate, spec, how rules are routed."
+        },
+        {
+          "id": "workflow.finish",
+          "title": "Big tasks and finishing",
+          "summary": "Handoffs, closure evidence, what to do before reporting done."
+        },
+        {
+          "id": "workflow.review",
+          "title": "Review",
+          "summary": "Diff review and security review."
+        },
+        {
+          "id": "workflow.git",
+          "title": "Commits, git, PRs, Jira",
+          "summary": "Commit rules, branches, PR and ticket habits."
+        },
+        {
+          "id": "workflow.docs",
+          "title": "Documentation",
+          "summary": "Where a document goes and what never gets written."
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "title": "Agents and cost",
+      "icon": "🤖",
+      "summary": "Which model does what, and how context is kept small.",
+      "children": [
+        {
+          "id": "agents.routing",
+          "title": "Routing and subagents",
+          "summary": "Tiers, delegation, verification by risk."
+        },
+        {
+          "id": "agents.context",
+          "title": "Context economy",
+          "summary": "What may enter the context and what may not."
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memory and learning",
+      "icon": "🧬",
+      "summary": "What is remembered and how the setup improves itself.",
+      "children": [
+        {
+          "id": "memory.learning",
+          "title": "Self-improvement loop",
+          "summary": "Ledger, skill corrections, reference packs."
+        },
+        {
+          "id": "memory.working",
+          "title": "Working memory",
+          "summary": "Ticket and project notes between sessions."
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Safety",
+      "icon": "🔒",
+      "summary": "Guards and rules for changing configuration.",
+      "children": [
+        {
+          "id": "safety.rules",
+          "title": "Safety rules",
+          "summary": "Git, secrets, permissions, config changes."
+        },
+        {
+          "id": "safety.hooks",
+          "title": "Hooks and secrets files",
+          "summary": "What the guard hook enforces."
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": "Tools",
+      "icon": "🛠️",
+      "summary": "Search tools, extensions and outside helpers.",
+      "children": [
+        {
+          "id": "tools.use",
+          "title": "Choosing tools",
+          "summary": "Search tools, MCP servers, local AI tools, consult-gpt."
+        },
+        {
+          "id": "tools.integrations",
+          "title": "Integrations",
+          "summary": "Trackers, browsers, chat archives, status maps."
+        }
+      ]
+    },
+    {
+      "id": "scanners",
+      "title": "Data scanners",
+      "icon": "📥",
+      "summary": "Run outside the usage budget and load data into local/.",
+      "children": [
+        {
+          "id": "scanners.sources",
+          "title": "Scanners",
+          "summary": "Teams chats and meeting captions into local/teams."
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "title": "Business context",
+      "icon": "🏢",
+      "summary": "Shared knowledge of a client or team group.",
+      "children": [
+        {
+          "id": "business.groups",
+          "title": "Groups (the employer, Omega)",
+          "summary": "People, environments, deploy, ticket prefixes."
+        }
+      ]
+    },
+    {
+      "id": "project",
+      "title": "Project",
+      "icon": "📁",
+      "summary": "Facts about this project.",
+      "children": [
+        {
+          "id": "project.knowledge",
+          "title": "Project knowledge",
+          "summary": "Facts, domain and deviations, kept outside the repo or in it."
+        },
+        {
+          "id": "project.repo-files",
+          "title": "Files in the repo",
+          "summary": "Whole files the project keeps itself (map, notes)."
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "title": "Other",
+      "icon": "📦",
+      "summary": "Not sorted yet.",
+      "children": [
+        {
+          "id": "other.unsorted",
+          "title": "Unsorted",
+          "summary": "Rules that no feature claims."
+        }
+      ]
+    }
+  ],
+  "map": [
+    {
+      "kind": "hook",
+      "id": "*",
+      "to": "safety.hooks"
+    },
+    {
+      "kind": "action",
+      "id": "spec",
+      "to": "workflow.start"
+    },
+    {
+      "kind": "action",
+      "id": "staged-delivery",
+      "to": "workflow.start"
+    },
+    {
+      "kind": "action",
+      "id": "explain",
+      "to": "code.understand"
+    },
+    {
+      "kind": "action",
+      "id": "diagramize",
+      "to": "code.understand"
+    },
+    {
+      "kind": "action",
+      "id": "business-code-review",
+      "to": "workflow.review"
+    },
+    {
+      "kind": "action",
+      "id": "memory-review",
+      "to": "memory.learning"
+    },
+    {
+      "kind": "action",
+      "id": "skill-reflect",
+      "to": "memory.learning"
+    },
+    {
+      "kind": "action",
+      "id": "token-efficient-code",
+      "to": "agents.context"
+    },
+    {
+      "kind": "action",
+      "id": "usage-optimize",
+      "to": "agents.context"
+    },
+    {
+      "kind": "action",
+      "id": "jira-*",
+      "to": "workflow.git"
+    },
+    {
+      "kind": "action",
+      "id": "progress",
+      "to": "workflow.finish"
+    },
+    {
+      "kind": "action",
+      "id": "subsession",
+      "to": "agents.routing"
+    },
+    {
+      "kind": "action",
+      "id": "chat-*",
+      "to": "memory.working"
+    },
+    {
+      "kind": "action",
+      "id": "*",
+      "to": "tools.integrations"
+    },
+    {
+      "kind": "profile",
+      "id": "advisor",
+      "to": "thinking.advisor"
+    },
+    {
+      "kind": "profile",
+      "id": "*",
+      "to": "code.stacks"
+    },
+    {
+      "kind": "pack",
+      "id": "teams-sync",
+      "to": "scanners.sources"
+    },
+    {
+      "kind": "pack",
+      "id": "account-switch",
+      "to": "memory.working"
+    },
+    {
+      "kind": "pack",
+      "id": "jira-*",
+      "to": "workflow.git"
+    },
+    {
+      "kind": "pack",
+      "id": "progress",
+      "to": "workflow.finish"
+    },
+    {
+      "kind": "pack",
+      "id": "subsession",
+      "to": "agents.routing"
+    },
+    {
+      "kind": "pack",
+      "id": "*",
+      "to": "tools.integrations"
+    },
+    {
+      "kind": "extension",
+      "id": "advisor-tool",
+      "to": "thinking.advisor"
+    },
+    {
+      "kind": "extension",
+      "category": "workflow",
+      "to": "workflow.start"
+    },
+    {
+      "kind": "extension",
+      "category": "spec",
+      "to": "workflow.start"
+    },
+    {
+      "kind": "extension",
+      "category": "review",
+      "to": "workflow.review"
+    },
+    {
+      "kind": "extension",
+      "category": "harness",
+      "to": "agents.routing"
+    },
+    {
+      "kind": "extension",
+      "category": "agents",
+      "to": "agents.routing"
+    },
+    {
+      "kind": "extension",
+      "category": "context",
+      "to": "agents.context"
+    },
+    {
+      "kind": "extension",
+      "category": "memory",
+      "to": "memory.learning"
+    },
+    {
+      "kind": "extension",
+      "category": "research",
+      "to": "thinking.epistemics"
+    },
+    {
+      "kind": "extension",
+      "category": "security",
+      "to": "safety.rules"
+    },
+    {
+      "kind": "extension",
+      "category": "code",
+      "to": "code.stacks"
+    },
+    {
+      "kind": "extension",
+      "category": "frontend",
+      "to": "code.stacks"
+    },
+    {
+      "kind": "extension",
+      "category": "gamedev",
+      "to": "code.stacks"
+    },
+    {
+      "kind": "extension",
+      "to": "tools.use"
+    },
+    {
+      "layer": "project-repo",
+      "to": "project.repo-files"
+    },
+    {
+      "layer": "project",
+      "to": "project.knowledge"
+    },
+    {
+      "id": "project.*",
+      "to": "project.knowledge"
+    },
+    {
+      "id": "deviations.*",
+      "to": "project.knowledge"
+    },
+    {
+      "id": "domain.*",
+      "to": "project.knowledge"
+    },
+    {
+      "id": "global.config-extensions",
+      "to": "tools.use"
+    },
+    {
+      "id": "style.*",
+      "to": "communication.style"
+    },
+    {
+      "id": "claude.replies",
+      "to": "communication.style"
+    },
+    {
+      "id": "profile.*",
+      "to": "communication.language"
+    },
+    {
+      "id": "core.ambiguity",
+      "to": "communication.asking"
+    },
+    {
+      "id": "easy-questions.*",
+      "to": "communication.asking"
+    },
+    {
+      "id": "core.epistemics",
+      "to": "thinking.epistemics"
+    },
+    {
+      "id": "plan-com.no-hallucination",
+      "to": "thinking.epistemics"
+    },
+    {
+      "id": "core.doing-the-work",
+      "to": "thinking.problem-first"
+    },
+    {
+      "id": "roi.*",
+      "to": "thinking.problem-first"
+    },
+    {
+      "id": "workflow-details.doing-the-work",
+      "to": "thinking.problem-first"
+    },
+    {
+      "id": "workflow-details.expertise-synergy",
+      "to": "thinking.problem-first"
+    },
+    {
+      "id": "measurements.*",
+      "to": "thinking.measurements"
+    },
+    {
+      "id": "code-style.*",
+      "to": "code.style"
+    },
+    {
+      "id": "socratex-code-style.*",
+      "to": "code.style"
+    },
+    {
+      "id": "socratex-architecture.*",
+      "to": "code.architecture"
+    },
+    {
+      "id": "socratex-naming.*",
+      "to": "code.naming"
+    },
+    {
+      "id": "tests.*",
+      "to": "code.tests"
+    },
+    {
+      "id": "omega.code-*",
+      "to": "code.stacks"
+    },
+    {
+      "id": "omega.inspections-*",
+      "to": "code.stacks"
+    },
+    {
+      "id": "plan-com.codebase-conventions-*",
+      "to": "code.stacks"
+    },
+    {
+      "id": "task-gating.*",
+      "to": "workflow.start"
+    },
+    {
+      "id": "flows.big-task",
+      "to": "workflow.finish"
+    },
+    {
+      "id": "flows.closure-evidence",
+      "to": "workflow.finish"
+    },
+    {
+      "id": "flows.*",
+      "to": "workflow.start"
+    },
+    {
+      "id": "core.finishing",
+      "to": "workflow.finish"
+    },
+    {
+      "id": "workflow-details.finishing",
+      "to": "workflow.finish"
+    },
+    {
+      "id": "core.intro",
+      "to": "workflow.start"
+    },
+    {
+      "id": "core.layers-and-where-to",
+      "to": "workflow.start"
+    },
+    {
+      "id": "global.*",
+      "to": "workflow.start"
+    },
+    {
+      "id": "plan-com.task-workflow",
+      "to": "workflow.start"
+    },
+    {
+      "id": "plan-com.superplan",
+      "to": "workflow.start"
+    },
+    {
+      "id": "plan-com.per-project-steps",
+      "to": "workflow.start"
+    },
+    {
+      "id": "review.*",
+      "to": "workflow.review"
+    },
+    {
+      "id": "security-review.*",
+      "to": "workflow.review"
+    },
+    {
+      "id": "commits.*",
+      "to": "workflow.git"
+    },
+    {
+      "id": "plan-com.git",
+      "to": "workflow.git"
+    },
+    {
+      "id": "plan-com.prs-and-jira",
+      "to": "workflow.git"
+    },
+    {
+      "id": "omega.group-git",
+      "to": "workflow.git"
+    },
+    {
+      "id": "docs.*",
+      "to": "workflow.docs"
+    },
+    {
+      "id": "routing.*",
+      "to": "agents.routing"
+    },
+    {
+      "id": "claude.subagents",
+      "to": "agents.routing"
+    },
+    {
+      "id": "claude.session-start",
+      "to": "agents.routing"
+    },
+    {
+      "id": "claude.intro",
+      "to": "agents.routing"
+    },
+    {
+      "id": "core.context-economy",
+      "to": "agents.context"
+    },
+    {
+      "id": "workflow-details.context-economy",
+      "to": "agents.context"
+    },
+    {
+      "id": "workflow-details.session-overhead-trim",
+      "to": "agents.context"
+    },
+    {
+      "id": "workflow-details.self-improvement-loop",
+      "to": "memory.learning"
+    },
+    {
+      "id": "workflow-details.named-solutions-ledger",
+      "to": "memory.learning"
+    },
+    {
+      "id": "workflow-details.reference-packs",
+      "to": "memory.learning"
+    },
+    {
+      "id": "plan-com.working-memory",
+      "to": "memory.working"
+    },
+    {
+      "id": "safety.*",
+      "to": "safety.rules"
+    },
+    {
+      "id": "workflow-details.env-files",
+      "to": "safety.hooks"
+    },
+    {
+      "id": "claude.hooks",
+      "to": "safety.hooks"
+    },
+    {
+      "id": "claude.tools",
+      "to": "tools.use"
+    },
+    {
+      "id": "plan-com.local-ai-tools",
+      "to": "tools.use"
+    },
+    {
+      "id": "plan-com.consult-gpt",
+      "to": "tools.use"
+    },
+    {
+      "id": "omega.*",
+      "to": "business.groups"
+    },
+    {
+      "id": "plan-com.*",
+      "to": "business.groups"
+    },
+    {
+      "id": "workflow-details.*",
+      "to": "workflow.start"
+    },
+    {
+      "id": "core.*",
+      "to": "workflow.start"
+    },
+    {
+      "id": "claude.*",
+      "to": "agents.routing"
+    }
+  ]
+}

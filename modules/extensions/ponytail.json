@@ -8,7 +8,7 @@
     "version": "unknown"
   },
   "when_to_use": "Makes the agent check cheaper options before writing code.",
-  "status": "recommended",
+  "status": "adopted",
   "default_enabled": false,
   "context_cost": {
     "level": "unknown",

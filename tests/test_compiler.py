@@ -34,6 +34,9 @@ RULES = "# Rules\n\n## 🔒 Safety\n- Never push.\n\n## 🤖 Model routing\n- Ro
 STYLE = "---\ntype: doc\n---\n# Style\n\n## 📐 Shape\n- Short lines.\n\n## Tone\n- Neutral.\n"
 
 
+ALWAYS = {"layers": {"group": "always", "project": "always"}}      # the fixtures are small: load every layer whole
+
+
 def write(path: Path, data: object) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
@@ -73,7 +76,7 @@ def make_project(root: Path, name: str = "app", group: str | None = "g1", extra:
 
 def test_compile_project_writes_claude_md_and_manifest(root):
     repo = make_project(root)
-    result = compiler.compile_project(str(repo), root)
+    result = compiler.compile_project(str(repo), root, load=ALWAYS)
     folder = root / "compiled" / "app"
     text = (folder / "CLAUDE.md").read_text(encoding="utf-8")
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
@@ -115,7 +118,7 @@ def test_source_change_changes_hash_and_recompiles(root):
     compiler.compile_project(str(repo), root)
     old = json.loads((root / "compiled" / "app" / "manifest.json").read_text())["hash"]
     write(root / "local" / "groups" / "g1" / "GROUP.md", "# Group g1\nGROUP-FACT-CHANGED\n")
-    result = compiler.compile_project(str(repo), root)
+    result = compiler.compile_project(str(repo), root, load=ALWAYS)
     new = json.loads((root / "compiled" / "app" / "manifest.json").read_text())["hash"]
     assert result["changed"] is True and old != new
     assert "GROUP-FACT-CHANGED" in (root / "compiled" / "app" / "CLAUDE.md").read_text(encoding="utf-8")
@@ -164,7 +167,7 @@ def test_key_collision_is_an_error_and_writes_nothing(root):
 def test_digest_stays_under_limit_for_a_big_project(root):
     repo = make_project(root)
     write(root / "local" / "projects" / "app" / "DOMAIN.md", "# Domain\n" + "fact line\n" * 3000)
-    result = compiler.compile_project(str(repo), root)
+    result = compiler.compile_project(str(repo), root, load=ALWAYS)
     digest = (root / "compiled" / "app" / "DIGEST.md").read_text(encoding="utf-8")
     assert result["fits"] is False and len(digest) <= compiler.LIMIT
     assert "Never push." in digest and str(root / "compiled" / "app" / "CLAUDE.md") in digest

@@ -1,0 +1,34 @@
+{
+  "purpose": "Schema of defaults/visual.json: the inventory of visual elements switched by the config section `visual`",
+  "type": "object",
+  "required": ["schema", "elements"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"type": "string", "enum": ["socratex-visual/v1"]},
+    "purpose": {"type": "string"},
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "kind", "settings_key", "default", "description", "depends", "install"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "kind": {"type": "string", "enum": ["plugin", "mod", "env", "setting"]},
+          "plugin_id": {"type": "string"},
+          "mod_dir": {"type": "string"},
+          "setting_key": {"type": "string"},
+          "settings_key": {"type": "string"},
+          "stack_name": {"type": "string"},
+          "toggle": {"type": "boolean"},
+          "default": {"type": "boolean"},
+          "description": {"type": "string"},
+          "depends": {"type": "array", "items": {"type": "object", "required": ["id", "why"], "additionalProperties": false,
+                                                "properties": {"id": {"type": "string"}, "why": {"type": "string"}}}},
+          "install": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

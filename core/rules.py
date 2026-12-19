@@ -1,6 +1,6 @@
 """Rule atoms: parse id markers in Markdown sources, build and validate the rule index (see docs/specs/compiled-config/SPEC.md, phase 2).
 
-A rule starts at a line `<!-- rule: <group>.<name> [required] [shared] [requires=a.b,c.d] [conflicts=x.y] [title="..."] -->`
+A rule starts at a line `<!-- rule: <group>.<name> [required] [shared] [requires=a.b,c.d] [conflicts=x.y] [title="..."] [overrides=a.b mode=replace|append] -->`
 and runs to the next marker or the end of the file. The group is the id prefix before the dot.
 Text before the first marker (frontmatter, the H1 title) is not part of any rule and never reaches compiled output,
 unless a rule marked `shared` carries it. A file without markers is not atomized: it stays one whole item (gradual migration).
@@ -19,6 +19,7 @@ INDEX_VERSION = 1
 MARKER = re.compile(r"^<!--\s*rule:\s*(.+?)\s*-->\s*$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$")
 FLAGS = {"required", "shared"}
+OVERRIDE_MODES = ("replace", "append")
 LISTS = {"requires", "conflicts"}
 # Source files that may carry markers (relative to the SocratexAI root). The compiler reads the same kinds of files
 # (global files, preferences, group and project knowledge); a project repo's own AGENTS.md is added by the compiler.
@@ -53,7 +54,7 @@ def parse_marker(body: str) -> dict:
         raise RuleError(f"unreadable marker '{body}': {exc}") from exc
     if not tokens:
         raise RuleError("empty rule marker")
-    rule = {"id": tokens[0], "required": False, "shared": False, "requires": [], "conflicts": [], "title": ""}
+    rule = {"id": tokens[0], "required": False, "shared": False, "requires": [], "conflicts": [], "title": "", "overrides": "", "mode": ""}
     for token in tokens[1:]:
         key, sep, value = token.partition("=")
         if not sep and key in FLAGS:
@@ -62,8 +63,14 @@ def parse_marker(body: str) -> dict:
             rule[key] = [v for v in value.split(",") if v]
         elif sep and key == "title":
             rule["title"] = value
+        elif sep and key in ("overrides", "mode"):
+            rule[key] = value
         else:
             raise RuleError(f"rule {tokens[0]}: unknown marker attribute '{token}'")
+    if bool(rule["overrides"]) != bool(rule["mode"]):
+        raise RuleError(f"rule {tokens[0]}: 'overrides' and 'mode' go together (mode={'|'.join(OVERRIDE_MODES)})")
+    if rule["mode"] and rule["mode"] not in OVERRIDE_MODES:
+        raise RuleError(f"rule {tokens[0]}: mode must be {' or '.join(OVERRIDE_MODES)}, not '{rule['mode']}'")
     return rule
 
 
@@ -171,6 +178,20 @@ def validate(rules: list[dict]) -> list[str]:
                     errors.append(f"{rule['source']}:{rule['line']}: rule '{rule['id']}' {kind} unknown rule '{other}'")
                 elif other == rule["id"]:
                     errors.append(f"{rule['source']}:{rule['line']}: rule '{rule['id']}' {kind} itself")
+    by_id = {r["id"]: r for r in rules}
+    for rule in rules:
+        target = rule.get("overrides")
+        if not target:
+            continue
+        where = f"{rule['source']}:{rule['line']}"
+        if target == rule["id"]:
+            errors.append(f"{where}: rule '{rule['id']}' overrides itself")
+        elif target not in by_id:
+            errors.append(f"{where}: rule '{rule['id']}' overrides unknown rule '{target}'")
+        elif by_id[target]["required"] and rule["mode"] == "replace":
+            errors.append(f"{where}: rule '{rule['id']}' cannot replace the required rule '{target}' (use mode=append)")
+        elif by_id[target].get("overrides"):
+            errors.append(f"{where}: rule '{rule['id']}' overrides '{target}', which is itself an override (point at the original)")
     return errors
 
 
@@ -178,7 +199,7 @@ def build_index(rules: list[dict]) -> dict:
     """The index without rule bodies (the sources stay the single copy of the text)."""
     entries = [{"id": r["id"], "title": r["title"], "group": r["group"], "source": r["source"], "line": r["line"],
                 "required": r["required"], "shared": r["shared"], "requires": r["requires"], "conflicts": r["conflicts"],
-                "chars": r["chars"]} for r in rules]
+                "chars": r["chars"], **({"overrides": r["overrides"], "mode": r["mode"]} if r.get("overrides") else {})} for r in rules]
     groups: dict[str, dict] = {}
     for entry in entries:
         slot = groups.setdefault(entry["group"], {"rules": 0, "chars": 0})
