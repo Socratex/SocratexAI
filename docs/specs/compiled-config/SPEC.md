@@ -31,9 +31,10 @@ Sesja Claude dla projektu ładuje tylko instrukcje tego projektu, w postaci jedn
 11. Konfigurator: `sox configure` startuje mały serwer na 127.0.0.1 (losowy wolny port), otwiera przeglądarkę. Strona: rozwijane sekcje i podsekcje (global, grupa, projekt; style kodu, architektura, skille, reguły), tabele z checkboxami i selektorami. Zapis idzie do config JSON i od razu kompiluje. Serwer kończy się po zamknięciu strony albo po czasie bezczynności. Generowane pola pochodzą ze schematu, nie są pisane ręcznie.
 12. Konfigurator pokazuje przy każdej opcji koszt w tokenach i sumę dla projektu.
 13. Compiled globalny na maszynę: `compiled/_GLOBAL/CLAUDE.md` (RULES, STYLE, reguły Claude, profil, włączone rozszerzenia). Wczytywany przez `@import` w `~/.claude/CLAUDE.md`, nie przez hook. Powód: hook SessionStart ma limit kontekstu ok. 10 tys. znaków (zmierzone w fazie 1), natywny import go nie ma (do potwierdzenia testem). Compiled projektu zawiera tylko warstwy projektowe: grupa, wiedza projektu, odchylenia, wyzwalacze akcji.
-14. Stub `~/.claude/CLAUDE.md` ma inline kilka linii Safety, żeby brak lub błąd importu `_GLOBAL` nie zdejmował zabezpieczeń. W fazie 1 powstaje i jest mierzony `_GLOBAL`; podmiana stubu to zmiana konfiguracji agenta, więc dopiero w fazie 3, po backupie i wyraźnej zgodzie właściciela.
+14. Stub `~/.claude/CLAUDE.md` ma inline kilka linii Safety, żeby brak lub błąd importu `_GLOBAL` nie zdejmował zabezpieczeń. W fazie 1 powstaje i jest mierzony `_GLOBAL`; podmiana stubu to zmiana konfiguracji agenta, więc dopiero w fazie 4, po backupie i wyraźnej zgodzie właściciela.
 15. Limit hooka: gdy compiled projektu przekracza ok. 9 tys. znaków, hook wstrzykuje skrót (bezpieczeństwo, routing, styl, lista plików), a pełny plik leży na dysku i jest czytany na żądanie. Projekty mieszczące się w limicie dostają pełny compiled. Treść reguł nie jest przycinana.
-16. Kolejność prac (fazy): 1 kompilator + hook + pomiar tokenów przed i po; 2 schemat config JSON i migracja istniejących projektów; 3 skill `sox` z indeksem i aliasami, usunięcie reszty z `~/.claude/skills`; 4 konfigurator HTML. Każda faza ma własny commit i działa sama.
+16. Źródła są modułowe: jednostką jest reguła z stabilnym id, tytułem, grupą (code style, architektura, workflow, bezpieczeństwo), flagą `required`, zależnościami i konfliktami. Konfiguracja wybiera id reguł, a do compiled wchodzi tylko ich treść. Format: markery id w istniejących plikach Markdown, migracja stopniowa plik po pliku (bez osobnego pliku na regułę). Powód: najmniejsza zmiana, czytelność dla człowieka, brak wielkiego przepisywania.
+17. Kolejność prac (fazy): 1 kompilator + hook + pomiar tokenów przed i po (całe pliki, pomiar bazowy); 2 atomizacja źródeł i indeks reguł; 3 schemat config JSON (wybór id reguł) i migracja istniejących projektów; 4 skill `sox` z indeksem i aliasami, usunięcie reszty z `~/.claude/skills`; 5 konfigurator HTML. Każda faza ma własny commit i działa sama.
 
 ## Kryteria akceptacji
 Faza 1 (kompilator i hook)
@@ -48,17 +49,24 @@ Faza 1 (kompilator i hook)
 7b. Test na prawdziwym `claude -p` potwierdza, że `@import` pliku większego niż 10 tys. znaków dociera do modelu w całości (inaczej decyzja 13 wraca do przeglądu).
 7c. Skompilowany projekt nie zawiera treści `_GLOBAL` (brak duplikacji); `--measure` podaje osobno rozmiar `_GLOBAL` i części projektowej.
 7d. Gdy część projektowa przekracza ok. 9 tys. znaków, hook podaje skrót, a pełny plik jest na dysku; test z projektem poniżej i powyżej limitu.
-Faza 2 (konfiguracja)
+Faza 2 (atomizacja źródeł)
+R1. Reguły w źródłach (RULES, STYLE, preferencje, reguły grup) mają markery id w istniejących plikach Markdown (`<!-- rule: <grupa>.<nazwa> -->`) i frontmatter/indeks z polami: id, tytuł, grupa, `required`, zależności, konflikty.
+R2. `sox rules index` buduje indeks reguł (JSON, w `state/` lub `compiled/`) i waliduje: unikalne id, brak osieroconych zależności, brak reguł bez grupy; błąd kończy się kodem różnym od 0.
+R3. Reguły `required` (Safety, rdzeń routingu) nie mogą być pominięte przez żadną konfigurację; kompilator odrzuca taką konfigurację.
+R4. Kompilator składa compiled z listy id; zestaw domyślny (wszystkie reguły) odtwarza treść dzisiejszego zestawu bez utraty i bez duplikatów (test porównujący zbiór zdań/sekcji).
+R5. `sox compile --measure` podaje koszt w tokenach per reguła i per grupa.
+R6. Treść spoza markerów (wstępy, komentarze) nie wchodzi do compiled, chyba że oznaczona jako wspólna.
+Faza 3 (konfiguracja)
 8. Schemat JSON opisuje sekcje, pola, typy (checkbox, select) i domyślne wartości; walidacja odrzuca nieznane pola z czytelnym błędem.
 9. Projekt bez config JSON kompiluje się na domyślnych wartościach i daje wynik równoważny dzisiejszemu `sox context`.
 10. Migracja istniejących projektów z `local/projects/*` nie traci żadnej reguły (raport różnic: pusty albo świadomie zatwierdzony).
-Faza 3 (skill sox)
+Faza 4 (skill sox)
 11. W `~/.claude/skills` zostaje tylko wpis `sox`; pozostałe skille są w rejestrze akcji.
 12. `/sox spec`, `/sox jira export` i alias w języku polskim ("exportuj jirę") uruchamiają właściwą akcję.
 13. Nieznany alias daje komunikat z listą akcji projektu i kodem wyjścia różnym od 0.
 14. Akcja wyłączona w config daje komunikat wyłączenia, nie uruchamia się.
 15. Compiled zawiera linię wyzwalacza tylko dla akcji włączonych w projekcie.
-Faza 4 (konfigurator)
+Faza 5 (konfigurator)
 16. `sox configure` w katalogu projektu otwiera stronę z bieżącym stanem config.
 17. Zmiana checkboxa zapisuje JSON i przekompilowuje; kolejna sesja widzi zmianę.
 18. Serwer nasłuchuje tylko na 127.0.0.1 i kończy się po zamknięciu strony lub bezczynności.
@@ -80,7 +88,7 @@ Faza 4 (konfigurator)
 - Testy jednostkowe kompilatora, hashowania, dopasowania aliasów i walidacji schematu w `tests/` (uruchamiane `sox test`).
 - Test integracyjny hooka: katalog tymczasowy z projektem, sprawdzenie wstrzykniętego kontekstu, brak compiled, błąd kompilacji.
 - Pomiar tokenów: `sox compile --measure` dla wszystkich projektów; cel fazy 1 to udokumentowany wynik w `docs/specs/compiled-config/MEASUREMENTS.md`. Hipoteza (do sprawdzenia, nie założenie): compiled jest wyraźnie mniejszy od dzisiejszego zestawu dla projektów, które nie używają grupy.
-- Faza 4 ręcznie: `sox configure`, przełączenie opcji, nowa sesja, sprawdzenie compiled.
+- Faza 5 ręcznie: `sox configure`, przełączenie opcji, nowa sesja, sprawdzenie compiled.
 - Po implementacji przegląd `reviewer` względem tego specu.
 
 ## Ryzyka i założenia
@@ -90,3 +98,5 @@ Faza 4 (konfigurator)
 - Ryzyko: kolizja ze starym specem `project-storage-mode` (config w repo vs compiled poza). Rozwiązanie: tryb storage dotyczy tylko źródła; compiled zawsze poza repo.
 - Założenie: grupy (np. plan-com) zostają warstwą źródeł; kompilator dziedziczy przez `extends` jak dziś.
 - Konfiguracja projektu to źródło: w trybie `local` wymaga backupu (`sox backup`), compiled nie.
+- Ryzyko fazy 2: zgubienie reguły przy rozbiciu źródeł lub zmiana jej sensu. Łagodzenie: test odtwarzający dzisiejszą treść (R4) i przegląd `reviewer` względem specu.
+- Ryzyko: reguły zależą od siebie kontekstowo (np. styl odpowiedzi odwołuje się do profilu). Łagodzenie: pole zależności i walidacja indeksu (R2).
