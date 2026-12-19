@@ -553,6 +553,10 @@
       "what": "`sox project check | init | explain`: audit a project against the current SocratexAI setup and onboard it."
     },
     {
+      "path": "core/rules.py",
+      "what": "Rule atoms: parse id markers in Markdown sources, build and validate the rule index (see docs/specs/compiled-config/SPEC.md, phase 2)."
+    },
+    {
       "path": "core/shims.py",
       "what": "Redirect shims at the old tools/<name>.py paths, kept for projects that still call $SOCRATEX_HOME/tools/...."
     },
@@ -631,6 +635,10 @@
     {
       "path": "tests/test_project_check.py",
       "what": "Tests for `sox project check | init | explain` (core/project_check.py, defaults/project-check.json). Fixtures live in temp dirs."
+    },
+    {
+      "path": "tests/test_rules.py",
+      "what": "Tests for rule atoms (core/rules.py), `sox rules index`, rule selection in the compiler and per-rule measurement (phase 2)."
     },
     {
       "path": "tests/test_safety.py",

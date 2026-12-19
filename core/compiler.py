@@ -5,6 +5,10 @@ compiled/<key>/CLAUDE.md     project part only: preferences, group, project know
 compiled/<key>/DIGEST.md     short form the SessionStart hook injects when the project part is over LIMIT chars
 compiled/<dir>/manifest.json hash of all sources; an unchanged hash means nothing is written
 
+Sources are rule atoms (core/rules.py): a Markdown file with `<!-- rule: group.name -->` markers yields one item per rule
+(`file` is `<path>#<id>`, `source` the path); a file without markers stays one whole item. `rules=None` selects every rule;
+a set of ids selects those (plus shared rules) and must keep every `required` rule, otherwise CompileError.
+
 Everything under compiled/ is derived and git-ignored. Writes go through a temp file and rename."""
 
 from __future__ import annotations
@@ -18,8 +22,9 @@ from pathlib import Path
 
 import core
 import knowledge
+import rules as rule_atoms
 
-VERSION = 1
+VERSION = 2
 LIMIT = 9000                      # chars the hook may inject whole (the hook context cap is about 10,000; measured)
 GLOBAL_KEY = "_GLOBAL"
 CHARS_PER_TOKEN = 4               # rough estimate; real tokenizers differ by language and content
@@ -86,20 +91,47 @@ def _section(text: str, needle: str) -> str:
 
 # ---------- sources ----------
 
-def global_sources(root: Path | None = None) -> list[dict]:
-    """[{file, why, text}] for the machine-wide part; text is None for a missing file. Extension lines come last."""
+def _items_for(path: str, text: str | None, why: str, layer: str | None, inline: bool, selection: set[str] | None) -> list[dict]:
+    """One item per rule for a file with markers (filtered by `selection`), else one whole-file item."""
+    base = {"why": why, "inline": inline, **({"layer": layer} if layer else {})}
+    try:
+        atoms = rule_atoms.parse_text(text)["rules"] if text and inline and path.endswith(".md") else []
+    except rule_atoms.RuleError as exc:
+        raise CompileError(f"{path}: {exc}") from exc
+    if not atoms:
+        return [{"file": path, "source": path, "text": text, **base}]
+    return [{"file": f"{path}#{a['id']}", "source": path, "rule": a["id"], "group": a["group"], "required": a["required"],
+             "text": a["text"], **base} for a in atoms if selection is None or a["shared"] or a["id"] in selection]
+
+
+def check_rules(selection: set[str] | None, root: Path | None = None) -> None:
+    """Reject a selection that omits a required rule, names an unknown rule, or breaks a dependency or conflict."""
+    if selection is None:
+        return
+    library, errors = rule_atoms.scan(root)
+    problems = errors + rule_atoms.validate(library) + rule_atoms.check_selection(library, set(selection))
+    if problems:
+        raise CompileError("rules: " + "; ".join(problems))
+
+
+def global_sources(root: Path | None = None, rules: set[str] | None = None) -> list[dict]:
+    """[{file, source, why, text, ...}] for the machine-wide part, one item per rule; text is None for a missing file.
+    Extension lines come last. `rules` selects rule ids (None: all)."""
     base = _base(root)
-    items = [{"file": str(base / rel), "why": why, "text": _read(base / rel)} for rel, why in GLOBAL_FILES]
+    items = []
+    for rel, why in GLOBAL_FILES:
+        path = str(base / rel)
+        items += _items_for(path, _read(base / rel), why, None, True, rules)
     try:
         lines = core.extension_block(core.resolve(None, root)["values"], root)
     except core.ConfigError as exc:
         raise CompileError(f"config: {exc}") from exc
     if lines:
-        items.append({"file": "(config) extensions", "why": "enabled extensions", "text": "\n".join(lines)})
+        items.append({"file": "(config) extensions", "source": "(config) extensions", "why": "enabled extensions", "text": "\n".join(lines)})
     return items
 
 
-def project_sources(project: str, root: Path | None = None) -> tuple[str, list[dict]]:
+def project_sources(project: str, root: Path | None = None, rules: set[str] | None = None) -> tuple[str, list[dict]]:
     """(key, items) for the project part. Raises CompileError with the same wording as `sox context` on any error."""
     result = knowledge.build_context(project, root)
     if result["errors"]:
@@ -112,8 +144,7 @@ def project_sources(project: str, root: Path | None = None) -> tuple[str, list[d
         text = _read(path) if row["exists"] else None
         if row["exists"] and text is None:
             raise CompileError(f"cannot read {path}")
-        items.append({"file": row["file"], "why": row["why"], "layer": row["layer"], "text": text,
-                      "inline": path.name not in REFERENCE_NAMES})
+        items += _items_for(row["file"], text, row["why"], row["layer"], path.name not in REFERENCE_NAMES, rules)
     extra = []
     repo, _ = knowledge._split_project_arg(project)
     if repo is not None:
@@ -123,8 +154,8 @@ def project_sources(project: str, root: Path | None = None) -> tuple[str, list[d
         except (standards.StandardsError, core.ConfigError) as exc:
             raise CompileError(f"code_standard: {exc}") from exc
     if extra:
-        items.append({"file": "(config) code_standard", "why": "code standard modules", "layer": "project",
-                      "text": "\n".join(extra), "inline": True})
+        items.append({"file": "(config) code_standard", "source": "(config) code_standard", "why": "code standard modules",
+                      "layer": "project", "text": "\n".join(extra), "inline": True})
     key = result["project"]["key"] or (repo.name if repo else str(project))
     return key, items
 
@@ -136,14 +167,31 @@ def sources_hash(kind: str, items: list[dict]) -> str:
 
 # ---------- rendering (pure: no disk access) ----------
 
-def render_global(items: list[dict]) -> str:
-    parts = ["# SocratexAI compiled: global", "",
-             "Machine-wide rules, generated by `sox compile --global`. Do not edit; change the sources and recompile."]
+def _blocks(items: list[dict]) -> list[tuple[dict, str]]:
+    """(first item, body) per source file: the rules of one file are joined back under a single heading."""
+    out: list[tuple[dict, str]] = []
     for item in items:
         if item["text"] is None:
             continue
         body = _strip_frontmatter(item["text"]).strip()
-        parts += ["", f"## {Path(item['file']).name if item['file'].startswith('/') else item['file']} - {item['why']}", "", body]
+        source = item.get("source", item["file"])
+        if out and out[-1][0].get("source", out[-1][0]["file"]) == source:
+            out[-1] = (out[-1][0], out[-1][1] + "\n\n" + body)
+        else:
+            out.append((item, body))
+    return out
+
+
+def _title(item: dict) -> str:
+    source = item.get("source", item["file"])
+    return Path(source).name if source.startswith("/") else source
+
+
+def render_global(items: list[dict]) -> str:
+    parts = ["# SocratexAI compiled: global", "",
+             "Machine-wide rules, generated by `sox compile --global`. Do not edit; change the sources and recompile."]
+    for item, body in _blocks(items):
+        parts += ["", f"## {_title(item)} - {item['why']}", "", body]
     return "\n".join(parts).rstrip() + "\n"
 
 
@@ -152,29 +200,41 @@ def render_project(key: str, items: list[dict]) -> str:
              "Project layers only (preferences, group, project knowledge); a later section wins on conflict. "
              "Machine-wide rules are in compiled/_GLOBAL/CLAUDE.md and are not repeated here."]
     reference = []
+    for item, body in _blocks([i for i in items if i["inline"]]):
+        parts += ["", f"## [{item['layer']}] {_title(item)} - {item['why']}", "", body]
     for item in items:
-        if item["text"] is None:
-            continue
-        if not item["inline"]:
+        if item["text"] is not None and not item["inline"]:
             reference.append(f"- {item['file']} - {item['why']}")
-            continue
-        title = Path(item["file"]).name if item["file"].startswith("/") else item["file"]
-        parts += ["", f"## [{item['layer']}] {title} - {item['why']}", "", _strip_frontmatter(item["text"]).strip()]
     if reference:
         parts += ["", "## Reference files (read on demand, not inlined)", ""] + reference
     return "\n".join(parts).rstrip() + "\n"
 
 
+def _file_totals(items: list[dict]) -> list[tuple[dict, str]]:
+    """(first item with `source`, joined text) per file, reference files included, for the digest listing."""
+    out: list[tuple[dict, str]] = []
+    for item in items:
+        if item["text"] is None:
+            continue
+        source = item.get("source", item["file"])
+        if out and out[-1][0]["source"] == source:
+            out[-1] = (out[-1][0], out[-1][1] + item["text"])
+        else:
+            out.append(({**item, "source": source}, item["text"]))
+    return out
+
+
 def render_digest(key: str, items: list[dict], full_path: str, global_items: list[dict]) -> str:
     """Short form (<= LIMIT chars): safety, routing, style from the core rules, then the list of project files."""
-    rules = next((i["text"] for i in global_items if i["file"].endswith("defaults/RULES.md") and i["text"]), "")
-    style = next((i["text"] for i in global_items if i["file"].endswith("defaults/STYLE.md") and i["text"]), "")
+    def of(suffix: str) -> str:
+        return "\n\n".join(i["text"] for i in global_items if i.get("source", i["file"]).endswith(suffix) and i["text"])
+    rules, style = of("defaults/RULES.md"), of("defaults/STYLE.md")
     head = [f"# SocratexAI digest: {key}", "",
             f"The full project instructions are too long to inject ({LIMIT}+ chars). Read them on demand: {full_path}",
             "Read the full file before work that touches project rules, deviations or domain facts."]
     blocks = [_section(rules, "Safety"), _section(rules, "Model routing"), _section(style, "Shape")]
-    files = [f"- [{i['layer']}] {i['file']} ({len(i['text'])} chars){'' if i['inline'] else ' reference'}"
-             for i in items if i["text"] is not None]
+    files = [f"- [{b['layer']}] {b['source']} ({len(body)} chars){'' if b['inline'] else ' reference'}"
+             for b, body in _file_totals(items)]
     listing = ["## Files in the full compiled text", ""] + files
     for drop in (0, 1, 2, 3):          # drop the least critical blocks first (style, routing, safety last)
         kept = [b for n, b in enumerate(blocks) if b and n < len(blocks) - drop]
@@ -216,8 +276,9 @@ def _store(folder: Path, files: dict[str, str], manifest: dict, force: bool) -> 
     return True
 
 
-def compile_global(root: Path | None = None, force: bool = False) -> dict:
-    items = global_sources(root)
+def compile_global(root: Path | None = None, force: bool = False, rules: set[str] | None = None) -> dict:
+    check_rules(rules, root)
+    items = global_sources(root, rules)
     text = render_global(items)
     manifest = {"version": VERSION, "kind": "global", "hash": sources_hash("global", items), "chars": len(text),
                 "sources": [{"file": i["file"], "sha256": _sha(i["text"])} for i in items]}
@@ -226,16 +287,19 @@ def compile_global(root: Path | None = None, force: bool = False) -> dict:
     return {"key": GLOBAL_KEY, "dir": str(folder), "changed": changed, "chars": len(text), "file": str(folder / "CLAUDE.md")}
 
 
-def compile_project(project: str, root: Path | None = None, force: bool = False) -> dict:
-    """Compile the project part (and refresh _GLOBAL). Raises CompileError; on error nothing of the project is touched."""
-    key, items = project_sources(project, root)
-    glob = compile_global(root, force)
+def compile_project(project: str, root: Path | None = None, force: bool = False, rules: set[str] | None = None) -> dict:
+    """Compile the project part (and refresh _GLOBAL). Raises CompileError; on error nothing of the project is touched.
+    `rules` selects rule ids (None: all); a selection that omits a required rule is rejected before anything is written."""
+    check_rules(rules, root)
+    key, items = project_sources(project, root, rules)
+    glob = compile_global(root, force, rules)
     folder = compiled_dir(root) / _safe_dir_name(key)
     text = render_project(key, items)
-    digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root))
+    digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))
     manifest = {"version": VERSION, "kind": "project", "project": key, "hash": sources_hash("project:" + key, items),
                 "chars": len(text), "digest_chars": len(digest), "limit": LIMIT,
-                "sources": [{"file": i["file"], "sha256": _sha(i["text"]), "inline": i["inline"]} for i in items]}
+                "sources": [{"file": i["file"], "sha256": _sha(i["text"]), "inline": i["inline"]} for i in items],
+                "rules": sorted(i["rule"] for i in items if "rule" in i)}
     changed = _store(folder, {"CLAUDE.md": text, "DIGEST.md": digest}, manifest, force)
     return {"key": key, "dir": str(folder), "changed": changed, "chars": len(text), "digest_chars": len(digest),
             "file": str(folder / "CLAUDE.md"), "digest": str(folder / "DIGEST.md"), "fits": len(text) <= LIMIT,
@@ -265,20 +329,61 @@ def measure_project(key: str, argument: str, root: Path | None = None) -> dict:
         return {"key": key, "error": "; ".join(result["errors"])}
     always = sum(len(_read(base / rel) or "") for rel in LEGACY_IMPORTS)
     listed = sum(len(_read(Path(r["file"])) or "") for r in result["rows"] if r["exists"])
-    glob = render_global(global_sources(root))
+    gitems = global_sources(root)
+    glob = render_global(gitems)
     pkey, items = project_sources(argument, root)
     part = render_project(pkey, items)
     digest = render_digest(pkey, items, "<compiled>/CLAUDE.md", global_sources(root))
     return {"key": key, "before": always + listed, "global": len(glob), "project": len(part), "digest": len(digest),
+            "groups": group_chars(gitems + items),
             "after": len(glob) + len(part), "fits": len(part) <= LIMIT,
             "after_injected": len(glob) + (len(part) if len(part) <= LIMIT else len(digest))}
+
+
+def group_chars(items: list[dict]) -> dict[str, int]:
+    """Chars of the inlined text per rule group; whole files without markers count under '(whole files)'."""
+    out: dict[str, int] = {}
+    for item in items:
+        if item["text"] is not None and item.get("inline", True):
+            name = item.get("group", "(whole files)")
+            out[name] = out.get(name, 0) + len(item["text"])
+    return dict(sorted(out.items()))
+
+
+def measure_rules(root: Path | None = None) -> dict:
+    """Cost of every rule in the library: {'rules': [{id, group, required, chars, tokens}], 'groups': {group: {rules, chars, tokens}}}."""
+    library, errors = rule_atoms.scan(root)
+    if errors:
+        raise CompileError("rules: " + "; ".join(errors))
+    rows = [{"id": r["id"], "group": r["group"], "required": r["required"], "chars": r["chars"], "tokens": tokens(r["chars"])}
+            for r in library]
+    groups: dict[str, dict] = {}
+    for row in rows:
+        slot = groups.setdefault(row["group"], {"rules": 0, "chars": 0})
+        slot["rules"] += 1
+        slot["chars"] += row["chars"]
+    for slot in groups.values():
+        slot["tokens"] = tokens(slot["chars"])
+    return {"rules": rows, "groups": dict(sorted(groups.items()))}
 
 
 def measure_all(root: Path | None = None) -> list[dict]:
     return [measure_project(key, argument, root) for key, argument in project_targets(root)]
 
 
-def format_report(rows: list[dict], date: str) -> str:
+def format_rules_report(cost: dict) -> list[str]:
+    """Markdown lines: cost per group, then per rule (all rules of the library, chars and estimated tokens)."""
+    lines = ["", "## Koszt per grupa reguł", "", "Grupa to prefiks id reguły. Tokeny szacunkowo (znaki / %d)." % CHARS_PER_TOKEN, "",
+             "| Grupa | Reguły | Znaki | Tokeny |", "|---|---|---|---|"]
+    for name, slot in cost["groups"].items():
+        lines.append(f"| {name} | {slot['rules']} | {slot['chars']:,} | ~{slot['tokens']:,} |".replace(",", " "))
+    lines += ["", "## Koszt per reguła", "", "| Reguła | Grupa | Wymagana | Znaki | Tokeny |", "|---|---|---|---|---|"]
+    for row in cost["rules"]:
+        lines.append(f"| {row['id']} | {row['group']} | {'tak' if row['required'] else ''} | {row['chars']:,} | ~{row['tokens']:,} |".replace(",", " "))
+    return lines
+
+
+def format_report(rows: list[dict], date: str, cost: dict | None = None) -> str:
     def cell(chars: int) -> str:
         return f"{chars:,} (~{tokens(chars):,})".replace(",", " ")
     lines = ["---", "type: measurement", "title: Pomiar compiled przed i po", "description: Rozmiar instrukcji sesji dla każdego projektu z local/projects, dziś i po kompilacji",
@@ -302,4 +407,6 @@ def format_report(rows: list[dict], date: str) -> str:
     if ok:
         over =[r["key"] for r in ok if not r["fits"]]
         lines += ["", f"Projekty ponad limit hooka ({LIMIT} znaków części projektowej): {', '.join(over) if over else 'brak'}."]
+    if cost:
+        lines += format_rules_report(cost)
     return "\n".join(lines) + "\n"
