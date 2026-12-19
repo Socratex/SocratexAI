@@ -317,16 +317,91 @@ def compile_global(root: Path | None = None, force: bool = False, rules: set[str
     return {"key": GLOBAL_KEY, "dir": str(folder), "changed": changed, "chars": len(text), "file": str(folder / "CLAUDE.md")}
 
 
-def compile_project(project: str, root: Path | None = None, force: bool = False, rules: set[str] | None = None) -> dict:
+MODES = ("all", "include", "exclude")
+
+
+def config_values(project: str | None, root: Path | None = None) -> dict:
+    """Merged config values (layers: defaults, local overrides, group, project, project-private) for a repo folder or a
+    project key. A key without a folder gets the group layers and local/projects/<key>/config.json by hand."""
+    base = _base(root)
+    try:
+        repo, _ = knowledge._split_project_arg(project)
+        if repo is not None or not project:
+            return core.resolve(repo, root)["values"]
+        values = core.resolve(None, root)["values"]
+        data = knowledge._quiet_project(knowledge.projects_dir(root) / project / "project.json") or {}
+        files = [knowledge.group_config_path(g, base) for g in knowledge.group_chain(data.get("group"), base)]
+        files.append(knowledge.projects_dir(root) / project / "config.json")
+        for path in files:
+            if path.is_file():
+                core._merge(values, {}, core.load_layer_file(path), "project", str(path), "")
+        return values
+    except core.ConfigError as exc:
+        raise CompileError(f"config: {exc}") from exc
+
+
+def choice_from_values(values: dict) -> dict:
+    """The `compile.rules` section with its defaults: {mode, groups, ids}."""
+    section = ((values.get("compile") or {}).get("rules")) or {}
+    return {"mode": section.get("mode", "all"), "groups": list(section.get("groups", [])), "ids": list(section.get("ids", []))}
+
+
+def resolve_choice(choice: dict, global_items: list[dict], project_items: list[dict], root: Path | None = None) -> set[str] | None:
+    """Turn {mode, groups, ids} into the rule-id set for compile (None: every rule).
+
+    The machine-wide rules (_GLOBAL) are shared by all projects, so a project choice only filters the project part: they
+    always stay in. Naming one of them in `exclude` is an error. Unknown groups and ids are errors (typos must not pass)."""
+    mode = choice.get("mode", "all")
+    if mode not in MODES:
+        raise CompileError(f"compile.rules.mode '{mode}' is not one of {list(MODES)}")
+    if mode == "all":
+        return None
+    groups, ids = list(choice.get("groups", [])), list(choice.get("ids", []))
+    if mode == "include" and not groups and not ids:
+        raise CompileError("compile.rules.mode include needs at least one group or id (required rules are not added by themselves)")
+    mine = {i["rule"]: i for i in project_items if "rule" in i}
+    wide = {i["rule"]: i for i in global_items if "rule" in i}
+    known_groups = {i["group"] for i in list(mine.values()) + list(wide.values())}
+    problems = [f"unknown rule group '{g}' (this project has: {', '.join(sorted(known_groups))})" for g in groups if g not in known_groups]
+    problems += [f"rule '{r}' is not part of this project's sources (see `sox rules index`)" for r in ids if r not in mine and r not in wide]
+    if problems:
+        raise CompileError("compile.rules: " + "; ".join(problems))
+    named = {r for r, i in mine.items() if i["group"] in groups or r in ids}
+    if mode == "include":
+        chosen = set(wide) | named
+    else:
+        blocked = [r for r in ids if r in wide] + [g for g in groups if not any(i["group"] == g for i in mine.values())]
+        if blocked:
+            raise CompileError("compile.rules: " + ", ".join(blocked) + " belong to the machine-wide rules (_GLOBAL), "
+                               "which every project shares; they cannot be excluded per project")
+        chosen = (set(mine) | set(wide)) - named
+    # required rules of other projects' sources are not this compile's business: keep them out of the omitted-rule check
+    library, _errors, _warnings = rule_atoms.scan(root)
+    return chosen | {r["id"] for r in library if r["required"] and r["id"] not in mine and r["id"] not in wide}
+
+
+def compile_project(project: str, root: Path | None = None, force: bool = False, rules: set[str] | None = None,
+                    choice: dict | None = None, dry_run: bool = False) -> dict:
     """Compile the project part (and refresh _GLOBAL). Raises CompileError; on error nothing of the project is touched.
-    `rules` selects rule ids (None: all); a selection that omits a required rule is rejected before anything is written."""
+    `rules` selects rule ids directly (None: all). Without it the choice decides: `choice` ({mode, groups, ids}, from the
+    command line) or else the config layers (`compile.rules`); no config means mode all. A selection that omits a required
+    rule is rejected before anything is written. `dry_run` computes and checks everything and writes nothing."""
     key, everything = project_sources(project, root)
-    check_rules(rules, root, global_sources(root) + everything)
+    wide_items = global_sources(root)
+    selected_by = "ids"
+    if rules is None:
+        choice = choice or choice_from_values(config_values(project, root))
+        rules = resolve_choice(choice, wide_items, everything, root)
+        selected_by = choice.get("mode", "all")
+    check_rules(rules, root, wide_items + everything)
     items = select_items(everything, rules)
-    glob = compile_global(root, force, rules, checked=True)
     folder = compiled_dir(root) / _safe_dir_name(key)
     text = render_project(key, items)
     digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))
+    if dry_run:
+        return {"key": key, "dir": str(folder), "changed": False, "dry_run": True, "chars": len(text), "digest_chars": len(digest),
+                "fits": len(text) <= LIMIT, "mode": selected_by, "rules": sorted(i["rule"] for i in items if "rule" in i)}
+    glob = compile_global(root, force, rules, checked=True)
     manifest = {"version": VERSION, "kind": "project", "project": key, "hash": sources_hash("project:" + key, items),
                 "chars": len(text), "digest_chars": len(digest), "limit": LIMIT,
                 "sources": [{"file": i["file"], "sha256": _sha(i["text"]), "inline": i["inline"]} for i in items],
@@ -399,6 +474,98 @@ def measure_rules(root: Path | None = None) -> dict:
     return {"rules": rows, "groups": dict(sorted(groups.items())), "warnings": warnings}
 
 
+def snapshot(folder: Path, root: Path | None = None) -> list[str]:
+    """Write the rendered project part (default selection) of every project in local/projects to `folder/<key>.md`, plus
+    `_GLOBAL.md`. Returns the projects that could not be rendered. Taken before a migration, compared after it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    failed = []
+    for key, argument in project_targets(root):
+        try:
+            pkey, items = project_sources(argument, root)
+        except CompileError as exc:
+            failed.append(f"{key}: {exc}")
+            continue
+        (folder / f"{_safe_dir_name(key)}.md").write_text(render_project(pkey, items), encoding="utf-8", newline="\n")
+    (folder / "_GLOBAL.md").write_text(render_global(global_sources(root)), encoding="utf-8", newline="\n")
+    return failed
+
+
+def compare_snapshot(folder: Path, root: Path | None = None) -> list[str]:
+    """Differences between a snapshot and the default compile now: one line per text line lost (`-`) or added (`+`) per
+    project. Compared as multisets of stripped non-empty lines, so moved markers and blank lines are no difference.
+    An empty list means nothing was lost."""
+    from collections import Counter
+
+    def lines(text: str) -> Counter:
+        return Counter(line.strip() for line in text.splitlines() if line.strip())
+
+    out: list[str] = []
+    now = {}
+    for key, argument in project_targets(root):
+        try:
+            pkey, items = project_sources(argument, root)
+        except CompileError as exc:
+            out.append(f"{key}: cannot compile now: {exc}")
+            continue
+        now[_safe_dir_name(key)] = render_project(pkey, items)
+    now["_GLOBAL"] = render_global(global_sources(root))
+    for old_file in sorted(folder.glob("*.md")):
+        name = old_file.stem
+        if name not in now:
+            out.append(f"{name}: in the snapshot, not compiled now")
+            continue
+        before, after = lines(old_file.read_text(encoding="utf-8")), lines(now[name])
+        out += [f"{name}: - {line[:100]}" for line in (before - after)]
+        out += [f"{name}: + {line[:100]}" for line in (after - before)]
+    return out
+
+
+# Example trimmed choices for the measurement report: (project key, what the choice is, choice). The same id lists work
+# as `sox compile --project <p> --rules-mode include --group ... --rule ...`.
+_PLAN_COM_CORE = ["plan-com.git", "plan-com.no-hallucination", "plan-com.prs-and-jira", "plan-com.task-workflow"]
+_STYLE_CORE = ["code-style.code-as-contract", "code-style.comments", "code-style.quality-rules"]
+EXAMPLES = [
+    ("Mule", "project knowledge only", {"mode": "include", "groups": ["project"], "ids": []}),
+    ("Mule", "project knowledge and deviations, 3 code-style rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _STYLE_CORE}),
+    ("Mule", "also 4 plan-com rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _PLAN_COM_CORE + _STYLE_CORE}),
+    ("Stork", "project knowledge only", {"mode": "include", "groups": ["project"], "ids": []}),
+    ("Stork", "project knowledge and deviations, 3 code-style rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _STYLE_CORE}),
+    ("Riftbound Vanguard", "3 code-style rules", {"mode": "include", "groups": [], "ids": _STYLE_CORE}),
+    ("Riftbound Vanguard", "everything except the commits group", {"mode": "exclude", "groups": ["commits"], "ids": []}),
+]
+
+
+def measure_examples(root: Path | None = None) -> list[dict]:
+    """Size of the project part (and of the digest) under each example choice, computed in memory with `dry_run`."""
+    targets = dict(project_targets(root))
+    rows = []
+    for key, what, choice in EXAMPLES:
+        row = {"key": key, "what": what}
+        try:
+            default = compile_project(targets[key], root, dry_run=True, choice={"mode": "all", "groups": [], "ids": []})
+            result = compile_project(targets[key], root, dry_run=True, choice=choice)
+            rows.append({**row, "default": default["chars"], "chars": result["chars"], "digest": result["digest_chars"],
+                         "fits": result["fits"], "rules": len(result["rules"])})
+        except (CompileError, KeyError) as exc:
+            rows.append({**row, "error": str(exc)[:160]})
+    return rows
+
+
+def format_examples(rows: list[dict]) -> list[str]:
+    def cell(chars: int) -> str:
+        return f"{chars:,} (~{tokens(chars):,})".replace(",", " ")
+    lines = ["", "## Przykładowe okrojone wybory reguł", "",
+             f"Część projektowa po wyborze reguł (`compile.rules` w config albo `--rules-mode` w `sox compile`), limit hooka {LIMIT} znaków. "
+             "Pliki bez markerów (AGENTS.md repo, reguły repo) zostają w całości i nie podlegają wyborowi. Wybory są przykładami, nie zaleceniem.", "",
+             "| Projekt | Wybór | Domyślnie | Po wyborze | Mieści się | Reguły projektu |", "|---|---|---|---|---|---|"]
+    for r in rows:
+        if "error" in r:
+            lines.append(f"| {r['key']} | {r['what']} | błąd: {r['error']} | | | |")
+        else:
+            lines.append(f"| {r['key']} | {r['what']} | {cell(r['default'])} | {cell(r['chars'])} | {'tak' if r['fits'] else 'nie'} | {r['rules']} |")
+    return lines
+
+
 def measure_all(root: Path | None = None) -> list[dict]:
     return [measure_project(key, argument, root) for key, argument in project_targets(root)]
 
@@ -418,7 +585,7 @@ def format_rules_report(cost: dict) -> list[str]:
     return lines
 
 
-def format_report(rows: list[dict], date: str, cost: dict | None = None) -> str:
+def format_report(rows: list[dict], date: str, cost: dict | None = None, examples: list[dict] | None = None) -> str:
     def cell(chars: int) -> str:
         return f"{chars:,} (~{tokens(chars):,})".replace(",", " ")
     lines = ["---", "type: measurement", "title: Pomiar compiled przed i po", "description: Rozmiar instrukcji sesji dla każdego projektu z local/projects, dziś i po kompilacji",
@@ -442,6 +609,8 @@ def format_report(rows: list[dict], date: str, cost: dict | None = None) -> str:
     if ok:
         over =[r["key"] for r in ok if not r["fits"]]
         lines += ["", f"Projekty ponad limit hooka ({LIMIT} znaków części projektowej): {', '.join(over) if over else 'brak'}."]
+    if examples:
+        lines += format_examples(examples)
     if cost:
         lines += format_rules_report(cost)
     return "\n".join(lines) + "\n"

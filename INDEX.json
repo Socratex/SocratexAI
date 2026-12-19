@@ -593,6 +593,10 @@
       "what": "Tests for the cleanup phase: sox state/backup/test/migrate, checker provenance, flow `needs`, routing config keys."
     },
     {
+      "path": "tests/test_compile_config.py",
+      "what": "Tests for the project config of compiled instructions (phase 3): the `compile` section of core/config.schema.json,"
+    },
+    {
       "path": "tests/test_compiler.py",
       "what": "Tests for `sox compile` (core/compiler.py) and the SessionStart hook (claude/hooks/session_compiled.py)."
     },

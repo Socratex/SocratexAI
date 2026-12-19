@@ -429,7 +429,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
             return 1
         for line in cost["warnings"]:
             print(f"warning: {line}", file=sys.stderr)
-        report = compiler.format_report(rows, time.strftime("%Y-%m-%d"), cost)
+        report = compiler.format_report(rows, time.strftime("%Y-%m-%d"), cost, compiler.measure_examples(root))
         if args.out:
             out = Path(args.out)
             kept = ""                      # hand-written test notes live after the generated tables; keep them
@@ -440,13 +440,33 @@ def cmd_compile(args: argparse.Namespace) -> int:
             out.write_text(report + kept, encoding="utf-8")
         print(json.dumps({"projects": rows, **cost}, indent=2, ensure_ascii=False) if args.json else report)
         return 0
+    if args.snapshot or args.compare:
+        folder = Path(args.snapshot or args.compare)
+        if args.snapshot:
+            failed = compiler.snapshot(folder, root)
+            print("\n".join(f"error: {line}" for line in failed) or f"snapshot written: {folder}")
+            return 1 if failed else 0
+        diffs = compiler.compare_snapshot(folder, root)
+        print("\n".join(diffs) if diffs else "no differences: nothing lost, nothing added")
+        return 1 if diffs else 0
+    if (args.rules_mode or args.group or args.rule) and not args.project:
+        print("error: --rules-mode, --group and --rule need --project", file=sys.stderr)
+        return 2
+    choice = {"mode": args.rules_mode, "groups": args.group, "ids": args.rule} if args.rules_mode else None
+    if (args.group or args.rule) and not args.rules_mode:
+        print("error: --group and --rule need --rules-mode include or exclude", file=sys.stderr)
+        return 2
     try:
-        result = compiler.compile_global(root, args.force) if args.global_ else compiler.compile_project(args.project, root, args.force)
+        result = (compiler.compile_global(root, args.force) if args.global_ else
+                  compiler.compile_project(args.project, root, args.force, choice=choice, dry_run=args.dry_run))
     except compiler.CompileError as exc:
         print(f"error: compile: {exc}", file=sys.stderr)
         return 1
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
+    elif result.get("dry_run"):
+        print(f"dry run ({result['mode']}): {len(result['rules'])} project rules, {result['chars']} chars, "
+              f"{'fits' if result['fits'] else 'over'} the hook limit {compiler.LIMIT}")
     else:
         print(f"{'written' if result['changed'] else 'unchanged'}: {result['file']} ({result['chars']} chars)")
     return 0
@@ -717,6 +737,12 @@ def build_parser() -> argparse.ArgumentParser:
     compile_what.add_argument("--project", help="project repo folder (or project key) to compile; also refreshes _GLOBAL")
     compile_what.add_argument("--global", dest="global_", action="store_true", help="compile only compiled/_GLOBAL")
     compile_what.add_argument("--measure", action="store_true", help="size before and after for every project in local/projects (writes nothing in compiled/)")
+    compile_what.add_argument("--snapshot", metavar="DIR", help="write the default compile of every project to DIR (take it before a migration)")
+    compile_what.add_argument("--compare", metavar="DIR", help="compare the default compile now with a --snapshot DIR; prints every lost (-) or added (+) line, exit 1 when any")
+    compile_cmd.add_argument("--rules-mode", choices=["all", "include", "exclude"], help="with --project: choose rules from the command line instead of the config (compile.rules)")
+    compile_cmd.add_argument("--group", action="append", default=[], help="with --rules-mode: a rule group (repeatable)")
+    compile_cmd.add_argument("--rule", action="append", default=[], help="with --rules-mode: a rule id (repeatable)")
+    compile_cmd.add_argument("--dry-run", action="store_true", help="with --project: check and size the result, write nothing")
     compile_cmd.add_argument("--force", action="store_true", help="rewrite even when the source hash is unchanged")
     compile_cmd.add_argument("--json", action="store_true", help="print the result as JSON")
     compile_cmd.add_argument("--out", help="with --measure: also write the report (Markdown) to this file")
