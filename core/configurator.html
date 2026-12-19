@@ -220,11 +220,12 @@ function setLevel(rows, scopeKey, name, level) {
   if (wide) S.gloadDirty = true; else S.loadDirty = true;
   changed();
 }
-function levelSelect(current, label, disabled, onPick, mixed) {
-  const buttons = ["always", "on-demand", "off"].map(v => h("button", {
+function levelSelect(current, label, disabled, onPick, mixed, isSwitch) {
+  const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => isSwitch && v === "always" ? "on" : LEVEL_LABEL[v];
+  const buttons = shown.map(v => h("button", {
     type: "button", class: "seg " + v + (v === current && !mixed ? " on" : ""), disabled: !!disabled,
-    "aria-pressed": String(v === current && !mixed), title: typeof disabled === "string" ? disabled : LEVEL_LABEL[v],
-    onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, LEVEL_LABEL[v]));
+    "aria-pressed": String(v === current && !mixed), title: typeof disabled === "string" ? disabled : isSwitch ? `Switch ${name(v)}` : LEVEL_LABEL[v],
+    onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v)));
   return h("span", { class: "level-toggle" + (mixed ? " mixed" : ""), role: "group", "aria-label": label,
     title: mixed ? "Members have different levels" : "", onclick: e => e.stopPropagation() }, buttons);
 }
@@ -456,7 +457,7 @@ function ruleRow(r) {
     h("td", {}, h("div", {}, h("span", { class: "id" }, r.kind === "rule" ? ruleName(r) : fileName(r)), tags(r)),
       h("div", { class: "sub" }, r.kind === "rule" ? (r.summary || r.source) : fileNote(r)), h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline ? levelSelect(levelOf(r), `Load level of ${r.id}`, levelLocked(r) && "Required rule (safety, routing): it is always loaded.",
-      v => setLevel([r], "ids", r.id, v), false) : null),
+      v => setLevel([r], "ids", r.id, v), false, r.switch) : null),
     h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"));
 }
 
@@ -467,12 +468,12 @@ function costChips(rows) {
 // A feature node mixes machine-wide and project rows, so its level is written per rule id (each scope in its own layer).
 function setLevelIds(rows, level) {
   for (const wide of [true, false]) {
-    const part = rows.filter(r => (r.scope === "global") === wide);
+    const part = rows.filter(r => (r.scope === "global") === wide && !r.switch);   // a switch is never moved by its branch
     if (part.length) setLevel(part, "ids", "", level);
   }
 }
 function featureLevel(rows, label) {
-  const free = rows.filter(r => !levelLocked(r) && r.inline);
+  const free = rows.filter(r => !levelLocked(r) && r.inline && !r.switch);
   const levels = [...new Set(free.map(levelOf))];
   const why = !free.length ? "Every row here is required or a reference file, so the level is fixed." : false;
   return levelSelect(levels[0] || "always", label, why, v => setLevelIds(rows, v), levels.length > 1);

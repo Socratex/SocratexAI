@@ -105,7 +105,7 @@ class Session:
                 if "rule" in item:
                     atom = item["atom"]
                     row.update({"kind": "rule", "id": item["rule"], "group": item["group"], "title": atom["title"],
-                                "required": item["required"], "shared": item["shared"],
+                                "required": item["required"], "shared": item["shared"], "switch": bool(item["atom"].get("switch")),
                                 "requires": atom["requires"], "conflicts": atom["conflicts"],
                                 "overrides": item.get("overrides", ""), "override_mode": item.get("override_mode", "")})
                 else:

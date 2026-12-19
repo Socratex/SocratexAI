@@ -12,7 +12,8 @@
     "style.full-analysis": "on-demand",
     "style.diagnostics": "on-demand",
     "profile.work-router": "on-demand",
-    "claude.session-start": "on-demand"
+    "claude.session-start": "on-demand",
+    "core.offer-staged-delivery": "off"
   },
   "when": {
     "global.init": "starting a task and unsure how the flow table, config or rule documents are routed",

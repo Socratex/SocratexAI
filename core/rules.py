@@ -1,6 +1,6 @@
 """Rule atoms: parse id markers in Markdown sources, build and validate the rule index (see docs/specs/compiled-config/SPEC.md, phase 2).
 
-A rule starts at a line `<!-- rule: <group>.<name> [required] [shared] [requires=a.b,c.d] [conflicts=x.y] [title="..."] [overrides=a.b mode=replace|append] -->`
+A rule starts at a line `<!-- rule: <group>.<name> [required] [shared] [switch] [requires=a.b,c.d] [conflicts=x.y] [title="..."] [overrides=a.b mode=replace|append] -->`
 and runs to the next marker or the end of the file. The group is the id prefix before the dot.
 Text before the first marker (frontmatter, the H1 title) is not part of any rule and never reaches compiled output,
 unless a rule marked `shared` carries it. A file without markers is not atomized: it stays one whole item (gradual migration).
@@ -18,7 +18,7 @@ import knowledge
 INDEX_VERSION = 1
 MARKER = re.compile(r"^<!--\s*rule:\s*(.+?)\s*-->\s*$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$")
-FLAGS = {"required", "shared"}
+FLAGS = {"required", "shared", "switch"}          # switch: an owner option, only on (always) or off, never on demand
 OVERRIDE_MODES = ("replace", "append")
 LISTS = {"requires", "conflicts"}
 # Source files that may carry markers (relative to the SocratexAI root). The compiler reads the same kinds of files
@@ -54,7 +54,7 @@ def parse_marker(body: str) -> dict:
         raise RuleError(f"unreadable marker '{body}': {exc}") from exc
     if not tokens:
         raise RuleError("empty rule marker")
-    rule = {"id": tokens[0], "required": False, "shared": False, "requires": [], "conflicts": [], "title": "", "overrides": "", "mode": ""}
+    rule = {"id": tokens[0], "required": False, "shared": False, "switch": False, "requires": [], "conflicts": [], "title": "", "overrides": "", "mode": ""}
     for token in tokens[1:]:
         key, sep, value = token.partition("=")
         if not sep and key in FLAGS:
@@ -199,7 +199,7 @@ def build_index(rules: list[dict]) -> dict:
     """The index without rule bodies (the sources stay the single copy of the text)."""
     entries = [{"id": r["id"], "title": r["title"], "group": r["group"], "source": r["source"], "line": r["line"],
                 "required": r["required"], "shared": r["shared"], "requires": r["requires"], "conflicts": r["conflicts"],
-                "chars": r["chars"], **({"overrides": r["overrides"], "mode": r["mode"]} if r.get("overrides") else {})} for r in rules]
+                "chars": r["chars"], **({"overrides": r["overrides"], "mode": r["mode"]} if r.get("overrides") else {}), **({"switch": True} if r.get("switch") else {})} for r in rules]
     groups: dict[str, dict] = {}
     for entry in entries:
         slot = groups.setdefault(entry["group"], {"rules": 0, "chars": 0})

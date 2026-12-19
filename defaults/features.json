@@ -267,6 +267,10 @@
       "to": "workflow.start"
     },
     {
+      "id": "core.offer-staged-delivery",
+      "to": "workflow.start"
+    },
+    {
       "kind": "action",
       "id": "staged-delivery",
       "to": "workflow.start"
