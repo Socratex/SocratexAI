@@ -1,6 +1,6 @@
 ---
 name: usage-optimize
-description: Analyze token usage and cost of Claude Code work with `prompt-analytics` (local JSONL) and say what to optimize in the workflow (router sessions, cross-agent handoff, subagents, CLAUDE.md/AGENTS.md, MCP). Use when the owner asks about cost, usage, tokens, limits, "what to optimize", or provides a CSV from `prompt-analytics export`.
+description: Analyze token usage and cost of Claude Code work with prompt-analytics. Use on questions about cost, tokens, limits, "what to optimize".
 ---
 
 # 💸 Usage analysis -> optimizations

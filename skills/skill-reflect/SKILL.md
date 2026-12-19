@@ -1,6 +1,6 @@
 ---
 name: skill-reflect
-description: Turn logged skill learnings (LEARNINGS.jsonl next to each skill) into small owner-approved edits of SKILL.md. Use on /skill-reflect, during memory-review, or when skill_learn.py reports a skill as READY. Not for writing new skills from scratch.
+description: Turn logged skill learnings into small owner-approved SKILL.md edits. Use on /skill-reflect or when skill_learn.py reports READY.
 ---
 
 # 🔁 Skill reflect

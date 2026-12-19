@@ -313,28 +313,34 @@
   ],
   "skills": [
     {
+      "name": "business-code-review",
+      "path": "skills/business-code-review",
+      "for": "claude+codex",
+      "what": "Read-only review of one pull request or branch diff, security first, performance second. Use on \"CR\", \"code review\", \"review this PR\" with a link, number or branch. Draft findings by severity, never posted."
+    },
+    {
       "name": "diagramize",
       "path": "skills/diagramize",
       "for": "claude+codex",
-      "what": "Explain a code change or how something works to the human operator mostly as colored Mermaid diagrams with emoji, one diagram per section, telegraphic UCE lines only as a supplement. Use on /diagramize or when the owner asks for a diagram-first explanation (\"zdiagramuj\", \"pokaż na diagramach\", \"wyjaśnij obrazkowo\"). Visual twin of explain. For the human reader, not for agents."
+      "what": "Explain a change or mechanism to the owner as colored Mermaid diagrams. Use on /diagramize or \"zdiagramuj\", \"pokaż na diagramach\". Visual twin of explain."
     },
     {
       "name": "explain",
       "path": "skills/explain",
       "for": "claude+codex",
-      "what": "Explain a code change or how something works to the human operator in plain business language, as named UCE sections with Mermaid diagrams. Use on /explain or when the owner asks to explain a diff, commit, PR, plan or module (\"wyjaśnij zmianę\", \"jak to działa\", \"po co ta zmiana\"). For the human reader, not for agents. Not for tiny edits the owner already understands."
+      "what": "Explain a change or mechanism to the owner in plain language with UCE sections and Mermaid. Use on /explain or \"wyjaśnij zmianę\", \"jak to działa\"."
     },
     {
       "name": "memory-review",
       "path": "skills/memory-review",
       "for": "claude+codex",
-      "what": "Monthly review of agent memory, scripts, skills and rule documents - merges duplicates, flags stale or unused items, asks the owner in one form what to change. Use on /memory-review or when the owner asks to clean up memory or tidy the tools."
+      "what": "Monthly clean-up of agent memory, scripts, skills and rules. Use on /memory-review or when the owner asks to tidy memory or tools."
     },
     {
       "name": "skill-reflect",
       "path": "skills/skill-reflect",
       "for": "claude+codex",
-      "what": "Turn logged skill learnings (LEARNINGS.jsonl next to each skill) into small owner-approved edits of SKILL.md. Use on /skill-reflect, during memory-review, or when skill_learn.py reports a skill as READY. Not for writing new skills from scratch."
+      "what": "Turn logged skill learnings into small owner-approved SKILL.md edits. Use on /skill-reflect or when skill_learn.py reports READY."
     },
     {
       "name": "spec",
@@ -352,7 +358,7 @@
       "name": "usage-optimize",
       "path": "claude/skills/usage-optimize",
       "for": "claude",
-      "what": "Analyze token usage and cost of Claude Code work with `prompt-analytics` (local JSONL) and say what to optimize in the workflow (router sessions, cross-agent handoff, subagents, CLAUDE.md/AGENTS.md, MCP). Use when the owner asks about cost, usage, tokens, limits, \"what to optimize\", or provides a CSV from `prompt-analytics export`."
+      "what": "Analyze token usage and cost of Claude Code work with prompt-analytics. Use on questions about cost, tokens, limits, \"what to optimize\"."
     }
   ],
   "agents": [
