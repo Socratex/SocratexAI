@@ -1,0 +1,83 @@
+---
+type: spec
+title: Compiled per projekt, jeden skill sox i konfigurator HTML
+description: Konfiguracja projektu jako dane, kompilator do compiled/<projekt>, wstrzykiwanie hookiem zamiast ladowania wszystkiego, jeden skill sox z indeksem aliasow, konfigurator w przegladarce
+updated: 2026-12-19
+---
+
+# Compiled per projekt, jeden skill sox i konfigurator HTML
+
+## Cel
+Sesja Claude dla projektu ładuje tylko instrukcje tego projektu, w postaci jednego skompilowanego pliku, a nie zestaw przekierowań na reguły całego SocratexAI. Projekty nie płacą kontekstem za siebie nawzajem. Stały koszt skilli spada do jednego skilla `sox`. Konfigurację ustawia się w przeglądarce, nie edycją plików.
+
+## Poza zakresem
+- Pluginy Claude (zostają jak są, ładują się zawsze).
+- Zmiana treści samych reguł (RULES, STYLE, flow). Kompilator je tylko składa.
+- Synchronizacja między maszynami.
+- Codex (compiled dla Claude najpierw; Codex osobnym krokiem, jeśli pomiar się opłaci).
+- Zmiana trybu storage repo/local ze specu `project-storage-mode` (zostaje, patrz Decyzje).
+
+## Decyzje
+1. Źródłem konfiguracji projektu jest JSON (`config.json` projektu) w miejscu wskazanym przez istniejący tryb storage (`repo` albo `local`). Powód: decyzja właściciela, nie mnożymy trybów i zespół może dzielić konfigurację w trybie repo.
+2. `compiled/<projekt>/` leży zawsze poza repo projektu, w katalogu `SocratexAI/compiled/` (gitignorowany, w całości pochodny, do odtworzenia). Powód: nigdy nie trafia do gita, nikt go nie edytuje ręcznie.
+3. `local/` zawiera tylko dane maszyny i wiedzę (PROJECT.md, DOMAIN.md, ścieżki). Konfiguracja (co jest włączone, wybory stylu, architektury, skilli) jest w config JSON, nie w `local/`.
+4. Kompilator składa: warstwy rdzenia (RULES, STYLE, DIRECTIVES, flow) przefiltrowane przez config, grupę, wiedzę projektu i tabelę wyzwalaczy. Wynik to pełny tekst instrukcji, nie przekierowania.
+5. Wstrzykiwanie: hook SessionStart czyta `compiled/<projekt>/` i podaje jako kontekst. Globalny `~/.claude/CLAUDE.md` kurczy się do stubu (kilka linii: gdzie jest rdzeń, `/sox`, zasady bezpieczeństwa, których nie wolno pominąć).
+6. Kompilacja automatyczna przy starcie sesji: hook porównuje hash źródeł z zapisanym w `compiled/<projekt>/manifest.json` i przekompilowuje, gdy się różnią. Jawne `sox compile` zostaje do ręcznego użycia i testów.
+7. Brak compiled albo błąd kompilacji: hook ładuje dotychczasowy `sox context` i podaje komunikat o awarii. Nigdy pusta sesja. Powód: bezpieczeństwo ma pierwszeństwo przed oszczędnością.
+8. Jeden skill `sox` zastępuje pozostałe wpisy w `~/.claude/skills`. Czyta indeks akcji (`skills/INDEX` lub rejestr w `state/`), dopasowuje alias i wykonuje akcję. Dopasowanie: dokładny alias, potem tabela synonimów. Brak trafienia: komunikat z listą akcji dostępnych w tym projekcie, bez zgadywania.
+9. Wyłączona w projekcie akcja nie jest widoczna dla `/sox` (komunikat "wyłączona w tym projekcie, włącz w `sox configure`").
+10. Auto-wyzwalanie zostaje przez linie w compiled: dla każdej włączonej akcji z wyzwalaczem jedna linia "gdy X, uruchom `/sox <akcja>`". Nieużywane akcje nic nie kosztują.
+11. Konfigurator: `sox configure` startuje mały serwer na 127.0.0.1 (losowy wolny port), otwiera przeglądarkę. Strona: rozwijane sekcje i podsekcje (global, grupa, projekt; style kodu, architektura, skille, reguły), tabele z checkboxami i selektorami. Zapis idzie do config JSON i od razu kompiluje. Serwer kończy się po zamknięciu strony albo po czasie bezczynności. Generowane pola pochodzą ze schematu, nie są pisane ręcznie.
+12. Konfigurator pokazuje przy każdej opcji koszt w tokenach i sumę dla projektu.
+13. Kolejność prac (fazy): 1 kompilator + hook + pomiar tokenów przed i po; 2 schemat config JSON i migracja istniejących projektów; 3 skill `sox` z indeksem i aliasami, usunięcie reszty z `~/.claude/skills`; 4 konfigurator HTML. Każda faza ma własny commit i działa sama.
+
+## Kryteria akceptacji
+Faza 1 (kompilator i hook)
+1. `sox compile --project <ścieżka>` tworzy `compiled/<projekt>/CLAUDE.md` i `manifest.json` z hashem źródeł.
+2. Drugie wywołanie bez zmian źródeł nie zapisuje nic (idempotentne).
+3. Hook SessionStart w projekcie z compiled wstrzykuje zawartość compiled i nie ładuje reguł innych projektów.
+4. Zmiana jednego źródła (np. reguły grupy) powoduje przekompilowanie przy następnym starcie sesji.
+5. Brak compiled lub błąd: hook używa `sox context` i wypisuje komunikat; sesja startuje.
+6. Raport tokenów: `sox compile --measure` podaje rozmiar przed (obecny zestaw) i po (compiled) dla każdego projektu z `local/projects`.
+7. `compiled/` jest w `.gitignore`.
+Faza 2 (konfiguracja)
+8. Schemat JSON opisuje sekcje, pola, typy (checkbox, select) i domyślne wartości; walidacja odrzuca nieznane pola z czytelnym błędem.
+9. Projekt bez config JSON kompiluje się na domyślnych wartościach i daje wynik równoważny dzisiejszemu `sox context`.
+10. Migracja istniejących projektów z `local/projects/*` nie traci żadnej reguły (raport różnic: pusty albo świadomie zatwierdzony).
+Faza 3 (skill sox)
+11. W `~/.claude/skills` zostaje tylko wpis `sox`; pozostałe skille są w rejestrze akcji.
+12. `/sox spec`, `/sox jira export` i alias w języku polskim ("exportuj jirę") uruchamiają właściwą akcję.
+13. Nieznany alias daje komunikat z listą akcji projektu i kodem wyjścia różnym od 0.
+14. Akcja wyłączona w config daje komunikat wyłączenia, nie uruchamia się.
+15. Compiled zawiera linię wyzwalacza tylko dla akcji włączonych w projekcie.
+Faza 4 (konfigurator)
+16. `sox configure` w katalogu projektu otwiera stronę z bieżącym stanem config.
+17. Zmiana checkboxa zapisuje JSON i przekompilowuje; kolejna sesja widzi zmianę.
+18. Serwer nasłuchuje tylko na 127.0.0.1 i kończy się po zamknięciu strony lub bezczynności.
+19. Suma tokenów na stronie zgadza się z `sox compile --measure` (różnica do 5 proc.).
+
+## Przypadki brzegowe
+- Projekt bez wpisu w `local/projects`: hook używa globalnego fallbacku i sugeruje `sox project init`.
+- Konflikt klucza projektu i ścieżki (jak teraz przy Stork): kompilator kończy się błędem z tym samym opisem co `sox context`; hook przechodzi na fallback.
+- Config w trybie repo ma nowszy schemat niż kompilator: błąd z numerem wersji i fallback, bez częściowej kompilacji.
+- Dwie sesje startują naraz: kompilacja zapisuje przez plik tymczasowy i rename, żadna sesja nie widzi pół pliku.
+- Zmiana źródeł w trakcie sesji: obecna sesja nie przeładowuje; nowa dostaje nowe compiled.
+- Reguła bezpieczeństwa wyłączona w config: kompilator ją pomija i odrzuca konfigurację (reguły Safety nie są opcjonalne).
+- Alias pasuje do dwóch akcji: komunikat z wyborem, bez uruchamiania.
+- Port serwera zajęty: wybór innego wolnego portu.
+
+## Weryfikacja
+- Testy jednostkowe kompilatora, hashowania, dopasowania aliasów i walidacji schematu w `tests/` (uruchamiane `sox test`).
+- Test integracyjny hooka: katalog tymczasowy z projektem, sprawdzenie wstrzykniętego kontekstu, brak compiled, błąd kompilacji.
+- Pomiar tokenów: `sox compile --measure` dla wszystkich projektów; cel fazy 1 to udokumentowany wynik w `docs/specs/compiled-config/MEASUREMENTS.md`. Hipoteza (do sprawdzenia, nie założenie): compiled jest wyraźnie mniejszy od dzisiejszego zestawu dla projektów, które nie używają grupy.
+- Faza 4 ręcznie: `sox configure`, przełączenie opcji, nowa sesja, sprawdzenie compiled.
+- Po implementacji przegląd `reviewer` względem tego specu.
+
+## Ryzyka i założenia
+- Założenie: Claude Code pozwala hookowi SessionStart podać kontekst o rozmiarze compiled (obecny hook już podaje listę plików). Do sprawdzenia w fazie 1 przed dalszą pracą.
+- Ryzyko: sztywny stub w globalnym CLAUDE.md może pominąć regułę potrzebną w projekcie bez compiled. Łagodzenie: fallback z decyzji 7.
+- Ryzyko: po usunięciu skilli rośnie zależność od jakości tabeli aliasów. Łagodzenie: komunikat z listą akcji i test aliasów.
+- Ryzyko: kolizja ze starym specem `project-storage-mode` (config w repo vs compiled poza). Rozwiązanie: tryb storage dotyczy tylko źródła; compiled zawsze poza repo.
+- Założenie: grupy (np. plan-com) zostają warstwą źródeł; kompilator dziedziczy przez `extends` jak dziś.
+- Konfiguracja projektu to źródło: w trybie `local` wymaga backupu (`sox backup`), compiled nie.

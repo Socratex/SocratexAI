@@ -169,6 +169,10 @@
       "what": "Facts about the {{name}} project (stack, zones, layout, secrets policy)"
     },
     {
+      "path": "docs/specs/compiled-config/SPEC.md",
+      "what": "Konfiguracja projektu jako dane, kompilator do compiled/<projekt>, wstrzykiwanie hookiem zamiast ladowania wszystkiego, jeden skill sox z indeksem aliasow, konfigurator w przegladarce"
+    },
+    {
       "path": "docs/specs/planning-pipeline/SPEC.md",
       "what": "Planowanie w trzech tanich etapach (formularz, research, sprawdzenie interpretacji) na wspólnym schemacie rejestru i wspólnym runnerze z pipeline'em review."
     },
