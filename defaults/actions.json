@@ -1,0 +1,93 @@
+{
+  "schema": "socratex-actions/v1",
+  "about": "Curated side of the action registry: aliases (en and pl), synonyms and the auto trigger of every action. `sox actions index` joins it with the skills found under skills/, claude/skills/ and packs/*/skills/ (summary, instruction file, source). Exact aliases must be unique; synonyms may overlap (an overlap asks the user to choose). An entry with `file` is an action without a skill (instructions in that file).",
+  "actions": {
+    "spec": {
+      "aliases": {"en": ["spec", "write spec"], "pl": ["specyfikacja", "zrob spec"]},
+      "synonyms": ["interview before work", "requirements interview", "wywiad", "spisz wymagania"],
+      "trigger": "work is larger than about an hour, or touches architecture, data, saves, payments or auth, or the requirements are unclear"
+    },
+    "explain": {
+      "aliases": {"en": ["explain", "explain change"], "pl": ["wyjasnij", "wyjasnij zmiane", "jak to dziala"]},
+      "synonyms": ["explain how it works", "tlumaczenie zmiany"]
+    },
+    "diagramize": {
+      "aliases": {"en": ["diagramize", "diagram"], "pl": ["zdiagramuj", "pokaz na diagramach"]},
+      "synonyms": ["draw mermaid", "mermaid diagram"]
+    },
+    "business-code-review": {
+      "aliases": {"en": ["cr", "code review", "review pr", "business code review"], "pl": ["przeglad kodu", "zrob cr"]},
+      "synonyms": ["review pull request", "review this branch", "przejrzyj pr"],
+      "trigger": "the owner asks for a CR, a code review or a review of a PR link, number or branch"
+    },
+    "memory-review": {
+      "aliases": {"en": ["memory review", "tidy memory"], "pl": ["przeglad pamieci", "posprzataj pamiec"]},
+      "synonyms": ["clean up memory", "tidy tools"]
+    },
+    "skill-reflect": {
+      "aliases": {"en": ["skill reflect", "reflect"], "pl": ["refleksja skilli"]},
+      "synonyms": ["skill learnings", "apply skill learnings"],
+      "trigger": "`skill_learn.py` reports READY"
+    },
+    "token-efficient-code": {
+      "aliases": {"en": ["token efficient code", "tec"], "pl": ["oszczedny kod"]},
+      "synonyms": ["rtk", "repomix", "ast-grep", "graphify"]
+    },
+    "usage-optimize": {
+      "aliases": {"en": ["usage optimize", "usage"], "pl": ["optymalizuj zuzycie", "zuzycie tokenow"]},
+      "synonyms": ["token cost", "what to optimize", "limity", "koszt tokenow"],
+      "trigger": "the owner asks about token cost, usage, limits or what to optimize"
+    },
+    "bugsink": {
+      "aliases": {"en": ["bugsink"], "pl": ["bugsink bledy"]},
+      "synonyms": ["sentry", "error tracker", "triage errors"],
+      "trigger": "the owner asks to check, list or triage Bugsink or Sentry errors"
+    },
+    "gpt-share-read": {
+      "aliases": {"en": ["gpt share", "chatgpt link", "read gpt link"], "pl": ["przeczytaj link gpt"]},
+      "synonyms": ["chatgpt.com share", "share link"],
+      "trigger": "the owner pastes a chatgpt.com/share link and wants it read"
+    },
+    "jira-batch": {
+      "aliases": {"en": ["jira batch", "batch jira"], "pl": ["batch jira", "dodaj zadania do jiry", "zrob subzadania"]},
+      "synonyms": ["create subtasks", "bulk edit jira", "subzadania"],
+      "trigger": "the owner hands over a list of tickets to create or update in Jira (parent task plus subtasks, bulk edit)"
+    },
+    "jira-flow": {
+      "aliases": {"en": ["jira flow", "ticket flow"], "pl": ["przeplyw ticketu"]},
+      "synonyms": ["start ticket", "seven phase flow"],
+      "trigger": "the owner pastes a Jira link (your-site.atlassian.net/browse/...) or starts a ticketed task in a the employer project"
+    },
+    "jira-sync": {
+      "file": "packs/jira-sync/README.md",
+      "source": "pack:jira-sync",
+      "summary": "Local Jira mirror: pull what is, edit what should be, diff, push (the owner runs push --apply)",
+      "aliases": {"en": ["jira sync", "jira export", "jira pull"], "pl": ["exportuj jire", "eksport jiry", "pobierz jire"]},
+      "synonyms": ["export jira", "download jira tickets", "mirror jira", "diff jira"]
+    },
+    "progress": {
+      "aliases": {"en": ["progress", "progress bar"], "pl": ["pasek postepu", "pokaz postep"]},
+      "synonyms": ["progress rows", "task progress"]
+    },
+    "see-edge": {
+      "aliases": {"en": ["see edge", "look at edge"], "pl": ["zobacz edge", "spojrz w edge"]},
+      "synonyms": ["look at my browser", "co mam w edge"]
+    },
+    "status-map": {
+      "aliases": {"en": ["status map", "status tree"], "pl": ["mapa statusu", "drzewko statusu"]},
+      "synonyms": ["what is done and blocked", "co zrobione co blokuje"]
+    },
+    "subsession": {
+      "aliases": {"en": ["subsession"], "pl": ["subsesja"]},
+      "synonyms": ["new empty session"]
+    },
+    "chat-handoff": {
+      "aliases": {"en": ["chat handoff"], "pl": ["handoff czatow", "przejmij czaty"]},
+      "synonyms": ["save open chats", "account handoff"]
+    },
+    "chat-import": {
+      "aliases": {"en": ["chat import"], "pl": ["importuj czaty"]},
+      "synonyms": ["restore chats", "import session export"]
+    }
+  }
+}

@@ -105,7 +105,7 @@
           "properties": {
             "enabled": {
               "title": "Enabled actions",
-              "description": "Names of the skill actions switched on in this project (read by the `sox` skill, phase 4).",
+              "description": "Names of the skill actions switched on in this project (read by the `sox` skill). Not set at all: the registry defaults apply (core skills and the packs that are enabled by default); a list replaces them.",
               "type": "array",
               "items": {"type": "string"},
               "default": [],

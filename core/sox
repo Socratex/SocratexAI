@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -195,13 +196,14 @@ def cmd_install(args: argparse.Namespace) -> int:
     state.rotate_daily()
     install.apply_prefs(install.load_prefs() or {})
     if args.plan:
-        report, changes = install.collect_plan(args.target)
+        report, changes = install.collect_plan(args.target, args.only)
         creates = [str(path) for path, old, _ in changes if old is None]
         changed = [str(path) for path, old, _ in changes if old is not None]
         print("Plan (dry run, nothing in the agent config folders was written; targets/ was regenerated):")
         print(f"  create: {', '.join(creates) or 'none'}")
         print(f"  change: {', '.join(changed) or 'none'}")
-        print("  remove: none (the installer never deletes files; a real folder in the way of a link is moved aside)")
+        unlinks = [line.split()[1] for line in report if line.startswith("unlink ")]
+        print(f"  remove: {', '.join(unlinks) or 'none'} (links only, never real files; a real folder in the way of a link is moved aside)")
         for line in report:
             if not line.startswith("write "):
                 print(f"  {line}")
@@ -222,6 +224,8 @@ def cmd_install(args: argparse.Namespace) -> int:
         print("error: `sox install` changes your agent config (CLAUDE.md, settings.json, links); "
               "run `sox install --plan` first, then `sox install --yes` (it makes a backup first).", file=sys.stderr)
         return 2
+    if args.only:
+        return install.run_only(args.only)
     return install.run("full", auto=True)
 
 
@@ -516,6 +520,44 @@ def _root(args: argparse.Namespace) -> Path | None:
     return Path(args.root) if getattr(args, "root", None) else None
 
 
+def cmd_actions(args: argparse.Namespace) -> int:
+    """`sox actions index | list | resolve "<text>"`: the action registry behind the `sox` skill (core/actions.py).
+    resolve exit codes: 0 ok or special (list, configure), 2 unknown, 3 ambiguous, 4 disabled in this project, 1 broken sources."""
+    import actions
+    import compiler
+
+    root = _root(args)
+    try:
+        if args.action == "index":
+            index, written = actions.write_index(root)
+            print(json.dumps(index, indent=2, ensure_ascii=False) if args.json else
+                  f"{'written' if written else 'unchanged'}: {actions.INDEX_PATH} ({len(index['actions'])} actions)")
+            return 0
+        index = actions.build(root)
+        enabled = actions.enabled_ids(compiler.config_values(args.project or os.getcwd(), root), index)
+    except (actions.ActionsError, compiler.CompileError) as exc:
+        print(f"error: actions: {exc}", file=sys.stderr)
+        return 1
+    text = "list" if args.action == "list" else " ".join(args.text)
+    result = actions.resolve(text, index, enabled)
+    action = index["actions"].get(result.get("action", ""))
+    if result["status"] == "ok":
+        result["file"] = str(Path(root or actions.ROOT) / action["file"])
+        result["summary"] = action["summary"]
+    elif result["status"] == "special" and result["action"] == "list":
+        result["message"] = "\n".join(actions.format_list(index, enabled))
+    elif result["status"] == "special":
+        result["message"] = ("The configurator arrives in phase 5. Until then edit compile.actions.enabled in the project's config.json "
+                             "(see core/config.schema.json).")
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False))
+    elif result["status"] == "ok":
+        print(f"ACTION {result['action']}\nFILE {result['file']}\nARGS {result['args']}\nSUMMARY {result['summary']}")
+    else:
+        print(result["message"], file=sys.stderr if actions.EXIT[result["status"]] else sys.stdout)
+    return actions.EXIT[result["status"]]
+
+
 def cmd_context(args: argparse.Namespace) -> int:
     """`sox context [--project P] [--json]`: the ordered read list (general to most important), see core/knowledge.py."""
     result = knowledge.build_context(args.project, _root(args))
@@ -675,6 +717,7 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--check", action="store_true", help="exit 1 when targets/ is missing, stale or hand-edited")
     mode.add_argument("--yes", action="store_true", help="apply: back up the agent config, then install")
     install.add_argument("--target", choices=("claude", "codex"), help="limit --plan and --check to one agent")
+    install.add_argument("--only", choices=("claude-entry",), help="limit --plan and --yes to the CLAUDE.md stub, ~/.claude/skills and agents")
     state_cmd = top.add_parser("state", help="machine output in state/: rotate old logs, adopt legacy logs from local/")
     state_cmd.add_argument("--root", help=argparse.SUPPRESS)
     state_sub = state_cmd.add_subparsers(dest="action", required=True)
@@ -775,6 +818,17 @@ def build_parser() -> argparse.ArgumentParser:
     rules_sub = rules_cmd.add_subparsers(dest="action", required=True)
     rules_index = rules_sub.add_parser("index", parents=[root_opt_rules], help="scan rule markers, validate, write state/rules-index.json; exit 1 on errors")
     rules_index.add_argument("--json", action="store_true", help="print the index as JSON instead of a summary")
+    actions_cmd = top.add_parser("actions", help="skill actions behind the one `sox` skill: build the index, list, resolve a phrase")
+    actions_sub = actions_cmd.add_subparsers(dest="action", required=True)
+    actions_index = actions_sub.add_parser("index", parents=[root_opt_rules], help="join skills and defaults/actions.json, validate, write state/actions-index.json; exit 1 on errors")
+    actions_index.add_argument("--json", action="store_true")
+    actions_list = actions_sub.add_parser("list", parents=[root_opt_rules], help="actions enabled in a project")
+    actions_list.add_argument("--project", help="project repo folder (default: the current folder)")
+    actions_list.add_argument("--json", action="store_true")
+    actions_resolve = actions_sub.add_parser("resolve", parents=[root_opt_rules], help="map a phrase to an action: exit 2 unknown, 3 ambiguous, 4 disabled")
+    actions_resolve.add_argument("text", nargs="+")
+    actions_resolve.add_argument("--project", help="project repo folder (default: the current folder)")
+    actions_resolve.add_argument("--json", action="store_true")
     context_cmd = top.add_parser("context", help="ordered list of files to read for a project, general to most important")
     context_cmd.add_argument("--project", help="project repo folder (or a project key); without it only the global layers are listed")
     context_cmd.add_argument("--json", action="store_true")
@@ -833,6 +887,8 @@ for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
 COMMANDS[("context", None)] = cmd_context
 COMMANDS[("compile", None)] = cmd_compile
 COMMANDS[("rules", "index")] = cmd_rules
+for _action in ("index", "list", "resolve"):
+    COMMANDS[("actions", _action)] = cmd_actions
 COMMANDS[("ledger", "find")] = cmd_ledger
 for _action in ("show", "check", "fix", "test", "hook", "rename"):
     COMMANDS[("standards", _action)] = cmd_standards

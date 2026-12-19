@@ -579,12 +579,14 @@ def test_generated_startup_text_includes_the_extension_lines(root, monkeypatch):
     monkeypatch.setattr(install, "load_rules", lambda: True)
     (root / "core").mkdir(exist_ok=True)
     (root / "core" / "INIT.md").write_text("# init\n", encoding="utf-8")
-    block = install.claude_block()
-    assert core.EXTENSION_HEADER in block and "alpha: use alpha when needed" in block and "beta:" not in block
+    import compiler
+    text = compiler.render_global(compiler.global_sources(root))       # the stub imports this compiled text
+    assert core.EXTENSION_HEADER in text and "alpha: use alpha when needed" in text and "beta:" not in text
+    assert "compiled/_GLOBAL/CLAUDE.md" in install.claude_block()
     agents = install.codex_agents_md()
     assert "alpha: use alpha when needed" in agents
     extensions.set_enabled("beta", True, root)
-    assert "beta: use beta when needed" in install.claude_block()
+    assert "beta: use beta when needed" in compiler.render_global(compiler.global_sources(root))
     assert install.extension_lines()[0] == core.EXTENSION_HEADER
 
 

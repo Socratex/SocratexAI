@@ -31,6 +31,7 @@ CHARS_PER_TOKEN = 4               # rough estimate; real tokenizers differ by la
 
 # (path relative to the SocratexAI root, why). The order is the reading order.
 GLOBAL_FILES = [
+    ("core/INIT.md", "initializer: where the flow table, config and rule documents are"),
     ("defaults/RULES.md", "core rules"),
     ("defaults/STYLE.md", "reply style"),
     ("defaults/DIRECTIVES.json", "which rule document applies to what you do"),
@@ -143,17 +144,42 @@ def global_sources(root: Path | None = None, rules: set[str] | None = None) -> l
     """[{file, source, why, text, ...}] for the machine-wide part, one item per rule; text is None for a missing file.
     Extension lines come last. `rules` selects rule ids (None: all)."""
     base = _base(root)
+    try:
+        values = core.resolve(None, root)["values"]
+    except core.ConfigError as exc:
+        raise CompileError(f"config: {exc}") from exc
+    dropped = set()
+    if not values.get("startup", {}).get("load_rules", True):
+        dropped.add("defaults/RULES.md")                 # config key startup.load_rules (transitional)
+    try:
+        if json.loads((base / "local" / "install.json").read_text(encoding="utf-8")).get("style", "uce") != "uce":
+            dropped.add("defaults/STYLE.md")             # install answer: neutral replies
+    except (OSError, ValueError):
+        pass
     items = []
     for rel, why in GLOBAL_FILES:
-        path = str(base / rel)
-        items += _items_for(path, _read(base / rel), why, None, True)
+        if rel not in dropped:
+            items += _items_for(str(base / rel), _read(base / rel), why, None, True)
     try:
-        lines = core.extension_block(core.resolve(None, root)["values"], root)
+        lines = core.extension_block(values, root)
     except core.ConfigError as exc:
         raise CompileError(f"config: {exc}") from exc
     if lines:
         items.append({"file": "(config) extensions", "source": "(config) extensions", "why": "enabled extensions", "text": "\n".join(lines)})
     return select_items(items, rules)
+
+
+def action_lines(project: str, root: Path | None = None) -> list[str]:
+    """Trigger lines of the actions enabled in this project (`compile.actions.enabled`, else the registry defaults). Only
+    enabled actions with a trigger get a line, so unused actions cost nothing."""
+    import actions
+    if not (_base(root) / actions.META_PATH).is_file():
+        return []                      # a layout without a registry (test folders) has no actions
+    try:
+        index = actions.build(root)
+        return actions.trigger_lines(actions.enabled_ids(config_values(project, root), index), index)
+    except actions.ActionsError as exc:
+        raise CompileError(f"actions: {exc}") from exc
 
 
 def project_sources(project: str, root: Path | None = None, rules: set[str] | None = None) -> tuple[str, list[dict]]:
@@ -181,6 +207,10 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
     if extra:
         items.append({"file": "(config) code_standard", "source": "(config) code_standard", "why": "code standard modules",
                       "layer": "project", "text": "\n".join(extra), "inline": True})
+    lines = action_lines(project, root)
+    if lines:
+        items.append({"file": "(config) actions", "source": "(config) actions", "why": "skill action triggers", "layer": "project",
+                      "text": "\n".join(lines), "inline": True})
     key = result["project"]["key"] or (repo.name if repo else str(project))
     return key, select_items(items, rules)
 
