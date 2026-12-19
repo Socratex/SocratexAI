@@ -1,0 +1,12 @@
+# Template: install.py fills in the paths. Installing it changes agent-adjacent config (systemd user unit): `sox pack install teams-sync` backs up first.
+[Unit]
+Description=SocratexAI Teams sync (passive archive of Teams chats)
+
+[Service]
+ExecStart=@PYTHON@ @ROOT@/core/sox pack run teams-sync run
+Restart=always
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

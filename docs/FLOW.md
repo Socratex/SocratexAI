@@ -70,7 +70,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox state adopt-logs` | move legacy local/flow-debug-*.log into state/flow-debug/ (never deletes) |
 | `sox backup` | zip the agent config (modules/tools/scripts/backup.py); list or restore backups |
 | `sox jira` | local Jira mirror: init, pull, diff, push (modules/tools/jira-sync) |
-| `sox teams` | local Teams archive: status, show, find, fetch, run, launch (modules/tools/teams-sync) |
+| `sox pack` | optional packs on demand: list, show, install, remove, run (packs/) |
 | `sox test` | run this repo's test suite the way it is normally run |
 | `sox migrate` | upgrade config files whose schema_version is older than supported |
 | `sox shims` | list the tools/ redirect shims and how often external callers used them |
@@ -112,6 +112,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `modules/tools/scripts/` | skrypty: install, backup, update, check_leaks, build_index, risk_score, routing_*, skill_learn, subrepos, state |
 | `modules/extensions/gpt/` | narzędzia do rozmów z ChatGPT (link udostępniania, archiwum) |
 | `modules/extensions/` | manifesty rozszerzeń: pluginy, MCP, mody, skille, paczki referencyjne |
+| `packs/` | opcjonalne paczki instalowane na żądanie (`sox pack list`): własny README, install.py, testy |
 | `targets/` | wygenerowane pliki dla agentów (`sox install`), nie edytować |
 | `tools/` | cienkie przekierowania na stare ścieżki skryptów dla zewnętrznych wywołań (`sox shims`) |
 | `skills/, claude/, codex/` | skille, agenci, hooki i dodatki per agent |

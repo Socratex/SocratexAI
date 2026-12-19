@@ -1,0 +1,8 @@
+# Template for the one Teams launcher (replaces TeamZ.desktop and run.sh). Optional: install.py --desktop.
+[Desktop Entry]
+Type=Application
+Name=Teams
+Comment=Teams for Linux with the debug port that Teams sync needs
+Exec=@PYTHON@ @ROOT@/core/sox pack run teams-sync launch
+Terminal=false
+Categories=Network;

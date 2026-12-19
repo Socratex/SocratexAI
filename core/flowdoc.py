@@ -33,6 +33,7 @@ DIRECTORY_MAP = (
     ("modules/tools/scripts/", "skrypty: install, backup, update, check_leaks, build_index, risk_score, routing_*, skill_learn, subrepos, state"),
     ("modules/extensions/gpt/", "narzędzia do rozmów z ChatGPT (link udostępniania, archiwum)"),
     ("modules/extensions/", "manifesty rozszerzeń: pluginy, MCP, mody, skille, paczki referencyjne"),
+    ("packs/", "opcjonalne paczki instalowane na żądanie (`sox pack list`): własny README, install.py, testy"),
     ("targets/", "wygenerowane pliki dla agentów (`sox install`), nie edytować"),
     ("tools/", "cienkie przekierowania na stare ścieżki skryptów dla zewnętrznych wywołań (`sox shims`)"),
     ("skills/, claude/, codex/", "skille, agenci, hooki i dodatki per agent"),

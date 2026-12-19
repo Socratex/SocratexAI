@@ -1,7 +1,7 @@
 """The Teams sync daemon: attaches to Teams over CDP, parses chat traffic, writes the archive, serves on-demand fetches.
 
 Passive capture only. It never starts or kills Teams and never sends anything into it. Runs in the foreground
-(`sox teams run`); the systemd user unit just runs that command.
+(`sox pack run teams-sync run`); the systemd user unit just runs that command.
 """
 
 from __future__ import annotations

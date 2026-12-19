@@ -1,5 +1,5 @@
 ---
-type: module
+type: pack
 title: teams-sync
 description: Permanent local archive of Teams chats and meeting captions, read helper and on-demand media fetch
 updated: 2026-12-19
@@ -22,17 +22,22 @@ Stdlib only. Replaces the old TeamZ button tool (`~/Desktop/TeamZ`, left untouch
 - `status` daemon, attach state, last capture, counts, parser health
 - `show <who|chat> [--today|--date D|--from D --to D]` prints the rendered days; an ambiguous name lists candidates (exit 2)
 - `find <text> [--chat X] [--days N]` plain text search (file, message id, snippet)
-- `fetch <conversation> <message-id> [--index N|--all] [--force]` download media on demand
+- `fetch <conversation> <message-id> --yes [--index N|--all] [--force]` download media on demand; refuses (exit 4) without `--yes`
 - `run` foreground daemon; `launch [--restart]` start Teams with the debug port
 
 ## Rules for agents
 - Archive text is the owner's colleagues' private data: print only what was asked for, never paste it into memory, notes, tickets, commits or external services.
-- `fetch` moves the visible Teams window (conversation switch, scrolling). Agent rule: ask the owner for a yes in chat the first time per session, then run it. Never loop on `teams_not_attached` / `teams_no_debug_port`: report it.
+- `fetch` moves the visible Teams window (conversation switch, scrolling). Consent lives in the command: it refuses without `--yes`. Agent: ask the owner once per session in chat, then pass `--yes`. Never loop on `teams_not_attached` / `teams_no_debug_port`: report it.
 - The module never sends or types anything into Teams (tests assert the CDP allow-list in `cdp.py`).
 
-## Not installed by the module (needs the owner's yes, backup first)
-- `service/socratex-teams-sync.service` systemd user unit template
-- `service/Teams.desktop` launcher template
+## Install (owner runs it; changes systemd user config, so backup first and an explicit yes)
+```
+sox pack show teams-sync                 # README + exact plan, changes nothing
+sox pack install teams-sync --yes        # backup, then unit written, daemon-reload, enable --now
+sox pack install teams-sync --yes --desktop
+sox pack remove teams-sync --yes         # archive in local/teams is kept
+```
+The service keeps the daemon running and re-attaching (Restart=always); start Teams with the debug port via `launch` or the launcher.
 
 ## Limits
 Only what Teams itself loaded while open; nothing from before the daemon ran or while Teams was closed.
@@ -40,4 +45,4 @@ The network payload shapes in `adapter.py` and the UI selectors/route in `fetche
 written from knowledge of the Teams chat service and the old TeamZ selectors: verify against live Teams first (see the SPEC's manual E2E list).
 
 ## Tests
-`python3 -m unittest discover modules/tools/teams-sync/tests` (offline, synthetic fixtures)
+`sox test packs/teams-sync` (or `python3 -m unittest discover packs/teams-sync/tests`) (offline, synthetic fixtures)

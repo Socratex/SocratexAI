@@ -1,8 +1,0 @@
-# Template for the one Teams launcher (replaces TeamZ.desktop and run.sh). Not installed by the module.
-[Desktop Entry]
-Type=Application
-Name=Teams
-Comment=Teams for Linux with the debug port that Teams sync needs
-Exec=/usr/bin/python3 %h/PhpstormProjects/SocratexAI/core/sox teams launch
-Terminal=false
-Categories=Network;

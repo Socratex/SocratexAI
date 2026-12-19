@@ -434,13 +434,21 @@ class CliTests(Tmp):
         before = {p: p.stat().st_mtime_ns for p in self.root.rglob("*") if p.is_file()}
         for state, code in (("not_running", "teams_not_attached"), ("no_debug_port", "teams_no_debug_port")):
             with mock.patch.object(cdp, "attach_state", return_value=state):
-                rc, out, err = self.cli("fetch", "alpha", "m1")
+                rc, out, err = self.cli("fetch", "alpha", "m1", "--yes")
             self.assertEqual(rc, 3)
             self.assertIn(code, err)
-            self.assertIn("sox teams launch", err)
+            self.assertIn("sox pack run teams-sync launch", err)
         after = {p: p.stat().st_mtime_ns for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(before, after)
         self.assertFalse((self.root / "_state").exists())
+
+    def test_fetch_refuses_without_yes_and_never_touches_teams(self) -> None:
+        self.store.ingest(msg("m1", attachments=[{"media": "image", "name": None, "index": 0}]))
+        self.store.commit()
+        with mock.patch.object(cdp, "attach_state", side_effect=AssertionError("Teams must not be touched")):
+            rc, _, err = self.cli("fetch", "alpha", "m1")
+        self.assertEqual(rc, 4)
+        self.assertIn("consent_required", err)
 
     def test_fetch_already_fetched_prints_path_without_teams(self) -> None:
         self.store.ingest(msg("m1", attachments=[{"media": "image", "name": None, "index": 0}]))
@@ -449,7 +457,7 @@ class CliTests(Tmp):
         (folder / "files" / "m1-0-image.png").write_bytes(b"x")
         self.store.record_fetch(CONV, "m1", 0, "fetched", path=f"{folder.name}/files/m1-0-image.png", sha256="x", size=1)
         with mock.patch.object(cdp, "attach_state", side_effect=AssertionError("Teams must not be touched")):
-            rc, out, _ = self.cli("fetch", "alpha", "m1")
+            rc, out, _ = self.cli("fetch", "alpha", "m1", "--yes")
         self.assertEqual(rc, 0)
         self.assertIn("m1-0-image.png", out)
 

@@ -1,4 +1,4 @@
-"""`sox teams ...`: read helper and control for the local Teams archive (status, show, find, fetch, run, launch).
+"""`sox pack run teams-sync ...`: read helper and control for the local Teams archive (status, show, find, fetch, run, launch).
 
 Archive root: <SocratexAI>/local/teams (override: SOX_TEAMS_ROOT). Archive text is printed only when asked for.
 """
@@ -22,7 +22,7 @@ from store import Store, read_jsonl  # noqa: E402
 
 
 def archive_root() -> Path:
-    return Path(os.environ.get("SOX_TEAMS_ROOT") or HERE.parents[2] / "local" / "teams")
+    return Path(os.environ.get("SOX_TEAMS_ROOT") or HERE.parents[1] / "local" / "teams")
 
 
 def pid_alive(pid: int) -> bool:
@@ -44,7 +44,7 @@ def cmd_status(root: Path, args: argparse.Namespace) -> int:
     print(f"daemon: {'running' if alive else 'not running'}")
     print(f"teams: {'attached' if alive and status.get('state') == 'attached' else status.get('state', 'waiting') if alive else port}")
     if port == "no_debug_port":
-        print("Teams runs without debug port (start it with: sox teams launch --restart)")
+        print("Teams runs without debug port (start it with: sox pack run teams-sync launch --restart)")
     print(f"last captured: {status.get('last_capture') or 'nothing yet'}")
     counts = status.get("counts") or {}
     print(f"events this run: net={counts.get('net', 0)} dom={counts.get('dom', 0)}")
@@ -144,6 +144,10 @@ def cmd_fetch(root: Path, args: argparse.Namespace) -> int:
         for i in wanted:
             print(f"already fetched: {root / marks[i]['path']}")
         return 0  # idempotent: does not touch Teams
+    if not args.yes:
+        print("consent_required: fetch moves the visible Teams window (conversation switch, scrolling). "
+              "Ask the owner once per session in chat; after their yes run again with --yes", file=sys.stderr)
+        return 4
     try:
         page = cdp_mod.require_attached()
     except cdp_mod.NotAttached as exc:
@@ -197,7 +201,7 @@ def cmd_launch(root: Path, args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="sox teams", description=__doc__)
+    ap = argparse.ArgumentParser(prog="sox pack run teams-sync", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status", help="daemon, attach state, last capture, counts")
     show = sub.add_parser("show", help="print the rendered conversation (default: today)")
@@ -215,6 +219,7 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("message_id")
     fetch.add_argument("--index", type=int)
     fetch.add_argument("--all", action="store_true")
+    fetch.add_argument("--yes", action="store_true", help="the owner agreed that Teams may be moved (agent: ask once per session)")
     fetch.add_argument("--force", action="store_true", help="fetch even during a call or meeting")
     sub.add_parser("run", help="foreground daemon (what the service runs)")
     launch = sub.add_parser("launch", help="start Teams with the debug port")
