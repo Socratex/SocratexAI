@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 PORT = 9222
 SNAP_CMD = ["snap", "run", "teams-for-linux", f"--remote-debugging-port={PORT}"]
 PAGE_HINTS = ("teams.microsoft.com", "teams.cloud.microsoft", "teams.live.com")
-LAUNCH_HINT = "sox teams launch"
+LAUNCH_HINT = "sox pack run teams-sync launch"
 
 # The complete CDP surface. Navigation and scrolling in the fetch path run as page script through Runtime.evaluate.
 ALLOWED_METHODS = frozenset({

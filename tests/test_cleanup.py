@@ -205,7 +205,7 @@ def test_sox_backup_delegates_to_tools_backup(monkeypatch):
 def test_pytest_command_uses_uv_when_present():
     with_uv = sox.pytest_command([], which=lambda name: "/bin/uv")
     assert with_uv == ["/bin/uv", "run", "--with", "pytest", "--with", "jsonschema", "python", "-m", "pytest", "-q",
-                       "tests", "modules"]
+                       "tests", "modules", "packs"]
     without = sox.pytest_command(["tests/test_core.py"], which=lambda name: None)
     assert without == [sys.executable, "-m", "pytest", "-q", "tests/test_core.py"]
 
