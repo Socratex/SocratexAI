@@ -546,7 +546,9 @@ def install_git_hooks(python: str, report: list[str], check: bool) -> None:
     py = python.replace("\\", "/")
     scripts = {
         "post-merge": f'#!/bin/sh\n"{py}" -B "$(git rev-parse --show-toplevel)/modules/tools/scripts/install.py" --sync\n',
-        "pre-push": f'#!/bin/sh\n"{py}" -B "$(git rev-parse --show-toplevel)/modules/tools/scripts/check_leaks.py"\n',
+        # tracked files first, then the new commits (names from the private pattern file); the guard reads the pushed refs from stdin
+        "pre-push": (f'#!/bin/sh\ntop="$(git rev-parse --show-toplevel)"\n"{py}" -B "$top/modules/tools/scripts/check_leaks.py" || exit 1\n'
+                     f'exec "{py}" -B "$top/modules/tools/scripts/prepush_guard.py" --hook "$@"\n'),
     }
     for name, body in scripts.items():
         write_if_changed(hooks / name, body, report, check)
