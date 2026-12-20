@@ -1,60 +1,87 @@
 ---
 type: spec
-title: "/sox configure-default: edit the SocratexAI defaults"
-description: Configurator mode that writes the lowest config layer (defaults/config.json), reachable only from the SocratexAI project.
+title: "Configurator manifest and /sox configure-default"
+description: One JSON manifest describes the whole configurator page and the install step; configure-default edits its defaults; configure renders it and compiles the owner's choices.
 updated: 2026-12-20
-status: accepted-pending
+status: accepted
 ---
 
-# /sox configure-default
+# Configurator manifest and `/sox configure-default`
 
 ## Goal
-The owner sets what "Default" means for every project in one place, with the same page used for projects.
-Today a default is spread over built-in tables (load levels, action and extension metadata, hook switches in code); changing it means hand-editing files.
+One file, `defaults/configurator.json`, is the single source of data for the configurator: what exists, where it lives, how it is shown, its default, whether it can be edited.
+`configure` renders the page from it, takes the owner's choices from local and project settings, then compiles them into global and project AI settings and installs hooks, plugins and packs.
+`configure-default` (only in the SocratexAI project) edits the default values of that same file, so "what is default" has its history in git.
 
 ## Out of scope
-- A "reset to built-in" button (owner decision: no). Undo = backup zip or git.
-- Recompiling all projects after Apply (owner decision: no). Projects see the change at their next `sox compile`/install.
-- Changing guard rules, `core/safety.json`, `local/overrides/**` or any project config.
-- A separate simplified page (same page, banner only).
-- Locked rows (required rules, the safety hooks): they stay fixed in every mode.
-- Packs (install/remove change the machine, not config): unchanged, hidden in defaults mode.
+- Rule text, skill text and other instructions: they stay in markdown. The manifest only names the files and ids.
+- Local and project settings: unchanged (`local/overrides/config.json`, project `config.json`). They hold the owner's choices, never the shape.
+- Hard safety locks (required rules, safety hooks, guard rules): stay in code. The manifest can lock more, never unlock these.
+- Recompiling all projects after `configure-default` (owner decision: no) and a reset button (owner decision: no).
+- Rewriting the compiler output format: compiled files stay as they are.
+
+## Model
+One entry per thing, keyed by id. A thing = rule, file block, action, hook, extension, profile, pack, visual switch, flow setting.
+
+Fields of an entry:
+- `id`, `kind`, `section` (place in the tree), `order`
+- `source`: path of the markdown (rule file or heading id, skill folder, pack folder, script) the entry points at
+- `title`, `description`, `tooltip` (UCE text, shown as is)
+- `mode`: how it is chosen (`level` always/on-demand/off, `switch` on/off, `toggle`, `choice`)
+- `default`: the value when nobody chose
+- `editable`: false = no control, and the server rejects a write
+- `requires`, `conflicts`, `required`
+- `install`: what the install step does for it (hook wiring, plugin, pack script), absent for pure rules
+
+Top-level: `tree` (sections, icons, summaries) and `entries`.
+Resolution of a value: project config, then local overrides, then `default` in the manifest, then the built-in value of the source.
 
 ## Decisions
-1. Target layer = `defaults/config.json`, the lowest config layer, in git. Reason: every project already inherits from it, and the config schema already covers rule load levels (`compile.load`), actions (`compile.actions.enabled`), `extensions`, `profiles`, `hooks` and Flow settings in one writer.
-2. Same page, mode `defaults`: `sox configure --defaults` (the action starts exactly this). The page shows a red banner "Editing SocratexAI defaults, not a project". Project-only things are hidden: Default/Custom badges, project layers, project-config path, storage and link info, the pipeline-files path section when it is project data.
-3. The session reads the lowest layer as the "current state" (a project with no config) and Apply writes only the keys that differ from the built-in tables (same `plan`/`verify` guards as a project: a wrong guess cannot be saved).
-4. Apply = backup (`modules/tools/scripts/backup.py` style zip of the file) then write; no recompile. The agent never writes this file: only the configurator server, after the owner's Apply click (same precedent as `compile.global_load` into `local/overrides/config.json`). The guard stays unchanged.
-5. The action is `configure-default`, limited to the project SocratexAI through a new optional field `projects: ["SocratexAI"]` of an entry in `defaults/actions.json`. Elsewhere the resolver answers "disabled" (exit 4) and `/sox list` hides it. SocratexAI = the project whose repo folder is the SocratexAI root (not the name).
-6. Version 1 covers everything that has a Default: rule load levels, Flow master and steps, actions, extensions, profiles, hook switches, Flow settings. Existing project overrides stay as they are; a project's Custom badge is unaffected.
-7. Commit and push of `defaults/config.json` is the owner's/agent's normal flow afterwards (the file is tracked).
+1. File `defaults/configurator.json`, tracked in git. Reason: the history of defaults is the git history of one file.
+2. Markdown stays the instruction source; the manifest points at it. Markers in markdown shrink to the id; the manifest owns title, requires, conflicts, level, tooltip (phase 3, with a test that every marker id has an entry).
+3. `configure` renders only from the manifest plus choices. The server is the single reader (`core/manifest.py`); the page never reads sources itself.
+4. `configure-default`: `sox configure --defaults`, page with a red banner "Editing SocratexAI defaults, not a project", project-only UI hidden. Apply changes only `default` and `editable` of existing entries (never `tree`, never ids, never `source`), with a backup first, no recompile.
+5. Action limited to SocratexAI by a new optional `projects: ["SocratexAI"]` in the action entry. Elsewhere the resolver exits 4 and `/sox list` hides it. SocratexAI = the project whose repo folder is the SocratexAI root.
+6. `editable: false` is enforced by the server (422) and by the compiler (a project choice for such an id is ignored and reported).
+7. Adding structure does not break defaults: `sox manifest sync` appends entries for ids found in the sources but missing in the manifest, with automatic values; entries whose source is gone are reported, never deleted silently. A test fails on an unregistered id.
+8. Compile and install read the manifest: `sox compile` turns manifest plus choices into compiled files as today; `sox install` wires hooks and installs plugins and packs listed with `install` data. Both stay explicit commands (no side effects on Apply of `configure-default`).
+9. The manifest file is not guard-protected. Safety does not depend on it (decision above on hard locks).
 
-## Acceptance criteria
-1. `sox actions resolve "configure-default" --project <SocratexAI root>` returns ACTION configure-default (exit 0).
-2. The same command for any other project exits 4 and the action is absent from `sox actions list` there.
-3. `sox configure --defaults --project <SocratexAI root>` serves the page with a banner and without project-only UI (no Default/Custom badges, no project layers); `sox configure --defaults` for any other project exits non-zero with a clear message and serves nothing.
-4. In defaults mode the page state equals the effective config of a project with no config of its own.
-5. Apply in defaults mode writes only `defaults/config.json`: a backup zip exists first, other keys of the file stay untouched, the file stays valid against `core/config.schema.json`.
-6. After Apply, a project with no own config resolves every changed item to the new value (rule level, action on/off, extension, hook switch, Flow setting); a project that overrides the same key keeps its own value.
-7. No change is made for an item set back to its built-in value (the key is removed, not written).
-8. Locked rows have no control in defaults mode and cannot be written (server rejects with 422).
-9. The mode cannot write any file other than `defaults/config.json` (path comes from the server, never from the client; test with a hostile body).
-10. Existing configurator tests stay green; new tests cover 1-9.
+## Phases (each shippable)
+1. Manifest, reader, validator, `manifest sync`; rule levels and actions move in (from `load-levels.json` and action metadata); `editable` enforced; `configure-default` and the `projects` field. `features.json` becomes the `tree` section.
+2. Titles, descriptions and tooltips move in (today derived from rule text and strings in the page).
+3. Rule markers shrink to ids; `requires`, `conflicts`, `required` come from the manifest.
+4. Extensions, profiles, hooks and flow settings move in.
+5. Install data: hooks, plugins, packs are installed from the manifest.
+
+## Acceptance criteria (phase 1)
+1. `defaults/configurator.json` validates against a schema; the loader rejects a missing source file and a duplicate id.
+2. The page in `configure` shows the same rows, tree and default levels as before the migration (a snapshot test over `/api/state` before and after).
+3. `sox manifest sync` adds a new rule id with a default entry and changes nothing else; running it twice changes nothing.
+4. A test fails when a rule id found in sources has no entry.
+5. `sox actions resolve "configure-default" --project <SocratexAI root>` exits 0; for any other project exits 4 and the action is absent from the list.
+6. `sox configure --defaults` on SocratexAI serves the page with the banner and without project-only UI; on any other project it exits non-zero and serves nothing.
+7. Apply in defaults mode writes only `defaults/configurator.json`, only `default` and `editable` of existing ids, after a backup, leaving every other byte as is; the file stays valid.
+8. A project with no own choice resolves a changed default to the new value at its next compile; a project that chose the same id keeps its choice.
+9. An entry with `editable: false` has no control on the page; a write for it returns 422; a project config naming it is ignored with a message.
+10. Hard-locked rows stay locked even when the manifest says `editable: true`.
+11. A hostile request body cannot make the server write any other path.
+12. All existing tests stay green.
 
 ## Edge cases
-- `defaults/config.json` has invalid JSON: Apply refuses with 409 and the path, writes nothing (as `_machine_wide_text`).
-- The file changed on disk since the page loaded: refuse with 409 (the file hash check used for options apply).
-- Owner picks a value equal to the built-in: key is dropped (criterion 7).
-- No SocratexAI root (run from a copy): `--defaults` refuses.
-- Apply with no change: "nothing to save", no backup.
-- A `defaults/config.json` key set by the owner by hand that the page does not manage (for example `safety`): kept byte-for-byte as data; never rewritten.
+- Manifest invalid JSON or schema: every command refuses with the path and the first errors; nothing is written.
+- Manifest changed on disk since the page loaded: Apply refuses (409), as the options apply does with its file hash.
+- Owner sets a default equal to the built-in value: the field is dropped, not stored.
+- An entry whose `source` is gone: the page shows it as "missing source" and `compile` skips it with a warning; `sync` reports it.
+- Two entries claim one id or one source marker: loader error.
+- `--defaults` from a copy of the repo that is not the SocratexAI root: refuses.
 
 ## Verification
-- Tests: `pytest -q tests/test_configurator.py tests/test_actions.py` plus new `tests/test_configure_default.py` (state, apply, hostile path, 409 cases, projects restriction).
-- Manual: `/sox configure-default`, toggle one rule level and one action, Apply, check `git diff defaults/config.json`, then `sox compile` in a project without own config and see the change in its compiled file; a project with its own override keeps its value.
+- `pytest -q tests` with new `tests/test_manifest.py` (loader, sync, resolution order, editable) and `tests/test_configure_default.py` (state, apply, 409, hostile path, `projects` restriction).
+- Manual: `/sox configure-default`, flip one rule level and one `editable`, Apply, read `git diff defaults/configurator.json`; run `/sox configure` in a project without own choices and see the new default and the missing control.
 
 ## Risks and assumptions
-- Assumption: the config layer merge gives a deeper layer's `compile.load.ids` precedence over `defaults/load-levels.json` and below the project config (per the load-level order in `docs/specs/compiled-config/CONFIGURATOR.md`). Verify first; if a key is not honoured the spec needs a change.
-- Risk: the file is guard-protected; the writer being a server the agent started is a thin boundary. Mitigation: the write happens only on the owner's Apply click, with backup, to this one path; it is the existing precedent. If the owner prefers a hard separation, run the server from a separate terminal.
-- Risk: a default change affects every project at the next compile. Mitigation: the banner says so; no automatic recompile.
-- Risk: size. Version 1 spans several domains; implement in this order (each step shippable): action + resolver `projects` field, mode plumbing and banner, rule levels, actions/extensions/hooks, Flow settings.
+- Size: this replaces several data sources (rule markers, `features.json`, `load-levels.json`, action and extension metadata, `hooks.json`). The phases keep the old sources working until each moves; a phase is done only when its old source is deleted, so two sources never stay in parallel.
+- Assumption: compiled output of existing projects stays byte-identical after phase 1 (checked by the snapshot test and a compile diff).
+- Risk: markdown markers and the manifest hold the same facts during phases 2-3. Mitigation: a test compares them until phase 3 removes the markers.
+- Risk: the install step (phase 5) edits agent configuration (hooks, plugins). It runs only through `sox install --yes` after a backup and the owner's yes, as the safety rules require.
