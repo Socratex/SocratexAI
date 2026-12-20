@@ -152,7 +152,7 @@ def rows(state: dict, root: Path | None = None) -> list[dict]:
         out.append({"kind": "extension", "id": name, "title": name, "summary": meta["when_to_use"], "category": meta["category"],
                     "status": meta["status"], "ext_kind": meta["kind"], "source": meta["source"].get("id") or meta["source"].get("url", ""),
                     "group": stem(name), "enabled": name in on["extensions"], "default": bool(meta["default_enabled"]),
-                    "origin": _origin(state["extensions"], name), "control": "toggle", "context": meta["context_cost"]["level"]})
+                    "origin": _origin(state["extensions"], name), "control": "toggle", "context": meta["context_cost"]["level"], "context_note": meta["context_cost"]["note"]})
     for name, meta in packs(root).items():
         out.append({"kind": "pack", "id": name, "title": name, "summary": meta["what"], "when": meta["when"], "source": "SocratexAI",
                     "group": stem(name), "enabled": _installed(root, name, meta), "origin": "machine", "control": "install",

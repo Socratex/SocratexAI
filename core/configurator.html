@@ -693,7 +693,8 @@ function optionRow(r) {
   return h("tr", { class: on ? "" : "off", "data-id": r.id },
     h("td", { class: "check" }, box),
     h("td", {}, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title), optionTags(r)), r.variants && r.variants.length ? variantPicker(r) : null),
-    h("td", { class: "tok" }, r.context && r.context !== "unknown" ? `context: ${r.context}` : ""));
+    h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Context cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
+      r.context && r.context !== "unknown" ? `context cost: ${r.context}` : ""));
 }
 function packRow(r) {
   const state = r.enabled === null ? "state unknown" : r.enabled ? "installed" : "not installed";
