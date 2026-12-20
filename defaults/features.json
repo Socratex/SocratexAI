@@ -4,6 +4,54 @@
   "fallback": "other",
   "features": [
     {
+      "id": "flow",
+      "title": "FLOW",
+      "icon": "🧭",
+      "summary": "How the agent works on a task, step by step: intention, spec, plan, build, checks, review.",
+      "children": [
+        {
+          "id": "flow.mode",
+          "title": "Flow on or off",
+          "summary": "Master switch, small tasks, where the files go, documentation channels."
+        },
+        {
+          "id": "flow.intake",
+          "title": "Intake (steps 1-5)",
+          "summary": "Documentation inject, translator, intention survey and file, task split."
+        },
+        {
+          "id": "flow.design",
+          "title": "Design checks (step 6)",
+          "summary": "Borrowed over invented, ROI, refactor, research gate, performance, care with production."
+        },
+        {
+          "id": "flow.spec",
+          "title": "Spec and plan (steps 7-11)",
+          "summary": "Spec and plan surveys and files, tests first, swarm check."
+        },
+        {
+          "id": "flow.build",
+          "title": "Build and test (steps 12-14)",
+          "summary": "Implementation, automated tests, manual tests."
+        },
+        {
+          "id": "flow.review",
+          "title": "Review (steps 15-18)",
+          "summary": "Review checks, acceptance tests, criteria check, post-implementation review."
+        },
+        {
+          "id": "flow.close",
+          "title": "Close (steps 19-20)",
+          "summary": "Documentation update and the SUMMARY file."
+        },
+        {
+          "id": "flow.general",
+          "title": "General behaviour",
+          "summary": "Gating, flows, asking, doing the work, context economy, how rules are routed."
+        }
+      ]
+    },
+    {
       "id": "communication",
       "title": "Communication",
       "icon": "💬",
@@ -90,22 +138,6 @@
           "title": "Understanding code",
           "summary": "Explain code, draw diagrams."
         }
-      ]
-    },
-    {
-      "id": "flow",
-      "title": "Flow",
-      "icon": "🧭",
-      "summary": "How the agent works on a task, step by step: intention, spec, plan, build, checks, review.",
-      "children": [
-        {"id": "flow.mode", "title": "Flow on or off", "summary": "Master switch, small tasks, where the files go, documentation channels."},
-        {"id": "flow.intake", "title": "Intake (steps 1-5)", "summary": "Documentation inject, translator, intention survey and file, task split."},
-        {"id": "flow.design", "title": "Design checks (step 6)", "summary": "Borrowed over invented, ROI, refactor, research gate, performance, care with production."},
-        {"id": "flow.spec", "title": "Spec and plan (steps 7-11)", "summary": "Spec and plan surveys and files, tests first, swarm check."},
-        {"id": "flow.build", "title": "Build and test (steps 12-14)", "summary": "Implementation, automated tests, manual tests."},
-        {"id": "flow.review", "title": "Review (steps 15-18)", "summary": "Review checks, acceptance tests, criteria check, post-implementation review."},
-        {"id": "flow.close", "title": "Close (steps 19-20)", "summary": "Documentation update and the SUMMARY file."},
-        {"id": "flow.general", "title": "General behaviour", "summary": "Gating, flows, asking, doing the work, context economy, how rules are routed."}
       ]
     },
     {
