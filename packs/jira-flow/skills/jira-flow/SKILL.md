@@ -5,7 +5,7 @@ description: Standard collaboration flow for the employer workspace (your-site.a
 
 # jira-flow
 
-Standard collaboration flow for the employer work. Applies to every project under `<PROJECTS_DIR>/` (legacy-app-a, legacy-app-b, legacy-app-c, legacy-app-d, legacy-merge, modern-app, gamedev, devops, etc.).
+Standard collaboration flow for the employer work. Applies to every project under `<PROJECTS_DIR>/` (the legacy apps, the modern app, gamedev, devops, etc.).
 
 This skill describes HOW we work together on a ticket from intake to handoff. It does not change WHAT a specific ticket requires — that's still driven by the ticket itself plus user direction. It also does not override the SessionStart bootstrap chain (workspace `SOCRATEX.md`, framework reads, branch STATE/PLAN); the flow runs alongside.
 
@@ -13,7 +13,7 @@ This skill describes HOW we work together on a ticket from intake to handoff. It
 
 - User pastes a `your-site.atlassian.net/browse/<KEY>-<NUM>` link.
 - User names a new task by ticket key (e.g. "robimy ABC-37", "wziąłem ABC-308").
-- User starts work on a fresh feature branch matching `<project-area>/<EPIC>/<KEY>-<slug>` (typical patterns: `area/SPF/ABC-37-...`, `area/BAU/ABC-265-...`) and no matching `ignored/ai-socratex/<branch>-STATE.json` exists yet.
+- User starts work on a fresh feature branch matching `<project-area>/<EPIC>/<KEY>-<slug>` (typical patterns: `area/ABC/ABC-37-...`, `area/ABC/ABC-265-...`) and no matching `ignored/ai-socratex/<branch>-STATE.json` exists yet.
 
 If you're unsure whether a request is a new ticket vs. continuation of existing work, check the current branch + STATE/PLAN files first. Continuation work doesn't need a fresh run through Phase 1-2.
 
@@ -24,7 +24,7 @@ Use the Atlassian MCP (`mcp__claude_ai_Atlassian__*`) to fetch the full ticket c
 - The ticket itself: summary, description, status, severity, priority, labels, assignee/reporter, fix version.
 - **Linked tickets**: `blocks`, `is blocked by`, `relates to`, `is duplicated by`, `parent`, sub-tasks. Read each linked ticket's summary and current status. A "blocked by" link that's still open is a hard stop — surface it before drafting PLAN.
 - **Comments**, especially the most recent ones — they often carry scope changes, decisions reversed, stakeholder asks, open questions that didn't get folded into the description.
-- **Attached docs**: audit documents, specs, exploit scenarios. Many `SPF-*` and `BAU-*` tickets reference a `v4 stack audit document` — read it if linked (it carries description, exploit scenario, recommendation that the ticket body usually summarizes too tersely).
+- **Attached docs**: audit documents, specs, exploit scenarios. Many `ABC-*` tickets reference a stack audit document — read it if linked (it carries description, exploit scenario, recommendation that the ticket body usually summarizes too tersely).
 - **Watchers/voters**: sometimes useful to know who cares; usually not.
 
 If Atlassian MCP isn't authenticated yet for this session, say so once and ask the user to authenticate (or paste ticket content directly into chat as fallback). Don't keep retrying.
@@ -115,7 +115,7 @@ For things agent CANNOT verify (workspace-wide gotchas):
 
 - UI clicks — agent doesn't have a browser and shouldn't propose user-flow smoke tests blindly (per `user_domain_familiarity` memory — user is engineer on this repo but NOT familiar with telecom-reseller business domain; route business-flow verification through reporters/business team, not user).
 - Real-env behavior — env vars, deploy-time PHP-FPM config, secret store, CDN/LB downgrade, DB connection routing.
-- Cross-repo behavior — sibling repos under `Omega/` may have the same code but agent shouldn't touch them without explicit scope expansion.
+- Cross-repo behavior — sibling repos under the same parent folder may have the same code but agent shouldn't touch them without explicit scope expansion.
 - Business-domain correctness — does this number look right for a contract? Is this commission calc correct? Route to business team via the user.
 
 For each unverifiable item, write a numbered checklist in STATE under a key like `user_side_manual_smoke` or `qa_flags_for_post_deploy_smoke`. Each item: WHAT to click, WHERE to click it, WHAT to look for, WHAT success vs. failure looks like. Reference STATE keys from chat so the user can locate them quickly.

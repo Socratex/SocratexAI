@@ -189,16 +189,8 @@
       "what": "Test pięciu natywnych dróg wczytania dużego pliku (36 tys. znaków) do sesji Claude dla jednego projektu, z rekomendacją"
     },
     {
-      "path": "docs/specs/compiled-config/MEASUREMENTS.md",
-      "what": "Rozmiar instrukcji sesji dla każdego projektu z local/projects, dziś i po kompilacji"
-    },
-    {
       "path": "docs/specs/compiled-config/SPEC.md",
       "what": "Konfiguracja projektu jako dane, kompilator do compiled/<projekt>, wstrzykiwanie hookiem zamiast ladowania wszystkiego, jeden skill sox z indeksem aliasow, konfigurator w przegladarce"
-    },
-    {
-      "path": "docs/specs/compiled-config/VERIFICATION-4.0.md",
-      "what": "Niezależny test, czy kompilacja i modułowość 4.0 (tag v4.0) dostarczają wszystkie reguły z 3.1 (tag v3.1), z dowodami z odczytu i pomiaru"
     },
     {
       "path": "docs/specs/compiled-config/VISUAL.md",

@@ -41,8 +41,8 @@ class FakeClient:
 
     def create_issue(self, fields: dict[str, Any]) -> str:
         self.calls.append(("create", fields))
-        self.issues["ABC-99"] = raw("ABC-99", fields["summary"])
-        return "ABC-99"
+        self.issues["TST-99"] = raw("TST-99", fields["summary"])
+        return "TST-99"
 
 
 class JiraSyncTest(unittest.TestCase):
@@ -58,9 +58,9 @@ class JiraSyncTest(unittest.TestCase):
         sync.write_json(path, rec)
 
     def test_first_pull_seeds_actual_base_and_desired(self) -> None:
-        sync.pull(FakeClient(raw("ABC-1")), self.dir, "project = FP")
+        sync.pull(FakeClient(raw("TST-1")), self.dir, "project = TST")
         for sub in ("actual", "base", "desired"):
-            self.assertTrue((self.dir / sub / "ABC-1.json").exists())
+            self.assertTrue((self.dir / sub / "TST-1.json").exists())
         self.assertEqual(sync.compute_diff(self.dir)["changes"], {})
 
     def test_pull_requires_jql_first_time(self) -> None:
@@ -68,52 +68,52 @@ class JiraSyncTest(unittest.TestCase):
             sync.pull(FakeClient(), self.dir, None)
 
     def test_diff_shows_only_my_edits(self) -> None:
-        sync.pull(FakeClient(raw("ABC-1")), self.dir, "q")
-        self.edit("ABC-1", summary="New title", labels=["b", "a"])
-        changes = sync.compute_diff(self.dir)["changes"]["ABC-1"]
+        sync.pull(FakeClient(raw("TST-1")), self.dir, "q")
+        self.edit("TST-1", summary="New title", labels=["b", "a"])
+        changes = sync.compute_diff(self.dir)["changes"]["TST-1"]
         self.assertEqual(set(changes), {"summary", "labels"})
 
     def test_pull_keeps_local_edit_but_follows_jira_elsewhere(self) -> None:
-        client = FakeClient(raw("ABC-1"))
+        client = FakeClient(raw("TST-1"))
         sync.pull(client, self.dir, "q")
-        self.edit("ABC-1", summary="Mine")
-        client.issues["ABC-1"]["fields"]["status"] = {"name": "Done"}
+        self.edit("TST-1", summary="Mine")
+        client.issues["TST-1"]["fields"]["status"] = {"name": "Done"}
         report = sync.pull(client, self.dir, None)
-        self.assertEqual(report["kept_local_edits"], ["ABC-1"])
-        rec = sync.read_json(self.dir / "desired" / "ABC-1.json")
+        self.assertEqual(report["kept_local_edits"], ["TST-1"])
+        rec = sync.read_json(self.dir / "desired" / "TST-1.json")
         self.assertEqual((rec["summary"], rec["status"]), ("Mine", "Done"))
 
     def test_remote_change_is_not_reverted_by_push(self) -> None:
-        client = FakeClient(raw("ABC-1"))
+        client = FakeClient(raw("TST-1"))
         sync.pull(client, self.dir, "q")
-        self.edit("ABC-1", summary="Mine")
-        client.issues["ABC-1"]["fields"]["labels"] = ["jira-side"]
+        self.edit("TST-1", summary="Mine")
+        client.issues["TST-1"]["fields"]["labels"] = ["jira-side"]
         sync.push(client, self.dir, apply=True)
-        self.assertEqual(client.issues["ABC-1"]["fields"]["labels"], ["jira-side"])
-        self.assertEqual(client.issues["ABC-1"]["fields"]["summary"], "Mine")
+        self.assertEqual(client.issues["TST-1"]["fields"]["labels"], ["jira-side"])
+        self.assertEqual(client.issues["TST-1"]["fields"]["summary"], "Mine")
 
     def test_conflict_is_skipped(self) -> None:
-        client = FakeClient(raw("ABC-1"))
+        client = FakeClient(raw("TST-1"))
         sync.pull(client, self.dir, "q")
-        self.edit("ABC-1", summary="Mine")
-        client.issues["ABC-1"]["fields"]["summary"] = "Theirs"
+        self.edit("TST-1", summary="Mine")
+        client.issues["TST-1"]["fields"]["summary"] = "Theirs"
         log = sync.push(client, self.dir, apply=True)
-        self.assertTrue(any(line.startswith("CONFLICT ABC-1.summary") for line in log))
-        self.assertEqual(client.issues["ABC-1"]["fields"]["summary"], "Theirs")
+        self.assertTrue(any(line.startswith("CONFLICT TST-1.summary") for line in log))
+        self.assertEqual(client.issues["TST-1"]["fields"]["summary"], "Theirs")
         self.assertEqual(client.calls, [])
 
     def test_dry_run_writes_nothing(self) -> None:
-        client = FakeClient(raw("ABC-1"))
+        client = FakeClient(raw("TST-1"))
         sync.pull(client, self.dir, "q")
-        self.edit("ABC-1", summary="Mine", status="Done")
+        self.edit("TST-1", summary="Mine", status="Done")
         log = sync.push(client, self.dir, apply=False)
-        self.assertTrue(log[0].startswith("WOULD UPDATE ABC-1"))
+        self.assertTrue(log[0].startswith("WOULD UPDATE TST-1"))
         self.assertEqual(client.calls, [])
 
     def test_apply_updates_fields_and_transitions_then_rebases(self) -> None:
-        client = FakeClient(raw("ABC-1"))
+        client = FakeClient(raw("TST-1"))
         sync.pull(client, self.dir, "q")
-        self.edit("ABC-1", summary="Mine", status="Done")
+        self.edit("TST-1", summary="Mine", status="Done")
         sync.push(client, self.dir, apply=True)
         self.assertEqual([c[0] for c in client.calls], ["update", "transition"])
         self.assertEqual(sync.compute_diff(self.dir)["changes"], {})
@@ -124,7 +124,7 @@ class JiraSyncTest(unittest.TestCase):
                         {"project": "FP", "issuetype": "Task", "summary": "Fresh", "labels": ["x"]})
         sync.push(client, self.dir, apply=True)
         self.assertFalse((self.dir / "desired" / "NEW-1.json").exists())
-        self.assertTrue((self.dir / "desired" / "ABC-99.json").exists())
+        self.assertTrue((self.dir / "desired" / "TST-99.json").exists())
 
     def test_new_issue_missing_fields_is_skipped(self) -> None:
         client = FakeClient()

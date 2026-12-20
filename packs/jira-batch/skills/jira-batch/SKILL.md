@@ -33,4 +33,4 @@ Bulk create or edit Jira issues with the Atlassian MCP tools (`mcp__<atlassian>_
 - Pass `contentFormat: "markdown"`. Descriptions with trailing double-space line breaks render fine.
 
 ## Learnings log
-- 2026-12-01 (FP, the employer): ABC-7 task plus 21 subtasks created in one parallel call. Subtask type had only summary, description, assignee, labels, parent: dates went into the description. cloudId can be the site host `your-site.atlassian.net`. Worklogs are the owner's, never added by the agent.
+- 2026-12-01 (ABC, the employer): ABC-7 task plus 21 subtasks created in one parallel call. Subtask type had only summary, description, assignee, labels, parent: dates went into the description. cloudId can be the site host `your-site.atlassian.net`. Worklogs are the owner's, never added by the agent.

@@ -108,7 +108,7 @@ class ExtractTest(unittest.TestCase):
         self.assertTrue(all(e["split"] == "train" for e in self.events if e["ts"].startswith("2026-01")))
 
     def test_project_names(self):
-        self.assertEqual(ex.normalize_project("-home-socratex-PhpstormProjects-Omega"), "Omega")
+        self.assertEqual(ex.normalize_project("-home-socratex-PhpstormProjects-Demo"), "Demo")
         self.assertEqual(ex.normalize_project("-home-socratex"), "home")
 
     def test_build_incremental_and_dedup(self):

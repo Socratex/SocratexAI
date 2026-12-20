@@ -83,7 +83,7 @@
         {
           "id": "code.stacks",
           "title": "Stack standards",
-          "summary": "Omega PHP, inspections (PHP, JS, HTML/CSS, SQL), the employer conventions."
+          "summary": "PHP stack rules, inspections (PHP, JS, HTML/CSS, SQL), employer conventions."
         },
         {
           "id": "code.understand",
@@ -229,7 +229,7 @@
       "children": [
         {
           "id": "business.groups",
-          "title": "Groups (the employer, Omega)",
+          "title": "Groups (employer, stack)",
           "summary": "People, environments, deploy, ticket prefixes."
         }
       ]

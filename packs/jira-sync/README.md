@@ -16,7 +16,7 @@ Three folders per scope: `actual/` (Jira now, written by pull), `desired/` (edit
 `sox pack run jira-sync init` asks for email and API token, writes `~/.config/jira-sync/credentials.json` (mode 600). Alternative: env `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_BASE_URL`.
 
 ## Per scope (any project)
-- `sox pack run jira-sync pull <scope> --jql "parent = ABC-7 OR key = ABC-7"` (JQL saved on first pull)
+- `sox pack run jira-sync pull <scope> --jql "parent = TST-7 OR key = TST-7"` (JQL saved on first pull)
 - edit `desired/<KEY>.json`; new issue = `desired/NEW-x.json` with `project`, `issuetype`, `summary`
 - `sox pack run jira-sync diff <scope>`
 - `sox pack run jira-sync push <scope>` (dry run), then `--apply`
@@ -26,5 +26,5 @@ Scopes live in `local/tickets/jira-sync/<scope>/` (or `--root DIR` before the co
 ## Rules
 - Only title, description, status, assignee, labels are written; only the fields you changed.
 - A field changed on both sides is a conflict and is skipped.
-- the employer: the agent never runs `push --apply`; the owner does.
+- work: the agent never runs `push --apply`; the owner does.
 - Description format: wiki markup, see the Jira ticket format preference.

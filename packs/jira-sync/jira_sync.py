@@ -34,7 +34,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Protocol
 
-DEFAULT_BASE_URL = "https://your-site.atlassian.net"
+DEFAULT_BASE_URL = ""        # no built-in site: set JIRA_BASE_URL or run `init`
 CRED_FILE = Path.home() / ".config" / "jira-sync" / "credentials.json"
 # Mirror root: --root, else env JIRA_SYNC_ROOT, else <SocratexAI>/local/tickets/jira-sync (this file sits 2 levels below it).
 DEFAULT_ROOT = Path(__file__).resolve().parents[2] / "local" / "tickets" / "jira-sync"
@@ -309,6 +309,8 @@ def load_client() -> RestClient:
             raise SystemExit(f"{CRED_FILE} must be mode 600 (chmod 600)")
         cred = json.loads(CRED_FILE.read_text())
     base = os.environ.get("JIRA_BASE_URL") or cred.get("base_url") or DEFAULT_BASE_URL
+    if not base:
+        raise SystemExit("no Jira site: set JIRA_BASE_URL or run `init` (for example https://your-site.atlassian.net)")
     email = os.environ.get("JIRA_EMAIL") or cred.get("email")
     token = os.environ.get("JIRA_API_TOKEN") or cred.get("token")
     if not email or not token:
@@ -319,11 +321,11 @@ def load_client() -> RestClient:
 def init_credentials() -> None:
     import getpass
 
-    base = input(f"Jira base URL [{DEFAULT_BASE_URL}]: ").strip() or DEFAULT_BASE_URL
+    base = input("Jira base URL (for example https://your-site.atlassian.net): ").strip()
     email = input("Atlassian account email: ").strip()
     token = getpass.getpass("API token (id.atlassian.com/manage-profile/security/api-tokens, input hidden): ").strip()
-    if not email or not token:
-        raise SystemExit("email and token are required")
+    if not base or not email or not token:
+        raise SystemExit("base URL, email and token are required")
     CRED_FILE.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(CRED_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
