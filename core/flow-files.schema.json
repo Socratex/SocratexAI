@@ -1,0 +1,162 @@
+{
+  "purpose": "Schema of flow-files.json (project data folder), id socratex-flow-files/v1: where each Flow pipeline file is written. core/flowcfg.py validate_policy is the executable check; tests keep the two in step.",
+  "type": "object",
+  "required": [
+    "schema"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "type": "string",
+      "enum": [
+        "socratex-flow-files/v1"
+      ]
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intention": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "where": {
+              "type": "string",
+              "enum": [
+                "repo",
+                "local",
+                "none"
+              ],
+              "default": "repo"
+            },
+            "path": {
+              "type": "string",
+              "description": "Relative path template; only the plain tokens {date}, {name}, {kind}."
+            },
+            "commit": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "ask"
+              ],
+              "default": "ask"
+            }
+          }
+        },
+        "task-intention": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "where": {
+              "type": "string",
+              "enum": [
+                "repo",
+                "local",
+                "none"
+              ],
+              "default": "repo"
+            },
+            "path": {
+              "type": "string",
+              "description": "Relative path template; only the plain tokens {date}, {name}, {kind}."
+            },
+            "commit": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "ask"
+              ],
+              "default": "ask"
+            }
+          }
+        },
+        "spec": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "where": {
+              "type": "string",
+              "enum": [
+                "repo",
+                "local",
+                "none"
+              ],
+              "default": "repo"
+            },
+            "path": {
+              "type": "string",
+              "description": "Relative path template; only the plain tokens {date}, {name}, {kind}."
+            },
+            "commit": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "ask"
+              ],
+              "default": "ask"
+            }
+          }
+        },
+        "plan": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "where": {
+              "type": "string",
+              "enum": [
+                "repo",
+                "local",
+                "none"
+              ],
+              "default": "repo"
+            },
+            "path": {
+              "type": "string",
+              "description": "Relative path template; only the plain tokens {date}, {name}, {kind}."
+            },
+            "commit": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "ask"
+              ],
+              "default": "ask"
+            }
+          }
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "where": {
+              "type": "string",
+              "enum": [
+                "repo",
+                "local",
+                "none"
+              ],
+              "default": "repo"
+            },
+            "path": {
+              "type": "string",
+              "description": "Relative path template; only the plain tokens {date}, {name}, {kind}."
+            },
+            "commit": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "ask"
+              ],
+              "default": "ask"
+            }
+          }
+        }
+      }
+    }
+  }
+}

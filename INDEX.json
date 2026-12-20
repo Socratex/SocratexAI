@@ -247,8 +247,16 @@
       "what": "Schema of one SocratexAI config layer file (defaults, adapter, local overrides, project, project-private)"
     },
     {
+      "path": "core/doc-channels.schema.json",
+      "what": "Schema of doc-channels.json (project data folder), id socratex-doc-channels/v1: the documentation channels Flow reads (documentation inject) and writes (documentation update). core/flowcfg.py validate_channels is the executable check; tests keep the two in step."
+    },
+    {
       "path": "core/extension.schema.json",
       "what": "Schema of one extension manifest (modules/extensions/<name>.json shipped, local/extensions/<name>.json owner's), id socratex-extension/v1"
+    },
+    {
+      "path": "core/flow-files.schema.json",
+      "what": "Schema of flow-files.json (project data folder), id socratex-flow-files/v1: where each Flow pipeline file is written. core/flowcfg.py validate_policy is the executable check; tests keep the two in step."
     },
     {
       "path": "core/flow.schema.json",

@@ -315,3 +315,65 @@ def test_a_save_that_does_not_compile_restores_the_flow_files(flow_root, monkeyp
         sess.save({"rules": {"mode": "all", "groups": [], "ids": []},
                    "flow": {"channels": [{"name": "docs", "kind": "folder", "ref": "docs/", "mode": "read"}]}})
     assert not (flow_root / "local" / "projects" / "app" / flowcfg.CHANNELS_NAME).exists()
+
+
+# ---------- reviewer findings (path templates, --new, names, dates, schemas) ----------
+
+@pytest.mark.parametrize("template", ["{}/x.md", "{date.year}.md", "{name!r}.md", "{name:>200}.md", "a/{name}{.md", "a}/{name}.md"])
+def test_templates_with_anything_but_the_plain_tokens_are_refused(template):
+    assert flowcfg.validate_policy({"files": {"spec": {"path": template}}})
+
+
+def test_plain_tokens_are_accepted():
+    assert flowcfg.validate_policy({"files": {"spec": {"path": "x/{date}_{name}/{kind}.md"}}}) == []
+
+
+def test_new_checks_the_task_folder_not_the_shared_parent(flow_root):
+    repo = make_project(flow_root)
+    write(flow_root / "local" / "projects" / "app" / flowcfg.FILES_NAME, {"schema": flowcfg.FILES_SCHEMA, "files": {
+        "spec": {"path": "docs/specs/{date}_{name}.md"}}})
+    (repo / "docs" / "specs").mkdir(parents=True)
+    first = Path(paths(flow_root, repo, "spec", name="brandnew", new=True)["path"])
+    assert first.name == "2026-12-20_brandnew.md"                                # a shared folder is not a collision
+    first.write_text("x", encoding="utf-8")
+    assert Path(paths(flow_root, repo, "spec", name="brandnew", new=True)["path"]).name == "2026-12-20_brandnew-2.md"
+
+
+@pytest.mark.parametrize("name", ["foo\n", "foo ", "Foo", "-foo"])
+def test_names_with_a_trailing_newline_or_space_are_refused(flow_root, name):
+    repo = make_project(flow_root)
+    with pytest.raises(flowcfg.FlowCfgError):
+        paths(flow_root, repo, "spec", name=name)
+
+
+@pytest.mark.parametrize("day", ["2026-99-99", "2026-02-30", "2026-1-1", "2026-12-20\n", "today"])
+def test_dates_must_be_real(flow_root, day):
+    repo = make_project(flow_root)
+    with pytest.raises(flowcfg.FlowCfgError):
+        paths(flow_root, repo, "spec", day=day)
+
+
+def _schema(name):
+    return json.loads((REPO / "core" / name).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("doc, ok", [
+    ({"schema": flowcfg.FILES_SCHEMA}, True),
+    ({"schema": flowcfg.FILES_SCHEMA, "files": {"spec": {"where": "none"}, "plan": {"path": "p/{name}.md", "commit": "yes"}}}, True),
+    ({"schema": flowcfg.FILES_SCHEMA, "files": {"bogus": {}}}, False),
+    ({"schema": flowcfg.FILES_SCHEMA, "files": {"spec": {"where": "cloud"}}}, False),
+    ({"schema": flowcfg.FILES_SCHEMA, "files": {"spec": {"commit": "maybe"}}}, False),
+    ({"schema": flowcfg.FILES_SCHEMA, "extra": 1}, False)])
+def test_files_schema_and_validator_agree(doc, ok):
+    assert (core.validate(doc, _schema("flow-files.schema.json"), "$") == []) is ok
+    assert (flowcfg.validate_policy(doc) == []) is ok
+
+
+@pytest.mark.parametrize("doc, ok", [
+    ({"schema": flowcfg.CHANNELS_SCHEMA}, True),
+    ({"schema": flowcfg.CHANNELS_SCHEMA, "channels": [{"name": "a", "kind": "skill", "ref": "r", "mode": "both"}]}, True),
+    ({"schema": flowcfg.CHANNELS_SCHEMA, "channels": [{"name": "a", "kind": "web", "ref": "r", "mode": "read"}]}, False),
+    ({"schema": flowcfg.CHANNELS_SCHEMA, "channels": [{"name": "a", "kind": "skill", "ref": "r"}]}, False)])
+def test_channels_schema_and_validator_agree(doc, ok):
+    assert (core.validate(doc, _schema("doc-channels.schema.json"), "$") == []) is ok
+    assert (flowcfg.validate_channels(doc) == []) is ok

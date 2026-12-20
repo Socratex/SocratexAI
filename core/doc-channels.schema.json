@@ -1,0 +1,23 @@
+{
+  "purpose": "Schema of doc-channels.json (project data folder), id socratex-doc-channels/v1: the documentation channels Flow reads (documentation inject) and writes (documentation update). core/flowcfg.py validate_channels is the executable check; tests keep the two in step.",
+  "type": "object",
+  "required": ["schema"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"type": "string", "enum": ["socratex-doc-channels/v1"]},
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind", "ref", "mode"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "kind": {"type": "string", "enum": ["skill", "folder", "command"]},
+          "ref": {"type": "string", "minLength": 1, "description": "Skill name, folder or command."},
+          "mode": {"type": "string", "enum": ["read", "write", "both"]}
+        }
+      }
+    }
+  }
+}

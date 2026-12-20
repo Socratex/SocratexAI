@@ -71,10 +71,10 @@ updated: 2026-12-20
 15. Wszystkie dotychczasowe testy (`tests/`) przechodzą, plus nowe testy dla punktów 1-9 i 14.
 
 ## ⚠️ Przypadki brzegowe
-- `flow-files.json` wskazuje `where: local`, a projekt jest w trybie repo: plik idzie do `local/projects/<nazwa>/tasks/...`, repo czyste.
+- `flow-files.json` wskazuje `where: local`, a projekt jest w trybie repo: plik idzie do folderu lokalnego projektu ze ścieżką z szablonu (domyślnie `docs/tasks/...`), repo czyste.
 - `where: none` dla SPEC: krok 8 daje tylko summary w chacie, kroki 9-10 czytają SPEC z rozmowy; ostrzeżenie jak w kryterium 12.
 - Kolizja nazwy folderu (ten sam dzień, ta sama nazwa): przyrostek `-2`, nigdy nadpisanie.
-- Intencja z jednym zadaniem: Task split pomijany, INTENTION i SPEC w jednym folderze.
+- Intencja z jednym zadaniem: Task split pomijany; intencja leży w `_intentions/` (wymienia to jedno zadanie), a jednostkowa INTENTION w folderze zadania obok SPEC i PLAN.
 - `doc_channels: configured`, brak pliku: krok 1 i 19 pomijane z jednym zdaniem w raporcie, nie błąd.
 - Włączony Flow, wyłączone wszystkie kroki: kompilacja bez błędu, agent pracuje jak bez Flow.
 - Rozbieżność z `flow.json` (krok `spec`, `plan`, `plan_check` odpalają równolegle z Flow): Flow ma pierwszeństwo, reguła master to zapisuje jednym zdaniem.

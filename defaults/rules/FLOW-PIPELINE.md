@@ -40,7 +40,7 @@ updated: 2026-12-20
 ## 🪓 5. Task split
 - The intention is more than one change: split it into tasks. One task = one change that can be specified, built and reviewed alone.
 - The group INTENTION lists its tasks under `## Tasks`. Every task gets its own folder with a unit INTENTION that names the group (`parent:`).
-- One task only: skip this step.
+- One task only: skip the split, but still write the unit INTENTION in the task folder next to the one in `_intentions/` (which lists that one task).
 
 <!-- rule: flow.design-borrowed switch requires=flow.master title="6a. Design: borrowed over invented" -->
 ## ♻️ 6a. Design: borrowed over invented

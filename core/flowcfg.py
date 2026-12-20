@@ -36,8 +36,8 @@ DEFAULT_PATHS = {
 DEFAULT_SMALL = "skip"
 DEFAULT_CHANNELS = "configured"
 MASTER = "flow.master"
-NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")           # used with fullmatch: no trailing newline slips through
+TOKENS = ("{date}", "{name}", "{kind}")
 LEVELS = ("always", "on-demand", "off")
 
 
@@ -112,8 +112,8 @@ def validate_policy(data: dict, where: str = FILES_NAME) -> list[str]:
                 errors.append(f"{where}: files.{kind}.path must be a non-empty string")
             elif path.startswith(("/", "\\")) or ".." in Path(path).parts or re.match(r"^[A-Za-z]:", path):
                 errors.append(f"{where}: files.{kind}.path must be relative and stay inside its folder")
-            elif set(re.findall(r"\{(\w+)\}", path)) - {"date", "name", "kind"}:
-                errors.append(f"{where}: files.{kind}.path may only use {{date}}, {{name}}, {{kind}}")
+            elif re.sub("|".join(re.escape(t) for t in TOKENS), "", path).count("{") or re.sub("|".join(re.escape(t) for t in TOKENS), "", path).count("}"):
+                errors.append(f"{where}: files.{kind}.path may only use the plain tokens {{date}}, {{name}}, {{kind}}")
     return errors
 
 
@@ -178,20 +178,27 @@ def resolve_path(kind: str, name: str, repo: Path, data_dir: Path, local_dir: Pa
     that already exists gets a numeric suffix (-2, -3) instead of being reused. A name or date outside the safe set is refused."""
     if kind not in KINDS:
         raise FlowCfgError(f"unknown kind '{kind}' (allowed: {', '.join(KINDS)})")
-    if not NAME_RE.match(name or ""):
+    if not NAME_RE.fullmatch(name or ""):
         raise FlowCfgError(f"name '{name}' must be lowercase letters, digits and dashes")
     day = day or _date.today().isoformat()
-    if not DATE_RE.match(day):
-        raise FlowCfgError(f"date '{day}' must be YYYY-MM-DD")
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+            raise ValueError(day)
+        _date.fromisoformat(day)
+    except ValueError as exc:
+        raise FlowCfgError(f"date '{day}' must be a real date, YYYY-MM-DD") from exc
     entry = load_policy(data_dir)[kind]
     result = {"kind": kind, "where": entry["where"], "commit": entry["commit"], "path": None}
     if entry["where"] == "none":
         return result
     base = Path(repo) if entry["where"] == "repo" else Path(local_dir)
+    parts = entry["path"].split("/")
+    unit = next((i for i, part in enumerate(parts) if "{name}" in part), len(parts) - 1)      # the folder or file named after the task
     for suffix in [""] + [f"-{n}" for n in range(2, 100)]:
-        rel = entry["path"].format(date=day, name=name + suffix, kind=kind)
+        rel = entry["path"].replace("{date}", day).replace("{name}", name + suffix).replace("{kind}", kind)
         target = base / rel
-        if not new or not target.parent.exists():
+        taken = base.joinpath(*rel.split("/")[:unit + 1])
+        if not new or not taken.exists():
             break
     else:
         raise FlowCfgError(f"no free folder for '{name}' on {day}")
