@@ -60,12 +60,11 @@ def settings(values: dict) -> dict:
 
 
 def master_on(values: dict, root: Path | None = None) -> bool:
-    """Whether flow.master is not off after the same precedence the compiler uses: ids, groups, layers, built-in table."""
+    """Whether flow.master is not off: its own id in the config, else the built-in table. Groups and layers never switch it."""
     load = ((values.get("compile") or {}).get("load")) or {}
-    for scope, key in (("ids", MASTER), ("groups", "flow"), ("layers", "preference")):
-        level = (load.get(scope) or {}).get(key)
-        if level:
-            return level != "off"
+    level = (load.get("ids") or {}).get(MASTER)
+    if level:
+        return level != "off"
     base = Path(root) if root else knowledge.ROOT
     try:
         table = json.loads((base / "defaults" / "load-levels.json").read_text(encoding="utf-8")).get("ids") or {}

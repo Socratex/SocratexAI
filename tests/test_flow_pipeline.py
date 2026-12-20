@@ -377,3 +377,13 @@ def test_files_schema_and_validator_agree(doc, ok):
 def test_channels_schema_and_validator_agree(doc, ok):
     assert (core.validate(doc, _schema("doc-channels.schema.json"), "$") == []) is ok
     assert (flowcfg.validate_channels(doc) == []) is ok
+
+
+@pytest.mark.parametrize("load", [{"groups": {"flow": "on-demand"}}, {"layers": {"preference": "always"}}])
+def test_a_group_or_layer_level_never_turns_flow_on(flow_root, load):
+    repo = make_project(flow_root)
+    project_config(flow_root, {"compile": {"load": load}})
+    text = compiled_text(flow_root, repo)
+    assert "Flow settings" not in text and "Flow (master switch)" not in text
+    assert not step_file(flow_root, repo, "flow.spec-file").exists()
+    assert not flowcfg.master_on({"compile": {"load": load}}, flow_root)

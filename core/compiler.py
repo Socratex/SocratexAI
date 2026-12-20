@@ -362,8 +362,11 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
     for item in out:
         if "id" not in item:
             continue
-        level = load["ids"].get(item["id"]) or load["groups"].get(item.get("group", "")) or load["layers"].get(item.get("layer", "global")) \
-            or builtin["ids"].get(item["id"]) or default_level(item, scope)
+        if item["id"] == "flow.master":          # the master is switched by its own id only: a group or layer level never turns Flow on
+            level = load["ids"].get(item["id"]) or builtin["ids"].get(item["id"]) or default_level(item, scope)
+        else:
+            level = load["ids"].get(item["id"]) or load["groups"].get(item.get("group", "")) or load["layers"].get(item.get("layer", "global")) \
+                or builtin["ids"].get(item["id"]) or default_level(item, scope)
         item["level"] = "always" if item.get("required") else level
         item["when"] = item.get("when") or builtin["when"].get(item["id"]) or _WHEN_BY_FILE.get(Path(item["source"]).name, "")
         item["default_level"] = builtin["ids"].get(item["id"]) or default_level(item, scope)

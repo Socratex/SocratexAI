@@ -211,7 +211,8 @@ const levelOf = r => levelWith(r, new Set());          // one argument: it is al
 function levelWith(r, seen) {
   if (r.required) return "always";
   const L = r.scope === "global" ? S.gload : S.load;
-  const own = L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
+  const own = r.id === "flow.master" ? (L.ids[r.id] ?? r.default_level)       // the master is switched by its own id only
+    : L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
   // like the compiler: a rule whose required rule is off is off too (a Flow step behind flow.master)
   if (own !== "off" && r.requires?.length && !seen.has(r)) {
     seen.add(r);
