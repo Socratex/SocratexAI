@@ -9,6 +9,14 @@
   color-scheme: light dark;
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2330; --muted: #5f6b7a; --line: #d9dee5; --accent: #2457d6; --accent-ink: #ffffff;
   --ok: #17803d; --warn: #9a5b00; --bad: #b3261e; --chip: #eef1f5; --lock: #f0f2f5; --focus: #2457d6;
+  /* Hierarchy knobs: change these to retune nesting. Each level adds one shade step and one indent step. */
+  --indent-sub: 22px;        /* sub-category block, inside its category */
+  --indent-rows: 26px;       /* rules table and its headings, inside the sub-category */
+  --shade-sub: rgba(0,0,0,.045);   /* background darkening of a sub-category */
+  --shade-rows: rgba(0,0,0,.05);   /* extra darkening of the rules table (stacks on the sub-category) */
+  --col-name: 380px;         /* width of the name column: controls sit right after it, in one vertical line */
+  --title-w: 300px;          /* width of a section title before its control */
+  --bar-sub: 4px;            /* coloured left bar of a sub-category (colour = its category) */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -42,15 +50,20 @@ main { max-width: 1100px; margin: 16px auto 90px; padding: 0 20px; }
 select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
 details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; }
 details.sec { --sec: var(--line); border-color: var(--sec); border-width: 1px 1px 1px 5px; }
-details details { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; }
+/* level 2: sub-category */
+details details { border: 0; border-top: 1px solid var(--line); border-left: var(--bar-sub) solid var(--sec); border-radius: 0; margin: 0 0 0 var(--indent-sub); background: var(--shade-sub); }
 summary { cursor: pointer; padding: 9px 14px; display: flex; gap: 10px; align-items: center; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary::before { content: "\25B8"; color: var(--muted); width: 12px; flex: none; }
 details[open] > summary::before { content: "\25BE"; }
 summary .title { font-weight: 600; }
 summary .grow { flex: 1; }
-details details > summary { padding-left: 28px; background: transparent; }
-details details > table { margin-left: 40px; width: calc(100% - 40px); }
+details details > summary { padding-left: 14px; background: transparent; }
+/* level 3: rules, actions, options inside a sub-category */
+details details > :not(summary) { margin-left: var(--indent-rows); }
+details details { overflow-x: auto; }
+details details > table { width: auto; max-width: calc(100% - var(--indent-rows)); min-width: 0; background: var(--shade-rows); border-left: 1px solid var(--line); }
+details details > .kind-title { padding-left: 10px; }
 footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 20px; }
 footer .actions-row { max-width: 1100px; margin: 0 auto; align-items: center; }
 footer { padding: 6px 20px; }
@@ -89,6 +102,7 @@ td.tok { width: 80px; text-align: right; white-space: nowrap; color: var(--muted
 td .id { font-weight: 600; } td .sub { color: var(--muted); font-size: 12.5px; }
 tr.locked td { background: var(--lock); }
 tr.off td:not(.check) { opacity: .55; }
+tr.dormant td { opacity: .6; }          /* configuration kept, feature switched off */
 tr.err td { box-shadow: inset 3px 0 0 var(--bad); }
 .tag { display: inline-block; font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; color: var(--muted); }
 .tag.req { color: var(--warn); border-color: var(--warn); }
@@ -105,11 +119,25 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
 .level-toggle .seg + .seg { border-left: 1px solid var(--line); }
 .level-toggle .seg:disabled { cursor: not-allowed; opacity: .55; }
 .level-toggle .seg.on { color: #fff; font-weight: 600; }
+.level-toggle .seg.always.some { background: rgba(23,128,61,.28); color: var(--ink); } .level-toggle .seg.on-demand.some { background: rgba(36,87,214,.28); color: var(--ink); } .level-toggle .seg.off.some { background: rgba(179,38,30,.28); color: var(--ink); }
 .level-toggle .seg.always.on { background: #17803d; } .level-toggle .seg.on-demand.on { background: #2457d6; } .level-toggle .seg.off.on { background: #b3261e; }
 .level-toggle.mixed { border-style: dashed; }
 select.level { font: inherit; font-size: 12.5px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 2px 6px; }
 select.level.always { border-color: var(--ok); } select.level.off { border-color: var(--bad); color: var(--muted); }
+.flow-panel { overflow-x: auto; max-width: calc(100% - var(--indent-rows)); }        /* content never sticks out of its container */
+.flow-panel table { width: auto; max-width: 100%; }
+.flow-panel td:first-child { min-width: min(200px, 30vw); }
+.flow-panel { padding-bottom: 14px; }
+.flow-panel .autopath { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.flow-panel th { padding: 4px 10px; text-align: left; font-weight: 600; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.flow-panel input[type=text] { width: 100%; min-width: 120px; }
 td.lvl { width: 110px; white-space: nowrap; }
+tr[data-id] > td:not(.check):not(.lvl):not(.tok) { min-width: min(var(--col-name), 40vw); max-width: 560px; }
+summary .title { min-width: var(--title-w); }
+summary .grow { flex: 0 0 0; }
+details details > summary .title { min-width: calc(var(--title-w) - var(--indent-sub) - var(--bar-sub)); }
+.tag.default { color: var(--muted); }
+.tag.custom { color: #fff; background: #8a4fd6; border-color: #8a4fd6; font-weight: 600; }
 .tag.warn { background: #fff3cd; color: #7a5b00; border-color: #e0c36a; }
 </style>
 </head>
@@ -119,7 +147,7 @@ td.lvl { width: 110px; white-space: nowrap; }
     <h1>SocratexAI configurator</h1>
     <span id="project" class="chip project"></span>
     <span class="grow"></span>
-    <button id="collapse" class="hbtn" type="button" aria-expanded="false" title="Expand the header">&#9660;</button>
+    <button id="collapse" class="hbtn" type="button" aria-expanded="false" title="📂 Show or hide the header.">&#9660;</button>
   </div>
   <div class="head-body" id="head-body" hidden>
     <div id="meta"></div>
@@ -137,10 +165,10 @@ td.lvl { width: 110px; white-space: nowrap; }
       <div class="setmenu">
         <button id="set" type="button" aria-haspopup="true" aria-expanded="false">Set&hellip; &#9652;</button>
         <div id="set-list" class="menu" role="menu" hidden>
-          <button id="alloff-global" type="button" role="menuitem" title="Switch every machine-wide rule to off (required and fixed rows stay). Affects every project.">All off (global)</button>
-          <button id="alloff-project" type="button" role="menuitem" title="Switch every rule of this project to off (required and fixed rows stay)">All off (project)</button>
-          <button id="default-global" type="button" role="menuitem" title="Drop the machine-wide load-level overrides: global rules return to their default level. Affects every project.">Default (global)</button>
-          <button id="default-project" type="button" role="menuitem" title="Drop this project's load-level overrides: its rules return to their default level">Default (project)</button>
+          <button id="alloff-global" type="button" role="menuitem" title="🚫 Every global rule off.&#10;⚠️ Hits every project.&#10;🔒 Required rows stay.">All off (global)</button>
+          <button id="alloff-project" type="button" role="menuitem" title="🚫 Every rule of this project off.&#10;🔒 Required rows stay.">All off (project)</button>
+          <button id="default-global" type="button" role="menuitem" title="↩️ Global rules back to default levels.&#10;⚠️ Hits every project.">Default (global)</button>
+          <button id="default-project" type="button" role="menuitem" title="↩️ Rules of this project back to default levels.">Default (project)</button>
         </div>
       </div>
     </div>
@@ -152,6 +180,8 @@ td.lvl { width: 110px; white-space: nowrap; }
 const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, previewing: false,
             notice: null, saveResult: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false };
+const LEVEL_TIP = { "always": "📌 In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "📎 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "🚫 Not loaded." };
+const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
 let previewTimer = 0;
 const OPEN = new Map();           // details key -> open; survives re-rendering
@@ -169,6 +199,7 @@ function h(tag, attrs, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === false || v == null) continue;
     if (k === "class") el.className = v;
+    else if (k === "title" && typeof v === "string") el.title = (/^[\p{Extended_Pictographic}\u2B50-\u2BFF]/u.test(v) || !v ? v : "ℹ️ " + v).replace(/\.[ \t]+(?=\S)/g, ".\n");   // tooltips: a full stop breaks the line
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (k in el && k !== "list") el[k] = v;
     else el.setAttribute(k, v === true ? "" : v);
@@ -213,10 +244,11 @@ function levelWith(r, seen) {
   const L = r.scope === "global" ? S.gload : S.load;
   const own = r.id === "flow.master" ? (L.ids[r.id] ?? r.default_level)       // the master is switched by its own id only
     : L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
-  // like the compiler: a rule whose required rule is off is off too (a Flow step behind flow.master)
+  // like the compiler: a rule whose required rule is off is off too. The Flow master is the exception here: the page keeps
+  // showing each step's own configured level (Flow off only switches the pipeline off; the compiler already skips the steps).
   if (own !== "off" && r.requires?.length && !seen.has(r)) {
     seen.add(r);
-    const off = r.requires.some(d => { const m = S.data.items.find(i => i.kind === "rule" && i.id === d); return m && m !== r && levelWith(m, seen) === "off"; });
+    const off = r.requires.some(d => { const m = S.data.items.find(i => i.kind === "rule" && i.id === d); return d !== FLOW_MASTER && m && m !== r && levelWith(m, seen) === "off"; });
     seen.delete(r);
     if (off) return "off";
   }
@@ -236,15 +268,18 @@ function setLevel(rows, scopeKey, name, level) {
   if (wide) S.gloadDirty = true; else S.loadDirty = true;
   changed();
 }
-function levelSelect(current, label, disabled, onPick, mixed, isSwitch) {
+function levelSelect(current, label, disabled, onPick, mixed, isSwitch, counts) {
   if (isSwitch && current !== "off") current = "always";           // a switch is on at any non-off level (its default may be on demand)
   const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => isSwitch && v === "always" ? "on" : LEVEL_LABEL[v];
+  const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
+  // with counters: strong colour only when ALL members are at that level, light colour when some are
+  const state = v => counts ? (total && counts[v] === total ? " on" : counts[v] > 0 ? " some" : "") : (v === current && !mixed ? " on" : "");
   const buttons = shown.map(v => h("button", {
-    type: "button", class: "seg " + v + (v === current && !mixed ? " on" : ""), disabled: !!disabled,
-    "aria-pressed": String(v === current && !mixed), title: typeof disabled === "string" ? disabled : isSwitch ? `Switch ${name(v)}` : LEVEL_LABEL[v],
-    onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v)));
+    type: "button", class: "seg " + v + state(v), disabled: !!disabled,
+    "aria-pressed": String(state(v) === " on"), title: typeof disabled === "string" ? disabled : (isSwitch ? SWITCH_TIP : LEVEL_TIP)[v] + (counts ? `\n🔢 ${counts[v] || 0} of ${total} here` : ""),
+    onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v) + (counts ? ` (${counts[v] || 0})` : "")));
   return h("span", { class: "level-toggle" + (mixed ? " mixed" : ""), role: "group", "aria-label": label,
-    title: mixed ? "Members have different levels" : "", onclick: e => e.stopPropagation() }, buttons);
+    title: mixed ? "🔀 Members have different levels." : "", onclick: e => e.stopPropagation() }, buttons);
 }
 function problems() {
   const out = [];
@@ -252,7 +287,7 @@ function problems() {
   const ids = new Set(active.map(r => r.id));
   for (const r of active) {
     for (const c of r.conflicts) if (ids.has(c)) out.push({ id: r.id, text: `${r.id} conflicts with ${c}, and both are included.` });
-    for (const d of r.requires) if (!ids.has(d)) out.push({ id: r.id, text: `${r.id} requires ${d}, which is not included.` });
+    for (const d of r.requires) if (d !== FLOW_MASTER && !ids.has(d)) out.push({ id: r.id, text: `${r.id} requires ${d}, which is not included.` });
   }
   for (const r of mine()) if (r.required && !isIn(r)) out.push({ id: r.id, text: `Required rule ${r.id} cannot be left out.` });
   return out;
@@ -322,15 +357,17 @@ function renderHeader() {
   renderFooter(); updateSave();
 }
 // switches: every on/off item on the page (rules by load level, actions, options, visual switches). always on / on demand: sub-features by their highest level.
+const isDormant = r => (r.requires || []).includes(FLOW_MASTER) && flowIsOff();       // configured, but its feature is switched off
+const levelNow = r => isDormant(r) ? "off" : levelOf(r);                              // what really loads
 function featureStats() {
   let total = 0, on = 0, always = 0, demand = 0;
   const count = isOn => { total++; if (isOn) on++; };
-  S.data.items.filter(r => r.inline && !levelLocked(r)).forEach(r => count(levelOf(r) !== "off"));
+  S.data.items.filter(r => r.inline && !levelLocked(r)).forEach(r => count(levelNow(r) !== "off"));
   if (!S.data.actions.error) S.data.actions.all.forEach(x => count(S.actions.has(x.id)));
   if (!S.data.options.error) S.data.options.rows.filter(r => ["toggle", "switch"].includes(r.control)).forEach(r => count(optionOn(r)));
   if (!S.data.visual.error) S.data.visual.rows.filter(r => r.toggle && r.state !== "not-installed").forEach(r => count(!!V.choice[r.id]));
   for (const top of S.data.features) for (const c of top.children) {
-    const levels = S.data.items.filter(i => i.feature === c.id && i.inline).map(levelOf);
+    const levels = S.data.items.filter(i => i.feature === c.id && i.inline).map(levelNow);
     if (!levels.length || levels.every(l => l === "off")) continue;
     levels.includes("always") ? always++ : demand++;
   }
@@ -342,10 +379,10 @@ function renderFooter() {
   const box = document.getElementById("stats");
   box.className = S.previewing ? "stale" : "";
   box.replaceChildren(
-    stat("features", `${f.on}/${f.total}`, "Switches that are on, of all switches you can change (rules, actions, options, visual); locked rows are not counted"),
-    stat("always on", String(f.always), "Features that hold a rule loaded into every session"),
-    stat("on demand", String(f.demand), "Features whose rules are only indexed and read when needed"),
-    stat("always loaded", ok ? `~${fmt(pv.total_tokens)} tok` : "?", "Tokens loaded into every session (global + project)"));
+    stat("features", `${f.on}/${f.total}`, "🔢 Switches on, of all you can change.\n🔒 Locked rows not counted."),
+    stat("always on", String(f.always), "📌 Features with a rule in every session."),
+    stat("on demand", String(f.demand), "📎 Features whose rules are read when needed."),
+    stat("always loaded", ok ? `~${fmt(pv.total_tokens)} tok` : "?", "📌 Tokens in every session.\n🌐 Global plus project."));
 }
 // Footer buttons. Both only change the draft; nothing is written until Save.
 function allOff(wide) { setLevelIds(S.data.items.filter(r => r.inline && (r.scope === "global") === wide), "off"); }
@@ -361,7 +398,7 @@ function saveBlocker() {
   if (optionsDirty()) return "Options have changes that are not written yet: use Review changes in Options first (saving stops the server and would lose them), or Discard changes.";
   if (visualDirty()) return "Visual switches have changes that are not written yet: use Review changes in Visual first (saving stops the server and would lose them), or Discard changes.";
   if (S.previewing) return "Checking the compiler...";
-  if (!S.dirty) return "Nothing to save: no changes since the last load or save.";
+  if (!S.dirty) return "✅ Nothing to save.\n📋 No changes since the last load or save.";
   const probs = problems();
   if (probs.length) return "Fix first: " + probs.map(x => x.text).join(" ");
   if (!S.preview || !S.preview.ok) return "The compiler rejects this choice: " + ((S.preview && S.preview.errors) || []).join(" ");
@@ -409,28 +446,43 @@ function renderBanners() {
   });
 }
 
+// Default / Custom: does this rule work by the SocratexAI defaults, or did this project change it (and where)?
+// Custom for a setting that this project's config changed (same badge as a changed rule)
+function configBadge(what) {
+  return h("span", { class: "tag custom", title: `🛠️ Custom.\n📋 ${what} by this project.\n📍 ${S.data.project.config_path}` }, "Custom");
+}
+function originBadge(r) {
+  if (!r.custom) return h("span", { class: "tag default", title: "✅ Default.\n📋 Works by SocratexAI rules." }, "Default");
+  const c = r.custom;
+  const what = c.mode === "replace" ? `🔁 Replaces ${c.target}.` : c.mode === "append" ? `➕ Adds to ${c.target}.` : "➕ Has an added rule.";
+  return h("span", { class: "tag custom", title: `🛠️ Custom.\n📋 Changed in this project.\n${what}\n📍 ${c.where}` }, "Custom");
+}
 function tags(r) {
   const out = [];
-  if (r.scope === "global") out.push(h("span", { class: "tag glob", title: "Machine-wide: applies to every project on this device." }, "\u{1F310} global"));
-  if (r.required) out.push(h("span", { class: "tag req", title: "Required: safety and routing rules cannot be turned off" }, "required"));
-  if (r.shared) out.push(h("span", { class: "tag", title: "Shared: always included" }, "shared"));
-  if (r.overrides) out.push(h("span", { class: "tag glob", title: r.override_mode === "replace" ? `Replaces the rule ${r.overrides}: that rule is no longer compiled. Remove the overrides marker in the source to undo.` : `Adds to the rule ${r.overrides}, which stays.` },
-    (r.override_mode === "replace" ? "replaces " : "appends to ") + r.overrides));
+  if (r.scope === "global") out.push(h("span", { class: "tag glob", title: "🌐 Global.\n📍 Applies to every project on this machine." }, "\u{1F310} global"));
+  if (r.required) out.push(h("span", { class: "tag req", title: "🔒 Required.\n🚫 Cannot be turned off." }, "required"));
+  if (r.kind === "rule" && r.scope === "project" && (r.custom || r.id.startsWith("flow."))) out.push(originBadge(r));
   if (FLOW_FILE_STEPS.has(r.id) && levelOf(r) === "off" && S.data.items.some(i => i.id === "flow.master" && levelOf(i) !== "off"))
-    out.push(h("span", { class: "tag warn", title: "This step writes a Flow file. While it is off, the next step reads the content from the conversation." }, "next step reads from chat"));
-  if (r.requires?.length) out.push(h("span", { class: "tag", title: "Selecting this rule also selects these; it is off while they are off" }, "needs " + r.requires.join(", ")));
-  if (r.conflicts?.length) out.push(h("span", { class: "tag", title: "Cannot be combined with these" }, "conflicts " + r.conflicts.join(", ")));
+    out.push(h("span", { class: "tag warn", title: "📄 This step writes a file.\n💬 While off, nothing is saved.\n🧠 Next step reads the chat." }, "in session only"));
+  // needs / conflicts: only when something is actually wrong. The Flow master is obvious: every step is off while it is.
+  const ruleOn = id => { const m = S.data.items.find(i => i.kind === "rule" && i.id === id); return !!m && levelOf(m) !== "off"; };
+  const missing = (r.requires || []).filter(x => x !== FLOW_MASTER && !ruleOn(x));
+  if (missing.length && isIn(r)) out.push(h("span", { class: "tag warn", title: "🔗 Needs these rules.\n🚫 They are off." }, "needs " + missing.join(", ")));
+  const clash = (r.conflicts || []).filter(ruleOn);
+  if (clash.length && isIn(r)) out.push(h("span", { class: "tag warn", title: "⛔ Cannot run together with these.\n⚠️ They are on." }, "conflicts " + clash.join(", ")));
   return out;
 }
 
 // A rule without a heading gets its first sentence as title: then the readable name is the last part of its id.
 function ruleName(r) {
-  const t = r.title.replace(/\s*\(.*$/, "").replace(/`/g, "").trim();
+  const t = r.title.replace(/\s*\(.*$/, "").replace(/`/g, "").replace(/^\d+[a-z]?\.\s+/, "").trim();   // no step numbers: only the name
   if (t.split(/\s+/).length <= 6 && t.length <= 50 && !/[.,:]$/.test(t)) return t;
   const last = r.id.split(".").pop().replace(/[-_]/g, " ");
   return last[0].toUpperCase() + last.slice(1);
 }
 const fileName = r => r.source.split("/").pop();
+const FLOW_MASTER = "flow.master";
+const flowIsOff = () => { const m = S.data.items.find(i => i.id === FLOW_MASTER); return !!m && levelOf(m) === "off"; };
 const FLOW_FILE_STEPS = new Set(["flow.intention-file", "flow.spec-file", "flow.plan-file", "flow.summary-file"]);
 
 // ---------- Flow settings panel (small tasks, where the files go, documentation channels) ----------
@@ -439,47 +491,56 @@ function flowSelect(values, current, label, onpick) {
   el.value = current; return el;
 }
 function flowEdit(part, fn) { fn(); S.flowDirty = true; S.flowParts.add(part); changed(); }
+// the project's local folder: the config file sits in it when the storage is local; else only the name is known
+const localDir = () => { const p = S.data.project; return p.storage === "local" ? p.config_path.replace(/\/[^/]*$/, "") : `(${p.key} local folder)`; };
+// header control of the commit column: set every file's policy at once
+function commitAll(F, X) {
+  return h("select", { class: "level", "aria-label": "Set commit policy of all files", title: "✅ Set all files at once.\n(Each file can still differ.)",
+    onchange: e => { const v = e.target.value; if (v) flowEdit("files", () => { for (const k of X.kinds) F.files[k].commit = v; }); } },
+    h("option", { value: "" }, "all\u2026"), X.commit.map(v => h("option", { value: v }, v)));
+}
 function flowPanel() {
   const F = S.flowDraft, X = S.data.flow;
   if (!F) return null;
   if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
   const settings = h("table", {}, h("tbody", {},
-    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id" }, "Small tasks")),
-      h("div", { class: "sub" }, "skip: do it directly. ask: ask once. run: the full pipeline. lite: only PLAN, implementation, automated tests.")),
-      h("td", { class: "lvl" }, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; })))),
-    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id" }, "Documentation channels")),
-      h("div", { class: "sub" }, "configured: the list below (file " + X.channels_name + "). auto: the agent finds them itself.")),
-      h("td", { class: "lvl" }, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
+    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan, build, automated tests." }, "Small tasks"))),
+      h("td", { class: "lvl" }, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
+  const channelsMode = h("table", {}, h("tbody", {}, h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
+    h("td", { class: "lvl" }, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
   const fileRows = X.kinds.map(kind => {
     const e = F.files[kind];
     return h("tr", {}, h("td", {}, h("span", { class: "id" }, kind)),
-      h("td", {}, flowSelect(X.where, e.where, `Where ${kind} is written`, v => flowEdit("files", () => { e.where = v; })),
-        e.where === "none" ? h("span", { class: "tag warn", title: "This file is not written: the next step reads the content from the conversation." }, "next step reads from chat") : null),
-      h("td", {}, h("input", { type: "text", value: e.path, size: 48, disabled: e.where === "none", "aria-label": `Path of ${kind}`,
-        title: "Relative path; {date} {name} {kind} are filled in. Default: " + X.defaults[kind], onchange: ev => flowEdit("files", () => { e.path = ev.target.value.trim() || X.defaults[kind]; }) })),
+      h("td", {}, flowSelect(X.where, e.where, `Where ${kind} is written`, v => flowEdit("files", () => { e.where = v; if (v === "local") e.path = X.defaults[kind]; })),
+        e.where === "none" ? h("span", { class: "tag warn", title: "📄 File not written.\n🧠 Next step reads the chat." }, "in session only") : null),
+      e.where === "local" ? h("td", { class: "autopath mono", title: `📁 Automatic path, not editable.\n📍 ${localDir()}/${e.path}` }, `(${S.data.project.key} local folder)`)
+      : e.where === "none" ? h("td", { class: "autopath", title: "📄 File not written." }, "not written")
+      : h("td", {}, h("input", { type: "text", value: e.path, size: 34, "aria-label": `Path of ${kind}`,
+        title: "📁 Relative path.\n🔤 {date} {name} {kind} get filled in.\n↩️ Default: " + X.defaults[kind], onchange: ev => flowEdit("files", () => { e.path = ev.target.value.trim() || X.defaults[kind]; }) })),
       h("td", {}, flowSelect(X.commit, e.commit, `Commit policy of ${kind}`, v => flowEdit("files", () => { e.commit = v; }))));
   });
   const files = h("div", {}, h("div", { class: "kind-title" }, `Pipeline files (${X.files_name} in the project data folder)`),
-    h("table", {}, h("thead", {}, h("tr", {}, ["kind", "where", "path", "commit"].map(t => h("th", {}, t)))), h("tbody", {}, fileRows)));
+    h("table", {}, h("thead", {}, h("tr", {}, ["kind", "where", "path"].map(t => h("th", {}, t)), h("th", {}, "commit ", commitAll(F, X)))), h("tbody", {}, fileRows)));
   const chRows = F.channels.map((c, i) => h("tr", {},
     h("td", {}, h("input", { type: "text", value: c.name, size: 14, "aria-label": "Channel name", onchange: ev => flowEdit("channels", () => { c.name = ev.target.value.trim(); }) })),
     h("td", {}, flowSelect(X.channel_kinds, c.kind, "Channel kind", v => flowEdit("channels", () => { c.kind = v; }))),
     h("td", {}, h("input", { type: "text", value: c.ref, size: 36, "aria-label": "Channel reference (skill name, folder or command)", onchange: ev => flowEdit("channels", () => { c.ref = ev.target.value.trim(); }) })),
     h("td", {}, flowSelect(X.channel_modes, c.mode, "Channel mode", v => flowEdit("channels", () => { c.mode = v; }))),
     h("td", {}, h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.splice(i, 1); }) }, "Remove"))));
-  const channels = F.settings.doc_channels === "auto" ? h("div", { class: "note" }, "Channels: auto, the agent looks for them itself.") :
-    h("div", {}, h("div", { class: "kind-title" }, `Documentation channels (${X.channels_name})`),
+  const channels = h("div", {}, h("div", { class: "kind-title" }, `Documentation channels (${X.channels_name})`), channelsMode,
+    F.settings.doc_channels === "auto" ? h("div", { class: "note" }, "auto: the agent looks for them itself.") : h("div", {},
       h("table", {}, h("thead", {}, h("tr", {}, ["name", "kind", "reference", "mode", ""].map(t => h("th", {}, t)))), h("tbody", {}, chRows)),
-      h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.push({ name: "", kind: "folder", ref: "", mode: "read" }); }) }, "Add channel"));
-  return h("div", {}, h("div", { class: "kind-title" }, "Flow settings"), settings, files, channels);
+      h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.push({ name: "", kind: "folder", ref: "", mode: "read" }); }) }, "Add channel")));
+  return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings"), settings, files, channels);
 }
 const fileNote = r => (r.title ? r.title[0].toUpperCase() + r.title.slice(1) : "File") + ". Loaded as one block, not split into rules.";
 function ruleRow(r) {
   const locked = levelLocked(r), on = isIn(r);
-  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id },
-    h("td", {}, h("div", {}, h("span", { class: "id" }, r.kind === "rule" ? ruleName(r) : fileName(r)), tags(r)),
-      h("div", { class: "sub" }, r.kind === "rule" ? (r.summary || r.source) : fileNote(r)), h("div", { class: "errmsg" })),
-    h("td", { class: "lvl" }, r.inline ? levelSelect(levelOf(r), `Load level of ${r.id}`, levelLocked(r) && "Required rule (safety, routing): it is always loaded.",
+  const dormant = isDormant(r);
+  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id },
+    h("td", {}, h("div", {}, h("span", { class: "id", title: (r.kind === "rule" ? "📜 " + (r.summary || r.source) : "📄 " + fileNote(r)) }, r.kind === "rule" ? ruleName(r) : fileName(r)), tags(r)),
+      h("div", { class: "errmsg" })),
+    h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
       v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),
     h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"));
 }
@@ -491,43 +552,57 @@ function setLevelIds(rows, level) {
     if (part.length) setLevel(part, "ids", "", level);
   }
 }
-function featureLevel(rows, label) {
+function featureLevel(rows, label, withCounts) {
   const free = rows.filter(r => !levelLocked(r) && r.inline && !r.switch);
   const levels = [...new Set(free.map(levelOf))];
-  const why = !free.length ? "Every row here is required or a reference file, so the level is fixed." : false;
-  return levelSelect(levels[0] || "always", label, why, v => setLevelIds(rows, v), levels.length > 1);
+  if (!free.length) return null;                     // nothing here can change: no control
+  const counts = withCounts ? rows.filter(r => !r.switch).reduce((c, r) => { const l = levelOf(r); c[l] = (c[l] || 0) + 1; return c; }, {}) : null;
+  return levelSelect(levels[0] || "always", label, false, v => setLevelIds(rows, v), levels.length > 1, false, counts);
 }
 
-// One sub-feature holds up to three kinds of content: rules (with load levels), skill actions and options (profiles, extensions, packs).
-function subsection(child, part, parent) {
-  const { rules, actions, opts } = part;
-  const rowsFor = (title, tbody) => tbody.length ? [h("div", { class: "kind-title" }, title), h("table", {}, h("tbody", {}, tbody))] : [];
-  return det(parent + "/" + child.title, false, h("summary", {},
-    h("span", { class: "title" }, child.title), h("span", { class: "grow" }),
-    rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`) : null),
-    child.summary ? h("div", { class: "note" }, child.summary) : null,
-    rowsFor("Rules", rules.map(ruleRow)), rowsFor("Skill actions", actions.map(actionRow)), rowsFor("Options", opts.map(optionRow)),
+// A main section lists its sub-features (rules), then one separate sub-section per other kind: skill actions, hooks, options.
+function subBlock(key, icon, title, summary, head, ...body) {
+  return det(key, false, h("summary", { title: summary || "" },
+    h("span", { class: "title" }, `${icon} ${title}`.trim()), h("span", { class: "grow" }), head), ...body);
+}
+function masterSwitch(r) {
+  return levelSelect(levelOf(r), "Flow on or off", false,
+    v => setLevel([r], "ids", r.id, v === "always" && r.default_level !== "off" ? r.default_level : v), false, true);
+}
+function ruleSub(child, part, parent) {
+  const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
+  return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
+    rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`, true) : null,
+    rules.length ? h("table", {}, h("tbody", {}, rules.map(ruleRow))) : null,
     child.id === "flow.mode" ? flowPanel() : null);
+}
+function kindSub(parent, icon, title, summary, rows, rowFn) {
+  return rows.length ? subBlock(parent + "/" + title, icon, title, summary, h("span", { class: "chip" }, String(rows.length)),
+    h("table", {}, h("tbody", {}, rows.map(rowFn)))) : null;
 }
 
 function featureSection(top, partOf) {
-  const children = top.children.filter(c => { const p = partOf(c.id); return p.rules.length || p.actions.length || p.opts.length; });
-  if (!children.length) return null;
-  const all = children.flatMap(c => partOf(c.id).rules);
+  const parts = top.children.map(c => [c, partOf(c.id)]);
+  const rules = parts.flatMap(([, p]) => p.rules), actions = parts.flatMap(([, p]) => p.actions), opts = parts.flatMap(([, p]) => p.opts);
+  const ruleChildren = parts.filter(([c, p]) => p.rules.length || c.id === "flow.mode");
+  if (!rules.length && !actions.length && !opts.length) return null;
+  const hooks = opts.filter(r => r.kind === "hook");
+  const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
   return det(top.title, false,
-    h("summary", {}, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
-      all.length ? featureLevel(all, `Load level of everything in ${top.title}`) : null),
-    top.summary ? h("div", { class: "note" }, top.summary) : null,
-    children.map(c => subsection(c, partOf(c.id), top.title)));
+    h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Switch turns the whole pipeline on or off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
+      master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
+    ruleChildren.map(([c, p]) => ruleSub(c, p, top.title)),
+    kindSub(top.title, "\u26A1", "Skill actions", "⚡ Slash actions of the sox skill.\n💰 Enabled ones with a trigger cost tokens.", actions, actionRow),
+    kindSub(top.title, "\u{1FA9D}", "Hooks", "🪝 Switches hooks read live.", hooks, optionRow),
+    kindSub(top.title, "\u{1F9E9}", "Options", "🧩 Profiles, extensions, packs.", opts.filter(r => r.kind !== "hook"), optionRow));
 }
 
 function actionRow(x) {
   return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-id": x.id },
     h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
-      title: x.trigger ? "" : "This action has no trigger line: enabling it adds nothing to the compiled text; it can still be run with /sox.",
+      title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
       onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
-    h("td", {}, h("div", {}, h("span", { class: "id mono" }, "/sox " + x.id), x.default ? h("span", { class: "tag" }, "default") : null,
-      h("span", { class: "tag" }, x.source)), h("div", { class: "sub" }, x.summary), h("div", { class: "errmsg" })),
+    h("td", {}, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, "/sox " + x.id)), h("div", { class: "errmsg" })),
     h("td", { class: "tok" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger"));
 }
 
@@ -540,8 +615,6 @@ function actionsSummary() {
 
 // ---------- options: profiles, extensions, packs ----------
 const O = { draft: null, busy: false, error: null, result: null, packBusy: "" };
-const ORIGIN_TIP = { default: "Inherited: this project sets nothing.", append: "Added by this project (append).", remove: "Dropped by this project (remove).",
-  replace: "This project replaces the whole list.", machine: "Machine-wide, not stored in a project config." };
 function loadOptions() {
   const o = S.data.options;
   O.draft = {};
@@ -574,55 +647,52 @@ function setOption(r, on) {
 }
 function modeSelect(key, label) {
   const d = O.draft[key], list = S.data.options.lists[key];
-  const tips = { default: "Inherit: this project stores nothing; the list is what the lower layers give.",
-                 append: "Append: the project stores only what it adds or drops on top of the inherited list.",
-                 replace: "Replace: the project stores the whole list and ignores the inherited one." };
+  const tips = { default: "↩️ Inherit.\n📁 Project stores nothing.",
+                 append: "➕ Append.\n📁 Project stores only its additions and drops.",
+                 replace: "🔁 Replace.\n📁 Project stores the whole list.\n🚫 Inherited list ignored." };
   return h("span", { class: "level-toggle", role: "group", "aria-label": `How this project stores ${label}` },
     ["default", "append", "replace"].map(m => h("button", { type: "button", class: "seg on-demand" + (d.mode === m ? " on" : ""), "aria-pressed": String(d.mode === m), title: tips[m],
       onclick: () => { d.mode = m; if (m === "default") d.enabled = new Set(list.base); O.result = null; renderOptions(); } }, m)));
 }
 function optionTags(r) {
   const tips = [];
-  const out = [h("span", { class: "tag", title: "Where this option comes from" }, r.source)];
-  if (r.origin === "append" || r.origin === "remove") out.push(h("span", { class: "tag glob", title: ORIGIN_TIP[r.origin] }, r.origin === "append" ? "added here" : "dropped here"));
-  if (r.status === "rejected") out.push(h("span", { class: "tag req", title: "Rejected in the extension catalog: not recommended." }, "rejected"));
-  if (r.default) out.push(h("span", { class: "tag", title: "On by default" }, "default"));
+  const out = [];
+  if (r.status === "rejected") out.push(h("span", { class: "tag req", title: "⚠️ Rejected in the catalog.\n👎 Not recommended." }, "rejected"));
   if (r.kind === "hook") {
-    out.push(h("span", { class: "tag", title: "The Claude Code event this hook listens to" }, r.event));
-    if (!r.wired) out.push(h("span", { class: "tag", title: "`sox install` does not add this hook to the settings: add it by hand to use it." }, "not wired"));
-    if (r.origin === "project") out.push(h("span", { class: "tag glob", title: "This project's config sets this switch." }, "project override"));
+    out.push(h("span", { class: "tag", title: "⚡ Claude Code event this hook reacts to." }, r.event));
+    if (!r.wired) out.push(h("span", { class: "tag", title: "⚠️ `sox install` does not add this hook.\n✍️ Add it by hand to use it." }, "not wired"));
+    if (r.origin === "project") out.push(configBadge("This switch is set"));
   }
   return out.concat(tips);
 }
 function hookRow(r) {
   const locked = r.control === "locked", on = optionOn(r);
   const box = h("input", { type: "checkbox", checked: on, disabled: locked, "aria-label": `${on ? "On" : "Off"}: hook ${r.id}`,
-    title: locked ? r.locked : "A hook reads this switch at run time: no settings file changes.",
+    title: locked ? r.locked : "🪝 Hook reads this switch live.\n📄 No settings file changes.",
     onchange: e => { O.hooks[r.id] = e.target.checked; O.result = null; renderOptions(); } });
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id },
     h("td", { class: "check" }, box),
-    h("td", {}, h("div", {}, h("span", { class: "id mono" }, r.title), optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null),
-      h("div", { class: "sub" }, r.summary)),
+    h("td", {}, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title), optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null)),
     h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off",
-      !locked && (r.origin === "project" && O.hooks[r.id] !== null) ? h("div", {}, h("button", { class: "linkish", title: "Remove this project's own switch: the default applies again.",
+      !locked && (r.origin === "project" && O.hooks[r.id] !== null) ? h("div", {}, h("button", { class: "linkish", title: "↩️ Drop the project switch.\n✅ Default applies again.",
         onclick: () => { O.hooks[r.id] = null; O.result = null; renderOptions(); } }, "default")) : null));
 }
 function variantPicker(r) {
-  const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "Which ready-made variant the profile's own tools use. (none): the folder they run in.",
+  const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "🧩 Variant the profile's tools use.\n(none): the folder they run in.",
     onchange: e => { O.variants[r.id] = e.target.value; O.result = null; renderOptions(); } },
     ["", ...r.variants].map(v => h("option", { value: v, selected: v === O.variants[r.id] }, v || "(none)")));
-  return h("div", { class: "sub" }, "Variant: ", pick, r.variant_origin === "project" ? h("span", { class: "tag glob", title: "This project's config sets the variant." }, "project override") : null);
+  return h("div", { class: "sub" }, "Variant: ", pick, r.variant_origin === "project" ? configBadge("The variant is set") : null);
 }
 function optionRow(r) {
   if (r.control === "install") return packRow(r);
   if (r.kind === "hook") return hookRow(r);
   const d = O.draft[rowKey(r)], on = d.enabled.has(r.id);
   const box = h("input", { type: "checkbox", checked: on, "aria-label": `${on ? "Enabled" : "Disabled"}: ${r.id}`,
-    title: r.ext_kind === "note" ? "A note-only extension: enabling it records the choice; there is nothing to install." : "",
+    title: r.ext_kind === "note" ? "📝 Note only.\n✅ Records your choice.\n📦 Nothing to install." : "",
     onchange: e => setOption(r, e.target.checked) });
   return h("tr", { class: on ? "" : "off", "data-id": r.id },
     h("td", { class: "check" }, box),
-    h("td", {}, h("div", {}, h("span", { class: "id" }, r.title), optionTags(r)), h("div", { class: "sub" }, r.summary), r.variants && r.variants.length ? variantPicker(r) : null),
+    h("td", {}, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title), optionTags(r)), r.variants && r.variants.length ? variantPicker(r) : null),
     h("td", { class: "tok" }, r.context && r.context !== "unknown" ? `context: ${r.context}` : ""));
 }
 function packRow(r) {
@@ -631,9 +701,7 @@ function packRow(r) {
     onclick: () => packAction(r, action) }, label);
   return h("tr", { "data-id": r.id },
     h("td", { class: "check" }),
-    h("td", {}, h("div", {}, h("span", { class: "id" }, r.title), optionTags(r), h("span", { class: "tag" }, state),
-      r.changes_config ? h("span", { class: "tag req", title: "Changes agent configuration or services: a backup is made first." }, "changes config") : null),
-      h("div", { class: "sub" }, r.summary), r.installs.length ? h("div", { class: "sub" }, "Installs: " + r.installs.join("; ")) : null),
+    h("td", {}, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, r.title), optionTags(r), h("span", { class: "tag" }, state))),
     h("td", { class: "tok" }, btn("install", "Plan install", r.can_install, "This pack has no install script."),
       btn("remove", "Plan remove", r.can_remove, "This pack has no remove script.")));
 }
@@ -678,16 +746,15 @@ function alternativesBox(rows) {
       return h("div", { style: "margin:6px 0" }, h("span", { class: "id" }, name + ": "),
         h("span", { class: "level-toggle", role: "group", "aria-label": `Provider of ${name}` },
           v.map(r => h("button", { type: "button", class: "seg always" + (current === r ? " on" : ""), "aria-pressed": String(current === r),
-            title: `${r.kind} (${r.source}): ${r.summary}`, onclick: () => pick(r) }, `${r.title} (${r.kind})`)),
-          h("button", { type: "button", class: "seg off" + (!current ? " on" : ""), "aria-pressed": String(!current), title: "Neither provider is enabled", onclick: () => pick(null) }, "none")));
+            title: `🔌 ${r.kind} (${r.source}): ${r.summary}`, onclick: () => pick(r) }, `${r.title} (${r.kind})`)),
+          h("button", { type: "button", class: "seg off" + (!current ? " on" : ""), "aria-pressed": String(!current), title: "🚫 No provider enabled.", onclick: () => pick(null) }, "none")));
     }));
 }
 function optionsBody() {
   const o = S.data.options;
   if (o.error) return h("div", { class: "banner bad" }, "Options: " + o.error);
   const rows = o.rows, out = [];
-  out.push(h("div", { class: "note" }, "The rows are in their branches above. Here: how this project stores the profile and extension lists. ",
-    h("b", {}, "default"), " (inherit), ", h("b", {}, "append"), " (add or drop on top of the inherited list), ", h("b", {}, "replace"), " (this project's list alone)."));
+  out.push(h("div", { class: "note", title: "📋 How this project stores its profile and extension lists.\n↩️ default: inherit.\n➕ append: add or drop on top.\n🔁 replace: own list only." }, h("b", {}, "Storage mode \u24D8")));
   out.push(alternativesBox(rows.filter(r => r.control === "toggle")));
   for (const [key, label] of [["profiles", "Profiles"], ["extensions", "Extensions"]]) {
     const mine = rows.filter(r => rowKey(r) === key && r.control === "toggle");
@@ -698,7 +765,7 @@ function optionsBody() {
   if (O.result) out.push(h("div", { class: "banner ok", role: "status" }, h("b", {}, O.result.message), h("ul", {}, O.result.lines.map(l => h("li", {}, l)))));
   const dirty = optionsDirty();
   out.push(h("div", { style: "padding:6px 14px 12px" }, h("button", { type: "button", class: "primary", disabled: O.busy || !dirty,
-    title: dirty ? "" : "No profile or extension choice differs from the saved one: nothing to review.", onclick: reviewOptions }, "Review changes")));
+    title: dirty ? "" : "✅ Nothing changed.\n📋 Nothing to review.", onclick: reviewOptions }, "Review changes")));
   return out;
 }
 function optionsSection() {
@@ -718,7 +785,6 @@ function render() {
   secs.push(optionsSection());
   secs.push(visualSection());
   main.replaceChildren(h("div", { id: "banners" }),
-    h("div", { class: "feature-note" }, "Everything is grouped by what it does. \u{1F310} global = machine-wide, applies to every project on this device; no badge = this project only."),
     ...secs);
   renderHeader(); renderBanners();
   updateSave();
@@ -737,16 +803,14 @@ const STATE_LABEL = { on: "on", off: "off", "not-installed": "not installed", in
 
 function visualRow(r) {
   const box = h("input", { type: "checkbox", checked: r.toggle ? !!V.choice[r.id] : false, disabled: !r.toggle || r.state === "not-installed",
-    "aria-label": `Show ${r.title}`, title: r.toggle ? (r.state === "not-installed" ? "Not installed: a switch never installs anything." : "") : "Read-only setting.",
+    "aria-label": `Show ${r.title}`, title: r.toggle ? (r.state === "not-installed" ? "📦 Not installed.\n🚫 A switch never installs." : "") : "🔒 Read only.",
     onchange: e => { V.choice[r.id] = e.target.checked; V.plan = null; V.result = null; V.error = null; renderVisual(); } });
   const deps = (r.depends || []).map(d => h("span", { class: "tag", title: d.why }, "see " + d.id));
   const want = r.toggle ? V.choice[r.id] : null;
   const differs = r.toggle && (r.state === "on" || r.state === "off") && (r.state === "on") !== !!want;
   return h("tr", { class: (r.toggle ? "" : "locked ") + (want === false ? "off" : ""), "data-id": r.id },
     h("td", { class: "check" }, r.toggle ? box : null),
-    h("td", {}, h("div", {}, h("span", { class: "id" }, r.title), h("span", { class: "tag" }, r.kind), deps),
-      h("div", { class: "sub" }, r.description),
-      h("div", { class: "sub mono" }, r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "")),
+    h("td", {}, h("div", {}, h("span", { class: "id", title: "🎛️ " + r.description + "\n" + r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "") }, r.title), h("span", { class: "tag" }, r.kind), deps),
       r.state === "not-installed" ? h("div", { class: "errmsg" }, "Not installed. Install by hand: " + (r.install.length ? r.install.join("  ;  ") : "no command known")) : null,
       r.note && r.state !== "not-installed" ? h("div", { class: "sub" }, r.note) : null),
     h("td", { class: "tok" }, h("span", { class: "chip " + (r.state === "on" ? "ok" : r.state === "not-installed" ? "warn" : "") }, "now: " + STATE_LABEL[r.state]),
@@ -772,7 +836,7 @@ function visualBody() {
         h("button", { type: "button", onclick: () => { V.plan = null; renderVisual(); } }, "Cancel"))));
   } else {
     out.push(h("div", { style: "padding:6px 14px 12px" }, h("button", { type: "button", class: "primary", disabled: V.busy || !(visualDirty() || visualMismatch()),
-      title: V.busy ? "Working..." : (visualDirty() || visualMismatch()) ? "" : "No switch differs from the current state: nothing to review.",
+      title: V.busy ? "⏳ Working..." : (visualDirty() || visualMismatch()) ? "" : "✅ Nothing changed.\n📋 Nothing to review.",
       onclick: reviewVisual }, "Review changes")));
   }
   return out;

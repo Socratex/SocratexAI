@@ -279,6 +279,11 @@ def apply_overrides(items: list[dict], root: Path | None = None) -> list[dict]:
             raise CompileError(f"rule '{item['rule']}' comes before '{target}', which it overrides: "
                                "an override must come after the rule it overrides (a later layer or a later place in the file)")
         item["overrides"], item["override_mode"] = target, mode
+        if target in position:
+            origin = out[position[target]]
+            item["override_target"] = {"title": (origin.get("atom") or {}).get("title", ""), "layer": origin.get("layer", "")}
+            if mode == "append":      # the target stays: it learns who changed it (the configurator shows it as custom)
+                origin.setdefault("overridden_by", []).append({"rule": item["rule"], "source": item["source"], "line": atom.get("line", 0)})
         if mode == "replace" and target in position:
             dropped.add(target)
     return [i for i in out if i.get("rule") not in dropped]

@@ -7,47 +7,49 @@
       "id": "flow",
       "title": "FLOW",
       "icon": "🧭",
-      "summary": "How the agent works on a task, step by step: intention, spec, plan, build, checks, review.",
+      "summary": "🧭 How the agent works on a task.\n📋 Intention, spec, plan, build, checks, review.",
       "children": [
         {
           "id": "flow.mode",
-          "title": "Flow on or off",
-          "summary": "Master switch, small tasks, where the files go, documentation channels."
+          "title": "General",
+          "summary": "⚙️ Master switch.\n📋 Small tasks, file places, doc channels.",
+          "icon": "⚙️"
         },
         {
           "id": "flow.intake",
-          "title": "Intake (steps 1-5)",
-          "summary": "Documentation inject, translator, intention survey and file, task split."
+          "title": "Intake",
+          "summary": "📥 Steps 1-5.\n📋 Docs, translator, intention, task split.",
+          "icon": "📥"
         },
         {
           "id": "flow.design",
-          "title": "Design checks (step 6)",
-          "summary": "Borrowed over invented, ROI, refactor, research gate, performance, care with production."
+          "title": "Design checks",
+          "summary": "📐 Checks before the spec.\n💡 Borrow first, ROI, research, performance.",
+          "icon": "📐"
         },
         {
           "id": "flow.spec",
-          "title": "Spec and plan (steps 7-11)",
-          "summary": "Spec and plan surveys and files, tests first, swarm check."
+          "title": "Spec and plan",
+          "summary": "📝 Spec and plan.\n🧪 Tests first, swarm check.",
+          "icon": "📝"
         },
         {
           "id": "flow.build",
-          "title": "Build and test (steps 12-14)",
-          "summary": "Implementation, automated tests, manual tests."
+          "title": "Build and test",
+          "summary": "🔨 Implementation.\n🧪 Automated and manual tests.",
+          "icon": "🔨"
         },
         {
           "id": "flow.review",
-          "title": "Review (steps 15-18)",
-          "summary": "Review checks, acceptance tests, criteria check, post-implementation review."
+          "title": "Review",
+          "summary": "🔍 Review, acceptance, criteria check.",
+          "icon": "🔍"
         },
         {
           "id": "flow.close",
-          "title": "Close (steps 19-20)",
-          "summary": "Documentation update and the SUMMARY file."
-        },
-        {
-          "id": "flow.general",
-          "title": "General behaviour",
-          "summary": "Gating, flows, asking, doing the work, context economy, how rules are routed."
+          "title": "Close",
+          "summary": "🏁 Docs update and SUMMARY file.",
+          "icon": "🏁"
         }
       ]
     },
@@ -55,22 +57,25 @@
       "id": "communication",
       "title": "Communication",
       "icon": "💬",
-      "summary": "How replies look and how questions are asked.",
+      "summary": "💬 How replies look.\n❓ How questions are asked.",
       "children": [
         {
           "id": "communication.style",
           "title": "Reply style (UCE)",
-          "summary": "Short emoji lines, four hard rules, tone."
+          "summary": "🎨 Short emoji lines.\n📏 Four hard rules, tone.",
+          "icon": "🎨"
         },
         {
           "id": "communication.language",
           "title": "Language and owner profile",
-          "summary": "Reply language, owner facts, machine facts."
+          "summary": "🗣️ Reply language.\n👤 Owner and machine facts.",
+          "icon": "🗣️"
         },
         {
           "id": "communication.asking",
           "title": "Asking questions",
-          "summary": "When to ask the owner, and how to ask other people."
+          "summary": "❓ When to ask the owner.\n💬 How to ask others.",
+          "icon": "❓"
         }
       ]
     },
@@ -78,27 +83,31 @@
       "id": "thinking",
       "title": "Thinking",
       "icon": "🧠",
-      "summary": "How claims are checked and problems are framed.",
+      "summary": "🧠 How claims are checked.\n🎯 How problems are framed.",
       "children": [
         {
           "id": "thinking.epistemics",
           "title": "Epistemic style",
-          "summary": "Facts apart from guesses; no invented sources."
+          "summary": "🔬 Facts apart from guesses.\n🚫 No invented sources.",
+          "icon": "🔬"
         },
         {
           "id": "thinking.problem-first",
           "title": "Problem first",
-          "summary": "State the problem, check ROI, borrow before inventing."
+          "summary": "🎯 State the problem first.\n💡 ROI, borrow before inventing.",
+          "icon": "🎯"
         },
         {
           "id": "thinking.measurements",
           "title": "Measurements",
-          "summary": "How a number is measured and reported."
+          "summary": "📏 How a number is measured and reported.",
+          "icon": "📏"
         },
         {
           "id": "thinking.advisor",
           "title": "Advisor",
-          "summary": "Predicts the owner's decision from written principles; Socratex profile or another provider."
+          "summary": "🧑‍⚖️ Predicts the owner's decision from written principles.",
+          "icon": "🧑‍⚖️"
         }
       ]
     },
@@ -106,37 +115,43 @@
       "id": "code",
       "title": "Code",
       "icon": "💻",
-      "summary": "How code is written, laid out and tested.",
+      "summary": "💻 How code is written, laid out, tested.",
       "children": [
         {
           "id": "code.style",
           "title": "Code style",
-          "summary": "Contract, readability, comments, quality, domain."
+          "summary": "✍️ Contract, readability, comments, quality.",
+          "icon": "✍️"
         },
         {
           "id": "code.architecture",
           "title": "Architecture (ADIV, hexagon)",
-          "summary": "Layers, aggregates, imports, events, migration."
+          "summary": "🏛️ Layers, aggregates, imports, events.",
+          "icon": "🏛️"
         },
         {
           "id": "code.naming",
           "title": "Naming",
-          "summary": "How names are chosen and kept independent of paths."
+          "summary": "🏷️ How names are chosen.",
+          "icon": "🏷️"
         },
         {
           "id": "code.tests",
           "title": "Tests",
-          "summary": "Which tests to write, keep and delete."
+          "summary": "🧪 Which tests to write, keep, delete.",
+          "icon": "🧪"
         },
         {
           "id": "code.stacks",
           "title": "Stack standards",
-          "summary": "PHP stack rules, inspections (PHP, JS, HTML/CSS, SQL), employer conventions."
+          "summary": "🧱 PHP stack rules, inspections, employer conventions.",
+          "icon": "🧱"
         },
         {
           "id": "code.understand",
           "title": "Understanding code",
-          "summary": "Explain code, draw diagrams."
+          "summary": "💡 Explain code.\n📊 Draw diagrams.",
+          "icon": "💡"
         }
       ]
     },
@@ -144,27 +159,37 @@
       "id": "workflow",
       "title": "Workflow",
       "icon": "🔄",
-      "summary": "How a task starts, runs and ends.",
+      "summary": "🔄 How a task starts, runs, ends.",
       "children": [
+        {
+          "id": "workflow.core",
+          "title": "Core rules",
+          "summary": "📜 Always-on rules.\n🚦 Gating, flows, asking, doing the work.",
+          "icon": "📜"
+        },
         {
           "id": "workflow.finish",
           "title": "Big tasks and finishing",
-          "summary": "Handoffs, closure evidence, what to do before reporting done."
+          "summary": "✅ Handoffs, closure evidence.\n📋 What to do before \"done\".",
+          "icon": "✅"
         },
         {
           "id": "workflow.review",
           "title": "Review",
-          "summary": "Diff review and security review."
+          "summary": "🔎 Diff review.\n🔐 Security review.",
+          "icon": "🔎"
         },
         {
           "id": "workflow.git",
           "title": "Commits, git, PRs, Jira",
-          "summary": "Commit rules, branches, PR and ticket habits."
+          "summary": "🌿 Commits, branches, PRs, Jira.",
+          "icon": "🌿"
         },
         {
           "id": "workflow.docs",
           "title": "Documentation",
-          "summary": "Where a document goes and what never gets written."
+          "summary": "📚 Where a document goes.\n🚫 What is never written.",
+          "icon": "📚"
         }
       ]
     },
@@ -172,17 +197,19 @@
       "id": "agents",
       "title": "Agents and cost",
       "icon": "🤖",
-      "summary": "Which model does what, and how context is kept small.",
+      "summary": "🤖 Which model does what.\n💰 How context stays small.",
       "children": [
         {
           "id": "agents.routing",
           "title": "Routing and subagents",
-          "summary": "Tiers, delegation, verification by risk."
+          "summary": "🧭 Model tiers.\n📤 Delegation, checks by risk.",
+          "icon": "🧭"
         },
         {
           "id": "agents.context",
           "title": "Context economy",
-          "summary": "What may enter the context and what may not."
+          "summary": "💰 What may enter the context.\n🚫 What may not.",
+          "icon": "💰"
         }
       ]
     },
@@ -190,17 +217,19 @@
       "id": "memory",
       "title": "Memory and learning",
       "icon": "🧬",
-      "summary": "What is remembered and how the setup improves itself.",
+      "summary": "🧬 What is remembered.\n🔁 How the setup improves itself.",
       "children": [
         {
           "id": "memory.learning",
           "title": "Self-improvement loop",
-          "summary": "Ledger, skill corrections, reference packs."
+          "summary": "🔁 Ledger, skill corrections, reference packs.",
+          "icon": "🔁"
         },
         {
           "id": "memory.working",
           "title": "Working memory",
-          "summary": "Ticket and project notes between sessions."
+          "summary": "🗒️ Ticket and project notes between sessions.",
+          "icon": "🗒️"
         }
       ]
     },
@@ -208,17 +237,19 @@
       "id": "safety",
       "title": "Safety",
       "icon": "🔒",
-      "summary": "Guards and rules for changing configuration.",
+      "summary": "🔒 Guards for git, secrets, config changes.",
       "children": [
         {
           "id": "safety.rules",
           "title": "Safety rules",
-          "summary": "Git, secrets, permissions, config changes."
+          "summary": "🛡️ Git, secrets, permissions, config changes.",
+          "icon": "🛡️"
         },
         {
           "id": "safety.hooks",
           "title": "Hooks and secrets files",
-          "summary": "What the guard hook enforces."
+          "summary": "🪝 What the guard hook enforces.",
+          "icon": "🪝"
         }
       ]
     },
@@ -226,17 +257,19 @@
       "id": "tools",
       "title": "Tools",
       "icon": "🛠️",
-      "summary": "Search tools, extensions and outside helpers.",
+      "summary": "🛠️ Search tools, extensions, outside helpers.",
       "children": [
         {
           "id": "tools.use",
           "title": "Choosing tools",
-          "summary": "Search tools, MCP servers, local AI tools, consult-gpt."
+          "summary": "🧰 Which search tool, MCP server, plugin to pick.",
+          "icon": "🧰"
         },
         {
           "id": "tools.integrations",
           "title": "Integrations",
-          "summary": "Trackers, browsers, chat archives, status maps."
+          "summary": "🔌 Trackers, browsers, chat archives, status maps.",
+          "icon": "🔌"
         }
       ]
     },
@@ -244,12 +277,13 @@
       "id": "scanners",
       "title": "Data scanners",
       "icon": "📥",
-      "summary": "Run outside the usage budget and load data into local/.",
+      "summary": "📥 Pull outside data into local/.\n💰 Run outside the usage budget.",
       "children": [
         {
           "id": "scanners.sources",
           "title": "Scanners",
-          "summary": "Teams chats and meeting captions into local/teams."
+          "summary": "📡 Teams chats and captions into local/teams.",
+          "icon": "📡"
         }
       ]
     },
@@ -257,12 +291,13 @@
       "id": "business",
       "title": "Business context",
       "icon": "🏢",
-      "summary": "Shared knowledge of a client or team group.",
+      "summary": "🏢 Shared knowledge of a client or team.",
       "children": [
         {
           "id": "business.groups",
           "title": "Groups (employer, stack)",
-          "summary": "People, environments, deploy, ticket prefixes."
+          "summary": "🏢 People, environments, deploy, ticket prefixes.",
+          "icon": "🏢"
         }
       ]
     },
@@ -270,17 +305,19 @@
       "id": "project",
       "title": "Project",
       "icon": "📁",
-      "summary": "Facts about this project.",
+      "summary": "📁 Facts about this project.",
       "children": [
         {
           "id": "project.knowledge",
           "title": "Project knowledge",
-          "summary": "Facts, domain and deviations, kept outside the repo or in it."
+          "summary": "🧠 Facts, domain, deviations.",
+          "icon": "🧠"
         },
         {
           "id": "project.repo-files",
           "title": "Files in the repo",
-          "summary": "Whole files the project keeps itself (map, notes)."
+          "summary": "🗂️ Whole files the project keeps itself.",
+          "icon": "🗂️"
         }
       ]
     },
@@ -288,12 +325,13 @@
       "id": "other",
       "title": "Other",
       "icon": "📦",
-      "summary": "Not sorted yet.",
+      "summary": "📦 Not sorted yet.",
       "children": [
         {
           "id": "other.unsorted",
           "title": "Unsorted",
-          "summary": "Rules that no feature claims."
+          "summary": "📦 Rules no feature claims.",
+          "icon": "📦"
         }
       ]
     }
@@ -400,19 +438,19 @@
     },
     {
       "id": "flow.*",
-      "to": "flow.general"
+      "to": "flow.mode"
     },
     {
       "id": "core.ambiguity",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "core.doing-the-work",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "core.context-economy",
-      "to": "flow.general"
+      "to": "agents.context"
     },
     {
       "kind": "action",
@@ -522,12 +560,12 @@
     {
       "kind": "extension",
       "category": "workflow",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "kind": "extension",
       "category": "spec",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "kind": "extension",
@@ -689,7 +727,7 @@
     },
     {
       "id": "task-gating.*",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "flows.big-task",
@@ -701,7 +739,7 @@
     },
     {
       "id": "flows.*",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "core.finishing",
@@ -713,27 +751,27 @@
     },
     {
       "id": "core.intro",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "core.layers-and-where-to",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "global.*",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "plan-com.task-workflow",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "plan-com.superplan",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "plan-com.per-project-steps",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "review.*",
@@ -841,11 +879,11 @@
     },
     {
       "id": "workflow-details.*",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "core.*",
-      "to": "flow.general"
+      "to": "workflow.core"
     },
     {
       "id": "claude.*",

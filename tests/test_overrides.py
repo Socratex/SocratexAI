@@ -82,3 +82,24 @@ def test_validate_rejects_a_required_target_for_replace_and_an_override_chain():
              "conflicts": [], "overrides": "a.two", "mode": "append"}]
     errors = rules.validate(base)
     assert any("required rule 'a.one'" in e for e in errors) and any("itself an override" in e for e in errors)
+
+
+def _rows(base: Path, repo: Path) -> dict[str, dict]:
+    import configurator
+    return {r["id"]: r for r in configurator.Session(repo, base).state()["items"] if r["kind"] == "rule"}
+
+
+def test_the_configurator_marks_a_replacing_rule_as_custom_and_keeps_the_name_and_place(app):
+    base = _add(app, "<!-- rule: arch.local overrides=arch.alt mode=replace -->")
+    rows = _rows(base, app[1])
+    row = rows["arch.local"]
+    assert row["custom"]["mode"] == "replace" and row["custom"]["target"] == "arch.alt" and "PROJECT.md:" in row["custom"]["where"]
+    assert "arch.alt" not in rows
+    assert all("custom" not in r for i, r in rows.items() if i not in ("arch.local", "arch.alt"))   # untouched rules have no custom info
+
+
+def test_the_configurator_marks_an_appended_to_rule_as_custom_with_the_place(app):
+    base = _add(app, "<!-- rule: arch.local overrides=arch.alt mode=append -->")
+    rows = _rows(base, app[1])
+    assert rows["arch.alt"]["custom"]["mode"] == "appended" and "PROJECT.md:" in rows["arch.alt"]["custom"]["where"]
+    assert rows["arch.local"]["custom"]["target"] == "arch.alt"

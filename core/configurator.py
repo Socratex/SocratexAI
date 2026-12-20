@@ -109,9 +109,18 @@ class Session:
                                 "required": item["required"], "shared": item["shared"], "switch": bool(item["atom"].get("switch")),
                                 "requires": atom["requires"], "conflicts": atom["conflicts"],
                                 "overrides": item.get("overrides", ""), "override_mode": item.get("override_mode", "")})
+                    custom = _custom(item, self.base)
+                    if custom:
+                        row["custom"] = custom
+                    target = item.get("override_target")
+                    if target and item.get("override_mode") == "replace":     # the replaced step keeps its name and place in the tree
+                        row["title"] = target["title"] or row["title"]
+                        row["replaces_feature"] = target
                 else:
                     row.update({"kind": "file", "id": item.get("id", item["file"]), "title": item["why"]})
-                row["feature"] = features.feature_of(row["id"], row["layer"], tree)
+                row["feature"] = features.feature_of(row["overrides"] if row.get("replaces_feature") else row["id"],
+                                                     row["replaces_feature"]["layer"] if row.get("replaces_feature") else row["layer"], tree)
+                row.pop("replaces_feature", None)
                 out.append(row)
         return out
 
@@ -499,6 +508,17 @@ class Session:
 def ext_errors():
     import extensions
     return extensions.ExtensionError
+
+
+def _custom(item: dict, base: Path) -> dict | None:
+    """Where a rule was changed by this project: it overrides another rule, or another rule appends to it."""
+    atom = item.get("atom") or {}
+    if item.get("overrides"):
+        return {"mode": item["override_mode"], "target": item["overrides"], "where": f"{_label(item['source'], base)}:{atom.get('line', 0)}"}
+    by = item.get("overridden_by")
+    if by:
+        return {"mode": "appended", "target": "", "where": "; ".join(f"{_label(b['source'], base)}:{b['line']}" for b in by)}
+    return None
 
 
 def _label(source: str, base: Path) -> str:

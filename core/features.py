@@ -84,5 +84,5 @@ def feature_of(row_id: str, layer: str, data: dict, kind: str = "rule", category
 def tree(data: dict) -> list[dict]:
     """What the page needs to draw the branches: id, title, icon, summary and the sub-features in order."""
     return [{"id": t["id"], "title": t["title"], "icon": t.get("icon", ""), "summary": t.get("summary", ""),
-             "children": [{"id": c["id"], "title": c["title"], "summary": c.get("summary", "")} for c in t["children"]]}
+             "children": [{"id": c["id"], "title": c["title"], "icon": c.get("icon", ""), "summary": c.get("summary", "")} for c in t["children"]]}
             for t in data["features"]]

@@ -13,6 +13,7 @@ updated: 2026-12-20
 - Files: INTENTION, SPEC, PLAN, SUMMARY live where the project's Flow settings line says (default `docs/tasks/`). Give a short summary in chat each time a file is written.
 - Flow wins over the flow table steps `spec`, `plan` and `plan_check` while it is on. The owner can also ask for Flow by hand (`/sox flow`).
 - A step that writes a file but is off: the next step reads the content from the conversation.
+- Parallel inside a phase: checks that do not depend on each other and only read (design checks 6a-6f, review checks 15a-15d, the test suite next to the static tools in step 13) run at the same time, one subagent per check, in one batch. Give each a full brief (goal, paths, result format, at most 20 lines back). Merge the results yourself and check them before going on. Steps that depend on each other, write files or wait for the owner run in order.
 
 <!-- rule: flow.documentation-inject switch requires=flow.master title="1. Documentation inject" -->
 ## 📚 1. Documentation inject
@@ -99,7 +100,7 @@ updated: 2026-12-20
 
 <!-- rule: flow.auto-tests switch requires=flow.master title="13. Automated tests and static tools" -->
 ## 🤖 13. Automated tests and static tools
-- Run the test suite and the static tools of the project (linters, type checks, analyzers). Fix before going on.
+- Run the test suite and the static tools of the project (linters, type checks, analyzers). They do not depend on each other: run them in parallel. Fix before going on.
 
 <!-- rule: flow.manual-tests switch requires=flow.master title="14. Manual tests" -->
 ## 🖱️ 14. Manual tests

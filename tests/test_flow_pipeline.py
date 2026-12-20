@@ -258,7 +258,7 @@ def test_state_lists_the_flow_branch_with_its_switches(flow_root):
     sess, _repo = session(flow_root)
     state = sess.state()
     branch = next(t for t in state["features"] if t["id"] == "flow")
-    assert [c["id"] for c in branch["children"]] == ["flow.mode", "flow.intake", "flow.design", "flow.spec", "flow.build", "flow.review", "flow.close", "flow.general"]
+    assert [c["id"] for c in branch["children"]] == ["flow.mode", "flow.intake", "flow.design", "flow.spec", "flow.build", "flow.review", "flow.close"]
     rows = {r["id"]: r for r in state["items"] if r["id"].startswith("flow.")}
     assert rows["flow.master"]["feature"] == "flow.mode" and rows["flow.master"]["switch"] and rows["flow.master"]["level"] == "off"
     assert rows["flow.design-roi"]["feature"] == "flow.design" and rows["flow.review-style"]["feature"] == "flow.review"
@@ -267,11 +267,12 @@ def test_state_lists_the_flow_branch_with_its_switches(flow_root):
     assert not any(r["id"] == "(config) flow" for r in state["items"])
 
 
-def test_general_ai_behaviour_rules_moved_into_flow(flow_root):
+def test_general_ai_behaviour_rules_live_outside_flow(flow_root):
     import features
     data = features.load(REPO)
-    for rule in ("core.ambiguity", "core.doing-the-work", "core.context-economy", "task-gating.intro", "flows.research-gate"):
-        assert features.feature_of(rule, "preference", data) == "flow.general"
+    for rule in ("core.ambiguity", "core.doing-the-work", "task-gating.intro", "flows.research-gate"):
+        assert features.feature_of(rule, "preference", data) == "workflow.core"
+    assert features.feature_of("core.context-economy", "preference", data) == "agents.context"
     assert not any(c["id"] == "workflow.start" for t in data["features"] for c in t["children"])
 
 
