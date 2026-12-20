@@ -1,0 +1,167 @@
+"""The configurator manifest (core/manifest.py): loader, validator, sync, resolution order and `editable`.
+
+Temp layouts only (the layout of test_compiler.py); the shipped manifest is only read."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "core"))
+
+import compiler  # noqa: E402
+import manifest  # noqa: E402
+from test_compile_config import PROJECT, RULES  # noqa: E402
+from test_compiler import make_project, root, write  # noqa: E402,F401
+
+TREE = {"fallback": "other", "features": [{"id": "other", "title": "Other", "children": [{"id": "other.unsorted", "title": "Unsorted"}]}], "map": []}
+
+
+def put(base: Path, entries: dict) -> None:
+    write(base / manifest.PATH, manifest.dumps({"schema": manifest.SCHEMA, "tree": TREE, "entries": entries}))
+
+
+@pytest.fixture()
+def app(root):
+    write(root / "defaults" / "RULES.md", RULES)
+    repo = make_project(root)
+    put(root, {})
+    return root, repo
+
+
+def rule_ids(base: Path) -> set[str]:
+    return set(manifest.source_rules(base))
+
+
+# ---------- loader and schema ----------
+
+def test_the_shipped_manifest_is_valid_and_canonical():
+    data = manifest.load(REPO)                                     # also checks that every source file exists
+    assert data["schema"] == manifest.SCHEMA
+    text = (REPO / manifest.PATH).read_text(encoding="utf-8")
+    assert manifest.dumps(manifest.parse(text)) == text            # `configure --defaults` can rewrite it byte for byte
+
+
+def test_the_loader_rejects_a_missing_source_file(root):
+    put(root, {"core.x": {"kind": "rule", "source": "defaults/NOPE.md"}})
+    with pytest.raises(manifest.ManifestError, match="source 'defaults/NOPE.md' does not exist"):
+        manifest.load(root)
+
+
+def test_the_loader_rejects_a_duplicate_id(root):
+    write(root / manifest.PATH, '{"schema": "socratex-configurator/v1", "tree": {"fallback": "o", "features": [], "map": []},'
+                                '"entries": {"a.b": {"kind": "rule"}, "a.b": {"kind": "rule"}}}')
+    with pytest.raises(manifest.ManifestError, match="duplicate key 'a.b'"):
+        manifest.load(root)
+
+
+@pytest.mark.parametrize("entry, message", [
+    ({"kind": "thing"}, "not one of"),
+    ({"kind": "rule", "default": "sometimes"}, "default must be one of"),
+    ({"kind": "rule", "editable": "no"}, "expected boolean"),
+    ({"kind": "action", "default": "yes"}, "action default must be true or false"),
+    ({"kind": "rule", "colour": "red"}, "unknown key"),
+])
+def test_the_validator_names_the_problem(root, entry, message):
+    put(root, {"core.x": entry})
+    with pytest.raises(manifest.ManifestError, match=message):
+        manifest.load(root, check_sources=False)
+
+
+def test_invalid_json_names_the_path(root):
+    write(root / manifest.PATH, "{nope")
+    with pytest.raises(manifest.ManifestError, match="not valid JSON"):
+        manifest.load(root)
+
+
+# ---------- sync ----------
+
+def test_every_rule_and_skill_of_the_repo_has_an_entry():
+    assert manifest.unregistered(REPO) == []
+
+
+def test_an_unregistered_rule_id_is_found(app):
+    base, _repo = app
+    put(base, {})
+    assert "safety.rules" in manifest.unregistered(base)
+
+
+def test_sync_adds_missing_entries_changes_nothing_else_and_is_idempotent(app):
+    base, _repo = app
+    ids = rule_ids(base)
+    put(base, {"safety.rules": {"kind": "rule", "source": "defaults/RULES.md", "default": "off", "editable": False}})
+    before = json.loads((base / manifest.PATH).read_text(encoding="utf-8"))
+    first = manifest.sync(base)
+    assert first["written"] and set(first["added"]) == ids - {"safety.rules"}
+    after = json.loads((base / manifest.PATH).read_text(encoding="utf-8"))
+    assert after["entries"]["safety.rules"] == before["entries"]["safety.rules"]            # an existing entry is never touched
+    assert after["tree"] == before["tree"]
+    assert all(set(after["entries"][i]) == {"kind", "source"} for i in first["added"])   # no value: built-in default
+    text = (base / manifest.PATH).read_text(encoding="utf-8")
+    second = manifest.sync(base)
+    assert second["added"] == [] and not second["written"] and (base / manifest.PATH).read_text(encoding="utf-8") == text
+
+
+def test_sync_reports_an_entry_whose_source_is_gone_and_keeps_it(app):
+    base, _repo = app
+    put(base, {"old.rule": {"kind": "rule", "source": "defaults/GONE.md"}})
+    result = manifest.sync(base)
+    assert "old.rule" in result["orphans"]
+    assert "old.rule" in json.loads((base / manifest.PATH).read_text(encoding="utf-8"))["entries"]
+
+
+# ---------- resolution: project choice, then manifest default, then built-in ----------
+
+def compiled_global(base: Path) -> str:
+    return (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
+
+
+def test_a_changed_default_reaches_a_project_without_a_choice_and_a_choice_keeps_winning(app):
+    base, repo = app
+    manifest.sync(base)
+    target = "core.misc"
+    plain = compiler.compile_project(str(repo), base, force=True)
+    assert "- Misc." in compiled_global(base)                                         # the built-in level: always
+    data = manifest.load(base, check_sources=False)
+    data["entries"][target]["default"] = "off"
+    write(base / manifest.PATH, manifest.dumps(data))
+    compiler.compile_project(str(repo), base, force=True)
+    assert "- Misc." not in compiled_global(base) and plain["key"] == "app"           # a project without a choice follows the new default
+    kept = {i["id"]: i["level"] for i in compiler.leveled_global(base, None, {"layers": {}, "groups": {}, "ids": {target: "on-demand"}}) if "id" in i}
+    assert kept[target] == "on-demand"                                                # the choice of the same id wins over the new default
+
+
+# ---------- editable ----------
+
+def test_a_choice_for_a_not_editable_id_is_ignored_and_reported(app):
+    base, _repo = app
+    manifest.sync(base)
+    target = "core.misc"
+    data = manifest.load(base, check_sources=False)
+    data["entries"][target]["editable"] = False
+    write(base / manifest.PATH, manifest.dumps(data))
+    builtin = compiler.builtin_levels(base)
+    assert target in builtin["locked"]
+    own = {"layers": {}, "groups": {}, "ids": {target: "off"}}
+    plain = {i["id"]: i["level"] for i in compiler.leveled_global(base, None, {"layers": {}, "groups": {}, "ids": {}}) if "id" in i}
+    leveled = {i["id"]: i["level"] for i in compiler.leveled_global(base, None, own, builtin) if "id" in i}
+    assert leveled[target] == plain[target] != "off"
+    assert any(target in note and "not editable" in note for note in builtin["notes"])
+
+
+def test_a_required_rule_stays_always_even_when_the_manifest_says_editable(app):
+    base, _repo = app
+    manifest.sync(base)
+    required = sorted(a["id"] for a in __import__("rules").scan(base)[0] if a["required"])
+    if not required:
+        pytest.skip("the temp layout has no required rule")
+    data = manifest.load(base, check_sources=False)
+    data["entries"][required[0]]["editable"] = True
+    data["entries"][required[0]]["default"] = "off"
+    write(base / manifest.PATH, manifest.dumps(data))
+    levels = {i["id"]: i["level"] for i in compiler.leveled_global(base) if "id" in i}
+    assert levels.get(required[0], "always") == "always"

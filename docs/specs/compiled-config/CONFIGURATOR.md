@@ -61,7 +61,7 @@ Osobna sekcja „Visual (machine-wide)” (przełączniki wizualnych pluginów C
 
 ## Feature tree
 
-The page groups rules by what they do (communication, thinking, code, workflow, agents, memory, safety, tools, business, project), not by where they live. The grouping is data: `defaults/features.json` (`core/features.py` validates and resolves it). A row goes to the first `map` entry whose `id` glob (and optional `layer`) matches; no match means the `other` branch, and `tests/test_features.py` fails when a rule shipped in the repo is unsorted. Machine-wide rules carry a "global" badge instead of living in their own section. A branch's load level is written per rule id, each scope in its own config layer.
+The page groups rules by what they do (communication, thinking, code, workflow, agents, memory, safety, tools, business, project), not by where they live. The grouping is data: the `tree` of `defaults/configurator.json` (`core/features.py` validates and resolves it). A row goes to the first `map` entry whose `id` glob (and optional `layer`) matches; no match means the `other` branch, and `tests/test_features.py` fails when a rule shipped in the repo is unsorted. Machine-wide rules carry a "global" badge instead of living in their own section. A branch's load level is written per rule id, each scope in its own config layer.
 
 ## Options section
 
@@ -78,4 +78,4 @@ A rule marker may carry `overrides=<id> mode=replace|append` (both together). `r
 
 ## One tree for rules, actions and options
 
-`defaults/features.json` maps four more kinds besides rules: `action`, `profile`, `extension` (also by catalog `category`) and `pack`. Each sub-feature shows its rules (with load levels), its skill actions and its options in that order. The "Options" section at the bottom only holds what is not per row: how this project stores the profile and extension lists (default, append, replace), the provider selector and the review button.
+the `tree` of `defaults/configurator.json` maps four more kinds besides rules: `action`, `profile`, `extension` (also by catalog `category`) and `pack`. Each sub-feature shows its rules (with load levels), its skill actions and its options in that order. The "Options" section at the bottom only holds what is not per row: how this project stores the profile and extension lists (default, append, replace), the provider selector and the review button.

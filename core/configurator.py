@@ -26,7 +26,9 @@ import delivery
 import features
 import flowcfg
 import knowledge
+import manifest
 import options
+import rules as rule_atoms
 import visual
 
 PAGE = Path(__file__).resolve().parent / "configurator.html"
@@ -58,11 +60,16 @@ class ApiError(Exception):
 class Session:
     """What the configurator knows about one project. Pure of HTTP, so tests call it directly."""
 
-    def __init__(self, repo: Path | str, root: Path | None = None, visual_paths: visual.Paths | None = None) -> None:
+    def __init__(self, repo: Path | str, root: Path | None = None, visual_paths: visual.Paths | None = None,
+                 defaults: bool = False) -> None:
         self.visual_paths = visual_paths or visual.default_paths(Path(root) if root else None)
         self.repo = Path(repo).expanduser().resolve()
         if not self.repo.is_dir():
             raise ApiError(400, f"{repo} is not a project folder")
+        self.defaults = defaults                  # `sox configure --defaults`: edits defaults/configurator.json, never a project
+        if defaults and not action_registry.is_home(self.repo, root):
+            raise ApiError(403, f"configure --defaults works only in the SocratexAI project (the repo folder is the SocratexAI root); "
+                                f"{self.repo} is not it")
         self.root = Path(root) if root else None
         self.base = self.root or knowledge.ROOT
         try:
@@ -94,10 +101,14 @@ class Session:
         mine = compiler.apply_levels(mine, load if load is not None else compiler.load_from_values(values), "project",
                                      {i["id"] for i in wide if "id" in i}, compiler.builtin_levels(self.root))
         out, tree = [], features.load(self.root)
+        locked = manifest.locked_ids(self.root)
+        known = set(self._rule_entries()) if self.defaults else set()
         for scope, items in (("global", wide), ("project", mine)):
             for item in items:
                 if item["text"] is None or item["source"] in ("(config) actions", "(config) flow"):
                     continue
+                if self.defaults and item.get("id") not in known:
+                    continue                        # defaults mode shows only what the manifest has an entry for
                 chars = len(item["text"])
                 row = {"scope": scope, "layer": item.get("layer", "global"), "source": _label(item["source"], self.base),
                        "chars": chars, "tokens": compiler.tokens(chars), "inline": bool(item.get("inline", True)),
@@ -118,41 +129,56 @@ class Session:
                         row["replaces_feature"] = target
                 else:
                     row.update({"kind": "file", "id": item.get("id", item["file"]), "title": item["why"]})
+                row["editable"] = row["id"] not in locked
                 row["feature"] = features.feature_of(row["overrides"] if row.get("replaces_feature") else row["id"],
                                                      row["replaces_feature"]["layer"] if row.get("replaces_feature") else row["layer"], tree)
                 row.pop("replaces_feature", None)
                 out.append(row)
         return out
 
+    def _rule_entries(self) -> list[str]:
+        try:
+            return [i for i, e in manifest.load(self.root, check_sources=False)["entries"].items() if e["kind"] == "rule"]
+        except manifest.ManifestError:
+            return []
+
     def _actions(self) -> dict:
         try:
             index = action_registry.build(self.root)
             values = compiler.config_values(self._argument(), self.root)
-            enabled = action_registry.enabled_ids(values, index)
+            enabled = action_registry.enabled_ids(values, index, self.repo, self.root)
         except (action_registry.ActionsError, compiler.CompileError) as exc:
             return {"error": str(exc), "all": [], "enabled": [], "explicit": False}
         section = ((values.get("compile") or {}).get("actions")) or {}
         rows, tree = [], features.load(self.root)
+        if self.defaults:                          # the defaults page shows what a project without a choice gets
+            enabled, section = [i for i, a in index["actions"].items() if a["default"]], {}
         for ident, entry in index["actions"].items():
+            if not action_registry.available_here(entry, self.repo, self.root):
+                continue                           # an action limited to other projects is not shown here
             lines = action_registry.trigger_lines([ident], index)
             line = lines[1] if len(lines) > 1 else ""
             rows.append({"id": ident, "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
-                         "trigger": entry["trigger"], "chars": len(line) + 1 if line else 0,
+                         "trigger": entry["trigger"], "editable": entry["editable"], "chars": len(line) + 1 if line else 0,
                          "tokens": compiler.tokens(len(line) + 1) if line else 0,
                          "feature": features.feature_of(ident, "", tree, "action")})
-        header = len(action_registry.trigger_lines(list(index["actions"])[:1], index)[0]) if index["actions"] else 0
+        with_trigger = [i for i, a in index["actions"].items() if a["trigger"]][:1]
+        header = len(action_registry.trigger_lines(with_trigger, index)[0]) if with_trigger else 0
         return {"all": rows, "enabled": enabled, "explicit": "enabled" in section, "header_chars": header}
 
     def state(self) -> dict:
         try:
             values = compiler.config_values(self._argument(), self.root)
-            items = self._items()
+            if self.defaults:                      # no project choice: every row shows its manifest default
+                values = {k: v for k, v in values.items() if k != "compile"}
+            blank = {k: {} for k in compiler.LOAD_KEYS}
+            items = self._items(blank, blank) if self.defaults else self._items()
         except compiler.CompileError as exc:
             raise ApiError(500, f"cannot read the project sources: {exc}") from exc
         schema = core._schema()["properties"]["compile"]
         choice = compiler.choice_from_values(values)
         load = compiler.load_from_values(values)
-        global_load = compiler.global_load(self.root)
+        global_load = compiler.global_load(self.root) if not self.defaults else blank
         link = self.repo / delivery.LINK_NAME
         project = {"key": self.key, "repo": str(self.repo), "config_path": str(self.config_path),
                    "registered": self.project_json.is_file(), "storage": knowledge.storage_mode(
@@ -163,8 +189,27 @@ class Session:
         return {"visual": self.visual_state(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
-                "flow": self.flow_state(values),
+                "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
+                "manifest": {"path": manifest.PATH, "hash": manifest.file_hash(self.root)},
                 "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
+
+    # ----- defaults (sox configure --defaults) -----
+
+    def defaults_apply(self, body: object) -> dict:
+        """Write `default` and `editable` of existing manifest entries ({entries: {id: {default?, editable?}}, hash}). The path
+        is fixed on the server; a body can name only entries, never a file."""
+        if not self.defaults:
+            raise ApiError(403, "defaults can be edited only through `sox configure --defaults` in the SocratexAI project")
+        if not isinstance(body, dict) or set(body) - {"entries", "hash"} or not isinstance(body.get("entries"), dict) \
+                or not isinstance(body.get("hash"), str):
+            raise ApiError(400, "body must be {entries: {id: {default, editable}}, hash}")
+        required = {a["id"] for a in rule_atoms.scan(self.root)[0] if a["required"]}
+        try:
+            result = manifest.apply_defaults(self.root, body["entries"], body["hash"], required)
+        except manifest.ManifestError as exc:
+            raise ApiError(409 if str(exc).startswith("conflict:") else 422, str(exc)) from exc
+        return {**result, "hash": manifest.file_hash(self.root),
+                "message": "Defaults written to defaults/configurator.json. Nothing was recompiled: a project gets a changed default at its next compile."}
 
     # ----- visual switches (machine-wide, phase 7) -----
 
@@ -406,9 +451,36 @@ class Session:
         problems = core.validate(fragment, core._schema(), "$")
         if problems:
             raise ApiError(422, "the choice does not match the config schema", problems)
+        if not self.defaults:
+            self._reject_locked(load, gload, acts)
         def norm(v):
             return {k: dict(v.get(k) or {}) for k in compiler.LOAD_KEYS} if v is not None else None
         return choice, acts, norm(load), norm(gload)
+
+    def _reject_locked(self, load: dict | None, gload: dict | None, acts: list[str] | None) -> None:
+        """422 for a write that changes an entry with `editable: false`. A value equal to the saved one passes (the page sends
+        the whole choice back, and the compiler ignores a stale one)."""
+        locked = manifest.locked_ids(self.root)
+        if not locked:
+            return
+        try:
+            values = compiler.config_values(self._argument(), self.root)
+            index = action_registry.build(self.root)
+        except (compiler.CompileError, action_registry.ActionsError):
+            return
+        saved = {"load": compiler.load_from_values(values)["ids"], "global_load": compiler.global_load(self.root)["ids"]}
+        bad = []
+        for name, part in (("load", load), ("global_load", gload)):
+            for ident, level in ((part or {}).get("ids") or {}).items():
+                if ident in locked and saved[name].get(ident) != level:
+                    bad.append(f"'{ident}' is not editable (editable: false in {manifest.PATH}); compile.{name}.ids cannot change it")
+        if acts is not None:
+            now = set(action_registry.enabled_ids(values, index, self.repo, self.root))
+            for ident in locked & set(index["actions"]):
+                if (ident in acts) != (ident in now):
+                    bad.append(f"action '{ident}' is not editable (editable: false in {manifest.PATH})")
+        if bad:
+            raise ApiError(422, "the choice changes an entry that is not editable", bad)
 
     def preview(self, body: object) -> dict:
         """Sizes of the compiled result for a choice that is not saved. Errors are returned, not raised (the page shows them)."""
@@ -427,6 +499,8 @@ class Session:
                 "fits": result["fits"], "rules": result["rules"], "levels": {i["id"]: i["level"] for i in items}}
 
     def save(self, body: object) -> dict:
+        if self.defaults:
+            raise ApiError(403, "this page edits the SocratexAI defaults; it never writes a project config")
         choice, acts, load, gload = self._read_payload(body)
         flow = self._flow_payload(body)
         if not self.project_json.is_file():
@@ -683,6 +757,8 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, self.server.session.pack_plan(body))
             elif url.path == "/api/pack/apply":
                 self._json(200, self.server.session.pack_apply(body))
+            elif url.path == "/api/defaults/apply":
+                self._json(200, self.server.session.defaults_apply(body))
             elif url.path == "/api/save":
                 self._json(200, self.server.session.save(body))
                 self.server.guard.saved()                    # the server stops a moment after a successful save

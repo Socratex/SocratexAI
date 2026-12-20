@@ -1,16 +1,17 @@
 """Feature tree of the configurator: groups rules by what they do, not by where they live.
 
-Source: defaults/features.json. A row goes to the first `map` entry whose `id` glob and optional `layer` both match; no match
+Source: the `tree` section of defaults/configurator.json (core/manifest.py). A row goes to the first `map` entry whose `id` glob and optional `layer` both match; no match
 means the `fallback` feature. Machine-wide or project scope is a badge on the row, never a branch of this tree. Stdlib only."""
 
 from __future__ import annotations
 
 import fnmatch
-import json
 from pathlib import Path
 
+import manifest
+
 ROOT = Path(__file__).resolve().parents[1]
-PATH = "defaults/features.json"
+PATH = "defaults/configurator.json"
 
 
 _BARE = {"fallback": "other", "map": [], "features": [{"id": "other", "title": "Other", "icon": "", "summary": "",
@@ -18,18 +19,18 @@ _BARE = {"fallback": "other", "map": [], "features": [{"id": "other", "title": "
 
 
 class FeaturesError(Exception):
-    """defaults/features.json is inconsistent (message lists every problem)."""
+    """The tree of defaults/configurator.json is inconsistent (message lists every problem)."""
 
 
 def load(root: Path | None = None) -> dict:
-    """The validated feature file: {"fallback", "features" (two levels), "map"}."""
+    """The validated feature tree: {"fallback", "features" (two levels), "map"}."""
     path = Path(root or ROOT) / PATH
     if not path.exists():                                   # a bare checkout: everything is unsorted, nothing breaks
         return dict(_BARE)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise FeaturesError(f"cannot read {PATH}: {exc}") from exc
+        data = manifest.load(root, check_sources=False)["tree"]
+    except manifest.ManifestError as exc:
+        raise FeaturesError(str(exc)) from exc
     problems = _problems(data)
     if problems:
         raise FeaturesError(f"{PATH} is not valid:\n- " + "\n- ".join(problems))

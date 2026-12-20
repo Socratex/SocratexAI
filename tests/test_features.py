@@ -1,4 +1,4 @@
-"""The configurator's feature tree (defaults/features.json): valid, and every repo rule lands in a real feature."""
+"""The configurator's feature tree (the tree of defaults/configurator.json): valid, and every repo rule lands in a real feature."""
 
 import json
 import re
@@ -60,7 +60,7 @@ def test_every_rule_shipped_in_the_repo_has_a_feature():
             for rule in MARKER.findall(path.read_text(encoding="utf-8", errors="ignore")):
                 if features.feature_of(rule, "preference", data) == "other.unsorted":
                     unsorted.append(f"{rule} ({path.relative_to(ROOT)})")
-    assert not unsorted, "add these to defaults/features.json: " + ", ".join(sorted(set(unsorted)))
+    assert not unsorted, "add these to defaults/configurator.json (tree): " + ", ".join(sorted(set(unsorted)))
 
 
 @pytest.mark.parametrize("change, message", [
@@ -71,9 +71,10 @@ def test_every_rule_shipped_in_the_repo_has_a_feature():
 ])
 def test_a_broken_file_is_reported(tmp_path, change, message):
     data = json.loads((ROOT / features.PATH).read_text(encoding="utf-8"))
-    change(data)
+    tree = data["tree"]
+    change(tree)
     target = tmp_path / features.PATH
     target.parent.mkdir(parents=True)
-    target.write_text(json.dumps(data), encoding="utf-8")
+    target.write_text(json.dumps({**data, "entries": {}}), encoding="utf-8")
     with pytest.raises(features.FeaturesError, match=message):
         features.load(tmp_path)

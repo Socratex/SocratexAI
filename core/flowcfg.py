@@ -14,6 +14,7 @@ from datetime import date as _date
 from pathlib import Path
 
 import knowledge
+import manifest
 
 FILES_NAME = "flow-files.json"
 CHANNELS_NAME = "doc-channels.json"
@@ -63,14 +64,13 @@ def master_on(values: dict, root: Path | None = None) -> bool:
     """Whether flow.master is not off: its own id in the config, else the built-in table. Groups and layers never switch it."""
     load = ((values.get("compile") or {}).get("load")) or {}
     level = (load.get("ids") or {}).get(MASTER)
-    if level:
-        return level != "off"
-    base = Path(root) if root else knowledge.ROOT
     try:
-        table = json.loads((base / "defaults" / "load-levels.json").read_text(encoding="utf-8")).get("ids") or {}
-    except (OSError, ValueError):
-        table = {}
-    return table.get(MASTER, "off") != "off"
+        table = manifest.rule_levels(root)
+    except manifest.ManifestError:
+        table = {"ids": {}, "locked": []}
+    if level and MASTER not in table["locked"]:          # a choice for a not editable master is ignored
+        return level != "off"
+    return table["ids"].get(MASTER, "off") != "off"
 
 
 # ---------- the two project files ----------

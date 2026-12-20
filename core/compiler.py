@@ -26,6 +26,7 @@ from pathlib import Path
 
 import core
 import knowledge
+import manifest
 import rules as rule_atoms
 
 VERSION = 3
@@ -195,8 +196,10 @@ def action_lines(project: str, root: Path | None = None, enabled: list[str] | No
             unknown = [i for i in enabled if i not in index["actions"]]
             if unknown:
                 raise actions.ActionsError(f"unknown action(s) {', '.join(unknown)}")
-            return actions.trigger_lines(list(dict.fromkeys(enabled)), index)
-        return actions.trigger_lines(actions.enabled_ids(config_values(project, root), index), index)
+            repo, _given = knowledge._split_project_arg(project)
+            return actions.trigger_lines([i for i in dict.fromkeys(enabled) if actions.available_here(index["actions"][i], repo, root)], index)
+        repo, _given = knowledge._split_project_arg(project)
+        return actions.trigger_lines(actions.enabled_ids(config_values(project, root), index, repo, root), index)
     except actions.ActionsError as exc:
         raise CompileError(f"actions: {exc}") from exc
 
@@ -318,21 +321,23 @@ def load_from_values(values: dict) -> dict:
 
 
 def builtin_levels(root: Path | None = None) -> dict:
-    """defaults/load-levels.json: {ids: {id: level}, when: {id: condition}} that replaces the plain default for single rules."""
+    """The rule entries of defaults/configurator.json: {ids: {id: level}, when: {id: condition}, locked: [id], notes: []} that
+    replace the plain default for single rules. `locked` ids have `editable: false`; `notes` collects ignored project choices."""
     try:
-        data = json.loads((_base(root) / "defaults" / "load-levels.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        data = {}
-    return {"ids": dict(data.get("ids") or {}), "when": dict(data.get("when") or {})}
+        data = manifest.rule_levels(root)
+    except manifest.ManifestError as exc:
+        raise CompileError(str(exc)) from exc
+    return {"ids": dict(data["ids"]), "when": dict(data["when"]), "locked": set(data["locked"]), "notes": []}
 
 
 def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set[str] = frozenset(),
                  builtin: dict | None = None) -> list[dict]:
     """Copies of the inline items with `id`, `level` and `when`. Precedence: config ids, groups, layers, then the built-in
-    table (defaults/load-levels.json), then the plain default; `required` rules stay always (an explicit id below always is
+    table (defaults/configurator.json), then the plain default; `required` rules stay always (an explicit id below always is
     an error). Unknown layers, groups and ids are errors, so a typo cannot pass; naming a machine-wide id in a project
     choice is an error too."""
     builtin = builtin or {"ids": {}, "when": {}}
+    locked = builtin.get("locked") or set()          # `editable: false` in the manifest: a choice for the id is ignored and reported
     load = {k: dict((load or {}).get(k) or {}) for k in LOAD_KEYS}
     out, seen = [], set()
     for item in items:
@@ -367,7 +372,12 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
     for item in out:
         if "id" not in item:
             continue
-        if item["id"] == "flow.master":          # the master is switched by its own id only: a group or layer level never turns Flow on
+        if item["id"] in locked:
+            if item["id"] in load["ids"]:
+                builtin.setdefault("notes", []).append(
+                    f"ignored the choice '{load['ids'][item['id']]}' for '{item['id']}': it is not editable (defaults/configurator.json)")
+            level = builtin["ids"].get(item["id"]) or default_level(item, scope)
+        elif item["id"] == "flow.master":          # the master is switched by its own id only: a group or layer level never turns Flow on
             level = load["ids"].get(item["id"]) or builtin["ids"].get(item["id"]) or default_level(item, scope)
         else:
             level = load["ids"].get(item["id"]) or load["groups"].get(item.get("group", "")) or load["layers"].get(item.get("layer", "global")) \
@@ -617,9 +627,12 @@ def global_load(root: Path | None = None) -> dict:
     return {k: dict(section.get(k) or {}) for k in LOAD_KEYS}
 
 
-def leveled_global(root: Path | None = None, rules: set[str] | None = None, load: dict | None = None) -> list[dict]:
-    """The machine-wide items with load levels applied (`load`: preview override of the global choice)."""
-    return apply_levels(global_sources(root, rules), load if load is not None else global_load(root), "global", builtin=builtin_levels(root))
+def leveled_global(root: Path | None = None, rules: set[str] | None = None, load: dict | None = None,
+                   builtin: dict | None = None) -> list[dict]:
+    """The machine-wide items with load levels applied (`load`: preview override of the global choice; `builtin`: the manifest
+    levels, whose `notes` collect ignored choices)."""
+    return apply_levels(global_sources(root, rules), load if load is not None else global_load(root), "global",
+                        builtin=builtin or builtin_levels(root))
 
 
 def compile_global(root: Path | None = None, force: bool = False, rules: set[str] | None = None, checked: bool = False) -> dict:
@@ -721,9 +734,11 @@ def compile_project(project: str, root: Path | None = None, force: bool = False,
         selected_by = choice.get("mode", "all")
     check_rules(rules, root, wide_items + everything)
     folder = compiled_dir(root) / _safe_dir_name(key)
-    wide = leveled_global(root, rules, global_load_override)
+    builtin = builtin_levels(root)
+    wide = leveled_global(root, rules, global_load_override, builtin)
     items = apply_levels(select_items(everything, rules), load if load is not None else load_from_values(values), "project",
-                         {i["id"] for i in wide if "id" in i}, builtin_levels(root))
+                         {i["id"] for i in wide if "id" in i}, builtin)
+    notes = list(dict.fromkeys(builtin["notes"]))
     text = render_project(key, items, str(folder / "rules"))
     digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))
     if dry_run:
@@ -732,7 +747,7 @@ def compile_project(project: str, root: Path | None = None, force: bool = False,
                 "global_chars": len(glob_text), "fits": len(text) <= LIMIT, "mode": selected_by,
                 "rules": sorted(i["rule"] for i in items if "rule" in i and level_of(i) != "off"),
                 "on_demand_chars": sum(len(i["text"]) for i in on_demand(items)),
-                "global_on_demand_chars": sum(len(i["text"]) for i in on_demand(wide))}
+                "global_on_demand_chars": sum(len(i["text"]) for i in on_demand(wide)), "notes": notes}
     glob = compile_global(root, force, rules, checked=True)
     manifest = {"version": VERSION, "kind": "project", "project": key, "hash": sources_hash("project:" + key, items),
                 "chars": len(text), "digest_chars": len(digest), "limit": LIMIT,
@@ -741,7 +756,7 @@ def compile_project(project: str, root: Path | None = None, force: bool = False,
     changed = _store(folder, {"CLAUDE.md": text, "DIGEST.md": digest, **rule_files(items)}, manifest, force)
     return {"key": key, "dir": str(folder), "changed": changed, "chars": len(text), "digest_chars": len(digest),
             "file": str(folder / "CLAUDE.md"), "digest": str(folder / "DIGEST.md"), "fits": len(text) <= LIMIT,
-            "global_changed": glob["changed"], "global_file": glob["file"]}
+            "global_changed": glob["changed"], "global_file": glob["file"], "notes": notes}
 
 
 # ---------- measurement ----------

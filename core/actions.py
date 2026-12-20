@@ -1,7 +1,7 @@
 """Action registry: the SocratexAI skills as actions of the one `sox` skill (docs/specs/compiled-config/SPEC.md, phase 4).
 
 Sources: skills found under skills/, claude/skills/ and packs/*/skills/ (summary, instruction file, source) joined with the
-curated aliases, synonyms and triggers of defaults/actions.json. `sox actions index` validates and writes state/actions-index.json.
+action entries of defaults/configurator.json (aliases, synonyms, trigger, default, editable, projects; core/manifest.py). `sox actions index` validates and writes state/actions-index.json.
 `resolve` maps free text to one action: exact alias (also with trailing arguments), then synonyms, never a guess.
 An action is available in a project when the config layers enable it (`compile.actions.enabled`); without that key the
 defaults apply: actions of core skills and of packs whose default is "enabled". Stdlib only."""
@@ -13,9 +13,12 @@ import re
 import unicodedata
 from pathlib import Path
 
+import manifest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "socratex-actions/v1"
-META_PATH = "defaults/actions.json"
+META_PATH = manifest.PATH
+HOME = "SocratexAI"                              # the project whose repo folder is the SocratexAI root
 INDEX_PATH = "state/actions-index.json"
 SELF = "sox"                                   # the skill that serves the registry is never an action itself
 SPECIAL = {"list": ("list", "ls", "actions", "lista", "pokaz akcje"),
@@ -78,6 +81,14 @@ def discover(root: Path | None = None) -> dict[str, dict]:
     return found
 
 
+def _label(file: str) -> str:
+    """The source label of an instruction file: pack:<name>, claude or core."""
+    parts = Path(file).parts
+    if parts[:1] == ("packs",) and len(parts) > 1:
+        return f"pack:{parts[1]}"
+    return "claude" if parts[:1] == ("claude",) else "core"
+
+
 def _phrases(entry: dict) -> list[str]:
     langs = entry.get("aliases") or {}
     return [a for lang in ("en", "pl") for a in langs.get(lang, [])]
@@ -87,21 +98,24 @@ def build(root: Path | None = None) -> dict:
     """The validated index. Raises ActionsError listing every problem."""
     base = _base(root)
     try:
-        meta = json.loads((base / META_PATH).read_text(encoding="utf-8")).get("actions", {})
-    except (OSError, ValueError) as exc:
+        meta = manifest.action_entries(root)
+    except manifest.ManifestError as exc:
         raise ActionsError(f"{META_PATH}: {exc}") from exc
     skills = discover(root)
     problems, actions = [], {}
     for name in skills:
         if name not in meta:
-            problems.append(f"skill '{name}' has no entry in {META_PATH} (aliases are required)")
+            problems.append(f"skill '{name}' has no entry in {META_PATH} (run `sox manifest sync`; aliases are required)")
     for name, entry in meta.items():
         found = skills.get(name)
-        if found is None and not entry.get("file"):
-            problems.append(f"{META_PATH}: '{name}' matches no skill and names no `file`")
+        if found is None and not entry.get("source"):
+            problems.append(f"{META_PATH}: '{name}' matches no skill and names no `source` file")
             continue
         info = dict(found or {"default": True})
-        info.update({k: entry[k] for k in ("file", "source", "summary", "default") if k in entry})
+        info.update({k: entry[k] for k in ("summary", "default") if k in entry})
+        if entry.get("source"):
+            info["file"] = entry["source"]
+            info["source"] = found["source"] if found else _label(entry["source"])
         if not ID_RE.match(name):
             problems.append(f"action id '{name}' must match {ID_RE.pattern}")
         if not (base / info.get("file", "")).is_file():
@@ -110,6 +124,7 @@ def build(root: Path | None = None) -> dict:
             problems.append(f"action '{name}': at least one alias is required")
         actions[name] = {"id": name, "summary": info.get("summary", ""), "file": info.get("file", ""),
                          "source": info.get("source", "core"), "default": bool(info.get("default", True)),
+                         "editable": entry.get("editable", True), "projects": list(entry.get("projects", [])),
                          "aliases": {lang: list(entry.get("aliases", {}).get(lang, [])) for lang in ("en", "pl")},
                          "synonyms": list(entry.get("synonyms", [])), "trigger": entry.get("trigger", "")}
     owners: dict[str, str] = {}
@@ -142,15 +157,36 @@ def write_index(root: Path | None = None) -> tuple[dict, bool]:
 
 # ---------- per project ----------
 
-def enabled_ids(values: dict, index: dict) -> list[str]:
-    """Actions switched on for a config: `compile.actions.enabled` when set, else the registry defaults. Unknown ids are errors."""
+def is_home(repo: Path | str | None, root: Path | None = None) -> bool:
+    """True for the SocratexAI project: the repo folder is the SocratexAI root itself (a copy elsewhere is not it)."""
+    return repo is not None and Path(repo).expanduser().resolve() == _base(root).resolve()
+
+
+def available_here(action: dict, repo: Path | str | None, root: Path | None = None) -> bool:
+    """An action with `projects` exists only in those projects; without the field it exists everywhere."""
+    projects = action.get("projects") or []
+    if not projects:
+        return True
+    name = HOME if is_home(repo, root) else (Path(repo).name if repo is not None else "")
+    return name in projects and (name != HOME or is_home(repo, root))
+
+
+def enabled_ids(values: dict, index: dict, repo: Path | str | None = None, root: Path | None = None) -> list[str]:
+    """Actions switched on for a config: `compile.actions.enabled` when set, else the registry defaults. Unknown ids are errors.
+    Actions limited to other projects (`projects`) are dropped, and ones limited to this project stay on beside an explicit list; an action with `editable: false` always has its default."""
     section = ((values.get("compile") or {}).get("actions")) or {}
+    acts = index["actions"]
     if "enabled" not in section:
-        return [i for i, a in index["actions"].items() if a["default"]]
-    unknown = [i for i in section["enabled"] if i not in index["actions"]]
-    if unknown:
-        raise ActionsError(f"compile.actions.enabled: unknown action(s) {', '.join(unknown)} (see `sox actions list`)")
-    return list(dict.fromkeys(section["enabled"]))
+        chosen = [i for i, a in acts.items() if a["default"]]
+    else:
+        unknown = [i for i in section["enabled"] if i not in acts]
+        if unknown:
+            raise ActionsError(f"compile.actions.enabled: unknown action(s) {', '.join(unknown)} (see `sox actions list`)")
+        chosen = list(dict.fromkeys(section["enabled"]))
+        chosen = [i for i in chosen if acts[i]["editable"]] + [i for i, a in acts.items() if not a["editable"] and a["default"]]
+    # an action bound to a project (`projects`) belongs to that project: an explicit list of general actions does not switch it off
+    chosen += [i for i, a in acts.items() if a["projects"] and a["default"] and i not in chosen]
+    return [i for i in chosen if available_here(acts[i], repo, root)]
 
 
 def trigger_lines(enabled: list[str], index: dict) -> list[str]:
@@ -213,8 +249,11 @@ def resolve(text: str, index: dict, enabled: list[str]) -> dict:
             first, last = spans[name]
             args = " ".join(raw_words[:first] + raw_words[last + 1:])
             if name not in enabled:
-                return {"status": "disabled", "action": name, "args": args, "via": via, "candidates": [name],
-                        "message": f"Action '{name}' is disabled in this project; enable it in the configurator (/sox configure)."}
+                if actions[name]["projects"]:
+                    why = f"Action '{name}' is limited to the project {', '.join(actions[name]['projects'])}; it is not available here."
+                else:
+                    why = f"Action '{name}' is disabled in this project; enable it in the configurator (/sox configure)."
+                return {"status": "disabled", "action": name, "args": args, "via": via, "candidates": [name], "message": why}
             return {"status": "ok", "action": name, "args": args, "via": via, "candidates": [name], "message": ""}
     return {"status": "unknown", "args": "", "via": "", "candidates": [],
             "message": f"Unknown action '{raw}'. Nothing was run and nothing was guessed. Actions available in this project: {available}. "
@@ -227,7 +266,7 @@ def format_list(index: dict, enabled: list[str]) -> list[str]:
         action = index["actions"][name]
         extra = ", ".join(action["aliases"]["en"][:1] + action["aliases"]["pl"][:1])
         lines.append(f"- {name}: {action['summary']} [{extra}]")
-    off = [n for n in index["actions"] if n not in enabled]
+    off = [n for n, a in index["actions"].items() if n not in enabled and not a["projects"]]   # a limited action is not listed elsewhere
     if off:
         lines.append(f"Disabled in this project: {', '.join(off)} (enable them in the configurator, /sox configure).")
     lines.append("Also: /sox configure (project configurator, phase 5).")

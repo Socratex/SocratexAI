@@ -16,6 +16,7 @@ sys.path.insert(0, str(REPO / "modules" / "tools" / "scripts"))
 import compiler  # noqa: E402
 import core  # noqa: E402
 import flowcfg  # noqa: E402
+import manifest  # noqa: E402
 import rules as rule_atoms  # noqa: E402
 from test_compiler import make_project, root, write  # noqa: E402,F401  (the fixture builds a temp layout)
 
@@ -33,8 +34,9 @@ def flow_root(root):
     (root / "defaults" / "rules").mkdir(parents=True, exist_ok=True)
     shutil.copy(REPO / "defaults" / "rules" / "FLOW-PIPELINE.md", root / "defaults" / "rules" / "FLOW-PIPELINE.md")
     shutil.copytree(REPO / "defaults" / "preferences" / "flow", root / "defaults" / "preferences" / "flow")
-    shutil.copy(REPO / "defaults" / "load-levels.json", root / "defaults" / "load-levels.json")
-    shutil.copy(REPO / "defaults" / "features.json", root / "defaults" / "features.json")
+    real = json.loads((REPO / "defaults" / "configurator.json").read_text(encoding="utf-8"))
+    real["entries"] = {k: v for k, v in real["entries"].items() if v["kind"] == "rule"}     # no skills in the temp layout
+    (root / "defaults" / "configurator.json").write_text(json.dumps(real), encoding="utf-8")
     return root
 
 
@@ -78,7 +80,7 @@ def test_rule_index_is_valid():
 
 
 def test_load_levels_cover_every_flow_rule():
-    ids = json.loads((REPO / "defaults" / "load-levels.json").read_text(encoding="utf-8"))["ids"]
+    ids = manifest.rule_levels(REPO)["ids"]
     assert {i for i in ids if i.startswith("flow.")} == set(flow_ids())
     assert ids["flow.master"] == "off" and all(v == "on-demand" for k, v in ids.items() if k.startswith("flow.") and k != "flow.master")
 
@@ -238,7 +240,7 @@ def test_channel_validation():
 
 def test_staged_delivery_is_replaced_by_flow():
     assert not (REPO / "skills" / "staged-delivery").exists()
-    actions = json.loads((REPO / "defaults" / "actions.json").read_text(encoding="utf-8"))["actions"]
+    actions = manifest.action_entries(REPO)
     assert "staged-delivery" not in actions and "staged-delivery" in actions["flow"]["aliases"]["en"]
     assert "offer-staged-delivery" not in (REPO / "defaults" / "RULES.md").read_text(encoding="utf-8")
     assert (REPO / "skills" / "flow" / "SKILL.md").is_file()

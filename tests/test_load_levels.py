@@ -159,7 +159,8 @@ def test_levels_change_the_hash(app):
 
 def test_global_rules_can_be_on_demand_through_the_builtin_table(app):
     base, repo = app
-    write(base / "defaults" / "load-levels.json", {"ids": {"core.misc": "on-demand"}, "when": {"core.misc": "doing misc work"}})
+    write(base / "defaults" / "configurator.json", {"schema": "socratex-configurator/v1", "tree": {"fallback": "other", "features": [], "map": []},
+          "entries": {"core.misc": {"kind": "rule", "default": "on-demand", "when": "doing misc work"}}})
     compiler.compile_project(str(repo), base)
     text = (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
     assert "Misc." not in text and "core.misc" in text and "doing misc work" in text

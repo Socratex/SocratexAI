@@ -32,13 +32,24 @@ META = {"schema": "socratex-actions/v1", "actions": {
 }}
 
 
+def manifest_of(meta: dict) -> dict:
+    """The manifest a temp layout needs for an action table written in the old curated form."""
+    entries = {}
+    for name, entry in meta["actions"].items():
+        new = {"kind": "action", **{k: v for k, v in entry.items() if k not in ("file", "source")}}
+        if entry.get("file"):
+            new["source"] = entry["file"]
+        entries[name] = new
+    return {"schema": "socratex-configurator/v1", "tree": {"fallback": "other", "features": [], "map": []}, "entries": entries}
+
+
 def skill(root: Path, where: str, name: str, description: str = "Does a thing. More text.") -> None:
     write(root / where / name / "SKILL.md", f"---\nname: {name}\ndescription: {description}\n---\n# {name}\n")
 
 
 @pytest.fixture()
 def registry(root):
-    write(root / "defaults" / "actions.json", META)
+    write(root / "defaults" / "configurator.json", manifest_of(META))
     skill(root, "skills", "spec")
     skill(root, "skills", "explain")
     skill(root, "skills", "sox", "The registry skill itself.")
@@ -89,7 +100,7 @@ def test_duplicate_exact_alias_and_reserved_words_fail(registry):
     META2 = json.loads(json.dumps(META))
     META2["actions"]["explain"]["aliases"]["en"].append("Spec")
     META2["actions"]["spec"]["aliases"]["en"].append("list")
-    write(registry / "defaults" / "actions.json", META2)
+    write(registry / "defaults" / "configurator.json", manifest_of(META2))
     with pytest.raises(actions.ActionsError) as error:
         actions.build(registry)
     assert "already an exact alias of 'spec'" in str(error.value) and "reserved for /sox list" in str(error.value)

@@ -506,6 +506,8 @@ def cmd_compile(args: argparse.Namespace) -> int:
             result["link"] = {"status": "skipped", "message": "no CLAUDE.local.md link: --project is a key, not a repo folder"}
         else:
             result["link"] = delivery.link(repo, Path(result["file"]), compiler.compiled_dir(root))
+    for note in result.get("notes", []):
+        print(f"warning: {note}", file=sys.stderr)
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     elif result.get("dry_run"):
@@ -524,8 +526,8 @@ def cmd_configure(args: argparse.Namespace) -> int:
     import configurator
 
     try:
-        session = configurator.Session(args.project or os.getcwd(), _root(args))
-        if not session.project_json.is_file():      # an unregistered project cannot be saved: register it first
+        session = configurator.Session(args.project or os.getcwd(), _root(args), defaults=args.defaults)
+        if not args.defaults and not session.project_json.is_file():      # an unregistered project cannot be saved: register it first
             if args.storage != "local":
                 print("\n".join(project_check.init_project(str(session.repo), True, _root(args))))
             print("\n".join(knowledge.init_knowledge(session.repo, True, _root(args), None, None, None, None, args.storage)))
@@ -537,7 +539,11 @@ def cmd_configure(args: argparse.Namespace) -> int:
     except OSError as exc:
         print(f"error: configure: cannot listen on 127.0.0.1:{args.port}: {exc}", file=sys.stderr)
         return 1
-    print(f"Configurator for {session.key}: {server.url}\nConfig file: {session.config_path}\n"
+    if args.defaults:
+        print(f"Configurator for the SocratexAI DEFAULTS: {server.url}\nFile: {configurator.manifest.PATH} (only `default` and `editable` change)\n"
+              "It stops when the page is closed or after 15 idle minutes. Ctrl+C stops it now.", flush=True)
+    else:
+        print(f"Configurator for {session.key}: {server.url}\nConfig file: {session.config_path}\n"
           "It stops when the page is closed or after 15 idle minutes. Ctrl+C stops it now.", flush=True)
     if not args.no_open and not configurator.open_browser(server.url):
         print("Could not open a browser; open the address above by hand.", file=sys.stderr)
@@ -582,6 +588,24 @@ def cmd_visual(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_manifest(args: argparse.Namespace) -> int:
+    """`sox manifest sync [--check]`: append manifest entries for new rule ids and skills (no values, so the built-in default
+    applies); never edits or deletes an entry. Entries whose source is gone are reported."""
+    import manifest
+
+    try:
+        result = manifest.sync(_root(args), write=not args.check)
+    except manifest.ManifestError as exc:
+        print(f"error: manifest: {exc}", file=sys.stderr)
+        return 1
+    for ident in result["added"]:
+        print(f"{'missing' if args.check else 'added'}: {ident}")
+    for ident in result["orphans"]:
+        print(f"warning: {ident}: its source is gone; remove the entry by hand if it is meant to go", file=sys.stderr)
+    print(f"{'written' if result['written'] else 'unchanged'}: {manifest.PATH} ({len(result['added'])} {'missing' if args.check else 'added'})")
+    return 1 if args.check and result["added"] else 0
+
+
 def cmd_rules(args: argparse.Namespace) -> int:
     """`sox rules index [--json]`: scan rule markers, validate (unique ids, group, orphaned references), write state/rules-index.json."""
     import rules as rule_atoms
@@ -610,6 +634,7 @@ def cmd_actions(args: argparse.Namespace) -> int:
     resolve exit codes: 0 ok or special (list, configure), 2 unknown, 3 ambiguous, 4 disabled in this project, 1 broken sources."""
     import actions
     import compiler
+    import knowledge
 
     root = _root(args)
     try:
@@ -619,7 +644,8 @@ def cmd_actions(args: argparse.Namespace) -> int:
                   f"{'written' if written else 'unchanged'}: {actions.INDEX_PATH} ({len(index['actions'])} actions)")
             return 0
         index = actions.build(root)
-        enabled = actions.enabled_ids(compiler.config_values(args.project or os.getcwd(), root), index)
+        where = args.project or os.getcwd()
+        enabled = actions.enabled_ids(compiler.config_values(where, root), index, knowledge._split_project_arg(where)[0], root)
     except (actions.ActionsError, compiler.CompileError) as exc:
         print(f"error: actions: {exc}", file=sys.stderr)
         return 1
@@ -915,7 +941,14 @@ def build_parser() -> argparse.ArgumentParser:
     configure_cmd.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: a random free port)")
     configure_cmd.add_argument("--storage", choices=knowledge.STORAGE_MODES, default="local",
                                help="where `sox project init` keeps the data when the project is not registered yet (default local: nothing is added to the repo)")
+    configure_cmd.add_argument("--defaults", action="store_true",
+                               help="edit the SocratexAI defaults (defaults/configurator.json) instead of a project; only in the SocratexAI project")
     configure_cmd.add_argument("--idle-timeout", type=float, default=15 * 60, help="stop after this many seconds without requests (default 900)")
+    manifest_cmd = top.add_parser("manifest", help="the configurator manifest (defaults/configurator.json): sync it with the sources")
+    manifest_sub = manifest_cmd.add_subparsers(dest="action", required=True)
+    manifest_sync = manifest_sub.add_parser("sync", help="add entries for rules and skills the manifest lacks; report entries whose source is gone")
+    manifest_sync.add_argument("--check", action="store_true", help="write nothing; exit 1 when entries are missing")
+    manifest_sync.add_argument("--root", help=argparse.SUPPRESS)
     visual_cmd = top.add_parser("visual", help="machine-wide visual switches (lot-map, Flow dots, limits bar, task bar): list the real state, plan or apply")
     visual_sub = visual_cmd.add_subparsers(dest="action", required=True)
     visual_list = visual_sub.add_parser("list", help="every visual element with its real state (on, off, not-installed) and the config value")
@@ -927,7 +960,7 @@ def build_parser() -> argparse.ArgumentParser:
     visual_apply.add_argument("--root", help=argparse.SUPPRESS)
     actions_cmd = top.add_parser("actions", help="skill actions behind the one `sox` skill: build the index, list, resolve a phrase")
     actions_sub = actions_cmd.add_subparsers(dest="action", required=True)
-    actions_index = actions_sub.add_parser("index", parents=[root_opt_rules], help="join skills and defaults/actions.json, validate, write state/actions-index.json; exit 1 on errors")
+    actions_index = actions_sub.add_parser("index", parents=[root_opt_rules], help="join skills and the action entries of defaults/configurator.json, validate, write state/actions-index.json; exit 1 on errors")
     actions_index.add_argument("--json", action="store_true")
     actions_list = actions_sub.add_parser("list", parents=[root_opt_rules], help="actions enabled in a project")
     actions_list.add_argument("--project", help="project repo folder (default: the current folder)")
@@ -997,6 +1030,7 @@ COMMANDS[("configure", None)] = cmd_configure
 for _action in ("list", "apply"):
     COMMANDS[("visual", _action)] = cmd_visual
 COMMANDS[("rules", "index")] = cmd_rules
+COMMANDS[("manifest", "sync")] = cmd_manifest
 for _action in ("index", "list", "resolve"):
     COMMANDS[("actions", _action)] = cmd_actions
 COMMANDS[("ledger", "find")] = cmd_ledger

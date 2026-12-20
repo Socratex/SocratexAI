@@ -43,6 +43,8 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 button:disabled { opacity: .5; cursor: not-allowed; }
 main { max-width: 1100px; margin: 16px auto 90px; padding: 0 20px; }
 .banner { border: 1px solid var(--line); border-left-width: 4px; background: var(--panel); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
+.banner.defaults { border-left-color: #c0392b; background: #c0392b; color: #fff; font-weight: 600; }
+.editflag { margin-left: 8px; font-size: 11px; white-space: nowrap; }
 .banner.bad { border-left-color: var(--bad); } .banner.ok { border-left-color: var(--ok); } .banner.warn { border-left-color: var(--warn); }
 .banner ul { margin: 4px 0 0; padding-left: 18px; }
 .field { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
@@ -236,7 +238,7 @@ function load(data) {
   S.gloadDirty = false;
   loadVisual(); loadOptions();
   S.flowDraft = JSON.parse(JSON.stringify(data.flow)); S.flowDirty = false; S.flowParts = new Set();
-  S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
+  S.editable = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
   S.base = snapshot();
 }
 
@@ -258,7 +260,30 @@ function levelWith(r, seen) {
   }
   return own;
 }
-const levelLocked = r => r.required || !r.inline;
+const DEFAULTS = () => !!S.data && S.data.mode === "defaults";       // `sox configure --defaults`: edits the SocratexAI defaults, not a project
+const levelLocked = r => r.required || !r.inline || (r.editable === false && !DEFAULTS());   // a row that is not editable has no control
+// defaults mode: the `editable` flag of each entry is a draft of its own; Apply writes only the differences
+const editableNow = x => (S.editable && x.id in S.editable) ? S.editable[x.id] : x.editable !== false;
+function editFlag(x) {
+  return DEFAULTS() ? h("label", { class: "editflag", title: "🔒 Off: projects get no control for this entry and the server rejects a write." },
+    h("input", { type: "checkbox", checked: editableNow(x), "aria-label": `Projects may change ${x.id}`,
+      onchange: e => { (S.editable ??= {})[x.id] = e.target.checked; changed(); } }), " editable") : null;
+}
+function defaultsEntries() {
+  const out = {};
+  const ent = id => (out[id] ??= {});
+  for (const r of S.data.items) {
+    if (r.required || !r.inline) continue;
+    const L = r.scope === "global" ? S.gload : S.load;
+    if (L.ids[r.id] !== undefined && L.ids[r.id] !== r.default_level) ent(r.id).default = L.ids[r.id];
+  }
+  for (const x of S.data.actions.all) if (S.actions.has(x.id) !== x.default) ent(x.id).default = S.actions.has(x.id);
+  for (const [id, v] of Object.entries(S.editable || {})) {
+    const row = S.data.items.find(i => i.id === id) || S.data.actions.all.find(i => i.id === id);
+    if (row && (row.editable !== false) !== v) ent(id).editable = v;
+  }
+  return out;
+}
 function setLevel(rows, scopeKey, name, level) {
   const members = rows.filter(r => !levelLocked(r));
   const wide = rows[0] && rows[0].scope === "global", L = wide ? S.gload : S.load;
@@ -354,8 +379,9 @@ function changeSummary() {
 // ---------- rendering ----------
 function renderHeader() {
   const p = S.data.project;
-  document.getElementById("project").textContent = p.key;
-  const kv = [["repo", p.repo], ["config", p.config_path], ["storage", p.storage], ["CLAUDE.local.md link", p.link],
+  document.getElementById("project").textContent = DEFAULTS() ? "SocratexAI defaults" : p.key;
+  const kv = DEFAULTS() ? [["file", S.data.manifest.path], ["repo", p.repo]] :
+             [["repo", p.repo], ["config", p.config_path], ["storage", p.storage], ["CLAUDE.local.md link", p.link],
               ["registered", p.registered ? "yes" : "no (sox project init)"]];
   document.getElementById("meta").replaceChildren(h("table", { class: "kv" }, h("tbody", {}, kv.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, String(v)))))));
   renderFooter(); updateSave();
@@ -547,7 +573,7 @@ function ruleRow(r) {
     h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
       v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),
     h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"),
-    h("td", { class: "badges" }, tags(r)));
+    h("td", { class: "badges" }, tags(r), editFlag(r)));
 }
 
 // A feature node mixes machine-wide and project rows, so its level is written per rule id (each scope in its own layer).
@@ -579,7 +605,7 @@ function ruleSub(child, part, parent) {
   return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
     rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`, true) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
-    child.id === "flow.mode" ? flowPanel() : null);
+    child.id === "flow.mode" && !DEFAULTS() ? flowPanel() : null);
 }
 function kindSub(parent, icon, title, summary, rows, rowFn) {
   return rows.length ? subBlock(parent + "/" + title, icon, title, summary, h("span", { class: "chip" }, String(rows.length)),
@@ -606,9 +632,9 @@ function actionRow(x) {
   return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-id": x.id },
     h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
       title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
-      onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
+      disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, "/sox " + x.id)), h("div", { class: "errmsg" })),
-    h("td", { class: "tok" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger"));
+    h("td", { class: "tok" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger", editFlag(x)));
 }
 
 function actionsSummary() {
@@ -789,12 +815,11 @@ function render() {
   const main = document.getElementById("main");
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
-                          opts: S.data.options.rows.filter(r => r.feature === id) });
+                          opts: DEFAULTS() ? [] : S.data.options.rows.filter(r => r.feature === id) });
   const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
-  secs.push(optionsSection());
-  secs.push(visualSection());
-  main.replaceChildren(h("div", { id: "banners" }),
-    ...secs);
+  if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI is hidden in defaults mode
+  main.replaceChildren(DEFAULTS() ? h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project") : null,
+    h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
   updateSave();
 }
@@ -875,7 +900,17 @@ async function confirmVisual() {
 }
 
 // ---------- save ----------
+async function saveDefaults() {
+  const btn = document.getElementById("save"); btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    const r = await api("/api/defaults/apply", { entries: defaultsEntries(), hash: S.data.manifest.hash });
+    load(await api("/api/state"));
+    S.notice = { kind: "ok", text: `${r.message} Changed: ${r.changed.length ? r.changed.join(", ") : "nothing"}.${r.backup ? " Backup: " + r.backup : ""}` };
+  } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; }
+  btn.textContent = "Apply"; render();
+}
 async function save() {
+  if (DEFAULTS()) return saveDefaults();
   const btn = document.getElementById("save"); btn.disabled = true; btn.textContent = "Saving...";
   try {
     const r = await api("/api/save", body());
@@ -897,6 +932,7 @@ async function start() {
   }
   render();
   document.getElementById("save").onclick = async () => {
+    if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only default and editable of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
     if (await confirmDialog("Save and compile?", changeSummary(), "Save and compile")) save();
   };
   const menu = document.getElementById("set-list"), setBtn = document.getElementById("set");
