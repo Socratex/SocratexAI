@@ -53,7 +53,16 @@ details details > summary { padding-left: 28px; background: transparent; }
 details details > table { margin-left: 40px; width: calc(100% - 40px); }
 footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 20px; }
 footer .actions-row { max-width: 1100px; margin: 0 auto; align-items: center; }
-.mode-hint { color: var(--muted); margin-left: 10px; }
+footer { padding: 6px 20px; }
+footer .foot { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+footer .foot .left, footer .foot .right { display: flex; gap: 8px; } footer .foot .right { justify-content: flex-end; }
+#stats { display: flex; gap: 6px; justify-content: center; white-space: nowrap; } #stats.stale { opacity: .55; }
+#stats .chip b { color: var(--ink); margin-left: 3px; }
+.setmenu { position: relative; }
+.setmenu .menu { position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 170px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.18); padding: 4px; }
+.setmenu .menu[hidden] { display: none; } .setmenu .menu button { text-align: left; border: 0; background: transparent; }
+.setmenu .menu button:hover { background: var(--line); }
+@media (max-width: 800px) { footer .foot { grid-template-columns: 1fr; gap: 6px; } #stats { flex-wrap: wrap; white-space: normal; } footer .foot .right { justify-content: flex-start; } .setmenu .menu { left: 0; right: auto; } }
 table.diff { font-size: 12.5px; margin: 0 0 10px; } table.diff td, table.diff th { padding: 2px 10px; border-top: 1px solid var(--line); text-align: right; }
 table.diff td:first-child, table.diff th:first-child { text-align: left; } table.diff th { font-weight: 600; color: var(--muted); border-top: 0; }
 .pos { color: var(--warn); } .neg { color: var(--ok); }
@@ -112,21 +121,34 @@ td.lvl { width: 110px; white-space: nowrap; }
     <button id="collapse" class="hbtn" type="button" aria-expanded="false" title="Expand the header">&#9660;</button>
   </div>
   <div class="head-body" id="head-body" hidden>
-    <div id="totals" aria-live="polite"></div>
     <div id="meta"></div>
   </div>
 </header>
 <main id="main"><p>Loading...</p></main>
 <footer>
-  <div class="actions-row">
-    <button id="save" class="primary" type="button" disabled>Save and compile</button>
-    <button id="reload" type="button">Discard changes</button>
+  <div class="foot">
+    <div class="left">
+      <button id="save" class="primary" type="button" disabled>Apply</button>
+      <button id="reload" type="button">Cancel</button>
+    </div>
+    <div id="stats" aria-live="polite"></div>
+    <div class="right">
+      <div class="setmenu">
+        <button id="set" type="button" aria-haspopup="true" aria-expanded="false">Set&hellip; &#9652;</button>
+        <div id="set-list" class="menu" role="menu" hidden>
+          <button id="alloff-global" type="button" role="menuitem" title="Switch every machine-wide rule to off (required and fixed rows stay). Affects every project.">All off (global)</button>
+          <button id="alloff-project" type="button" role="menuitem" title="Switch every rule of this project to off (required and fixed rows stay)">All off (project)</button>
+          <button id="default-global" type="button" role="menuitem" title="Drop the machine-wide load-level overrides: global rules return to their default level. Affects every project.">Default (global)</button>
+          <button id="default-project" type="button" role="menuitem" title="Drop this project's load-level overrides: its rules return to their default level">Default (project)</button>
+        </div>
+      </div>
+    </div>
   </div>
 </footer>
 <script>
 "use strict";
 
-const S = { data: null, mode: "all", sel: new Set(), actions: new Set(), actionsDirty: false, preview: null, previewing: false,
+const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, previewing: false,
             notice: null, saveResult: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
@@ -167,15 +189,10 @@ async function api(path, body) {
 // ---------- model ----------
 const mine = () => S.data.items.filter(r => r.scope === "project" && r.kind === "rule");
 const byId = id => mine().find(r => r.id === id);
-const isIn = r => r.scope === "global" ? levelOf(r) !== "off" : r.kind !== "rule" || r.shared || S.mode === "all" ||
-  (S.mode === "include" ? S.sel.has(r.id) : !S.sel.has(r.id));
+const isIn = r => r.kind !== "rule" || levelOf(r) !== "off";   // a rule is in unless its load level is off
 
 function load(data) {
   S.data = data;
-  S.mode = data.choice.mode;
-  S.sel = new Set(mine().filter(r => data.choice.groups.includes(r.group) || data.choice.ids.includes(r.id)).map(r => r.id));
-  if (S.mode === "include") mine().filter(r => r.required).forEach(r => S.sel.add(r.id));
-  if (S.mode === "exclude") mine().filter(r => r.required || r.shared).forEach(r => S.sel.delete(r.id));
   S.actions = new Set(data.actions.enabled);
   S.load = { layers: { ...data.load.layers }, groups: { ...data.load.groups }, ids: { ...data.load.ids } };
   S.loadDirty = false;
@@ -184,19 +201,6 @@ function load(data) {
   loadVisual(); loadOptions();
   S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
   S.base = snapshot();
-}
-
-function setIn(r, value) {
-  if (S.mode === "include") value ? S.sel.add(r.id) : S.sel.delete(r.id);
-  else value ? S.sel.delete(r.id) : S.sel.add(r.id);
-}
-function requiresClosure(r, seen = new Set()) {
-  for (const id of r.requires) { const d = byId(id); if (d && !seen.has(id)) { seen.add(id); requiresClosure(d, seen); } }
-  return [...seen].map(byId);
-}
-function dependents(r, seen = new Set()) {
-  for (const x of mine()) if (x.requires.includes(r.id) && !seen.has(x.id)) { seen.add(x.id); dependents(x, seen); }
-  return [...seen].map(byId);
 }
 
 // ---------- load levels ----------
@@ -229,56 +233,6 @@ function levelSelect(current, label, disabled, onPick, mixed, isSwitch) {
   return h("span", { class: "level-toggle" + (mixed ? " mixed" : ""), role: "group", "aria-label": label,
     title: mixed ? "Members have different levels" : "", onclick: e => e.stopPropagation() }, buttons);
 }
-function levelChips(rows) {
-  const sum = lv => rows.filter(r => r.inline && levelOf(r) === lv).reduce((a, r) => a + r.chars, 0);
-  return [h("span", { class: "chip", title: "Loaded into every session" }, `always ~${fmt(tok(sum("always")))}`),
-          h("span", { class: "chip", title: "Only an index line is loaded; the text is read when needed" }, `on demand ~${fmt(tok(sum("on-demand")))}`)];
-}
-
-function toggle(r, want) {
-  if (r.scope === "global") {                                   // machine-wide: in or out means a level, never the project choice
-    if (!r.required) setLevel([r], "ids", r.id, want ? (r.default_level !== "off" ? r.default_level : "always") : "off");
-    return;
-  }
-  if (r.required || r.shared) return;
-  if (S.mode === "all") { if (want) return; changeMode("exclude"); }   // leaving a rule out of "all" means "everything except"
-  if (want) {
-    const group = [r, ...requiresClosure(r)];
-    for (const x of group) for (const c of x.conflicts) {
-      const other = S.data.items.find(i => i.id === c && i.kind === "rule");
-      if (other && isIn(other) && !group.includes(other)) {
-        S.notice = { kind: "warn", text: `${r.id} cannot be added: ${x.id} conflicts with ${other.id}, which is included. Remove ${other.id} first.` };
-        return;
-      }
-    }
-    group.filter(x => !isIn(x)).forEach(x => setIn(x, true));
-    const added = group.filter(x => x !== r).map(x => x.id);
-    S.notice = added.length ? { kind: "ok", text: `${r.id} needs ${added.join(", ")}: included as well.` } : null;
-  } else {
-    const victims = [r, ...dependents(r)].filter(isIn);
-    if (victims.some(x => x.required)) {
-      const need = victims.find(x => x.required);
-      S.notice = { kind: "warn", text: `${r.id} cannot be removed: the required rule ${need.id} depends on it.` };
-      return;
-    }
-    victims.forEach(x => setIn(x, false));
-    const gone = victims.filter(x => x !== r).map(x => x.id);
-    S.notice = gone.length ? { kind: "ok", text: `${gone.join(", ")} depend on ${r.id}: removed as well.` } : null;
-  }
-  changed();
-}
-
-function changeMode(next) {
-  const all = mine().filter(r => !r.shared);
-  const was = new Set(all.filter(isIn).map(r => r.id));
-  S.mode = next;
-  S.sel = new Set();
-  if (next === "include") all.filter(r => was.has(r.id) || r.required).forEach(r => S.sel.add(r.id));
-  if (next === "exclude") all.filter(r => !was.has(r.id) && !r.required).forEach(r => S.sel.add(r.id));
-  S.notice = null;
-  changed();
-}
-
 function problems() {
   const out = [];
   const active = S.data.items.filter(i => i.kind === "rule" && isIn(i));
@@ -291,20 +245,7 @@ function problems() {
   return out;
 }
 
-function payload() {
-  if (S.mode === "all") return { mode: "all", groups: [], ids: [] };
-  const groups = [], covered = new Set();
-  for (const g of [...new Set(mine().map(r => r.group))].sort()) {
-    const members = mine().filter(r => r.group === g);
-    const named = members.filter(r => S.sel.has(r.id));
-    const satisfied = members.every(r => r.shared || S.sel.has(r.id) || (S.mode === "include" && r.required));
-    if (named.length && satisfied && members.every(r => S.sel.has(r.id) || r.shared || S.mode === "include")) {
-      groups.push(g); members.forEach(r => covered.add(r.id));
-    }
-  }
-  const ids = mine().filter(r => S.sel.has(r.id) && !covered.has(r.id)).map(r => r.id).sort();
-  return { mode: S.mode, groups, ids };
-}
+const payload = () => ({ mode: "all", groups: [], ids: [] });   // what is in is decided by load levels only
 const body = () => ({ rules: payload(), load: S.loadDirty ? S.load : null, global_load: S.gloadDirty ? S.gload : null, actions: S.actionsDirty ? [...S.actions].sort() : null });
 
 function changed() {
@@ -325,11 +266,10 @@ const canSave = () => S.dirty && !problems().length && S.preview && S.preview.ok
 // ---------- change summary (saved state vs now) ----------
 function snapshot() {
   const rows = new Map(S.data.items.map(r => [r.scope + "/" + r.id, { title: (r.kind === "rule" ? ruleName(r) : fileName(r)) + (r.scope === "global" ? " (global)" : ""), in: isIn(r), level: levelOf(r) }]));
-  return { mode: S.mode, rows, actions: new Set(S.actions), preview: S.preview };
+  return { rows, actions: new Set(S.actions), preview: S.preview };
 }
 function changeSummary() {
   const was = S.base, now = snapshot(), lines = [];
-  if (was.mode !== now.mode) lines.push(`Mode: ${was.mode} \u2192 ${now.mode}`);
   for (const [id, n] of now.rows) {
     const o = was.rows.get(id); if (!o) continue;
     if (o.in !== n.in) lines.push(`${n.title}: ${n.in ? "now included" : "now left out"}`);
@@ -351,24 +291,47 @@ function changeSummary() {
 
 // ---------- rendering ----------
 function renderHeader() {
-  const p = S.data.project, pv = S.preview;
-  const stale = S.previewing ? " stale" : "";
-  const row = (label, tip, ...cells) => h("tr", { title: tip, class: stale.trim() }, h("td", {}, label), h("td", {}, ...cells));
-  const rows = [];
-  if (pv && pv.ok) {
-    rows.push(row("always", "Loaded into every session: full text of the always rules plus the index of the on-demand rules",
-      "global ~", h("b", {}, fmt(pv.global_tokens)), " + project ~", h("b", {}, fmt(pv.project_tokens)), " = ~", h("b", {}, fmt(pv.total_tokens)), " tokens"));
-    rows.push(row("on demand", "Read from compiled/<project>/rules/ only when a rule is needed; not in the session context",
-      "~", h("b", {}, fmt(pv.on_demand_tokens)), " tokens"));
-    rows.push(row("project part", "Informational. The project part is delivered through CLAUDE.local.md, which has no size limit.",
-      h("span", { class: pv.fits ? "chip ok" : "chip warn" }, `${fmt(pv.project_chars)} / ${fmt(S.data.limit)} chars: ${pv.fits ? "fits the hook limit" : "over the hook limit"}`)));
-  } else rows.push(row("status", "", h("span", { class: "chip bad" }, "not compilable")));
-  document.getElementById("totals").replaceChildren(h("table", { class: "kv totals" }, h("tbody", {}, rows)));
+  const p = S.data.project;
   document.getElementById("project").textContent = p.key;
   const kv = [["repo", p.repo], ["config", p.config_path], ["storage", p.storage], ["CLAUDE.local.md link", p.link],
               ["registered", p.registered ? "yes" : "no (sox project init)"]];
   document.getElementById("meta").replaceChildren(h("table", { class: "kv" }, h("tbody", {}, kv.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, String(v)))))));
-  updateSave();
+  renderFooter(); updateSave();
+}
+// switches: every on/off item on the page (rules by load level, actions, options, visual switches). always on / on demand: sub-features by their highest level.
+function featureStats() {
+  let total = 0, on = 0, always = 0, demand = 0;
+  const count = isOn => { total++; if (isOn) on++; };
+  S.data.items.filter(r => r.inline && !levelLocked(r)).forEach(r => count(levelOf(r) !== "off"));
+  if (!S.data.actions.error) S.data.actions.all.forEach(x => count(S.actions.has(x.id)));
+  if (!S.data.options.error) S.data.options.rows.filter(r => ["toggle", "switch"].includes(r.control)).forEach(r => count(optionOn(r)));
+  if (!S.data.visual.error) S.data.visual.rows.filter(r => r.toggle && r.state !== "not-installed").forEach(r => count(!!V.choice[r.id]));
+  for (const top of S.data.features) for (const c of top.children) {
+    const levels = S.data.items.filter(i => i.feature === c.id && i.inline).map(levelOf);
+    if (!levels.length || levels.every(l => l === "off")) continue;
+    levels.includes("always") ? always++ : demand++;
+  }
+  return { total, on, always, demand };
+}
+function renderFooter() {
+  const f = featureStats(), pv = S.preview, ok = pv && pv.ok;
+  const stat = (label, value, tip) => h("span", { class: "chip", title: tip }, label + ":", h("b", {}, value));
+  const box = document.getElementById("stats");
+  box.className = S.previewing ? "stale" : "";
+  box.replaceChildren(
+    stat("features", `${f.on}/${f.total}`, "Switches that are on, of all switches you can change (rules, actions, options, visual); locked rows are not counted"),
+    stat("always on", String(f.always), "Features that hold a rule loaded into every session"),
+    stat("on demand", String(f.demand), "Features whose rules are only indexed and read when needed"),
+    stat("always loaded", ok ? `~${fmt(pv.total_tokens)} tok` : "?", "Tokens loaded into every session (global + project)"));
+}
+// Footer buttons. Both only change the draft; nothing is written until Save.
+function allOff(wide) { setLevelIds(S.data.items.filter(r => r.inline && (r.scope === "global") === wide), "off"); }
+function toDefaults(wide) {
+  const L = wide ? S.gload : S.load;
+  if (!["layers", "groups", "ids"].some(k => Object.keys(L[k]).length)) return;
+  const empty = { layers: {}, groups: {}, ids: {} };
+  if (wide) { S.gload = empty; S.gloadDirty = true; } else { S.load = empty; S.loadDirty = true; }
+  changed();
 }
 function saveBlocker() {
   if (S.finished) return "Saved. The server has stopped; run /sox configure to edit again.";
@@ -445,15 +408,8 @@ function ruleName(r) {
 const fileName = r => r.source.split("/").pop();
 const fileNote = r => (r.title ? r.title[0].toUpperCase() + r.title.slice(1) : "File") + ". Loaded as one block, not split into rules.";
 function ruleRow(r) {
-  const wide = r.scope === "global";
-  const locked = r.required || (!wide && (r.shared || r.kind !== "rule")) || (wide && !r.inline);
-  const on = isIn(r);
-  const reason = r.required ? "Required rule (safety, routing): it cannot be left out." : r.shared ? "Shared rule: always included." :
-    "Whole file, not split into rules: it cannot be switched here (use its load level)."; 
-  const box = h("input", { type: "checkbox", checked: on, disabled: locked, "aria-label": `${on ? "Included" : "Not included"}: ${r.id}`,
-    title: locked ? reason : "", onchange: e => { toggle(r, e.target.checked); render(); } });
+  const locked = levelLocked(r), on = isIn(r);
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id },
-    h("td", { class: "check" }, box),
     h("td", {}, h("div", {}, h("span", { class: "id" }, r.kind === "rule" ? ruleName(r) : fileName(r)), tags(r)),
       h("div", { class: "sub" }, r.kind === "rule" ? (r.summary || r.source) : fileNote(r)), h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline ? levelSelect(levelOf(r), `Load level of ${r.id}`, levelLocked(r) && "Required rule (safety, routing): it is always loaded.",
@@ -461,10 +417,6 @@ function ruleRow(r) {
     h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"));
 }
 
-function costChips(rows) {
-  const inc = rows.filter(isIn).reduce((a, r) => a + (r.inline ? r.chars : 0), 0), all = rows.reduce((a, r) => a + (r.inline ? r.chars : 0), 0);
-  return [h("span", { class: "chip" }, `~${fmt(tok(inc))}`, inc !== all ? ` of ~${fmt(tok(all))}` : "", " tok"), ...levelChips(rows.filter(isIn))];
-}
 // A feature node mixes machine-wide and project rows, so its level is written per rule id (each scope in its own layer).
 function setLevelIds(rows, level) {
   for (const wide of [true, false]) {
@@ -479,30 +431,12 @@ function featureLevel(rows, label) {
   return levelSelect(levels[0] || "always", label, why, v => setLevelIds(rows, v), levels.length > 1);
 }
 
-function groupBox(rows, label) {
-  const rules = rows.filter(r => r.kind === "rule" && !r.required && !r.shared);
-  const box = h("input", { type: "checkbox", "aria-label": `All ${label} rules`, disabled: !rules.length,
-    title: rules.length ? "Include or leave out every rule of this group" : "Nothing to switch: every row here is required, shared or a whole file.",
-    onclick: e => e.stopPropagation(), onchange: e => { groupToggle(rules, e.target.checked); render(); } });
-  const n = rules.filter(isIn).length;
-  box.checked = rules.length > 0 && n === rules.length; box.indeterminate = n > 0 && n < rules.length;
-  if (!rules.length) box.checked = true;
-  return box;
-}
-function groupToggle(rules, want) {
-  for (const r of rules) if (isIn(r) !== want) toggle(r, want);
-}
-
 // One sub-feature holds up to three kinds of content: rules (with load levels), skill actions and options (profiles, extensions, packs).
 function subsection(child, part, parent) {
   const { rules, actions, opts } = part;
-  const chips = [];
-  if (rules.length) chips.push(h("span", { class: "chip" }, `${rules.length} rule${rules.length === 1 ? "" : "s"}`), ...costChips(rules));
-  if (actions.length) chips.push(h("span", { class: "chip" }, `${actions.filter(x => S.actions.has(x.id)).length} of ${actions.length} actions on`));
-  if (opts.length) chips.push(h("span", { class: "chip" }, `${opts.filter(optionOn).length} of ${opts.length} options on`));
   const rowsFor = (title, tbody) => tbody.length ? [h("div", { class: "kind-title" }, title), h("table", {}, h("tbody", {}, tbody))] : [];
   return det(parent + "/" + child.title, false, h("summary", {},
-    rules.length ? groupBox(rules, child.title) : null, h("span", { class: "title" }, child.title), h("span", { class: "grow" }), chips,
+    h("span", { class: "title" }, child.title), h("span", { class: "grow" }),
     rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`) : null),
     child.summary ? h("div", { class: "note" }, child.summary) : null,
     rowsFor("Rules", rules.map(ruleRow)), rowsFor("Skill actions", actions.map(actionRow)), rowsFor("Options", opts.map(optionRow)));
@@ -512,13 +446,9 @@ function featureSection(top, partOf) {
   const children = top.children.filter(c => { const p = partOf(c.id); return p.rules.length || p.actions.length || p.opts.length; });
   if (!children.length) return null;
   const all = children.flatMap(c => partOf(c.id).rules);
-  const wide = all.filter(r => r.scope === "global").length;
-  const extra = children.reduce((n, c) => n + partOf(c.id).actions.length + partOf(c.id).opts.length, 0);
   return det(top.title, false,
     h("summary", {}, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
-      wide ? h("span", { class: "chip", title: "Machine-wide rules in this branch" }, `\u{1F310} ${wide}`) : null,
-      extra ? h("span", { class: "chip", title: "Skill actions and options in this branch" }, `+${extra} actions/options`) : null,
-      all.length ? [...costChips(all), featureLevel(all, `Load level of everything in ${top.title}`)] : null),
+      all.length ? featureLevel(all, `Load level of everything in ${top.title}`) : null),
     top.summary ? h("div", { class: "note" }, top.summary) : null,
     children.map(c => subsection(c, partOf(c.id), top.title)));
 }
@@ -711,16 +641,6 @@ function optionsSection() {
 }
 function renderOptions() { render(); }
 
-function modeField() {
-  const spec = S.data.schema.properties.rules.properties.mode;
-  const id = "mode-select";
-  const select = h("select", { id, onchange: e => { changeMode(e.target.value); render(); } },
-    spec.enum.map(v => h("option", { value: v, selected: v === S.mode }, v)));
-  const hints = { all: "every rule goes into compiled.", include: "only the listed groups and rules (plus required and shared).",
-                  exclude: "everything except the listed groups and rules." };
-  return h("div", { class: "field" }, h("label", { for: id }, spec.title + ": "), select, h("span", { class: "mode-hint" }, hints[S.mode]));
-}
-
 function render() {
   const main = document.getElementById("main");
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
@@ -729,7 +649,7 @@ function render() {
   const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
   secs.push(optionsSection());
   secs.push(visualSection());
-  main.replaceChildren(h("div", { id: "banners" }), modeField(),
+  main.replaceChildren(h("div", { id: "banners" }),
     h("div", { class: "feature-note" }, "Everything is grouped by what it does. \u{1F310} global = machine-wide, applies to every project on this device; no badge = this project only."),
     ...secs);
   renderHeader(); renderBanners();
@@ -797,7 +717,7 @@ function visualSection() {
     h("span", { class: "chip" }, `${on} of ${all} on now`), visualMismatch() ? h("span", { class: "chip warn" }, "config differs from now") : null),
     h("div", { id: "visual-body" }, visualBody()));
 }
-function renderVisual() { const box = document.getElementById("visual-body"); if (box) box.replaceChildren(...[visualBody()].flat()); updateSave(); }
+function renderVisual() { const box = document.getElementById("visual-body"); if (box) box.replaceChildren(...[visualBody()].flat()); renderFooter(); updateSave(); }
 
 async function reviewVisual() {
   V.busy = true; V.error = null; V.result = null;
@@ -825,7 +745,7 @@ async function save() {
     S.serverRowErrors = {};
     for (const line of e.details || []) for (const i of S.data.items) if (i.kind === "rule" && line.includes(`'${i.id}'`)) (S.serverRowErrors[i.id] ??= []).push(line);
   }
-  btn.textContent = "Save and compile"; renderHeader(); renderBanners();
+  btn.textContent = "Apply"; renderHeader(); renderBanners();
 }
 
 async function start() {
@@ -838,6 +758,14 @@ async function start() {
   document.getElementById("save").onclick = async () => {
     if (await confirmDialog("Save and compile?", changeSummary(), "Save and compile")) save();
   };
+  const menu = document.getElementById("set-list"), setBtn = document.getElementById("set");
+  const openMenu = open => { menu.hidden = !open; setBtn.setAttribute("aria-expanded", String(open)); };
+  setBtn.onclick = e => { e.stopPropagation(); openMenu(menu.hidden); };
+  document.addEventListener("click", () => openMenu(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") openMenu(false); });
+  const item = (id, fn) => { document.getElementById(id).onclick = () => { openMenu(false); fn(); }; };
+  item("alloff-global", () => allOff(true)); item("alloff-project", () => allOff(false));
+  item("default-global", () => toDefaults(true)); item("default-project", () => toDefaults(false));
   document.getElementById("reload").onclick = async () => {
     if (await confirmDialog("Discard changes?", "Drops every unsaved change and reloads the saved configuration.", "Discard")) { load(await api("/api/state")); render(); }
   };
