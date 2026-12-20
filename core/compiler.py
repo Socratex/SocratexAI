@@ -201,6 +201,21 @@ def action_lines(project: str, root: Path | None = None, enabled: list[str] | No
         raise CompileError(f"actions: {exc}") from exc
 
 
+def flow_settings_lines(project: str, root: Path | None = None) -> list[str]:
+    """The `Flow settings` lines (small tasks, documentation channels, pipeline file policy); empty while flow.master is off."""
+    import flowcfg
+    values = config_values(project, root)
+    if not flowcfg.master_on(values, root):
+        return []
+    repo, given = knowledge._split_project_arg(project)
+    try:
+        key = knowledge.project_key(repo, root) if repo is not None else given
+        data_dir = knowledge.data_dir_quiet(key, root, repo)
+        return flowcfg.lines(values, data_dir)
+    except (flowcfg.FlowCfgError, core.ConfigError) as exc:
+        raise CompileError(f"flow: {exc}") from exc
+
+
 def project_sources(project: str, root: Path | None = None, rules: set[str] | None = None,
                     actions: list[str] | None = None) -> tuple[str, list[dict]]:
     """(key, items) for the project part. Raises CompileError with the same wording as `sox context` on any error."""
@@ -228,6 +243,10 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
     if extra:
         items.append({"file": "(config) code_standard", "source": "(config) code_standard", "why": "code standard modules",
                       "layer": "project", "text": "\n".join(extra), "inline": True})
+    flow_lines = flow_settings_lines(project, root)
+    if flow_lines:
+        items.append({"file": "(config) flow", "source": "(config) flow", "why": "Flow settings", "layer": "project",
+                      "text": "\n".join(flow_lines), "inline": True})
     lines = action_lines(project, root, actions)
     if lines:
         items.append({"file": "(config) actions", "source": "(config) actions", "why": "skill action triggers", "layer": "project",
@@ -348,7 +367,23 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
         item["level"] = "always" if item.get("required") else level
         item["when"] = item.get("when") or builtin["when"].get(item["id"]) or _WHEN_BY_FILE.get(Path(item["source"]).name, "")
         item["default_level"] = builtin["ids"].get(item["id"]) or default_level(item, scope)
+    _switch_off_dependents(out)
     return out
+
+
+def _switch_off_dependents(items: list[dict]) -> None:
+    """A rule whose `requires` names a rule that is off is off too (a step of a switched-off feature, e.g. flow.* behind
+    flow.master). Required rules stay always. Repeats until nothing changes, so a chain of dependencies is followed."""
+    level = {i["id"]: i for i in items if "id" in i}
+    changed = True
+    while changed:
+        changed = False
+        for item in level.values():
+            if item["level"] == "off" or item.get("required"):
+                continue
+            needs = (item.get("atom") or {}).get("requires") or []
+            if any(n in level and level[n]["level"] == "off" for n in needs):
+                item["level"], changed = "off", True
 
 
 def _item_title(item: dict) -> str:

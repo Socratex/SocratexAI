@@ -8,11 +8,11 @@
       "synonyms": ["interview before work", "requirements interview", "wywiad", "spisz wymagania"],
       "trigger": "work is larger than about an hour, or touches architecture, data, saves, payments or auth, or the requirements are unclear"
     },
-    "staged-delivery": {
-      "summary": "Work profile: survey, borrowed-over-invented, approach, phased spec, iterative build, check against spec, review.",
-      "aliases": {"en": ["staged-delivery", "staged delivery"], "pl": ["praca etapami", "tryb etapowy"]},
-      "synonyms": ["work profile", "gated workflow", "profil pracy", "ankieta analiza spec implementacja review"],
-      "trigger": "the owner asks for the full gated way of working: survey, analysis, spec, iterative build, check, review"
+    "flow": {
+      "summary": "Run the Flow pipeline: intention, spec, plan, build, checks, review, summary (steps are switchable per project).",
+      "aliases": {"en": ["flow", "staged-delivery", "staged delivery"], "pl": ["flow", "praca etapami", "tryb etapowy"]},
+      "synonyms": ["work pipeline", "gated workflow", "intention spec plan", "profil pracy", "ankieta intencja spec plan implementacja review"],
+      "trigger": "the owner asks for the full gated way of working, or the Flow master switch is on and the task is non-trivial"
     },
     "explain": {
       "summary": "Explain a change in plain words, with diagrams.",

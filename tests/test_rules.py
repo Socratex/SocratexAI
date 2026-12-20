@@ -22,8 +22,9 @@ import rules  # noqa: E402
 from test_compiler import make_project, root, write  # noqa: E402,F401  (the fixture builds a temp layout)
 
 SOX = REPO / "core" / "sox"
-COMMITTED = ["defaults/RULES.md", "defaults/STYLE.md", "claude/CLAUDE.md"] + \
-    sorted(p.relative_to(REPO).as_posix() for p in (REPO / "defaults" / "rules").glob("*.md"))
+# Only files that existed before the migration have a frozen baseline copy (rule files added later, e.g. FLOW-PIPELINE.md, do not).
+COMMITTED = [rel for rel in ["defaults/RULES.md", "defaults/STYLE.md", "claude/CLAUDE.md"] + sorted(
+    p.relative_to(REPO).as_posix() for p in (REPO / "defaults" / "rules").glob("*.md")) if (REPO / "tests" / "data" / "pre-migration" / rel).exists()]
 
 MARKED = ("---\ntype: doc\n---\n# Title\n\nPreamble text.\n\n"
           "<!-- rule: safety.core required title=\"Core safety\" -->\n## Safety\n- Never push.\n\n"

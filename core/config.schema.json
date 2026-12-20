@@ -138,6 +138,30 @@
         }
       }
     },
+    "flow": {
+      "title": "Flow",
+      "description": "Settings of the Flow pipeline (docs/specs/flow-pipeline/SPEC.md). The steps themselves are the flow.* rules behind the flow.master switch (compile.load).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "small_tasks": {
+          "title": "Small tasks",
+          "description": "What Flow does with a trivial or small task. skip: do it directly. ask: ask once. run: the full pipeline. lite: only PLAN, implementation and automated tests.",
+          "type": "string",
+          "enum": ["skip", "ask", "run", "lite"],
+          "default": "skip",
+          "x-widget": "select"
+        },
+        "doc_channels": {
+          "title": "Documentation channels",
+          "description": "configured: the channels listed in the project's doc-channels.json. auto: the agent finds them itself.",
+          "type": "string",
+          "enum": ["configured", "auto"],
+          "default": "configured",
+          "x-widget": "select"
+        }
+      }
+    },
     "hooks": {
       "title": "Hook switches",
       "description": "Switches for hooks that are not part of the safety layer (see defaults/hooks.json). A hook reads this at run time, so no settings file changes. Not set: the hook is on. guard and logguard have no switch: only the owner changes them by hand.",

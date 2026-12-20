@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import core  # noqa: E402
+import flowcfg  # noqa: E402
 import flowdoc  # noqa: E402
 import knowledge  # noqa: E402
 import project_check  # noqa: E402
@@ -133,8 +134,29 @@ def cmd_flow_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_flow_paths(args: argparse.Namespace) -> int:
+    """`sox flow paths`: where one pipeline file (intention, task-intention, spec, plan, summary) goes for a project."""
+    try:
+        _key, repo, data_dir, local_dir = flowcfg.project_dirs(args.project)
+        result = flowcfg.resolve_path(args.kind, args.name, repo, data_dir, local_dir, args.date, args.new)
+    except (flowcfg.FlowCfgError, core.ConfigError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_flow_check(args: argparse.Namespace) -> int:
     errors = core.check_flow(args.project)
+    if args.project:
+        try:
+            _key, _repo, data_dir, _local = flowcfg.project_dirs(args.project)
+            flowcfg.load_policy(data_dir)
+            flowcfg.load_channels(data_dir)
+        except flowcfg.FlowCfgError as exc:
+            errors.append(str(exc))
+        except core.ConfigError:
+            pass
     for line in errors:
         print(line, file=sys.stderr)
     if not errors:
@@ -769,6 +791,12 @@ def build_parser() -> argparse.ArgumentParser:
     flow_show.add_argument("--json", action="store_true")
     flow_check = flow_sub.add_parser("check", help="exit 1 when a step points to a missing stage, role, rule or tool, or the grammar is broken")
     flow_check.add_argument("--project")
+    flow_paths = flow_sub.add_parser("paths", help="where a Flow pipeline file goes for a project (flow-files.json policy, default docs/tasks/)")
+    flow_paths.add_argument("--project", required=True, help="repo folder of the project")
+    flow_paths.add_argument("--kind", required=True, choices=flowcfg.KINDS)
+    flow_paths.add_argument("--name", required=True, help="short task or intention name: lowercase letters, digits, dashes")
+    flow_paths.add_argument("--date", help="YYYY-MM-DD (default: today)")
+    flow_paths.add_argument("--new", action="store_true", help="a new task or intention: an existing folder gets a -2, -3 suffix instead of being reused")
     flow_doc = flow_sub.add_parser("doc", help="write docs/FLOW.md (what to run when) from the flow table, commands and directory map")
     flow_doc.add_argument("--check", action="store_true", help="exit 1 when docs/FLOW.md is stale")
     index = top.add_parser("index", help="regenerate INDEX.json from files and module manifests")
@@ -957,7 +985,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 # (command, action) -> handler; add new subcommands here.
 COMMANDS = {("config", "show"): cmd_config_show, ("config", "resolve"): cmd_config_resolve,
-            ("flow", "show"): cmd_flow_show, ("flow", "check"): cmd_flow_check, ("flow", "doc"): cmd_flow_doc,
+            ("flow", "show"): cmd_flow_show, ("flow", "check"): cmd_flow_check, ("flow", "paths"): cmd_flow_paths, ("flow", "doc"): cmd_flow_doc,
             ("shims", None): cmd_shims,
             ("index", None): cmd_index, ("install", None): cmd_install, ("modules", None): cmd_modules,
             ("backup", None): cmd_backup, ("pack", None): cmd_pack, ("test", None): cmd_test, ("migrate", None): cmd_migrate}

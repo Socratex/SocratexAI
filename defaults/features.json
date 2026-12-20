@@ -93,16 +93,27 @@
       ]
     },
     {
+      "id": "flow",
+      "title": "Flow",
+      "icon": "🧭",
+      "summary": "How the agent works on a task, step by step: intention, spec, plan, build, checks, review.",
+      "children": [
+        {"id": "flow.mode", "title": "Flow on or off", "summary": "Master switch, small tasks, where the files go, documentation channels."},
+        {"id": "flow.intake", "title": "Intake (steps 1-5)", "summary": "Documentation inject, translator, intention survey and file, task split."},
+        {"id": "flow.design", "title": "Design checks (step 6)", "summary": "Borrowed over invented, ROI, refactor, research gate, performance, care with production."},
+        {"id": "flow.spec", "title": "Spec and plan (steps 7-11)", "summary": "Spec and plan surveys and files, tests first, swarm check."},
+        {"id": "flow.build", "title": "Build and test (steps 12-14)", "summary": "Implementation, automated tests, manual tests."},
+        {"id": "flow.review", "title": "Review (steps 15-18)", "summary": "Review checks, acceptance tests, criteria check, post-implementation review."},
+        {"id": "flow.close", "title": "Close (steps 19-20)", "summary": "Documentation update and the SUMMARY file."},
+        {"id": "flow.general", "title": "General behaviour", "summary": "Gating, flows, asking, doing the work, context economy, how rules are routed."}
+      ]
+    },
+    {
       "id": "workflow",
       "title": "Workflow",
       "icon": "🔄",
       "summary": "How a task starts, runs and ends.",
       "children": [
-        {
-          "id": "workflow.start",
-          "title": "Starting a task",
-          "summary": "Gating, flows, research gate, spec, how rules are routed."
-        },
         {
           "id": "workflow.finish",
           "title": "Big tasks and finishing",
@@ -264,16 +275,112 @@
     {
       "kind": "action",
       "id": "spec",
-      "to": "workflow.start"
-    },
-    {
-      "id": "core.offer-staged-delivery",
-      "to": "workflow.start"
+      "to": "flow.spec"
     },
     {
       "kind": "action",
-      "id": "staged-delivery",
-      "to": "workflow.start"
+      "id": "flow",
+      "to": "flow.mode"
+    },
+    {
+      "id": "flow.master",
+      "to": "flow.mode"
+    },
+    {
+      "id": "flow.documentation-inject",
+      "to": "flow.intake"
+    },
+    {
+      "id": "flow.translator",
+      "to": "flow.intake"
+    },
+    {
+      "id": "flow.pre-intention-survey",
+      "to": "flow.intake"
+    },
+    {
+      "id": "flow.intention-file",
+      "to": "flow.intake"
+    },
+    {
+      "id": "flow.task-split",
+      "to": "flow.intake"
+    },
+    {
+      "id": "flow.design-*",
+      "to": "flow.design"
+    },
+    {
+      "id": "flow.pre-spec-survey",
+      "to": "flow.spec"
+    },
+    {
+      "id": "flow.spec-file",
+      "to": "flow.spec"
+    },
+    {
+      "id": "flow.pre-plan-survey",
+      "to": "flow.spec"
+    },
+    {
+      "id": "flow.plan-file",
+      "to": "flow.spec"
+    },
+    {
+      "id": "flow.swarm-check",
+      "to": "flow.spec"
+    },
+    {
+      "id": "flow.implementation",
+      "to": "flow.build"
+    },
+    {
+      "id": "flow.auto-tests",
+      "to": "flow.build"
+    },
+    {
+      "id": "flow.manual-tests",
+      "to": "flow.build"
+    },
+    {
+      "id": "flow.review-*",
+      "to": "flow.review"
+    },
+    {
+      "id": "flow.acceptance-tests",
+      "to": "flow.review"
+    },
+    {
+      "id": "flow.criteria-check",
+      "to": "flow.review"
+    },
+    {
+      "id": "flow.post-review",
+      "to": "flow.review"
+    },
+    {
+      "id": "flow.documentation-update",
+      "to": "flow.close"
+    },
+    {
+      "id": "flow.summary-file",
+      "to": "flow.close"
+    },
+    {
+      "id": "flow.*",
+      "to": "flow.general"
+    },
+    {
+      "id": "core.ambiguity",
+      "to": "flow.general"
+    },
+    {
+      "id": "core.doing-the-work",
+      "to": "flow.general"
+    },
+    {
+      "id": "core.context-economy",
+      "to": "flow.general"
     },
     {
       "kind": "action",
@@ -383,12 +490,12 @@
     {
       "kind": "extension",
       "category": "workflow",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "kind": "extension",
       "category": "spec",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "kind": "extension",
@@ -550,7 +657,7 @@
     },
     {
       "id": "task-gating.*",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "flows.big-task",
@@ -562,7 +669,7 @@
     },
     {
       "id": "flows.*",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "core.finishing",
@@ -574,27 +681,27 @@
     },
     {
       "id": "core.intro",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "core.layers-and-where-to",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "global.*",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "plan-com.task-workflow",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "plan-com.superplan",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "plan-com.per-project-steps",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "review.*",
@@ -702,11 +809,11 @@
     },
     {
       "id": "workflow-details.*",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "core.*",
-      "to": "workflow.start"
+      "to": "flow.general"
     },
     {
       "id": "claude.*",

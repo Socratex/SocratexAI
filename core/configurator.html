@@ -110,6 +110,7 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
 select.level { font: inherit; font-size: 12.5px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 2px 6px; }
 select.level.always { border-color: var(--ok); } select.level.off { border-color: var(--bad); color: var(--muted); }
 td.lvl { width: 110px; white-space: nowrap; }
+.tag.warn { background: #fff3cd; color: #7a5b00; border-color: #e0c36a; }
 </style>
 </head>
 <body>
@@ -199,6 +200,7 @@ function load(data) {
   S.gload = { layers: { ...data.global_load.layers }, groups: { ...data.global_load.groups }, ids: { ...data.global_load.ids } };
   S.gloadDirty = false;
   loadVisual(); loadOptions();
+  S.flowDraft = JSON.parse(JSON.stringify(data.flow)); S.flowDirty = false;
   S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
   S.base = snapshot();
 }
@@ -208,7 +210,10 @@ function load(data) {
 function levelOf(r) {
   if (r.required) return "always";
   const L = r.scope === "global" ? S.gload : S.load;
-  return L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
+  const own = L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
+  // like the compiler: a rule whose required rule is off is off too (a Flow step behind flow.master)
+  if (own !== "off" && r.requires?.some(d => { const m = byId(d); return m && m !== r && levelOf(m) === "off"; })) return "off";
+  return own;
 }
 const levelLocked = r => r.required || !r.inline;
 function setLevel(rows, scopeKey, name, level) {
@@ -225,6 +230,7 @@ function setLevel(rows, scopeKey, name, level) {
   changed();
 }
 function levelSelect(current, label, disabled, onPick, mixed, isSwitch) {
+  if (isSwitch && current !== "off") current = "always";           // a switch is on at any non-off level (its default may be on demand)
   const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => isSwitch && v === "always" ? "on" : LEVEL_LABEL[v];
   const buttons = shown.map(v => h("button", {
     type: "button", class: "seg " + v + (v === current && !mixed ? " on" : ""), disabled: !!disabled,
@@ -246,7 +252,9 @@ function problems() {
 }
 
 const payload = () => ({ mode: "all", groups: [], ids: [] });   // what is in is decided by load levels only
-const body = () => ({ rules: payload(), load: S.loadDirty ? S.load : null, global_load: S.gloadDirty ? S.gload : null, actions: S.actionsDirty ? [...S.actions].sort() : null });
+const flowBody = () => S.flowDirty ? { small_tasks: S.flowDraft.settings.small_tasks, doc_channels: S.flowDraft.settings.doc_channels,
+  files: S.flowDraft.files, channels: S.flowDraft.channels } : null;
+const body = () => ({ flow: flowBody(), rules: payload(), load: S.loadDirty ? S.load : null, global_load: S.gloadDirty ? S.gload : null, actions: S.actionsDirty ? [...S.actions].sort() : null });
 
 function changed() {
   S.dirty = true; S.saveResult = null; S.serverErrors = [];
@@ -276,6 +284,7 @@ function changeSummary() {
     else if (n.in && o.level !== n.level) lines.push(`${n.title}: ${LEVEL_LABEL[o.level]} \u2192 ${LEVEL_LABEL[n.level]}`);
   }
   if (S.gloadDirty && lines.some(l => l.includes("(global)"))) lines.push("Global rules apply to every project.");
+  if (S.flowDirty) lines.push("Flow settings (small tasks, files, documentation channels) are written to the project config and its Flow files.");
   for (const id of now.actions) if (!was.actions.has(id)) lines.push(`Action ${id}: enabled`);
   for (const id of was.actions) if (!now.actions.has(id)) lines.push(`Action ${id}: disabled`);
   const o = was.preview, n = S.preview, row = (label, a, b, unit = "") => {
@@ -393,7 +402,9 @@ function tags(r) {
   if (r.shared) out.push(h("span", { class: "tag", title: "Shared: always included" }, "shared"));
   if (r.overrides) out.push(h("span", { class: "tag glob", title: r.override_mode === "replace" ? `Replaces the rule ${r.overrides}: that rule is no longer compiled. Remove the overrides marker in the source to undo.` : `Adds to the rule ${r.overrides}, which stays.` },
     (r.override_mode === "replace" ? "replaces " : "appends to ") + r.overrides));
-  if (r.requires?.length) out.push(h("span", { class: "tag", title: "Selecting this rule also selects these" }, "needs " + r.requires.join(", ")));
+  if (FLOW_FILE_STEPS.has(r.id) && levelOf(r) === "off")
+    out.push(h("span", { class: "tag warn", title: "This step writes a Flow file. While it is off, the next step reads the content from the conversation." }, "next step reads from chat"));
+  if (r.requires?.length) out.push(h("span", { class: "tag", title: "Selecting this rule also selects these; it is off while they are off" }, "needs " + r.requires.join(", ")));
   if (r.conflicts?.length) out.push(h("span", { class: "tag", title: "Cannot be combined with these" }, "conflicts " + r.conflicts.join(", ")));
   return out;
 }
@@ -406,6 +417,47 @@ function ruleName(r) {
   return last[0].toUpperCase() + last.slice(1);
 }
 const fileName = r => r.source.split("/").pop();
+const FLOW_FILE_STEPS = new Set(["flow.intention-file", "flow.spec-file", "flow.plan-file", "flow.summary-file"]);
+
+// ---------- Flow settings panel (small tasks, where the files go, documentation channels) ----------
+function flowSelect(values, current, label, onpick) {
+  const el = h("select", { class: "level", "aria-label": label, onchange: e => onpick(e.target.value) }, values.map(v => h("option", { value: v }, v)));
+  el.value = current; return el;
+}
+function flowEdit(fn) { fn(); S.flowDirty = true; changed(); }
+function flowPanel() {
+  const F = S.flowDraft, X = S.data.flow;
+  if (!F) return null;
+  if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
+  const settings = h("table", {}, h("tbody", {},
+    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id" }, "Small tasks")),
+      h("div", { class: "sub" }, "skip: do it directly. ask: ask once. run: the full pipeline. lite: only PLAN, implementation, automated tests.")),
+      h("td", { class: "lvl" }, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit(() => { F.settings.small_tasks = v; })))),
+    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id" }, "Documentation channels")),
+      h("div", { class: "sub" }, "configured: the list below (file " + X.channels_name + "). auto: the agent finds them itself.")),
+      h("td", { class: "lvl" }, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit(() => { F.settings.doc_channels = v; }))))));
+  const fileRows = X.kinds.map(kind => {
+    const e = F.files[kind];
+    return h("tr", {}, h("td", {}, h("span", { class: "id" }, kind)),
+      h("td", {}, flowSelect(X.where, e.where, `Where ${kind} is written`, v => flowEdit(() => { e.where = v; }))),
+      h("td", {}, h("input", { type: "text", value: e.path, size: 48, disabled: e.where === "none", "aria-label": `Path of ${kind}`,
+        title: "Relative path; {date} {name} {kind} are filled in. Default: " + X.defaults[kind], onchange: ev => flowEdit(() => { e.path = ev.target.value.trim() || X.defaults[kind]; }) })),
+      h("td", {}, flowSelect(X.commit, e.commit, `Commit policy of ${kind}`, v => flowEdit(() => { e.commit = v; }))));
+  });
+  const files = h("div", {}, h("div", { class: "kind-title" }, `Pipeline files (${X.files_name} in the project data folder)`),
+    h("table", {}, h("thead", {}, h("tr", {}, ["kind", "where", "path", "commit"].map(t => h("th", {}, t)))), h("tbody", {}, fileRows)));
+  const chRows = F.channels.map((c, i) => h("tr", {},
+    h("td", {}, h("input", { type: "text", value: c.name, size: 14, "aria-label": "Channel name", onchange: ev => flowEdit(() => { c.name = ev.target.value.trim(); }) })),
+    h("td", {}, flowSelect(X.channel_kinds, c.kind, "Channel kind", v => flowEdit(() => { c.kind = v; }))),
+    h("td", {}, h("input", { type: "text", value: c.ref, size: 36, "aria-label": "Channel reference (skill name, folder or command)", onchange: ev => flowEdit(() => { c.ref = ev.target.value.trim(); }) })),
+    h("td", {}, flowSelect(X.channel_modes, c.mode, "Channel mode", v => flowEdit(() => { c.mode = v; }))),
+    h("td", {}, h("button", { type: "button", onclick: () => flowEdit(() => { F.channels.splice(i, 1); }) }, "Remove"))));
+  const channels = F.settings.doc_channels === "auto" ? h("div", { class: "note" }, "Channels: auto, the agent looks for them itself.") :
+    h("div", {}, h("div", { class: "kind-title" }, `Documentation channels (${X.channels_name})`),
+      h("table", {}, h("thead", {}, h("tr", {}, ["name", "kind", "reference", "mode", ""].map(t => h("th", {}, t)))), h("tbody", {}, chRows)),
+      h("button", { type: "button", onclick: () => flowEdit(() => { F.channels.push({ name: "", kind: "folder", ref: "", mode: "read" }); }) }, "Add channel"));
+  return h("div", {}, h("div", { class: "kind-title" }, "Flow settings"), settings, files, channels);
+}
 const fileNote = r => (r.title ? r.title[0].toUpperCase() + r.title.slice(1) : "File") + ". Loaded as one block, not split into rules.";
 function ruleRow(r) {
   const locked = levelLocked(r), on = isIn(r);
@@ -413,7 +465,7 @@ function ruleRow(r) {
     h("td", {}, h("div", {}, h("span", { class: "id" }, r.kind === "rule" ? ruleName(r) : fileName(r)), tags(r)),
       h("div", { class: "sub" }, r.kind === "rule" ? (r.summary || r.source) : fileNote(r)), h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline ? levelSelect(levelOf(r), `Load level of ${r.id}`, levelLocked(r) && "Required rule (safety, routing): it is always loaded.",
-      v => setLevel([r], "ids", r.id, v), false, r.switch) : null),
+      v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),
     h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"));
 }
 
@@ -439,7 +491,8 @@ function subsection(child, part, parent) {
     h("span", { class: "title" }, child.title), h("span", { class: "grow" }),
     rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`) : null),
     child.summary ? h("div", { class: "note" }, child.summary) : null,
-    rowsFor("Rules", rules.map(ruleRow)), rowsFor("Skill actions", actions.map(actionRow)), rowsFor("Options", opts.map(optionRow)));
+    rowsFor("Rules", rules.map(ruleRow)), rowsFor("Skill actions", actions.map(actionRow)), rowsFor("Options", opts.map(optionRow)),
+    child.id === "flow.mode" ? flowPanel() : null);
 }
 
 function featureSection(top, partOf) {
@@ -738,7 +791,7 @@ async function save() {
   const btn = document.getElementById("save"); btn.disabled = true; btn.textContent = "Saving...";
   try {
     const r = await api("/api/save", body());
-    S.saveResult = r; S.dirty = false; S.preview = r.preview; S.serverErrors = []; S.serverRowErrors = {}; S.base = snapshot();
+    S.saveResult = r; S.dirty = false; S.flowDirty = false; S.preview = r.preview; S.serverErrors = []; S.serverRowErrors = {}; S.base = snapshot();
     S.finished = true; clearInterval(S.pinger);                          // the server stops a moment after a save
   } catch (e) {
     S.saveResult = null; S.serverErrors = [e.message, ...(e.details || [])];

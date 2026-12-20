@@ -37,6 +37,10 @@
       "what": "How to write to people who answer slowly or read a foreign language badly. Ask only what blocks; for cheap-to-change things send a one-line notice with a default, not a question. Read before drafting any message that asks others something."
     },
     {
+      "path": "defaults/rules/FLOW-PIPELINE.md",
+      "what": "The gated working pipeline for non-trivial tasks - one rule per step, every step a switch behind the master switch."
+    },
+    {
       "path": "defaults/rules/FLOWS.md",
       "what": "One flow per task type (feature, bug, refactor, review, docs, big task) with research gate, closure evidence and file-based handoff for large work."
     },
@@ -201,6 +205,10 @@
       "what": "Jak działa sekcja Visual (machine-wide) i sox visual: co przełącza, jakie klucze zmienia, jak wyłączyć lot-map zostawiając kropki Flow"
     },
     {
+      "path": "docs/specs/flow-pipeline/SPEC.md",
+      "what": "Sekcja Flow w configuratorze - 20 kroków od Documentation inject do Summary, pliki INTENTION, SPEC, PLAN, SUMMARY, każdy krok wyłączalny, polityka zapisu plików i kanały dokumentacji per projekt."
+    },
+    {
       "path": "docs/specs/planning-pipeline/SPEC.md",
       "what": "Planowanie w trzech tanich etapach (formularz, research, sprawdzenie interpretacji) na wspólnym schemacie rejestru i wspólnym runnerze z pipeline'em review."
     },
@@ -363,6 +371,10 @@
       "what": "Reply profile for reports and answers to the owner"
     },
     {
+      "path": "defaults/preferences/flow/flow.json",
+      "what": "The gated working pipeline for non-trivial tasks (intention, spec, plan, review)"
+    },
+    {
       "path": "docs/IMPROVEMENTS.json",
       "what": "Machine-readable list of AI workflow improvements and their status"
     }
@@ -387,6 +399,12 @@
       "what": "Explain a change or mechanism to the owner in plain language with UCE sections and Mermaid. Use on /explain or \"wyjaśnij zmianę\", \"jak to działa\"."
     },
     {
+      "name": "flow",
+      "path": "skills/flow",
+      "for": "claude+codex",
+      "what": "Run the Flow pipeline for a task - documentation inject, translator, surveys, INTENTION, SPEC and PLAN files, design checks, build, tests, review checks, review, documentation update, SUMMARY. Use on /sox flow, when the owner asks for the full gated way of working, or when the Flow master switch is on and the task is non-trivial."
+    },
+    {
       "name": "memory-review",
       "path": "skills/memory-review",
       "for": "claude+codex",
@@ -409,12 +427,6 @@
       "path": "skills/spec",
       "for": "claude+codex",
       "what": "Interview with one form before non-trivial work, ending with a SPEC.md file (goal, out of scope, decisions, acceptance criteria, edge cases, verification). Use on /spec or when a task is larger than about an hour, touches architecture, data, saves, payments or auth, or the requirements are unclear. Not for small fixes or one-off scripts."
-    },
-    {
-      "name": "staged-delivery",
-      "path": "skills/staged-delivery",
-      "for": "claude+codex",
-      "what": "Work profile for non-trivial work in seven stages - survey and discussion, borrowed-over-invented analysis, approach analysis, phased SPEC.md, iterative implementation, check of the result against the spec, functional review. Use on /sox staged-delivery or when the owner wants the full, gated way of working."
     },
     {
       "name": "token-efficient-code",
@@ -601,6 +613,10 @@
       "what": "Feature tree of the configurator: groups rules by what they do, not by where they live."
     },
     {
+      "path": "core/flowcfg.py",
+      "what": "Flow settings of a project (docs/specs/flow-pipeline/SPEC.md): where the pipeline files go, which documentation channels exist,"
+    },
+    {
       "path": "core/flowdoc.py",
       "what": "Render docs/FLOW.md (Polish): the main flow table, layer order, sox commands and directory map, from the real data."
     },
@@ -715,6 +731,10 @@
     {
       "path": "tests/test_flow.py",
       "what": "Tests for the flow table, adapters, preference indexes and the initializer budget (core/core.py, core/sox)."
+    },
+    {
+      "path": "tests/test_flow_pipeline.py",
+      "what": "Tests for the Flow pipeline (docs/specs/flow-pipeline/SPEC.md): rule atoms and switches, compiled output, settings, file paths, channels."
     },
     {
       "path": "tests/test_flowdoc.py",

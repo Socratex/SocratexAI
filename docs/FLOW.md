@@ -60,6 +60,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox config resolve` | write state/effective.json |
 | `sox flow show` | print the steps in order |
 | `sox flow check` | exit 1 when a step points to a missing stage, role, rule or tool, or the grammar is broken |
+| `sox flow paths` | where a Flow pipeline file goes for a project (flow-files.json policy, default docs/tasks/) |
 | `sox flow doc` | write docs/FLOW.md (what to run when) from the flow table, commands and directory map |
 | `sox index` | regenerate INDEX.json from files and module manifests |
 | `sox install` | generate targets/ and plan, check or apply the agent config install |

@@ -24,6 +24,7 @@ import compiler
 import core
 import delivery
 import features
+import flowcfg
 import knowledge
 import options
 import visual
@@ -95,7 +96,7 @@ class Session:
         out, tree = [], features.load(self.root)
         for scope, items in (("global", wide), ("project", mine)):
             for item in items:
-                if item["text"] is None or item["source"] == "(config) actions":
+                if item["text"] is None or item["source"] in ("(config) actions", "(config) flow"):
                     continue
                 chars = len(item["text"])
                 row = {"scope": scope, "layer": item.get("layer", "global"), "source": _label(item["source"], self.base),
@@ -153,6 +154,7 @@ class Session:
         return {"visual": self.visual_state(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
+                "flow": self.flow_state(values),
                 "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
 
     # ----- visual switches (machine-wide, phase 7) -----
@@ -303,6 +305,67 @@ class Session:
             raise ApiError(400, "body must be {name, action: install|remove}")
         return body["name"], body["action"]
 
+    # ----- Flow settings (docs/specs/flow-pipeline/SPEC.md) -----
+
+    @property
+    def data_dir(self) -> Path:
+        return self.config_path.parent
+
+    def flow_state(self, values: dict | None = None) -> dict:
+        """What the Flow panel edits: the two settings, the file policy per kind and the documentation channels."""
+        try:
+            values = values if values is not None else compiler.config_values(self._argument(), self.root)
+            return {"error": None, "settings": flowcfg.settings(values), "master": flowcfg.master_on(values, self.root),
+                    "files": flowcfg.load_policy(self.data_dir), "channels": flowcfg.load_channels(self.data_dir),
+                    "kinds": list(flowcfg.KINDS), "where": list(flowcfg.WHERE), "commit": list(flowcfg.COMMIT),
+                    "small_tasks": list(flowcfg.SMALL_TASKS), "doc_channels": list(flowcfg.CHANNEL_MODES),
+                    "channel_kinds": list(flowcfg.CHANNEL_KINDS), "channel_modes": list(flowcfg.CHANNEL_RW),
+                    "defaults": flowcfg.DEFAULT_PATHS, "files_name": flowcfg.FILES_NAME, "channels_name": flowcfg.CHANNELS_NAME}
+        except (flowcfg.FlowCfgError, compiler.CompileError) as exc:
+            return {"error": str(exc), "settings": {"small_tasks": flowcfg.DEFAULT_SMALL, "doc_channels": flowcfg.DEFAULT_CHANNELS},
+                    "master": False, "files": {}, "channels": [], "kinds": list(flowcfg.KINDS), "where": list(flowcfg.WHERE),
+                    "commit": list(flowcfg.COMMIT), "small_tasks": list(flowcfg.SMALL_TASKS), "doc_channels": list(flowcfg.CHANNEL_MODES),
+                    "channel_kinds": list(flowcfg.CHANNEL_KINDS), "channel_modes": list(flowcfg.CHANNEL_RW),
+                    "defaults": flowcfg.DEFAULT_PATHS, "files_name": flowcfg.FILES_NAME, "channels_name": flowcfg.CHANNELS_NAME}
+
+    @staticmethod
+    def _flow_payload(body: object) -> dict | None:
+        """The optional `flow` part of a save: {small_tasks, doc_channels, files, channels}; any part may be absent (not changed)."""
+        flow = body.get("flow") if isinstance(body, dict) else None
+        if flow is None:
+            return None
+        if not isinstance(flow, dict) or set(flow) - {"small_tasks", "doc_channels", "files", "channels"}:
+            raise ApiError(400, "flow must be {small_tasks, doc_channels, files, channels}")
+        problems = []
+        if flow.get("small_tasks", flowcfg.DEFAULT_SMALL) not in flowcfg.SMALL_TASKS:
+            problems.append(f"flow.small_tasks must be one of {list(flowcfg.SMALL_TASKS)}")
+        if flow.get("doc_channels", flowcfg.DEFAULT_CHANNELS) not in flowcfg.CHANNEL_MODES:
+            problems.append(f"flow.doc_channels must be one of {list(flowcfg.CHANNEL_MODES)}")
+        if flow.get("files") is not None:
+            problems += flowcfg.validate_policy({"files": flow["files"]}) if isinstance(flow["files"], dict) else ["flow.files must be an object"]
+        if flow.get("channels") is not None:
+            problems += flowcfg.validate_channels({"channels": flow["channels"]}) if isinstance(flow["channels"], list) else ["flow.channels must be a list"]
+        if problems:
+            raise ApiError(422, "the Flow settings are not valid", problems)
+        return flow
+
+    def _write_flow(self, flow: dict, data: dict) -> list[tuple[Path, str | None]]:
+        """Put the Flow settings into the config `data` and write the two project files; returns (path, old text) to restore."""
+        data["flow"] = {**(data.get("flow") if isinstance(data.get("flow"), dict) else {}),
+                        **{k: flow[k] for k in ("small_tasks", "doc_channels") if k in flow}}
+        written = []
+        for key, name, schema, field in (("files", flowcfg.FILES_NAME, flowcfg.FILES_SCHEMA, "files"),
+                                         ("channels", flowcfg.CHANNELS_NAME, flowcfg.CHANNELS_SCHEMA, "channels")):
+            if flow.get(key) is None:
+                continue
+            path = self.data_dir / name
+            old = path.read_text(encoding="utf-8") if path.is_file() else None
+            text = json.dumps({"schema": schema, field: flow[key]}, indent=2, ensure_ascii=False) + "\n"
+            if text != old:
+                compiler._atomic_write(path, text)
+                written.append((path, old))
+        return written
+
     # ----- preview and save -----
 
     def _read_payload(self, body: object) -> tuple[dict, list[str] | None, dict | None, dict | None]:
@@ -356,6 +419,7 @@ class Session:
 
     def save(self, body: object) -> dict:
         choice, acts, load, gload = self._read_payload(body)
+        flow = self._flow_payload(body)
         if not self.project_json.is_file():
             raise ApiError(409, f"project '{self.key}' has no local/projects/{self.key}/project.json; run `sox project init` first")
         check = self.preview(body)
@@ -378,6 +442,7 @@ class Session:
             data["compile"]["load"] = load
         if acts is not None:
             data["compile"]["actions"] = {"enabled": list(dict.fromkeys(acts))}
+        flow_written = self._write_flow(flow, data) if flow is not None else []
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         wide_path = self.base / "local" / "overrides" / "config.json"
         wide_old = wide_path.read_text(encoding="utf-8") if wide_path.is_file() else None
@@ -393,6 +458,8 @@ class Session:
         except (core.ConfigError, compiler.CompileError) as exc:
             self._restore(path, old_text)
             self._restore(wide_path, wide_old)
+            for flow_path, flow_old in flow_written:
+                self._restore(flow_path, flow_old)
             raise ApiError(422, "the saved config did not compile; the old file was restored", [str(exc)]) from exc
         link = None
         target = self.repo / delivery.LINK_NAME
