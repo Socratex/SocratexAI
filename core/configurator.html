@@ -14,7 +14,8 @@
   --indent-rows: 26px;       /* rules table and its headings, inside the sub-category */
   --shade-sub: rgba(0,0,0,.045);   /* background darkening of a sub-category */
   --shade-rows: rgba(0,0,0,.05);   /* extra darkening of the rules table (stacks on the sub-category) */
-  --col-name: 380px;         /* width of the name column: controls sit right after it, in one vertical line */
+  --cell-x: 8px; --cell-y: 3px;   /* cell padding of every table */
+  --col-name: 250px;         /* width of the name column: controls sit right after it, in one vertical line */
   --title-w: 300px;          /* width of a section title before its control */
   --bar-sub: 4px;            /* coloured left bar of a sub-category (colour = its category) */
 }
@@ -96,8 +97,10 @@ dialog h2 { font-size: 15px; margin: 0 0 6px; } dialog p { margin: 0 0 14px; col
 dialog .actions-row { justify-content: flex-end; }
 details details > summary .title { font-weight: 550; }
 table { border-collapse: collapse; width: 100%; }
-td { padding: 6px 10px; border-top: 1px solid var(--line); vertical-align: top; }
-td.check { width: 34px; text-align: center; }
+td { padding: var(--cell-y) var(--cell-x); border-top: 1px solid var(--line); vertical-align: top; }
+td.check { width: 28px; text-align: center; }
+td.badges { white-space: nowrap; text-align: left; }
+td.badges .tag:first-child { margin-left: 0; }
 td.tok { width: 80px; text-align: right; white-space: nowrap; color: var(--muted); }
 td .id { font-weight: 600; } td .sub { color: var(--muted); font-size: 12.5px; }
 tr.locked td { background: var(--lock); }
@@ -131,8 +134,9 @@ select.level.always { border-color: var(--ok); } select.level.off { border-color
 .flow-panel .autopath { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .flow-panel th { padding: 4px 10px; text-align: left; font-weight: 600; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .flow-panel input[type=text] { width: 100%; min-width: 120px; }
-td.lvl { width: 110px; white-space: nowrap; }
-tr[data-id] > td:not(.check):not(.lvl):not(.tok) { min-width: min(var(--col-name), 40vw); max-width: 560px; }
+td.lvl { width: 1%; white-space: nowrap; }
+table.rows { width: auto; max-width: 100%; }                                         /* compact: columns take only their minimum, no stretching over the page */
+tr[data-id] > td.name { width: 1%; min-width: min(var(--col-name), 40vw); max-width: 560px; }   /* minimum only: grows with the longest name */
 summary .title { min-width: var(--title-w); }
 summary .grow { flex: 0 0 0; }
 details details > summary .title { min-width: calc(var(--title-w) - var(--indent-sub) - var(--bar-sub)); }
@@ -538,11 +542,12 @@ function ruleRow(r) {
   const locked = levelLocked(r), on = isIn(r);
   const dormant = isDormant(r);
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id },
-    h("td", {}, h("div", {}, h("span", { class: "id", title: (r.kind === "rule" ? "📜 " + (r.summary || r.source) : "📄 " + fileNote(r)) }, r.kind === "rule" ? ruleName(r) : fileName(r)), tags(r)),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: (r.kind === "rule" ? "📜 " + (r.summary || r.source) : "📄 " + fileNote(r)) }, r.kind === "rule" ? ruleName(r) : fileName(r))),
       h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
       v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),
-    h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"));
+    h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"),
+    h("td", { class: "badges" }, tags(r)));
 }
 
 // A feature node mixes machine-wide and project rows, so its level is written per rule id (each scope in its own layer).
@@ -573,12 +578,12 @@ function ruleSub(child, part, parent) {
   const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
   return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
     rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`, true) : null,
-    rules.length ? h("table", {}, h("tbody", {}, rules.map(ruleRow))) : null,
+    rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
     child.id === "flow.mode" ? flowPanel() : null);
 }
 function kindSub(parent, icon, title, summary, rows, rowFn) {
   return rows.length ? subBlock(parent + "/" + title, icon, title, summary, h("span", { class: "chip" }, String(rows.length)),
-    h("table", {}, h("tbody", {}, rows.map(rowFn)))) : null;
+    h("table", { class: "rows" }, h("tbody", {}, rows.map(rowFn)))) : null;
 }
 
 function featureSection(top, partOf) {
@@ -602,7 +607,7 @@ function actionRow(x) {
     h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
       title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
       onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
-    h("td", {}, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, "/sox " + x.id)), h("div", { class: "errmsg" })),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, "/sox " + x.id)), h("div", { class: "errmsg" })),
     h("td", { class: "tok" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger"));
 }
 
@@ -672,10 +677,11 @@ function hookRow(r) {
     onchange: e => { O.hooks[r.id] = e.target.checked; O.result = null; renderOptions(); } });
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id },
     h("td", { class: "check" }, box),
-    h("td", {}, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title), optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null)),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title))),
     h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off",
       !locked && (r.origin === "project" && O.hooks[r.id] !== null) ? h("div", {}, h("button", { class: "linkish", title: "↩️ Drop the project switch.\n✅ Default applies again.",
-        onclick: () => { O.hooks[r.id] = null; O.result = null; renderOptions(); } }, "default")) : null));
+        onclick: () => { O.hooks[r.id] = null; O.result = null; renderOptions(); } }, "default")) : null),
+    h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
 }
 function variantPicker(r) {
   const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "🧩 Variant the profile's tools use.\n(none): the folder they run in.",
@@ -692,9 +698,10 @@ function optionRow(r) {
     onchange: e => setOption(r, e.target.checked) });
   return h("tr", { class: on ? "" : "off", "data-id": r.id },
     h("td", { class: "check" }, box),
-    h("td", {}, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title), optionTags(r)), r.variants && r.variants.length ? variantPicker(r) : null),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), r.variants && r.variants.length ? variantPicker(r) : null),
     h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Context cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
-      r.context && r.context !== "unknown" ? `context cost: ${r.context}` : ""));
+      r.context && r.context !== "unknown" ? `context cost: ${r.context}` : ""),
+    h("td", { class: "badges" }, optionTags(r)));
 }
 function packRow(r) {
   const state = r.enabled === null ? "state unknown" : r.enabled ? "installed" : "not installed";
@@ -702,9 +709,10 @@ function packRow(r) {
     onclick: () => packAction(r, action) }, label);
   return h("tr", { "data-id": r.id },
     h("td", { class: "check" }),
-    h("td", {}, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, r.title), optionTags(r), h("span", { class: "tag" }, state))),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, r.title))),
     h("td", { class: "tok" }, btn("install", "Plan install", r.can_install, "This pack has no install script."),
-      btn("remove", "Plan remove", r.can_remove, "This pack has no remove script.")));
+      btn("remove", "Plan remove", r.can_remove, "This pack has no remove script.")),
+    h("td", { class: "badges" }, optionTags(r), h("span", { class: "tag" }, state)));
 }
 async function packAction(r, action) {
   O.packBusy = r.id; O.error = null; renderOptions();
@@ -811,7 +819,7 @@ function visualRow(r) {
   const differs = r.toggle && (r.state === "on" || r.state === "off") && (r.state === "on") !== !!want;
   return h("tr", { class: (r.toggle ? "" : "locked ") + (want === false ? "off" : ""), "data-id": r.id },
     h("td", { class: "check" }, r.toggle ? box : null),
-    h("td", {}, h("div", {}, h("span", { class: "id", title: "🎛️ " + r.description + "\n" + r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "") }, r.title), h("span", { class: "tag" }, r.kind), deps),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🎛️ " + r.description + "\n" + r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "") }, r.title), h("span", { class: "tag" }, r.kind), deps),
       r.state === "not-installed" ? h("div", { class: "errmsg" }, "Not installed. Install by hand: " + (r.install.length ? r.install.join("  ;  ") : "no command known")) : null,
       r.note && r.state !== "not-installed" ? h("div", { class: "sub" }, r.note) : null),
     h("td", { class: "tok" }, h("span", { class: "chip " + (r.state === "on" ? "ok" : r.state === "not-installed" ? "warn" : "") }, "now: " + STATE_LABEL[r.state]),
