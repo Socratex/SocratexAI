@@ -9,7 +9,6 @@
   },
   "when_to_use": "Verbose Git, search or build output needs shortening (rejected as a default).",
   "status": "rejected",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

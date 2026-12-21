@@ -318,8 +318,8 @@ def flat(values: dict, prefix: str = "") -> dict:
 def test_layer_order_has_adapter_between_defaults_and_local(shipped):
     root, project = shipped
     names = [l["name"] for l in core.layers(project, root)]
-    # three preference indexes and defaults/config.json are all "defaults", then the adapter, then the owner layers
-    assert names == ["defaults"] * 4 + ["adapter", "local", "project", "project-private"]
+    # four preference indexes and the defaults config file are all "defaults", then the adapter, then the owner layers
+    assert names == ["defaults"] * 5 + ["adapter", "local", "project", "project-private"]
 
 
 def test_adapter_layer_is_below_local_and_above_defaults(shipped):

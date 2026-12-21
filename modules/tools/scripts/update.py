@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import actions  # noqa: E402
+import update_actions  # noqa: E402
 import subrepos  # noqa: E402
 
 
@@ -32,7 +32,7 @@ def update_self() -> int:
         print(f"[error  ] SocratexAI: pull failed ({(done.stderr or done.stdout).strip()[:200]})")
         return 1
     print(f"[ok     ] SocratexAI: {done.stdout.strip().splitlines()[-1] if done.stdout.strip() else 'done'}")
-    pending = actions.brief_line(ROOT)
+    pending = update_actions.brief_line(ROOT)
     if pending:
         print(pending)
     return 0

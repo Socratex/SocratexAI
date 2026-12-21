@@ -9,7 +9,6 @@
   },
   "when_to_use": "A local model runtime for zero-token local chat (used only by the Nexus voice assistant).",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

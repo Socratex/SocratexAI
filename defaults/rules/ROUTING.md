@@ -2,21 +2,24 @@
 type: rules
 title: AI model routing and feedback loop
 description: Which model and effort to use, when to delegate or escalate, risk-based verification and the outcome log.
-updated: 2026-12-02
+updated: 2026-12-16
 ---
 
 # 🤖 AI model routing
 
+<!-- rule: routing.intro -->
 Source of truth: `defaults/ROUTING.json` (mirrored by `claude/agents/*.md` and `codex/agents/*.toml`, checked by `modules/tools/scripts/tests`). A project overrides tiers with the config key `routing.tier_overrides` (the one path; `.ai/ROUTING.json` is deprecated, `sox project check` warns). Aliases, not pinned model IDs.
 
+<!-- rule: routing.principles -->
 ## 🧭 Principles
 - Plan once with the expensive tier, execute with the cheaper tier, verify with a deterministic gate before trusting the result.
 - Send predictable, well-specified steps to the cheapest tier that passes the gate; escalate only the ambiguous remainder.
 - Escalate on evidence: a failed gate or a blocked report moves the task one tier up with the evidence; after two failed attempts on a tier, stop and move up or ask the owner.
 - Review runs in a separate context from the implementation.
-- The session is a router and ALWAYS delegates (owner decision 2026-11-20, replaces the small-things exception of 2026-11-19): it plans, delegates to the tier agents (`scout`, `implementer`, `planner`, `reviewer`; for Codex as main agent `socratex_*`), then integrates and verifies. It does no search, implementation, test run, log reading or review itself. It acts directly only for: answering the owner, simple edits it already fully understands (judged by complexity, not line count), the finalizer/commit, and integrating results. Complex tasks (multi-file, several steps, design, many edge cases) are always delegated. A brief longer than the work is not an excuse; write the short brief. Start delegating at the first step of the first task of a session, not after a reminder. One level of delegation, exact ownership, no full-history forks.
+- The session is a router (owner decision 2026-12-16; replaces ALWAYS delegates of 2026-11-20, which made subagents 46% of the cost): it plans, integrates and verifies, and delegates by cost rather than by habit. Delegate when the work needs more than about 5 tool calls, produces big or unknown-size output (logs, tests, wide search, big diffs), is independent and can run in parallel, or needs another tier (plan, review). Why it pays: the router carries about 130-180k tokens of context, so every router turn is rent on all of it, while a fresh subagent context is small. Why it can lose: each subagent pays its own start (tools, rules) and its handoff can drop detail. Do it yourself: answering the owner, edits in known files, 1-5 tool calls, a brief longer than the work, the finalizer and commit. One subagent per task, not per step; continue it with SendMessage instead of starting a second one; its report is at most 20 lines (no dumps, no full file contents). Log reading: `logdig.py` first, `scout` only for many logs or cross-file questions (`defaults/rules/WORKFLOW-DETAILS.md`). One level of delegation, exact ownership, no full-history forks.
 - Watch the mix: high or top tier above about 15 percent of tasks means routing is too conservative.
 
+<!-- rule: routing.tiers -->
 ## 🪜 Tiers
 | Tier | Claude | Codex | Use for |
 | --- | --- | --- | --- |
@@ -35,18 +38,22 @@ Source of truth: `defaults/ROUTING.json` (mirrored by `claude/agents/*.md` and `
 - Deterministic scripts and the current agent come before delegation for tiny or mechanical work.
 - Effort per task type: `defaults/ROUTING.json` `effort_by_task_type`.
 
+<!-- rule: routing.verification-by-risk -->
 ## 🧪 Verification by risk
 - `modules/tools/scripts/risk_score.py` scores the diff (never the model): sensitive paths, size, code without test changes, cheap tier or retry, learned rules. Default rules: `defaults/RISK-RULES.json`; a project overrides with `.ai/RISK-RULES.json`.
 - LIGHT 0-2: fast gate of the changed area. STANDARD 3-5: plus the full project quality gate. FULL 6+: plus an independent `reviewer` on diff and spec and a manual-check request.
 - A level may be raised by hand, never lowered below the script. Status: report-only until the owner switches it on in the project's stop gate.
 
+<!-- rule: routing.feedback-loop -->
 ## 🔁 Feedback loop
 - Every finished task appends one line to the project's `logs/routing_log.jsonl`: `modules/tools/scripts/routing_log.py --type <type> --tier <tier> --first-pass yes|no --fixes N --commit HEAD`. A fix of an earlier task's bug adds `--regression-of <ref>`.
 - Weekly (or inside `usage-optimize`): `modules/tools/scripts/routing_stats.py --out logs/routing_stats_<date>.md`. It only proposes (tier up or down per task type, lower effort, risk points per area, high-tier share), with at least 10 tasks per group. Proposals go to the owner in one form; approved ones change `ROUTING.json` or `RISK-RULES.json` after a backup. Design: `docs/ROUTER-LOOP.md`.
 
+<!-- rule: routing.top-tier-needs-owner -->
 ## 🔝 Top tier needs owner approval
 Never automatic, not in unattended runs (AUTO), not in the task queue or bridge, and not because a task is critical. Explain why the high tier is not enough (attempts, evidence, exact scope, expected cost and gain), ask, and wait for an explicit yes. Approval covers analysis only, not implementation, extra agents or xhigh effort.
 
+<!-- rule: routing.load-balancing-with-a -->
 ## ⚖️ Load balancing with a second agent (optional; owner decision 2026-11-19, made opt-in 2026-11-23)
 Applies only when a second agent is enabled in config (today `codex.enabled`; `sox config show`). Default is `solo`: one main agent, nothing here applies and nothing breaks. With a second agent, the main agent (the one running the session) is the lead for code and anything mathematical and the second agent is its subcontractor, so load and limits are shared. The main agent writes the brief, gives the orders, integrates and verifies. The subcontractor follows the brief and the parent's instructions, reports with a status (DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT, BLOCKED) and never commits, pushes or finalizes.
 - Standing rule (second agent enabled): the main agent splits every task before starting, and sends every part from the delegable list below to the second agent. Tests (running suites, gates, long builds), reviews and other expensive work that needs no decision go to the second agent by default; the main agent keeps decisions, code and maths. No small-things exception (owner decision 2026-11-20).
@@ -65,13 +72,11 @@ Applies only when a second agent is enabled in config (today `codex.enabled`; `s
 - A second agent's result is a lead, not proof: the main agent checks it with the gate. Art is judged by the owner.
 - Client or sensitive data goes to the second vendor only if the project allows it.
 
+<!-- rule: routing.subcontractor-specifics -->
 ## 🧩 Subcontractor specifics (second agent)
 - Parent owns integration, task-ledger updates and finalization. Delegates never commit, push, finalize, start unattended loops or mark tasks complete.
 - Tests, gates, architecture approvals and owner acceptance are never relaxed by routing.
 
+<!-- rule: routing.progress-rows -->
 ## 📊 Progress rows
-- The mod `claude/mods/task-bar` draws one row per running task above the chat; `modules/tools/scripts/progress.py` is the single writer API (never write its files by hand).
-- Router: after the plan run `progress.py start --title <short> --steps <PROGRESS_STEPS joined by commas>` and keep the printed id; one task = one id.
-- Pass the id in every delegate brief (delegates only update the label with `step --no-advance`).
-- After each reported step run `progress.py step --id <id>`; before the commit run `progress.py finish --id <id>`. A failed gate or abandoned task: `fail`, the owner decides.
-- No ETA, only done/total and the current step.
+- Optional pack `progress` (disabled by default; `sox pack show progress`). Not part of the core flow.

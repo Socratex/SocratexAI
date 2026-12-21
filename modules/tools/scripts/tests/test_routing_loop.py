@@ -130,6 +130,13 @@ class LayeredRulesTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 risk.build_rules(Path(folder), [], ["missing.json"])
 
+    def test_profile_without_risk_rules_is_skipped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "profiles" / "other").mkdir(parents=True)
+            default = self.write(folder, "default.json", RULES)
+            rules = risk.build_rules(Path(folder), ["other"], [], default, Path(folder) / "profiles")
+            self.assertEqual(rules, RULES)
+
     def test_legacy_ai_file_replaces_everything_only_without_layered_keys(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

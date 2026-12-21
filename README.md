@@ -370,7 +370,7 @@ core/sox project migrate <project> --to repo|local [--write]   # move the projec
 A manifest per item in `modules/extensions/<name>.json` (yours in `local/extensions/<name>.json`, which wins).  
 Kinds: `ref` (read-only reference, never run), `install` (changes the agent config), `note` (recommendation only).  
 Enabling is plain config: the key `extensions` lists the enabled names.  
-Manifests with `default_enabled` seed it, and each layer can `$append` or `$remove`.  
+Entries with `default: true` in `defaults/configurator.json` seed it, and each layer can `$append` or `$remove`.  
 The enabled ones cost one line each at session start.
 
 ```bash
@@ -519,7 +519,8 @@ SocratexAI/
 
 ## 🏷️ Version history
 
-🏷️ Version 3.0 (tag `v3.0`): core, defaults, modules, targets, state and local layers.  
+🏷️ Version 4.0 (tag `v4.0`, name `module`): compiled instructions per project, rule atoms with ids, one `sox` skill, HTML configurator.  
+Earlier: version 3.0 (tag `v3.0`): core, defaults, modules, targets, state and local layers.  
 The flow, safety rules, adapters and extensions are data you can override per project.  
 Earlier tags: `v2.0` (global core, legacy pipeline removed), `v1.2` (last version with the legacy pipeline, branch `legacy`).
 

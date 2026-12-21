@@ -1,0 +1,314 @@
+{
+  "schema": "socratex-standards/v1",
+  "standards": {
+    "architecture": {
+      "title": "SocratexArchitecture (ADIV)",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "extension": "socratex-architecture"
+    },
+    "style": {
+      "title": "SocratexCodeStyle + SocratexNaming",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "extension": "socratex-code-style"
+    }
+  },
+  "modules": [
+    {
+      "id": "architecture.layers",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "The four layers; Layout; Where each kind of class goes",
+      "what": "Four layers per business context, folder layout, class-to-layer table.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "yes"
+    },
+    {
+      "id": "architecture.contexts",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Layout (contexts, sub-domains, Shared, Common)",
+      "what": "Business contexts, sub-domain folders, Shared and Common rules.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "architecture.ports-in-domain",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "The four layers (ports)",
+      "what": "Interfaces of boundaries live in Domain, implementations in Infrastructure.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "architecture.import-rules",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Import rules",
+      "what": "Who may import whom; context edges allow-listed with reasons.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "yes"
+    },
+    {
+      "id": "architecture.composition",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Composition",
+      "what": "Routes file and service provider per context, console commands as View, tests survive moves.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "architecture.read-path",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Read path",
+      "what": "Queries may skip the domain: a read handler reads through a read port and returns view data; the write path keeps the full domain.",
+      "depends_on": [
+        "architecture.layers",
+        "architecture.ports-in-domain"
+      ],
+      "conflicts_with": [],
+      "checkable": "review"
+    },
+    {
+      "id": "architecture.anti-corruption",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Anti-corruption at the boundary",
+      "what": "A foreign system's shapes stop in Infrastructure; a translator maps them to domain types before they go inward.",
+      "depends_on": [
+        "architecture.ports-in-domain"
+      ],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "architecture.domain-events",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Domain events (opt-in)",
+      "what": "A business fact is a past-tense event raised in Domain; handlers in Application react. Off by default.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "review",
+      "opt_in": true
+    },
+    {
+      "id": "architecture.aggregates",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "Aggregates (opt-in)",
+      "what": "Entities that change together form one aggregate with one root; outside code holds only the root. Off by default.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "review",
+      "opt_in": true
+    },
+    {
+      "id": "architecture.migration",
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "heading": "New project or new context; Migrating existing code",
+      "what": "How to start a context and how to migrate existing code.",
+      "depends_on": [
+        "architecture.layers"
+      ],
+      "conflicts_with": [],
+      "checkable": "review"
+    },
+    {
+      "id": "style.naming-roles",
+      "doc": "defaults/rules/SOCRATEX-NAMING.md",
+      "heading": "The rule; Regex for a guard test; Limits",
+      "what": "Class name ends in a role word, a bare noun is data, extra roles and data exceptions.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "yes"
+    },
+    {
+      "id": "style.naming-path-independence",
+      "doc": "defaults/rules/SOCRATEX-NAMING.md",
+      "heading": "Path independence",
+      "what": "Class name holds the full noun and the role, never relies on its folder.",
+      "depends_on": [
+        "style.naming-roles"
+      ],
+      "conflicts_with": [],
+      "checkable": "yes"
+    },
+    {
+      "id": "style.variable-names",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Names (variables, properties, parameters)",
+      "what": "Variables follow the same grammar: qualifier plus role word.",
+      "depends_on": [
+        "style.naming-roles"
+      ],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.method-verbs",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Names (methods)",
+      "what": "Explicit verb plus object, read and write verbs; vague verbs and of/for constructors flagged as weak names.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.no-wrappers",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Structure (wrappers, writes, splitting)",
+      "what": "No forwarding classes, writes as plain service methods, no base classes or command objects.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.read-write-split",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Structure (repositories)",
+      "what": "Reads and writes of one table are two classes; Writer for write-only tables.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "yes"
+    },
+    {
+      "id": "style.boundary-interfaces",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Structure (interfaces, unbuilt boundaries)",
+      "what": "Interfaces for boundaries only; unbuilt boundary built final with a loud body.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.pure-rule-classes",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Structure (Validator, Calculator, Policy)",
+      "what": "Pure rule classes split by job and injected.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.clock-and-money",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Structure (time, money)",
+      "what": "One injected Clock; immutable Money value object.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.refusal-envelope",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Structure (refusals)",
+      "what": "One shared answer object for a service that can say no.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.data-by-direction",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Structure (data classes)",
+      "what": "Data classes split by direction: Input, View, Row, Domain.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "yes"
+    },
+    {
+      "id": "style.role-folders",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Layout",
+      "what": "Vertical slices with role folders (welcome, often required); suffix matches the folder; the name stays complete without it.",
+      "depends_on": [],
+      "conflicts_with": [
+        "architecture.layers"
+      ],
+      "checkable": "yes"
+    },
+    {
+      "id": "style.formatting",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Formatting",
+      "what": "Explicit, deterministic, smallest-diff layout: one element per line, explicit local types, always blocks.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.comments-uce",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Comments",
+      "what": "Comments in UCE form, why not what, no dead code.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "partial"
+    },
+    {
+      "id": "style.tests",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Tests",
+      "what": "Tests describe behaviour; only guard tests are structural.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "review"
+    },
+    {
+      "id": "style.refactor",
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "heading": "Applying it to existing code",
+      "what": "No behaviour change, target first, class map, deterministic tools.",
+      "depends_on": [],
+      "conflicts_with": [],
+      "checkable": "review"
+    }
+  ],
+  "naming": {
+    "extra_roles": [
+      "Service",
+      "Repository",
+      "ReadRepository",
+      "WriteRepository",
+      "Client",
+      "Policy",
+      "Factory"
+    ],
+    "common_role_words": [
+      "Handler",
+      "Controller",
+      "Validator",
+      "Mapper",
+      "Calculator",
+      "Formatter",
+      "Builder",
+      "Writer",
+      "Reader",
+      "Parser",
+      "Manager",
+      "Helper",
+      "Util",
+      "Provider",
+      "Listener",
+      "Processor",
+      "Resolver",
+      "Generator",
+      "Dispatcher",
+      "Converter",
+      "Transformer",
+      "Checker",
+      "Loader"
+    ]
+  }
+}

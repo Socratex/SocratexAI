@@ -1,0 +1,26 @@
+id: braces-required
+language: csharp
+severity: warning
+message: "Control-flow body needs braces and its own line"
+rule:
+  any:
+    - kind: if_statement
+      has:
+        field: consequence
+        not:
+          kind: block
+    - kind: for_statement
+      has:
+        field: body
+        not:
+          kind: block
+    - kind: foreach_statement
+      has:
+        field: body
+        not:
+          kind: block
+    - kind: while_statement
+      has:
+        field: body
+        not:
+          kind: block

@@ -1,7 +1,7 @@
 {
   "purpose": "Schema of one extension manifest (modules/extensions/<name>.json shipped, local/extensions/<name>.json owner's), id socratex-extension/v1",
   "type": "object",
-  "required": ["schema", "name", "kind", "category", "source", "when_to_use", "status", "default_enabled", "context_cost", "risks"],
+  "required": ["schema", "name", "kind", "category", "source", "when_to_use", "status", "context_cost", "risks"],
   "additionalProperties": false,
   "properties": {
     "schema": {"type": "string", "enum": ["socratex-extension/v1"]},
@@ -22,7 +22,7 @@
     },
     "when_to_use": {"type": "string"},
     "status": {"type": "string", "enum": ["recommended", "trial", "adopted", "rejected"]},
-    "default_enabled": {"type": "boolean"},
+    "default_enabled": {"type": "boolean", "description": "Only for the owner's private manifests (local/extensions): a shipped extension has its default in defaults/configurator.json."},
     "context_cost": {
       "type": "object",
       "required": ["level", "note"],
@@ -40,7 +40,7 @@
     "name equals the file name without .json and is lower-case letters, digits and hyphens",
     "when_to_use is one sentence on one line, at most 200 characters",
     "source has a locator: url, path (a local file or folder of this repo) or id; with url or id it also has commit or version (the value 'unknown' is allowed and means not pinned yet)",
-    "kind ref: source.url (https) and source.commit (40 hex characters or 'unknown'), no install, default_enabled false",
+    "kind ref: source.url (https) and source.commit (40 hex characters or 'unknown'), no install, never enabled by default",
     "kind install: a non-empty install list of command strings; they run only with `sox ext install <name> --yes`, after a backup",
     "kind note: no install list",
     "ledger is the id of the matching entry in docs/IMPROVEMENTS.json"

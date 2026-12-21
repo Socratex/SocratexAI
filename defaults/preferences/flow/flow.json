@@ -1,0 +1,8 @@
+{
+  "schema": "socratex-preferences/v1",
+  "schema_version": 1,
+  "name": "flow",
+  "what": "The gated working pipeline for non-trivial tasks (intention, spec, plan, review)",
+  "load_when": "you reach a step of the Flow pipeline (the master rule above is always loaded; read the step rule before doing the step)",
+  "files": ["defaults/rules/FLOW-PIPELINE.md"]
+}

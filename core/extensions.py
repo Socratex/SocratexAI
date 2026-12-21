@@ -9,7 +9,7 @@ Kinds: `ref` read-only reference pack (never run), `install` plugin/MCP/mod/skil
 only with `install --yes`, after a backup), `note` recommendation only.
 
 Enabling is plain config: the config key `extensions` is the list of enabled names (core.py seeds it from every manifest
-with `default_enabled`, then the layers' $append/$remove apply). `enable` and `disable` edit that key in one layer file.
+with a default of true in defaults/configurator.json, then the layers' $append/$remove apply). `enable` and `disable` edit that key in one layer file.
 
 Stdlib only. Used by core/core.py, core/sox and modules/tools/scripts/subrepos.py.
 """
@@ -111,7 +111,7 @@ def validate_manifest(path: Path, data: object, root: Path | str | None = None) 
             errors.append(f"{path}: source.commit: must be 40 hex characters or '{UNKNOWN}'")
         if "install" in data:
             errors.append(f"{path}: install: a reference pack is never installed or run")
-        if data["default_enabled"]:
+        if data.get("default_enabled"):
             errors.append(f"{path}: default_enabled: must be false for kind ref")
     elif kind == "install":
         if not data.get("install"):
@@ -147,14 +147,25 @@ def load_manifests(root: Path | str | None = None, kinds: tuple[str, ...] | None
 
 
 def default_enabled(root: Path | str | None = None) -> list[str]:
-    """Names of the manifests with default_enabled, sorted: the base value of the config key `extensions`."""
-    return [name for name, manifest in load_manifests(root).items() if manifest["default_enabled"]]
+    """Names enabled by default, sorted: the base value of the config key `extensions`. The default of a shipped extension is its
+    entry in defaults/configurator.json; the owner's private manifest (local layer, no entry) carries its own `default_enabled`,
+    and so does a bare checkout without a manifest."""
+    import manifest
+    try:
+        chosen = manifest.option_defaults("extension", root)
+    except manifest.ManifestError as exc:
+        raise ExtensionError(str(exc)) from exc
+    return [name for name, meta in load_manifests(root).items()
+            if (chosen[name] if name in chosen and meta["_layer"] == "shipped" else bool(meta.get("default_enabled", False)))]
 
 
 def fingerprint(root: Path | str | None = None) -> dict | None:
     """One pseudo source for state/effective.json: a hash over all manifest files, so a changed manifest refreshes the cache."""
     digest = hashlib.sha256()
     seen = False
+    import manifest
+    if manifest.exists(root):                              # the defaults live there: a changed default refreshes the cache
+        digest.update(manifest.path(root).read_bytes() + b"\0")
     for layer, folder in manifest_dirs(root):
         for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
             digest.update(f"{layer}/{path.name}\0".encode() + path.read_bytes() + b"\0")

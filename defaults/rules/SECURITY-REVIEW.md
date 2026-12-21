@@ -5,6 +5,7 @@ description: Short security checklist for business and client projects; run only
 updated: 2026-11-16
 ---
 
+<!-- rule: security-review.main -->
 # 🔐 Security review
 
 Business and client projects only. Game projects get one security check on their roadmap before multiplayer or release, not per change.

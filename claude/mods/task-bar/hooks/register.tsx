@@ -98,7 +98,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     // Run the rest of the chain first (usage-band answers here without calling next on desktop),
-    // then stack our rows above whatever it returned.
+    // then stack our rows below whatever it returned (usage-band on top, rows right above the prompt).
     const original = await next(e)
     const rows = (await read($, rowsAtom)) ?? []
     // Optional parts never block the rows: any failure here means "not collapsed".
@@ -117,12 +117,12 @@ export const register: Register = on => {
       const { svg, width, height } = view === 'collapsed' ? collapsedSvg(rows) : desktopSvg(rows)
       return (
         <Box flexDirection="column">
+          {original}
           <Box flexDirection="row" alignItems="flex-start" width="100%" paddingX={1}>
             <Svg source={svg} alt={view === 'collapsed' ? summaryText(rows) : describe(rows)} width={width} height={height} />
             <Box flexGrow={1} />
             {Button ? <Button label={view === 'collapsed' ? '▼' : '▲'} onPress={press} /> : null}
           </Box>
-          {original}
         </Box>
       )
     }
@@ -131,6 +131,7 @@ export const register: Register = on => {
     const lines = view === 'collapsed' ? rows.slice(0, 1) : rows
     return (
       <Box flexDirection="column">
+        {original}
         {lines.map((r, i) => (
           <Box key={r.id} flexDirection="row" justifyContent="space-between" paddingX={1}>
             <Box flexDirection="row">
@@ -143,7 +144,6 @@ export const register: Register = on => {
             {i === 0 && Button ? <Button label={view === 'collapsed' ? '▼' : '▲'} onPress={press} /> : null}
           </Box>
         ))}
-        {original}
       </Box>
     )
   })

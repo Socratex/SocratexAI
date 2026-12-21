@@ -9,7 +9,6 @@
   },
   "when_to_use": "Closest match to a spatial code-review view (paid Visual Studio add-in, trial suggested).",
   "status": "recommended",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

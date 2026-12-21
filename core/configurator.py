@@ -1,0 +1,882 @@
+"""Configurator: `sox configure` serves one local page that edits the `compile` section of a project's config JSON
+(docs/specs/compiled-config/SPEC.md, phase 5; design notes in CONFIGURATOR.md).
+
+The page is generated from the config schema (core/config.schema.json) and the rule library; the server only reads the
+sources, previews a choice with the compiler's dry run (the same arithmetic as `sox compile --measure`), and on save writes
+the project's own config file, compiles, and refreshes a CLAUDE.local.md link only when the project already has one.
+
+Security: 127.0.0.1 only, no token (a local overlay on local files), Host and Origin checks, the config
+path is derived on the server (the client never sends a path), a request body limit, and a watchdog that ends the server when
+the page is closed (heartbeat), the config is saved, or nothing happens for `idle_timeout` seconds. Standard library only."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import actions as action_registry
+import compiler
+import core
+import delivery
+import features
+import flowcfg
+import hookswitch
+import knowledge
+import manifest
+import options
+import rules as rule_atoms
+import visual
+
+PAGE = Path(__file__).resolve().parent / "configurator.html"
+MAX_BODY = 256 * 1024
+IDLE_TIMEOUT = 15 * 60            # seconds without any request
+HEARTBEAT_TIMEOUT = 150           # seconds without a ping once the page has pinged (hidden tabs throttle timers to ~1/min)
+SAVED_GRACE = 3                   # the server stops this long after a successful save (the page shows the result first)
+BYE_GRACE = 3                     # a page that said bye is gone unless a new request arrives (a reload) within this time
+LAYER_LABELS = {"preference": "Preferences", "group": "Group", "project": "Project", "project-repo": "Project repo files",
+                "global": "Global"}
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, message: str, details: list[str] | None = None) -> None:
+        super().__init__(message)
+        self.status, self.message, self.details = status, message, details or []
+
+
+class Session:
+    """What the configurator knows about one project. Pure of HTTP, so tests call it directly."""
+
+    def __init__(self, repo: Path | str, root: Path | None = None, visual_paths: visual.Paths | None = None,
+                 defaults: bool = False) -> None:
+        self.visual_paths = visual_paths or visual.default_paths(Path(root) if root else None)
+        self.repo = Path(repo).expanduser().resolve()
+        if not self.repo.is_dir():
+            raise ApiError(400, f"{repo} is not a project folder")
+        self.defaults = defaults                  # `sox configure --defaults`: edits defaults/configurator.json, never a project
+        if defaults and not action_registry.is_home(self.repo, root):
+            raise ApiError(403, f"configure --defaults works only in the SocratexAI project (the repo folder is the SocratexAI root); "
+                                f"{self.repo} is not it")
+        self.root = Path(root) if root else None
+        self.base = self.root or knowledge.ROOT
+        try:
+            self.key = knowledge.project_key(self.repo, self.root) or self.repo.name
+        except core.ConfigError as exc:
+            raise ApiError(400, str(exc)) from exc
+
+    # ----- locations -----
+
+    @property
+    def project_json(self) -> Path:
+        return knowledge.projects_dir(self.root) / self.key / "project.json"
+
+    @property
+    def config_path(self) -> Path:
+        """The project's own config layer (storage local: local/projects/<key>/config.json, storage repo: <repo>/.socratex-ai)."""
+        return knowledge.data_dir_quiet(self.key, self.root, self.repo) / "config.json"
+
+    def _argument(self) -> str:
+        return str(self.repo)
+
+    # ----- state -----
+
+    def _items(self, load: dict | None = None, global_load: dict | None = None) -> list[dict]:
+        """One row per rule or whole file with its load level (`load`: a choice that is not saved yet)."""
+        wide = compiler.leveled_global(self.root, None, global_load)
+        _key, mine = compiler.project_sources(self._argument(), self.root)
+        values = compiler.config_values(self._argument(), self.root)
+        mine = compiler.apply_levels(mine, load if load is not None else compiler.load_from_values(values), "project",
+                                     {i["id"] for i in wide if "id" in i}, compiler.builtin_levels(self.root))
+        out, tree = [], features.load(self.root)
+        locked = manifest.locked_ids(self.root)
+        known = set(self._rule_entries()) if self.defaults else set()
+        texts = manifest.texts(self.root)
+        for scope, items in (("global", wide), ("project", mine)):
+            for item in items:
+                if item["text"] is None or item["source"] in ("(config) actions", "(config) flow"):
+                    continue
+                if self.defaults and item.get("id") not in known:
+                    continue                        # defaults mode shows only what the manifest has an entry for
+                chars = len(item["text"])
+                row = {"scope": scope, "layer": item.get("layer", "global"), "source": _label(item["source"], self.base),
+                       "chars": chars, "tokens": compiler.tokens(chars), "inline": bool(item.get("inline", True)),
+                       "level": compiler.level_of(item), "default_level": item.get("default_level", "always"), "when": item.get("when", "")}
+                if "rule" in item:
+                    atom = item["atom"]
+                    row.update({"kind": "rule", "id": item["rule"], "group": item["group"], "title": atom["title"],
+                                "required": item["required"], "shared": item["shared"], "switch": bool(item["atom"].get("switch")),
+                                "requires": atom["requires"], "conflicts": atom["conflicts"],
+                                "overrides": item.get("overrides", ""), "override_mode": item.get("override_mode", "")})
+                    custom = _custom(item, self.base)
+                    if custom:
+                        row["custom"] = custom
+                    target = item.get("override_target")
+                    if target and item.get("override_mode") == "replace":     # the replaced step keeps its name and place in the tree
+                        row["title"] = target["title"] or row["title"]
+                        row["replaces_feature"] = target
+                else:
+                    row.update({"kind": "file", "id": item.get("id", item["file"]), "title": item["why"]})
+                self._texts(row, item, texts.get(row["id"]))
+                row["editable"] = row["id"] not in locked
+                row["feature"] = features.feature_of(row["overrides"] if row.get("replaces_feature") else row["id"],
+                                                     row["replaces_feature"]["layer"] if row.get("replaces_feature") else row["layer"], tree)
+                row.pop("replaces_feature", None)
+                out.append(row)
+        return out
+
+    @staticmethod
+    def _texts(row: dict, item: dict, own: dict | None) -> None:
+        """Title, description (`summary`) and tooltip: the manifest entry's text; a row without an entry (owner-private source) gets
+        the automatic one. A replaced step keeps the title of the step it replaces."""
+        auto = manifest.derive_texts(row["kind"], row["title"], item["text"] or "", row["source"])
+        own = own or {}
+        if not row.get("replaces_feature"):
+            row["title"] = own.get("title", auto["title"])
+        row["summary"] = own.get("description", auto["description"])
+        row["tooltip"] = own.get("tooltip", auto["tooltip"])
+
+    def _rule_entries(self) -> list[str]:
+        try:
+            return [i for i, e in manifest.load(self.root, check_sources=False)["entries"].items() if e["kind"] == "rule"]
+        except manifest.ManifestError:
+            return []
+
+    def _actions(self) -> dict:
+        try:
+            index = action_registry.build(self.root)
+            values = compiler.config_values(self._argument(), self.root)
+            enabled = action_registry.enabled_ids(values, index, self.repo, self.root)
+        except (action_registry.ActionsError, compiler.CompileError) as exc:
+            return {"error": str(exc), "all": [], "enabled": [], "explicit": False}
+        section = ((values.get("compile") or {}).get("actions")) or {}
+        rows, tree = [], features.load(self.root)
+        if self.defaults:                          # the defaults page shows what a project without a choice gets
+            enabled, section = [i for i, a in index["actions"].items() if a["default"]], {}
+        for ident, entry in index["actions"].items():
+            if not action_registry.available_here(entry, self.repo, self.root):
+                continue                           # an action limited to other projects is not shown here
+            lines = action_registry.trigger_lines([ident], index)
+            line = lines[1] if len(lines) > 1 else ""
+            rows.append({"id": ident, "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
+                         "trigger": entry["trigger"], "editable": entry["editable"], "chars": len(line) + 1 if line else 0,
+                         "tokens": compiler.tokens(len(line) + 1) if line else 0,
+                         "feature": features.feature_of(ident, "", tree, "action")})
+        with_trigger = [i for i, a in index["actions"].items() if a["trigger"]][:1]
+        header = len(action_registry.trigger_lines(with_trigger, index)[0]) if with_trigger else 0
+        return {"all": rows, "enabled": enabled, "explicit": "enabled" in section, "header_chars": header}
+
+    def state(self) -> dict:
+        try:
+            values = compiler.config_values(self._argument(), self.root)
+            if self.defaults:                      # no project choice: every row shows its manifest default
+                values = {k: v for k, v in values.items() if k != "compile"}
+            blank = {k: {} for k in compiler.LOAD_KEYS}
+            items = self._items(blank, blank) if self.defaults else self._items()
+        except compiler.CompileError as exc:
+            raise ApiError(500, f"cannot read the project sources: {exc}") from exc
+        schema = core._schema()["properties"]["compile"]
+        choice = compiler.choice_from_values(values)
+        load = compiler.load_from_values(values)
+        global_load = compiler.global_load(self.root) if not self.defaults else blank
+        link = self.repo / delivery.LINK_NAME
+        project = {"key": self.key, "repo": str(self.repo), "config_path": str(self.config_path),
+                   "registered": self.project_json.is_file(), "storage": knowledge.storage_mode(
+                       knowledge._quiet_project(self.project_json) or {}) or "local",
+                   "link": "linked" if delivery._ours(link, compiler.compiled_dir(self.root)) else
+                   ("foreign file" if link.exists() or link.is_symlink() else "none")}
+        acts = self._actions()
+        return {"visual": self.visual_state(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
+                "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
+                "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
+                "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
+                "manifest": {"path": manifest.PATH, "hash": manifest.file_hash(self.root)},
+                "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
+
+    # ----- defaults (sox configure --defaults) -----
+
+    def defaults_apply(self, body: object) -> dict:
+        """Write `default` and `editable` of existing manifest entries ({entries: {id: {default?, editable?}}, hash}). The path
+        is fixed on the server; a body can name only entries, never a file."""
+        if not self.defaults:
+            raise ApiError(403, "defaults can be edited only through `sox configure --defaults` in the SocratexAI project")
+        if not isinstance(body, dict) or set(body) - {"entries", "hash"} or not isinstance(body.get("entries"), dict) \
+                or not isinstance(body.get("hash"), str):
+            raise ApiError(400, "body must be {entries: {id: {default, editable}}, hash}")
+        required = {a["id"] for a in rule_atoms.scan(self.root)[0] if a["required"]}
+        required |= {manifest.entry_id("hook", h["name"]) for h in hookswitch.inventory(self.root) if not h["switch"]}   # the safety hooks
+        try:
+            result = manifest.apply_defaults(self.root, body["entries"], body["hash"], required)
+        except manifest.ManifestError as exc:
+            raise ApiError(409 if str(exc).startswith("conflict:") else 422, str(exc)) from exc
+        return {**result, "hash": manifest.file_hash(self.root),
+                "message": "Defaults written to defaults/configurator.json. Nothing was recompiled: a project gets a changed default at its next compile."}
+
+    # ----- visual switches (machine-wide, phase 7) -----
+
+    def visual_state(self) -> dict:
+        try:
+            return {"rows": visual.listing(self.visual_paths), "restart": "Restart the app to apply.", "error": None}
+        except (visual.VisualError, core.ConfigError) as exc:
+            return {"rows": [], "restart": "Restart the app to apply.", "error": str(exc)}
+
+    def _visual_choice(self, body: object) -> dict[str, bool]:
+        """The client sends only {visual: {<element id>: bool}}; ids outside the inventory and non-booleans are refused."""
+        if not isinstance(body, dict) or not isinstance(body.get("visual"), dict):
+            raise ApiError(400, "body must be {visual: {<element id>: true|false}}")
+        known = {e["id"] for e in visual.inventory(self.visual_paths.root) if visual.toggleable(e)}
+        choice = body["visual"]
+        stray = sorted(set(choice) - known)
+        if stray:
+            raise ApiError(422, "unknown visual element", [f"unknown key 'visual.{k}'" for k in stray])
+        bad = [k for k, v in choice.items() if not isinstance(v, bool)]
+        if bad:
+            raise ApiError(422, "visual switches must be true or false", [f"visual.{k} is not a boolean" for k in bad])
+        return choice
+
+    def visual_plan(self, body: object) -> dict:
+        choice = self._visual_choice(body)
+        try:
+            result = visual.plan(choice, self.visual_paths)
+        except (visual.VisualError, core.ConfigError) as exc:
+            raise ApiError(409, str(exc)) from exc
+        config_change = {k: v for k, v in choice.items() if visual.configured(self.visual_paths.root).get(k) != v}
+        return {"id": result["id"], "changes": result["changes"], "skipped": result["skipped"], "config_changes": config_change,
+                "lines": visual.render_plan(result), "restart": "Restart the app to apply."}
+
+    def visual_apply(self, body: object) -> dict:
+        choice = self._visual_choice(body)
+        plan_id = body.get("plan_id") if isinstance(body, dict) else None
+        if not isinstance(plan_id, str) or not plan_id:
+            raise ApiError(400, "plan_id is required: review the list of changes first")
+        try:
+            result = visual.apply(choice, self.visual_paths, expect_id=plan_id, save_config=True)
+        except visual.VisualError as exc:
+            raise ApiError(409, str(exc)) from exc
+        return {"applied": result["applied"], "backup": result["backup"], "lines": visual.render_plan(result),
+                "state": self.visual_state(), "message": "Saved. Restart the app to apply."}
+
+    # ----- options: profiles, extensions, packs -----
+
+    def _project_raw(self) -> dict:
+        path = self.config_path
+        try:
+            data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        except ValueError as exc:
+            raise ApiError(409, f"{path} is not valid JSON ({exc}); fix it by hand first") from exc
+        if not isinstance(data, dict):
+            raise ApiError(409, f"{path}: top level must be an object")
+        return data
+
+    def options_state(self, values: dict | None = None) -> dict:
+        try:
+            if self.defaults:                      # no project choice: every option shows its manifest default
+                values = {"extensions": ext_default_enabled(self.root), "profiles": options.default_profiles(self.root)}
+                raw = {}
+            else:
+                values = values if values is not None else compiler.config_values(self._argument(), self.root)
+                raw = self._project_raw()
+            lists = options.list_state(raw, values, self.root)
+            tree = features.load(self.root)
+            rows = options.rows(lists, self.root)
+            if self.defaults:
+                rows = [self._default_row(r) for r in rows if r["kind"] != "pack"]
+            for row in rows:
+                row["feature"] = features.feature_of(row["id"], "", tree, row["kind"], row.get("category", ""))
+            return {"lists": lists, "rows": rows, "error": None}
+        except (options.OptionsError, ext_errors(), compiler.CompileError, ValueError) as exc:     # ValueError: a broken defaults/hooks.json
+            return {"lists": {}, "rows": [], "error": str(exc)}
+
+    def _default_row(self, row: dict) -> dict:
+        """Defaults mode: the row carries its entry id, the default it shows and whether projects may change it."""
+        if row["kind"] in manifest.OPTION_KINDS:
+            entry = manifest.light(self.root).get(manifest.entry_id(row["kind"], row["id"]), {})
+            row["entry"] = manifest.entry_id(row["kind"], row["id"])
+            row["editable"] = entry.get("editable") is not False
+            row["hard_locked"] = row.get("control") == "locked"
+        return row
+
+    def _options_request(self, body: object) -> dict:
+        keys = options.LISTS + options.MAPS
+        if not isinstance(body, dict) or not (set(body) & set(keys)):
+            raise ApiError(400, "body must be {extensions: {mode, enabled}, profiles: {mode, enabled}, hooks: {name: bool}, profile_variants: {profile: variant}}")
+        request = {k: body[k] for k in keys if k in body}
+        self._reject_locked_options(request)
+        return request
+
+    def _reject_locked_options(self, request: dict) -> None:
+        """422 for an options write that changes an extension, profile or hook with `editable: false`. A value equal to the saved
+        one passes (the page sends the whole draft back, and the config resolver ignores a stale one)."""
+        try:
+            state = options.list_state(self._project_raw(), compiler.config_values(self._argument(), self.root), self.root)
+        except (options.OptionsError, ext_errors(), compiler.CompileError, ValueError):
+            return
+        bad = []
+        for kind, key in (("extension", "extensions"), ("profile", "profiles")):
+            ask = request.get(key)
+            if not isinstance(ask, dict) or not isinstance(ask.get("enabled"), list):
+                continue
+            changed = set(ask["enabled"]) ^ set(state[key]["enabled"])
+            bad += [f"{kind} '{n}' is not editable (editable: false in {manifest.PATH})" for n in sorted(changed & manifest.option_locked(kind, self.root))]
+        hooks = request.get("hooks")
+        if isinstance(hooks, dict):
+            for name in sorted(set(hooks) & manifest.option_locked("hook", self.root)):
+                if hooks[name] is not None and hooks[name] != (state["hooks"]["values"].get(name, hookswitch.default_of(name, self.root)) is not False):
+                    bad.append(f"hook '{name}' is not editable (editable: false in {manifest.PATH})")
+        if bad:
+            raise ApiError(422, "the choice changes an entry that is not editable", bad)
+
+    def options_plan(self, body: object) -> dict:
+        request = self._options_request(body)
+        try:
+            state = options.list_state(self._project_raw(), compiler.config_values(self._argument(), self.root), self.root)
+            _data, lines = options.plan(self._project_raw(), state, request)
+        except options.OptionsError as exc:
+            raise ApiError(422, str(exc)) from exc
+        except compiler.CompileError as exc:
+            raise ApiError(409, str(exc)) from exc
+        return {"id": options.plan_id(request, lines, self._file_hash()), "lines": lines or ["Nothing changes."], "file": str(self.config_path)}
+
+    def _file_hash(self) -> str:
+        """Hash of the project config as it is on disk now: a plan is valid only for this exact file (no hand edit in between)."""
+        return hashlib.sha256(self.config_path.read_bytes()).hexdigest() if self.config_path.is_file() else "absent"
+
+    def options_apply(self, body: object) -> dict:
+        request = self._options_request(body)
+        plan_id = body.get("plan_id") if isinstance(body, dict) else None
+        path, old_text = self.config_path, (self.config_path.read_text(encoding="utf-8") if self.config_path.is_file() else None)
+        try:
+            state = options.list_state(self._project_raw(), compiler.config_values(self._argument(), self.root), self.root)
+            data, lines = options.plan(self._project_raw(), state, request)
+        except options.OptionsError as exc:
+            raise ApiError(422, str(exc)) from exc
+        except compiler.CompileError as exc:
+            raise ApiError(409, str(exc)) from exc
+        if plan_id != options.plan_id(request, lines, self._file_hash()):
+            raise ApiError(409, "the plan is out of date: review the changes again")
+        if not lines:
+            return {"lines": ["Nothing changes."], "state": self.options_state(), "backup": None}
+        data.setdefault("schema_version", core.SUPPORTED_VERSION)
+        compiler._atomic_write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        try:
+            core.load_layer_file(path)
+            problems = options.verify(compiler.config_values(self._argument(), self.root), request)
+            if problems:
+                raise ApiError(422, "the written config does not give the wanted result; the old file was restored", problems)
+        except (core.ConfigError, compiler.CompileError) as exc:
+            self._restore(path, old_text)
+            raise ApiError(422, "the written config is invalid; the old file was restored", [str(exc)]) from exc
+        except BaseException:                               # ApiError or anything unexpected: never leave an unchecked file behind
+            self._restore(path, old_text)
+            raise
+        return {"lines": lines, "state": self.options_state(), "backup": None, "message": "Saved. The change applies from the next session."}
+
+    def pack_plan(self, body: object) -> dict:
+        name, action = self._pack_args(body)
+        try:
+            code, out = options.pack_run(self.root, name, action, False)
+        except options.OptionsError as exc:
+            raise ApiError(422, str(exc)) from exc
+        return {"id": options.plan_id(name, action, out), "lines": out.splitlines(), "ok": code == 0}
+
+    def pack_apply(self, body: object) -> dict:
+        name, action = self._pack_args(body)
+        try:
+            code, plan_out = options.pack_run(self.root, name, action, False)
+            if body.get("plan_id") != options.plan_id(name, action, plan_out):
+                raise ApiError(409, "the plan is out of date: review the changes again")
+            if code:
+                raise ApiError(422, f"the plan failed, nothing was changed:\n{plan_out}")
+            code, out = options.pack_run(self.root, name, action, True)
+        except options.OptionsError as exc:
+            raise ApiError(422, str(exc)) from exc
+        if code:
+            raise ApiError(500, f"{action} {name} failed (exit {code})", out.splitlines())
+        return {"lines": out.splitlines(), "state": self.options_state(), "message": f"{action} {name}: done."}
+
+    @staticmethod
+    def _pack_args(body: object) -> tuple[str, str]:
+        if not isinstance(body, dict) or not isinstance(body.get("name"), str) or body.get("action") not in ("install", "remove"):
+            raise ApiError(400, "body must be {name, action: install|remove}")
+        return body["name"], body["action"]
+
+    # ----- Flow settings (docs/specs/flow-pipeline/SPEC.md) -----
+
+    @property
+    def data_dir(self) -> Path:
+        return self.config_path.parent
+
+    def flow_state(self, values: dict | None = None) -> dict:
+        """What the Flow panel edits: the two settings, the file policy per kind and the documentation channels. In defaults mode:
+        the manifest defaults (no project file) and the flow-setting entries the panel edits."""
+        try:
+            base = flowcfg.defaults(self.root)
+            if self.defaults:
+                values = {}
+            else:
+                values = values if values is not None else compiler.config_values(self._argument(), self.root)
+            out = {"error": None, "settings": flowcfg.settings(values, self.root), "master": flowcfg.master_on(values, self.root),
+                   "files": base["files"] if self.defaults else flowcfg.load_policy(self.data_dir, self.root),
+                   "channels": [] if self.defaults else flowcfg.load_channels(self.data_dir), **self._flow_lists(base)}
+            if self.defaults:
+                out["entries"] = self._flow_entries()
+            else:
+                locked = sorted(manifest.flow_locked(self.root))
+                if locked:                         # only present when something is locked: the panel hides that control
+                    out["locked"] = locked
+            return out
+        except (flowcfg.FlowCfgError, compiler.CompileError, manifest.ManifestError) as exc:
+            return {"error": str(exc), "settings": {"small_tasks": "skip", "doc_channels": "configured"},
+                    "master": False, "files": {}, "channels": [], **self._flow_lists(None)}
+
+    @staticmethod
+    def _flow_lists(base: dict | None) -> dict:
+        return {"kinds": list(flowcfg.KINDS), "where": list(flowcfg.WHERE), "commit": list(flowcfg.COMMIT),
+                "small_tasks": list(flowcfg.SMALL_TASKS), "doc_channels": list(flowcfg.CHANNEL_MODES),
+                "channel_kinds": list(flowcfg.CHANNEL_KINDS), "channel_modes": list(flowcfg.CHANNEL_RW),
+                "defaults": {k: v["path"] for k, v in base["files"].items()} if base else {},
+                "files_name": flowcfg.FILES_NAME, "channels_name": flowcfg.CHANNELS_NAME}
+
+    def _flow_entries(self) -> dict:
+        """Defaults mode: {setting name: {id, title, description, default, editable}} of the flow-setting entries."""
+        found = {}
+        for ident, entry in manifest.light(self.root).items():
+            if entry.get("kind") == "flow-setting":
+                found[ident[len(manifest.FLOW_PREFIX):]] = {"id": ident, "title": entry.get("title", ident), "description": entry.get("description", ""),
+                                                            "default": entry["default"], "editable": entry.get("editable") is not False}
+        return found
+
+    @staticmethod
+    def _flow_payload(body: object) -> dict | None:
+        """The optional `flow` part of a save: {small_tasks, doc_channels, files, channels}; any part may be absent (not changed)."""
+        flow = body.get("flow") if isinstance(body, dict) else None
+        if flow is None:
+            return None
+        if not isinstance(flow, dict) or set(flow) - {"small_tasks", "doc_channels", "files", "channels"}:
+            raise ApiError(400, "flow must be {small_tasks, doc_channels, files, channels}")
+        problems = []
+        if flow.get("small_tasks", flowcfg.SMALL_TASKS[0]) not in flowcfg.SMALL_TASKS:
+            problems.append(f"flow.small_tasks must be one of {list(flowcfg.SMALL_TASKS)}")
+        if flow.get("doc_channels", flowcfg.CHANNEL_MODES[0]) not in flowcfg.CHANNEL_MODES:
+            problems.append(f"flow.doc_channels must be one of {list(flowcfg.CHANNEL_MODES)}")
+        if flow.get("files") is not None:
+            problems += flowcfg.validate_policy({"files": flow["files"]}) if isinstance(flow["files"], dict) else ["flow.files must be an object"]
+        if flow.get("channels") is not None:
+            problems += flowcfg.validate_channels({"channels": flow["channels"]}) if isinstance(flow["channels"], list) else ["flow.channels must be a list"]
+        if problems:
+            raise ApiError(422, "the Flow settings are not valid", problems)
+        return flow
+
+    def _reject_locked_flow(self, flow: dict | None) -> None:
+        """422 for a Flow setting with `editable: false` that the save changes (a value equal to the saved one passes)."""
+        locked = manifest.flow_locked(self.root) if flow else set()
+        if not locked:
+            return
+        try:
+            now = self.flow_state()
+        except ApiError:
+            return
+        bad = []
+        for name in ("small_tasks", "doc_channels"):
+            if name in locked and name in flow and flow[name] != now["settings"][name]:
+                bad.append(f"flow setting '{name}' is not editable (editable: false in {manifest.PATH})")
+        for kind, value in (flow.get("files") or {}).items():
+            if f"files.{kind}" in locked and value != now["files"].get(kind):
+                bad.append(f"flow setting 'files.{kind}' is not editable (editable: false in {manifest.PATH})")
+        if bad:
+            raise ApiError(422, "the choice changes an entry that is not editable", bad)
+
+    def _write_flow(self, flow: dict, data: dict) -> list[tuple[Path, str | None]]:
+        """Put the Flow settings into the config `data` and write the two project files; returns (path, old text) to restore."""
+        data["flow"] = {**(data.get("flow") if isinstance(data.get("flow"), dict) else {}),
+                        **{k: flow[k] for k in ("small_tasks", "doc_channels") if k in flow}}
+        written = []
+        for key, name, schema, field in (("files", flowcfg.FILES_NAME, flowcfg.FILES_SCHEMA, "files"),
+                                         ("channels", flowcfg.CHANNELS_NAME, flowcfg.CHANNELS_SCHEMA, "channels")):
+            if flow.get(key) is None:
+                continue
+            path = self.data_dir / name
+            old = path.read_text(encoding="utf-8") if path.is_file() else None
+            text = json.dumps({"schema": schema, field: flow[key]}, indent=2, ensure_ascii=False) + "\n"
+            if text != old:
+                compiler._atomic_write(path, text)
+                written.append((path, old))
+        return written
+
+    # ----- preview and save -----
+
+    def _read_payload(self, body: object) -> tuple[dict, list[str] | None, dict | None, dict | None]:
+        if not isinstance(body, dict) or not isinstance(body.get("rules"), dict):
+            raise ApiError(400, "body must be {rules: {mode, groups, ids}, load: {layers, groups, ids}, actions: [...]}")
+        rules = body["rules"]
+        stray = sorted(set(rules) - {"mode", "groups", "ids"})
+        if stray:
+            raise ApiError(422, "the choice does not match the config schema", [f"unknown key 'compile.rules.{k}'" for k in stray])
+        choice = {"mode": rules.get("mode", "all"), "groups": rules.get("groups", []), "ids": rules.get("ids", [])}
+        acts = body.get("actions")
+        if acts is not None and not (isinstance(acts, list) and all(isinstance(a, str) for a in acts)):
+            raise ApiError(400, "actions must be a list of action names")
+        fragment = {"schema_version": core.SUPPORTED_VERSION, "compile": {"rules": choice}}
+        load = body.get("load")
+        if load is not None:
+            stray = sorted(set(load) - set(compiler.LOAD_KEYS)) if isinstance(load, dict) else ["(not an object)"]
+            if stray:
+                raise ApiError(422, "the choice does not match the config schema", [f"unknown key 'compile.load.{k}'" for k in stray])
+            fragment["compile"]["load"] = load
+        gload = body.get("global_load")
+        if gload is not None:
+            stray = sorted(set(gload) - set(compiler.LOAD_KEYS)) if isinstance(gload, dict) else ["(not an object)"]
+            if stray:
+                raise ApiError(422, "the choice does not match the config schema", [f"unknown key 'compile.global_load.{k}'" for k in stray])
+            fragment["compile"]["global_load"] = gload
+        if acts is not None:
+            fragment["compile"]["actions"] = {"enabled": acts}
+        problems = core.validate(fragment, core._schema(), "$")
+        if problems:
+            raise ApiError(422, "the choice does not match the config schema", problems)
+        if not self.defaults:
+            self._reject_locked(load, gload, acts)
+        def norm(v):
+            return {k: dict(v.get(k) or {}) for k in compiler.LOAD_KEYS} if v is not None else None
+        return choice, acts, norm(load), norm(gload)
+
+    def _reject_locked(self, load: dict | None, gload: dict | None, acts: list[str] | None) -> None:
+        """422 for a write that changes an entry with `editable: false`. A value equal to the saved one passes (the page sends
+        the whole choice back, and the compiler ignores a stale one)."""
+        locked = manifest.locked_ids(self.root)
+        if not locked:
+            return
+        try:
+            values = compiler.config_values(self._argument(), self.root)
+            index = action_registry.build(self.root)
+        except (compiler.CompileError, action_registry.ActionsError):
+            return
+        saved = {"load": compiler.load_from_values(values)["ids"], "global_load": compiler.global_load(self.root)["ids"]}
+        bad = []
+        for name, part in (("load", load), ("global_load", gload)):
+            for ident, level in ((part or {}).get("ids") or {}).items():
+                if ident in locked and saved[name].get(ident) != level:
+                    bad.append(f"'{ident}' is not editable (editable: false in {manifest.PATH}); compile.{name}.ids cannot change it")
+        if acts is not None:
+            now = set(action_registry.enabled_ids(values, index, self.repo, self.root))
+            for ident in locked & set(index["actions"]):
+                if (ident in acts) != (ident in now):
+                    bad.append(f"action '{ident}' is not editable (editable: false in {manifest.PATH})")
+        if bad:
+            raise ApiError(422, "the choice changes an entry that is not editable", bad)
+
+    def preview(self, body: object) -> dict:
+        """Sizes of the compiled result for a choice that is not saved. Errors are returned, not raised (the page shows them)."""
+        choice, acts, load, gload = self._read_payload(body)
+        try:
+            result = compiler.compile_project(self._argument(), self.root, choice=choice, dry_run=True, actions=acts, load=load,
+                                              global_load_override=gload)
+            items = self._items(load, gload)
+        except compiler.CompileError as exc:
+            return {"ok": False, "errors": [str(exc)]}
+        glob = result["global_chars"]
+        cold = result["on_demand_chars"] + result["global_on_demand_chars"]
+        return {"ok": True, "errors": [], "project_chars": result["chars"], "global_chars": glob, "total_chars": glob + result["chars"],
+                "project_tokens": compiler.tokens(result["chars"]), "global_tokens": compiler.tokens(glob),
+                "total_tokens": compiler.tokens(glob + result["chars"]), "on_demand_chars": cold, "on_demand_tokens": compiler.tokens(cold),
+                "fits": result["fits"], "rules": result["rules"], "levels": {i["id"]: i["level"] for i in items}}
+
+    def save(self, body: object) -> dict:
+        if self.defaults:
+            raise ApiError(403, "this page edits the SocratexAI defaults; it never writes a project config")
+        choice, acts, load, gload = self._read_payload(body)
+        flow = self._flow_payload(body)
+        self._reject_locked_flow(flow)
+        if not self.project_json.is_file():
+            raise ApiError(409, f"project '{self.key}' has no local/projects/{self.key}/project.json; run `sox project init` first")
+        check = self.preview(body)
+        if not check["ok"]:
+            raise ApiError(422, "the choice cannot be compiled; nothing was saved", check["errors"])
+        path = self.config_path
+        old_text = path.read_text(encoding="utf-8") if path.is_file() else None
+        try:
+            data = json.loads(old_text) if old_text else {"schema_version": core.SUPPORTED_VERSION}
+        except ValueError as exc:
+            raise ApiError(409, f"{path} is not valid JSON ({exc}); fix it by hand first") from exc
+        if not isinstance(data, dict):
+            raise ApiError(409, f"{path}: top level must be an object")
+        section = data.get("compile", {})
+        if not isinstance(section, dict) or core._directive(section):
+            raise ApiError(409, f"{path}: key 'compile' is not a plain object; edit it by hand")
+        data["compile"] = section
+        data["compile"]["rules"] = choice
+        if load is not None:
+            data["compile"]["load"] = load
+        if acts is not None:
+            data["compile"]["actions"] = {"enabled": list(dict.fromkeys(acts))}
+        flow_written = self._write_flow(flow, data) if flow is not None else []
+        text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        wide_path = self.base / "local" / "overrides" / "config.json"
+        wide_old = wide_path.read_text(encoding="utf-8") if wide_path.is_file() else None
+        wide_text = self._machine_wide_text(wide_path, wide_old, gload) if gload is not None else None
+        backup = None
+        if wide_text is not None and wide_text != wide_old:
+            backup = str(visual._backup())
+            compiler._atomic_write(wide_path, wide_text)
+        compiler._atomic_write(path, text)
+        try:
+            core.load_layer_file(path)
+            result = compiler.compile_project(self._argument(), self.root)
+        except (core.ConfigError, compiler.CompileError) as exc:
+            self._restore(path, old_text)
+            self._restore(wide_path, wide_old)
+            for flow_path, flow_old in flow_written:
+                self._restore(flow_path, flow_old)
+            raise ApiError(422, "the saved config did not compile; the old file was restored", [str(exc)]) from exc
+        link = None
+        target = self.repo / delivery.LINK_NAME
+        if delivery._ours(target, compiler.compiled_dir(self.root)):
+            link = delivery.link(self.repo, Path(result["file"]), compiler.compiled_dir(self.root))
+        return {"saved": str(path), "compiled": {"changed": result["changed"], "chars": result["chars"], "file": result["file"],
+                                                  "fits": result["fits"]},
+                "link": link, "preview": check, "backup": backup, "message": "Saved and compiled. The change applies from the next session."}
+
+    @staticmethod
+    def _machine_wide_text(path: Path, old_text: str | None, gload: dict) -> str:
+        """The machine-wide override file with compile.global_load replaced; nothing else in it is touched."""
+        try:
+            data = json.loads(old_text) if old_text else {"schema_version": core.SUPPORTED_VERSION}
+        except ValueError as exc:
+            raise ApiError(409, f"{path} is not valid JSON ({exc}); fix it by hand first") from exc
+        section = data.get("compile", {}) if isinstance(data, dict) else None
+        if not isinstance(section, dict) or core._directive(section):
+            raise ApiError(409, f"{path}: key 'compile' is not a plain object; edit it by hand")
+        data["compile"] = section
+        if any(gload.values()):
+            section["global_load"] = gload
+        else:
+            section.pop("global_load", None)
+            if not section:
+                del data["compile"]
+        return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+    @staticmethod
+    def _restore(path: Path, old_text: str | None) -> None:
+        if old_text is None:
+            path.unlink(missing_ok=True)
+        else:
+            compiler._atomic_write(path, old_text)
+
+
+def ext_default_enabled(root: Path | None) -> list[str]:
+    import extensions
+    return extensions.default_enabled(root)
+
+
+def ext_errors():
+    import extensions
+    return extensions.ExtensionError
+
+
+def _custom(item: dict, base: Path) -> dict | None:
+    """Where a rule was changed by this project: it overrides another rule, or another rule appends to it."""
+    atom = item.get("atom") or {}
+    if item.get("overrides"):
+        return {"mode": item["override_mode"], "target": item["overrides"], "where": f"{_label(item['source'], base)}:{atom.get('line', 0)}"}
+    by = item.get("overridden_by")
+    if by:
+        return {"mode": "appended", "target": "", "where": "; ".join(f"{_label(b['source'], base)}:{b['line']}" for b in by)}
+    return None
+
+
+def _label(source: str, base: Path) -> str:
+    if source.startswith("("):
+        return source
+    try:
+        return Path(source).relative_to(base).as_posix()
+    except ValueError:
+        return source
+
+
+# ---------- HTTP ----------
+
+class Guard:
+    """Liveness of the page: when to stop the server."""
+
+    def __init__(self, idle_timeout: float, heartbeat_timeout: float, bye_grace: float = BYE_GRACE) -> None:
+        self.idle_timeout, self.heartbeat_timeout, self.bye_grace = idle_timeout, heartbeat_timeout, bye_grace
+        now = time.monotonic()
+        self.last_request = now
+        self.last_ping: float | None = None
+        self.bye_at: float | None = None
+        self.saved_at: float | None = None
+
+    def touch(self, ping: bool = False) -> None:
+        now = time.monotonic()
+        self.last_request, self.bye_at = now, None
+        if ping:
+            self.last_ping = now
+
+    def bye(self) -> None:
+        self.bye_at = time.monotonic()
+
+    def saved(self) -> None:
+        self.saved_at = time.monotonic()
+
+    def reason(self, now: float | None = None) -> str | None:
+        now = time.monotonic() if now is None else now
+        if self.saved_at is not None and now - self.saved_at > SAVED_GRACE:
+            return "saved"
+        if self.bye_at is not None and now - self.bye_at > self.bye_grace:
+            return "page closed"
+        if self.last_ping is not None and now - self.last_ping > self.heartbeat_timeout:
+            return "page stopped answering"
+        if now - self.last_request > self.idle_timeout:
+            return "idle"
+        return None
+
+
+class ConfigServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False
+
+    def __init__(self, session: Session, port: int = 0, idle_timeout: float = IDLE_TIMEOUT,
+                 heartbeat_timeout: float = HEARTBEAT_TIMEOUT, bye_grace: float = BYE_GRACE) -> None:
+        super().__init__(("127.0.0.1", port), _Handler)
+        self.session = session
+        self.guard = Guard(idle_timeout, heartbeat_timeout, bye_grace)
+        self.stop_reason: str | None = None
+        self.port = self.server_address[1]
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/"
+
+    def run(self, poll: float = 0.5) -> str:
+        """Serve until the guard says stop; returns the reason."""
+        thread = threading.Thread(target=self.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True)
+        thread.start()
+        try:
+            while True:
+                reason = self.guard.reason()
+                if reason:
+                    self.stop_reason = reason
+                    return reason
+                time.sleep(poll)
+        finally:
+            self.shutdown()
+            self.server_close()
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server: ConfigServer
+    server_version = "sox-configure"
+
+    def log_message(self, *_args: object) -> None:       # quiet: the terminal shows only what `sox configure` prints
+        return
+
+    # ----- checks -----
+
+    def _allowed_hosts(self) -> set[str]:
+        return {f"127.0.0.1:{self.server.port}", f"localhost:{self.server.port}"}
+
+    def _check_origin(self) -> None:
+        if self.headers.get("Host", "") not in self._allowed_hosts():
+            raise ApiError(403, "unexpected Host header")
+        origin = self.headers.get("Origin")
+        if origin is not None and origin not in {f"http://{h}" for h in self._allowed_hosts()}:
+            raise ApiError(403, "unexpected Origin")
+
+    # ----- replies -----
+
+    def _send(self, status: int, body: bytes, kind: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                                                    "connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, status: int, payload: object) -> None:
+        self._send(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+
+    def _error(self, exc: ApiError) -> None:
+        self._json(exc.status, {"error": exc.message, "details": exc.details})
+
+    # ----- routes -----
+
+    def do_GET(self) -> None:
+        try:
+            self._check_origin()
+            url = urlsplit(self.path)
+            if url.path == "/":
+                self.server.guard.touch()
+                self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif url.path == "/api/state":
+                self.server.guard.touch()
+                self._json(200, self.server.session.state())
+            else:
+                raise ApiError(404, "not found")
+        except ApiError as exc:
+            self._error(exc)
+
+    def do_POST(self) -> None:
+        try:
+            self._check_origin()
+            url = urlsplit(self.path)
+            if url.path == "/api/bye":
+                self.server.guard.bye()
+                self._json(200, {"ok": True})
+                return
+            body = self._body()
+            self.server.guard.touch(ping=url.path == "/api/ping")
+            if url.path == "/api/ping":
+                self._json(200, {"ok": True})
+            elif url.path == "/api/preview":
+                self._json(200, self.server.session.preview(body))
+            elif url.path == "/api/visual/plan":
+                self._json(200, self.server.session.visual_plan(body))
+            elif url.path == "/api/visual/apply":
+                self._json(200, self.server.session.visual_apply(body))
+            elif url.path == "/api/options/plan":
+                self._json(200, self.server.session.options_plan(body))
+            elif url.path == "/api/options/apply":
+                self._json(200, self.server.session.options_apply(body))
+            elif url.path == "/api/pack/plan":
+                self._json(200, self.server.session.pack_plan(body))
+            elif url.path == "/api/pack/apply":
+                self._json(200, self.server.session.pack_apply(body))
+            elif url.path == "/api/defaults/apply":
+                self._json(200, self.server.session.defaults_apply(body))
+            elif url.path == "/api/save":
+                self._json(200, self.server.session.save(body))
+                self.server.guard.saved()                    # the server stops a moment after a successful save
+            else:
+                raise ApiError(404, "not found")
+        except ApiError as exc:
+            self._error(exc)
+
+    def _body(self) -> object:
+        if "application/json" not in self.headers.get("Content-Type", ""):
+            raise ApiError(415, "Content-Type must be application/json")
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            raise ApiError(400, "bad Content-Length") from None
+        if length < 0 or length > MAX_BODY:
+            raise ApiError(413, "request body too large")
+        try:
+            return json.loads(self.rfile.read(length) or b"{}")
+        except ValueError as exc:
+            raise ApiError(400, f"body is not valid JSON: {exc}") from exc
+
+
+def open_browser(url: str) -> bool:
+    import webbrowser
+    try:
+        return bool(webbrowser.open(url))
+    except webbrowser.Error:
+        return False

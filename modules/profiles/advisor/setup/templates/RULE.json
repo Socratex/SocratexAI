@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "about": "Versioned rule that combines the assistant's Recommended option with the principles. Tuned in steps: each new data batch is first a blind test of the current version, then promoted to training, then the next version is proposed. Change parameters here, not in code.",
+    "owner_decision": "fill in"
+  },
+  "current": "v0",
+  "versions": {
+    "v0": {
+      "default": "recommended",
+      "override_with_principles": {
+        "min_confidence": "high",
+        "contexts": [
+          "example-context"
+        ],
+        "needs_named_principle": true
+      },
+      "never_override_in_contexts": [
+        "example-context-never-overridden"
+      ],
+      "free_text_cues": [
+        "answer likely a side branch, correction or scope question",
+        "options do not cover the need"
+      ],
+      "defer_cues": [
+        "decision not yet understood",
+        "owner asks what it is or how it works"
+      ],
+      "output": "SocratexBrain: let's do <A> because <B>",
+      "basis": "fill in after the first blind run"
+    }
+  },
+  "history": []
+}

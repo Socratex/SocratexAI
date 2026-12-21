@@ -1,0 +1,16 @@
+{"messages": [
+ {"id": "1000000000001", "type": "Message", "messagetype": "RichText/Html", "conversationid": "19:aaa111@thread.v2",
+  "conversationLink": "https://example.invalid/v1/self/conversations/19:aaa111@thread.v2",
+  "from": "https://example.invalid/v1/self/contacts/8:orgid:1111-2222", "imdisplayname": "Anna Test",
+  "originalarrivaltime": "2026-12-19T09:14:05.000Z", "content": "<p>Hello <b>team</b>, see <a href=\"https://example.invalid/x\">the doc</a></p>",
+  "properties": {"topic": "Project Alpha"}},
+ {"id": "1000000000002", "messagetype": "RichText/Html", "conversationid": "19:aaa111@thread.v2",
+  "from": "https://example.invalid/v1/self/contacts/8:orgid:3333-4444", "imdisplayname": "Bob Test",
+  "originalarrivaltime": "2026-12-19T09:15:00.000Z",
+  "content": "<blockquote itemtype=\"http://schema.skype.com/Reply\" itemid=\"1000000000001\"><p>Hello team</p></blockquote><p>Got it</p><img src=\"https://example.invalid/v1/objects/0-weu-d1/views/imgo\" itemtype=\"http://schema.skype.com/AMSImage\">",
+  "properties": {"files": "[{\"fileName\": \"report.pdf\", \"fileType\": \"pdf\", \"fileSize\": 2048}]"}},
+ {"id": "1000000000003", "messagetype": "ThreadActivity/AddMember", "conversationid": "19:aaa111@thread.v2",
+  "originalarrivaltime": "2026-12-19T09:16:00.000Z", "content": "<addmember></addmember>", "properties": {}},
+ {"id": "1000000000004", "messagetype": "Control/Typing", "conversationid": "19:aaa111@thread.v2",
+  "originalarrivaltime": "2026-12-19T09:16:01.000Z", "content": "", "properties": {}}
+]}

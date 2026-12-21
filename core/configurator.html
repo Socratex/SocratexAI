@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SocratexAI configurator</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2330; --muted: #5f6b7a; --line: #d9dee5; --accent: #2457d6; --accent-ink: #ffffff;
+  --ok: #17803d; --warn: #9a5b00; --bad: #b3261e; --chip: #eef1f5; --lock: #f0f2f5; --focus: #2457d6;
+  /* Hierarchy knobs: change these to retune nesting. Each level adds one shade step and one indent step. */
+  --indent-sub: 22px;        /* sub-category block, inside its category */
+  --indent-rows: 26px;       /* rules table and its headings, inside the sub-category */
+  --shade-sub: rgba(0,0,0,.045);   /* background darkening of a sub-category */
+  --shade-rows: rgba(0,0,0,.05);   /* extra darkening of the rules table (stacks on the sub-category) */
+  --cell-x: 8px; --cell-y: 3px;   /* cell padding of every table */
+  --col-name: 250px;         /* width of the name column: controls sit right after it, in one vertical line */
+  --title-w: 300px;          /* width of a section title before its control */
+  --bar-sub: 4px;            /* coloured left bar of a sub-category (colour = its category) */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181f; --panel: #1b212b; --ink: #e6eaf0; --muted: #98a3b3; --line: #2c3542; --accent: #6b97ff; --accent-ink: #0c1220;
+    --ok: #4cc47a; --warn: #e0a64a; --bad: #ff8077; --chip: #252d39; --lock: #212834; --focus: #8ab0ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 20px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; max-width: 1100px; margin: 0 auto; }
+.bar h1 { font-size: 16px; margin: 0; }
+.bar .grow { flex: 1 1 auto; }
+.meta { color: var(--muted); font-size: 12.5px; max-width: 1100px; margin: 4px auto 0; word-break: break-all; }
+.chip { display: inline-block; background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; white-space: nowrap; }
+.chip.project { background: var(--bad); color: #fff; font-weight: 600; }
+.chip.ok { color: var(--ok); } .chip.warn { color: var(--warn); } .chip.bad { color: var(--bad); }
+.chip b { font-weight: 650; }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+main { max-width: 1100px; margin: 16px auto 90px; padding: 0 20px; }
+.banner { border: 1px solid var(--line); border-left-width: 4px; background: var(--panel); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
+.banner.defaults { border-left-color: #c0392b; background: #c0392b; color: #fff; font-weight: 600; }
+.editflag { margin-left: 8px; font-size: 11px; white-space: nowrap; }
+.banner.bad { border-left-color: var(--bad); } .banner.ok { border-left-color: var(--ok); } .banner.warn { border-left-color: var(--warn); }
+.banner ul { margin: 4px 0 0; padding-left: 18px; }
+.field { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+.field label { font-weight: 600; }
+.field p { margin: 4px 0 8px; color: var(--muted); }
+select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; }
+details.sec { --sec: var(--line); border-color: var(--sec); border-width: 1px 1px 1px 5px; }
+/* level 2: sub-category */
+details details { border: 0; border-top: 1px solid var(--line); border-left: var(--bar-sub) solid var(--sec); border-radius: 0; margin: 0 0 0 var(--indent-sub); background: var(--shade-sub); }
+summary { cursor: pointer; padding: 9px 14px; display: flex; gap: 10px; align-items: center; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "\25B8"; color: var(--muted); width: 12px; flex: none; }
+details[open] > summary::before { content: "\25BE"; }
+summary .title { font-weight: 600; }
+summary .grow { flex: 1; }
+details details > summary { padding-left: 14px; background: transparent; }
+/* level 3: rules, actions, options inside a sub-category */
+details details > :not(summary) { margin-left: var(--indent-rows); }
+details details { overflow-x: auto; }
+details details > table { width: auto; max-width: calc(100% - var(--indent-rows)); min-width: 0; background: var(--shade-rows); border-left: 1px solid var(--line); }
+details details > .kind-title { padding-left: 10px; }
+footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 20px; }
+footer .actions-row { max-width: 1100px; margin: 0 auto; align-items: center; }
+footer { padding: 6px 20px; }
+footer .foot { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+footer .foot .left, footer .foot .right { display: flex; gap: 8px; } footer .foot .right { justify-content: flex-end; }
+#stats { display: flex; gap: 6px; justify-content: center; white-space: nowrap; } #stats.stale { opacity: .55; }
+#stats .chip b { color: var(--ink); margin-left: 3px; }
+.setmenu { position: relative; }
+.setmenu .menu { position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 170px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.18); padding: 4px; }
+.setmenu .menu[hidden] { display: none; } .setmenu .menu button { text-align: left; border: 0; background: transparent; }
+.setmenu .menu button:hover { background: var(--line); }
+@media (max-width: 800px) { footer .foot { grid-template-columns: 1fr; gap: 6px; } #stats { flex-wrap: wrap; white-space: normal; } footer .foot .right { justify-content: flex-start; } .setmenu .menu { left: 0; right: auto; } }
+table.diff { font-size: 12.5px; margin: 0 0 10px; } table.diff td, table.diff th { padding: 2px 10px; border-top: 1px solid var(--line); text-align: right; }
+table.diff td:first-child, table.diff th:first-child { text-align: left; } table.diff th { font-weight: 600; color: var(--muted); border-top: 0; }
+.pos { color: var(--warn); } .neg { color: var(--ok); }
+ul.changes { margin: 0 0 12px; padding-left: 18px; font-size: 13px; }
+dialog.wide { max-width: 640px; width: 92vw; } dialog .dbody { max-height: 60vh; overflow: auto; margin-bottom: 14px; }
+.hbtn { padding: 2px 10px; line-height: 1.2; }
+.head-body { display: grid; gap: 8px; max-width: 1100px; margin: 8px auto 0; }
+.head-body[hidden] { display: none; }
+.actions-row { display: flex; gap: 8px; }
+table.kv { width: auto; font-size: 12.5px; color: var(--muted); }
+table.kv td { border: 0; padding: 1px 14px 1px 0; }
+table.kv td:first-child { font-weight: 600; white-space: nowrap; }
+table.kv td:last-child { word-break: break-all; }
+table.kv.totals td:first-child { color: var(--ink); }
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 16px 18px; max-width: 460px; }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+dialog h2 { font-size: 15px; margin: 0 0 6px; } dialog p { margin: 0 0 14px; color: var(--muted); }
+dialog .actions-row { justify-content: flex-end; }
+details details > summary .title { font-weight: 550; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: var(--cell-y) var(--cell-x); border-top: 1px solid var(--line); vertical-align: top; }
+td.check { width: 28px; text-align: center; }
+td.badges { white-space: nowrap; text-align: left; }
+td.badges .tag:first-child { margin-left: 0; }
+td.tok { width: 80px; text-align: right; white-space: nowrap; color: var(--muted); }
+td .id { font-weight: 600; } td .sub { color: var(--muted); font-size: 12.5px; }
+tr.locked td { background: var(--lock); }
+tr.off td:not(.check) { opacity: .55; }
+tr.dormant td { opacity: .6; }          /* configuration kept, feature switched off */
+tr.err td { box-shadow: inset 3px 0 0 var(--bad); }
+.tag { display: inline-block; font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; color: var(--muted); }
+.tag.req { color: var(--warn); border-color: var(--warn); }
+.tag.glob { color: var(--accent, #2457d6); border-color: currentColor; }
+.kind-title { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 14px 0; }
+.opt-line { display: flex; gap: 10px; align-items: center; padding: 4px 14px; flex-wrap: wrap; }
+.feature-note { color: var(--muted); font-size: 13px; margin: 2px 2px 8px; }
+.errmsg { color: var(--bad); font-size: 12.5px; margin-top: 2px; }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+.note { color: var(--muted); padding: 6px 14px 10px; font-size: 12.5px; }
+.stale { opacity: .6; }
+.level-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.level-toggle .seg { border: 0; border-radius: 0; padding: 3px 10px; font-size: 12.5px; background: transparent; color: var(--muted); cursor: pointer; }
+.level-toggle .seg + .seg { border-left: 1px solid var(--line); }
+.level-toggle .seg:disabled { cursor: not-allowed; opacity: .55; }
+.level-toggle .seg.on { color: #fff; font-weight: 600; }
+.level-toggle .seg.always.some { background: rgba(23,128,61,.28); color: var(--ink); } .level-toggle .seg.on-demand.some { background: rgba(36,87,214,.28); color: var(--ink); } .level-toggle .seg.off.some { background: rgba(179,38,30,.28); color: var(--ink); }
+.level-toggle .seg.always.on { background: #17803d; } .level-toggle .seg.on-demand.on { background: #2457d6; } .level-toggle .seg.off.on { background: #b3261e; }
+.level-toggle.mixed { border-style: dashed; }
+select.level { font: inherit; font-size: 12.5px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 2px 6px; }
+select.level.always { border-color: var(--ok); } select.level.off { border-color: var(--bad); color: var(--muted); }
+.flow-panel { overflow-x: auto; max-width: calc(100% - var(--indent-rows)); }        /* content never sticks out of its container */
+.flow-panel table { width: auto; max-width: 100%; }
+.flow-panel td:first-child { min-width: min(200px, 30vw); }
+.flow-panel { padding-bottom: 14px; }
+.flow-panel .autopath { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.flow-panel th { padding: 4px 10px; text-align: left; font-weight: 600; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.flow-panel input[type=text] { width: 100%; min-width: 120px; }
+td.lvl { width: 1%; white-space: nowrap; }
+table.rows { width: auto; max-width: 100%; }                                         /* compact: columns take only their minimum, no stretching over the page */
+tr[data-id] > td.name { width: 1%; min-width: min(var(--col-name), 40vw); max-width: 560px; }   /* minimum only: grows with the longest name */
+summary .title { min-width: var(--title-w); }
+summary .grow { flex: 0 0 0; }
+details details > summary .title { min-width: calc(var(--title-w) - var(--indent-sub) - var(--bar-sub)); }
+.tag.default { color: var(--muted); }
+.tag.custom { color: #fff; background: #8a4fd6; border-color: #8a4fd6; font-weight: 600; }
+.tag.warn { background: #fff3cd; color: #7a5b00; border-color: #e0c36a; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>SocratexAI configurator</h1>
+    <span id="project" class="chip project"></span>
+    <span class="grow"></span>
+    <button id="collapse" class="hbtn" type="button" aria-expanded="false" title="📂 Show or hide the header.">&#9660;</button>
+  </div>
+  <div class="head-body" id="head-body" hidden>
+    <div id="meta"></div>
+  </div>
+</header>
+<main id="main"><p>Loading...</p></main>
+<footer>
+  <div class="foot">
+    <div class="left">
+      <button id="save" class="primary" type="button" disabled>Apply</button>
+      <button id="reload" type="button">Cancel</button>
+    </div>
+    <div id="stats" aria-live="polite"></div>
+    <div class="right">
+      <div class="setmenu">
+        <button id="set" type="button" aria-haspopup="true" aria-expanded="false">Set&hellip; &#9652;</button>
+        <div id="set-list" class="menu" role="menu" hidden>
+          <button id="alloff-global" type="button" role="menuitem" title="🚫 Every global rule off.&#10;⚠️ Hits every project.&#10;🔒 Required rows stay.">All off (global)</button>
+          <button id="alloff-project" type="button" role="menuitem" title="🚫 Every rule of this project off.&#10;🔒 Required rows stay.">All off (project)</button>
+          <button id="default-global" type="button" role="menuitem" title="↩️ Global rules back to default levels.&#10;⚠️ Hits every project.">Default (global)</button>
+          <button id="default-project" type="button" role="menuitem" title="↩️ Rules of this project back to default levels.">Default (project)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+<script>
+"use strict";
+
+const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, previewing: false,
+            notice: null, saveResult: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
+            gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false };
+const LEVEL_TIP = { "always": "📌 In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "📎 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "🚫 Not loaded." };
+const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
+const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
+let previewTimer = 0;
+const OPEN = new Map();           // details key -> open; survives re-rendering
+const PALETTE = ["#2457d6", "#17803d", "#8a4fd6", "#c2650a", "#0e8a8a", "#c2306b", "#a38100"];
+const SEC_COLOR = new Map();
+function det(key, openByDefault, ...kids) {
+  const open = OPEN.has(key) ? OPEN.get(key) : openByDefault;
+  const top = !key.includes("/");
+  if (top && !SEC_COLOR.has(key)) SEC_COLOR.set(key, PALETTE[SEC_COLOR.size % PALETTE.length]);
+  return h("details", { class: top ? "sec" : null, style: top ? `--sec:${SEC_COLOR.get(key)}` : null, open, ontoggle: e => { if (e.target.isConnected) OPEN.set(key, e.target.open); } }, ...kids);
+}
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k === "class") el.className = v;
+    else if (k === "title" && typeof v === "string") el.title = (/^[\p{Extended_Pictographic}\u2B50-\u2BFF]/u.test(v) || !v ? v : "ℹ️ " + v).replace(/\.[ \t]+(?=\S)/g, ".\n");   // tooltips: a full stop breaks the line
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== "list") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+}
+const fmt = n => Math.round(n).toLocaleString("en");
+const tok = chars => Math.round(chars / S.data.chars_per_token);
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ error: "unreadable answer" }));
+  if (!res.ok) { const err = new Error(data.error || res.statusText); err.details = data.details || []; err.status = res.status; throw err; }
+  return data;
+}
+
+// ---------- model ----------
+const mine = () => S.data.items.filter(r => r.scope === "project" && r.kind === "rule");
+const byId = id => mine().find(r => r.id === id);
+const isIn = r => r.kind !== "rule" || levelOf(r) !== "off";   // a rule is in unless its load level is off
+
+function load(data) {
+  S.data = data;
+  S.actions = new Set(data.actions.enabled);
+  S.load = { layers: { ...data.load.layers }, groups: { ...data.load.groups }, ids: { ...data.load.ids } };
+  S.loadDirty = false;
+  S.gload = { layers: { ...data.global_load.layers }, groups: { ...data.global_load.groups }, ids: { ...data.global_load.ids } };
+  S.gloadDirty = false;
+  loadVisual(); loadOptions();
+  S.flowDraft = JSON.parse(JSON.stringify(data.flow)); S.flowDirty = false; S.flowParts = new Set();
+  S.editable = {}; S.optDefault = {}; S.flowDefault = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
+  S.base = snapshot();
+}
+
+// ---------- load levels ----------
+// Same precedence as the compiler: ids, groups, layers, then the built-in default. Required and machine-wide rules are fixed.
+const levelOf = r => levelWith(r, new Set());          // one argument: it is also used as an array callback
+function levelWith(r, seen) {
+  if (r.required) return "always";
+  const L = r.scope === "global" ? S.gload : S.load;
+  const own = r.id === "flow.master" ? (L.ids[r.id] ?? r.default_level)       // the master is switched by its own id only
+    : L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
+  // like the compiler: a rule whose required rule is off is off too. The Flow master is the exception here: the page keeps
+  // showing each step's own configured level (Flow off only switches the pipeline off; the compiler already skips the steps).
+  if (own !== "off" && r.requires?.length && !seen.has(r)) {
+    seen.add(r);
+    const off = r.requires.some(d => { const m = S.data.items.find(i => i.kind === "rule" && i.id === d); return d !== FLOW_MASTER && m && m !== r && levelWith(m, seen) === "off"; });
+    seen.delete(r);
+    if (off) return "off";
+  }
+  return own;
+}
+const DEFAULTS = () => !!S.data && S.data.mode === "defaults";       // `sox configure --defaults`: edits the SocratexAI defaults, not a project
+const levelLocked = r => r.required || !r.inline || (r.editable === false && !DEFAULTS());   // a row that is not editable has no control
+// defaults mode: the `editable` flag of each entry is a draft of its own; Apply writes only the differences
+const editKey = x => x.entry || x.id;                    // an option's manifest id (an extension and an action may share a plain name)
+const editableNow = x => (S.editable && editKey(x) in S.editable) ? S.editable[editKey(x)] : x.editable !== false;
+function editFlag(x) {
+  return DEFAULTS() ? h("label", { class: "editflag", title: "🔒 Off: projects get no control for this entry and the server rejects a write." },
+    h("input", { type: "checkbox", checked: editableNow(x), "aria-label": `Projects may change ${x.id}`,
+      onchange: e => { (S.editable ??= {})[editKey(x)] = e.target.checked; changed(); } }), " editable") : null;
+}
+function defaultsEntries() {
+  const out = {};
+  const ent = id => (out[id] ??= {});
+  for (const r of S.data.items) {
+    if (r.required || !r.inline) continue;
+    const L = r.scope === "global" ? S.gload : S.load;
+    if (L.ids[r.id] !== undefined && L.ids[r.id] !== r.default_level) ent(r.id).default = L.ids[r.id];
+  }
+  for (const x of S.data.actions.all) if (S.actions.has(x.id) !== x.default) ent(x.id).default = S.actions.has(x.id);
+  for (const r of S.data.options.rows) if (r.entry && r.entry in S.optDefault && S.optDefault[r.entry] !== r.enabled) ent(r.entry).default = S.optDefault[r.entry];
+  for (const e of Object.values(S.data.flow.entries || {})) if (e.id in S.flowDefault && JSON.stringify(S.flowDefault[e.id]) !== JSON.stringify(e.default)) ent(e.id).default = S.flowDefault[e.id];
+  for (const [id, v] of Object.entries(S.editable || {})) {
+    const row = S.data.items.find(i => i.id === id) || S.data.actions.all.find(i => i.id === id) || S.data.options.rows.find(i => i.entry === id) ||
+      Object.values(S.data.flow.entries || {}).find(e => e.id === id);
+    if (row && (row.editable !== false) !== v) ent(id).editable = v;
+  }
+  return out;
+}
+function setLevel(rows, scopeKey, name, level) {
+  const members = rows.filter(r => !levelLocked(r));
+  const wide = rows[0] && rows[0].scope === "global", L = wide ? S.gload : S.load;
+  if (scopeKey === "ids") members.forEach(r => { L.ids[r.id] = level; });
+  else {
+    L[scopeKey][name] = level;
+    for (const r of members) delete L.ids[r.id];                       // a broader choice replaces the single ones under it
+    if (scopeKey === "layers") for (const r of members) if (r.group) delete L.groups[r.group];
+  }
+  for (const k of ["layers", "groups", "ids"]) for (const [key, v] of Object.entries(L[k])) if (v === undefined) delete L[k][key];
+  if (wide) S.gloadDirty = true; else S.loadDirty = true;
+  changed();
+}
+function levelSelect(current, label, disabled, onPick, mixed, isSwitch, counts) {
+  if (isSwitch && current !== "off") current = "always";           // a switch is on at any non-off level (its default may be on demand)
+  const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => isSwitch && v === "always" ? "on" : LEVEL_LABEL[v];
+  const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
+  // with counters: strong colour only when ALL members are at that level, light colour when some are
+  const state = v => counts ? (total && counts[v] === total ? " on" : counts[v] > 0 ? " some" : "") : (v === current && !mixed ? " on" : "");
+  const buttons = shown.map(v => h("button", {
+    type: "button", class: "seg " + v + state(v), disabled: !!disabled,
+    "aria-pressed": String(state(v) === " on"), title: typeof disabled === "string" ? disabled : (isSwitch ? SWITCH_TIP : LEVEL_TIP)[v] + (counts ? `\n🔢 ${counts[v] || 0} of ${total} here` : ""),
+    onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v) + (counts ? ` (${counts[v] || 0})` : "")));
+  return h("span", { class: "level-toggle" + (mixed ? " mixed" : ""), role: "group", "aria-label": label,
+    title: mixed ? "🔀 Members have different levels." : "", onclick: e => e.stopPropagation() }, buttons);
+}
+function problems() {
+  const out = [];
+  const active = S.data.items.filter(i => i.kind === "rule" && isIn(i));
+  const ids = new Set(active.map(r => r.id));
+  for (const r of active) {
+    for (const c of r.conflicts) if (ids.has(c)) out.push({ id: r.id, text: `${r.id} conflicts with ${c}, and both are included.` });
+    for (const d of r.requires) if (d !== FLOW_MASTER && !ids.has(d)) out.push({ id: r.id, text: `${r.id} requires ${d}, which is not included.` });
+  }
+  for (const r of mine()) if (r.required && !isIn(r)) out.push({ id: r.id, text: `Required rule ${r.id} cannot be left out.` });
+  return out;
+}
+
+const payload = () => ({ mode: "all", groups: [], ids: [] });   // what is in is decided by load levels only
+// only the parts the user touched are sent, so an untouched file is never created or rewritten
+const flowBody = () => {
+  if (!S.flowDirty) return null;
+  const d = S.flowDraft, out = {};
+  if (S.flowParts.has("settings")) { out.small_tasks = d.settings.small_tasks; out.doc_channels = d.settings.doc_channels; }
+  if (S.flowParts.has("files")) out.files = d.files;
+  if (S.flowParts.has("channels")) out.channels = d.channels;
+  return out;
+};
+const body = () => ({ flow: flowBody(), rules: payload(), load: S.loadDirty ? S.load : null, global_load: S.gloadDirty ? S.gload : null, actions: S.actionsDirty ? [...S.actions].sort() : null });
+
+function changed() {
+  S.dirty = true; S.saveResult = null; S.serverErrors = [];
+  clearTimeout(previewTimer);
+  S.previewing = true;
+  previewTimer = setTimeout(refreshPreview, 200);
+  render();
+}
+async function refreshPreview() {
+  try { S.preview = await api("/api/preview", body()); }
+  catch (e) { S.preview = { ok: false, errors: [e.message, ...(e.details || [])] }; }
+  S.previewing = false; renderHeader(); renderBanners();
+  updateSave();
+}
+const canSave = () => S.dirty && !problems().length && S.preview && S.preview.ok && !S.previewing;
+
+// ---------- change summary (saved state vs now) ----------
+function snapshot() {
+  const rows = new Map(S.data.items.map(r => [r.scope + "/" + r.id, { title: (r.kind === "rule" ? ruleName(r) : fileName(r)) + (r.scope === "global" ? " (global)" : ""), in: isIn(r), level: levelOf(r) }]));
+  return { rows, actions: new Set(S.actions), preview: S.preview };
+}
+function changeSummary() {
+  const was = S.base, now = snapshot(), lines = [];
+  for (const [id, n] of now.rows) {
+    const o = was.rows.get(id); if (!o) continue;
+    if (o.in !== n.in) lines.push(`${n.title}: ${n.in ? "now included" : "now left out"}`);
+    else if (n.in && o.level !== n.level) lines.push(`${n.title}: ${LEVEL_LABEL[o.level]} \u2192 ${LEVEL_LABEL[n.level]}`);
+  }
+  if (S.gloadDirty && lines.some(l => l.includes("(global)"))) lines.push("Global rules apply to every project.");
+  if (S.flowDirty) lines.push("Flow settings (small tasks, files, documentation channels) are written to the project config and its Flow files.");
+  for (const id of now.actions) if (!was.actions.has(id)) lines.push(`Action ${id}: enabled`);
+  for (const id of was.actions) if (!now.actions.has(id)) lines.push(`Action ${id}: disabled`);
+  const o = was.preview, n = S.preview, row = (label, a, b, unit = "") => {
+    const d = b - a, cls = d > 0 ? "pos" : d < 0 ? "neg" : "";
+    return h("tr", {}, h("td", {}, label), h("td", {}, fmt(a) + unit), h("td", {}, fmt(b) + unit), h("td", { class: cls }, (d > 0 ? "+" : "") + fmt(d) + unit));
+  };
+  const table = o && o.ok && n && n.ok ? h("table", { class: "diff" }, h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", {}, "saved"), h("th", {}, "new"), h("th", {}, "change"))),
+    h("tbody", {}, row("always: global (tokens)", o.global_tokens, n.global_tokens), row("always: project (tokens)", o.project_tokens, n.project_tokens),
+      row("always: total (tokens)", o.total_tokens, n.total_tokens), row("on demand (tokens)", o.on_demand_tokens, n.on_demand_tokens),
+      row("project part (chars)", o.project_chars, n.project_chars))) : null;
+  return h("div", {}, table, lines.length ? h("ul", { class: "changes" }, lines.map(l => h("li", {}, l))) : h("p", {}, "No rule, level or action differs from the saved state."));
+}
+
+// ---------- rendering ----------
+function renderHeader() {
+  const p = S.data.project;
+  document.getElementById("project").textContent = DEFAULTS() ? "SocratexAI defaults" : p.key;
+  const kv = DEFAULTS() ? [["file", S.data.manifest.path], ["repo", p.repo]] :
+             [["repo", p.repo], ["config", p.config_path], ["storage", p.storage], ["CLAUDE.local.md link", p.link],
+              ["registered", p.registered ? "yes" : "no (sox project init)"]];
+  document.getElementById("meta").replaceChildren(h("table", { class: "kv" }, h("tbody", {}, kv.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, String(v)))))));
+  renderFooter(); updateSave();
+}
+// switches: every on/off item on the page (rules by load level, actions, options, visual switches). always on / on demand: sub-features by their highest level.
+const isDormant = r => (r.requires || []).includes(FLOW_MASTER) && flowIsOff();       // configured, but its feature is switched off
+const levelNow = r => isDormant(r) ? "off" : levelOf(r);                              // what really loads
+function featureStats() {
+  let total = 0, on = 0, always = 0, demand = 0;
+  const count = isOn => { total++; if (isOn) on++; };
+  S.data.items.filter(r => r.inline && !levelLocked(r)).forEach(r => count(levelNow(r) !== "off"));
+  if (!S.data.actions.error) S.data.actions.all.forEach(x => count(S.actions.has(x.id)));
+  if (!S.data.options.error) S.data.options.rows.filter(r => ["toggle", "switch"].includes(r.control)).forEach(r => count(optionOn(r)));
+  if (!S.data.visual.error) S.data.visual.rows.filter(r => r.toggle && r.state !== "not-installed").forEach(r => count(!!V.choice[r.id]));
+  for (const top of S.data.features) for (const c of top.children) {
+    const levels = S.data.items.filter(i => i.feature === c.id && i.inline).map(levelNow);
+    if (!levels.length || levels.every(l => l === "off")) continue;
+    levels.includes("always") ? always++ : demand++;
+  }
+  return { total, on, always, demand };
+}
+function renderFooter() {
+  const f = featureStats(), pv = S.preview, ok = pv && pv.ok;
+  const stat = (label, value, tip) => h("span", { class: "chip", title: tip }, label + ":", h("b", {}, value));
+  const box = document.getElementById("stats");
+  box.className = S.previewing ? "stale" : "";
+  box.replaceChildren(
+    stat("features", `${f.on}/${f.total}`, "🔢 Switches on, of all you can change.\n🔒 Locked rows not counted."),
+    stat("always on", String(f.always), "📌 Features with a rule in every session."),
+    stat("on demand", String(f.demand), "📎 Features whose rules are read when needed."),
+    stat("always loaded", ok ? `~${fmt(pv.total_tokens)} tok` : "?", "📌 Tokens in every session.\n🌐 Global plus project."));
+}
+// Footer buttons. Both only change the draft; nothing is written until Save.
+function allOff(wide) { setLevelIds(S.data.items.filter(r => r.inline && (r.scope === "global") === wide), "off"); }
+function toDefaults(wide) {
+  const L = wide ? S.gload : S.load;
+  if (!["layers", "groups", "ids"].some(k => Object.keys(L[k]).length)) return;
+  const empty = { layers: {}, groups: {}, ids: {} };
+  if (wide) { S.gload = empty; S.gloadDirty = true; } else { S.load = empty; S.loadDirty = true; }
+  changed();
+}
+function saveBlocker() {
+  if (S.finished) return "Saved. The server has stopped; run /sox configure to edit again.";
+  if (optionsDirty()) return "Options have changes that are not written yet: use Review changes in Options first (saving stops the server and would lose them), or Discard changes.";
+  if (visualDirty()) return "Visual switches have changes that are not written yet: use Review changes in Visual first (saving stops the server and would lose them), or Discard changes.";
+  if (S.previewing) return "Checking the compiler...";
+  if (!S.dirty) return "✅ Nothing to save.\n📋 No changes since the last load or save.";
+  const probs = problems();
+  if (probs.length) return "Fix first: " + probs.map(x => x.text).join(" ");
+  if (!S.preview || !S.preview.ok) return "The compiler rejects this choice: " + ((S.preview && S.preview.errors) || []).join(" ");
+  return "";
+}
+function updateSave() {
+  const btn = document.getElementById("save"), why = saveBlocker();
+  btn.disabled = !!why; btn.title = why;
+  const wrap = btn.parentElement; wrap.title = why;
+  document.getElementById("reload").disabled = !!S.finished;
+}
+function confirmDialog(title, text, okLabel) {
+  return new Promise(resolve => {
+    const dlg = h("dialog", { class: typeof text === "string" ? "" : "wide" }, h("h2", {}, title),
+      typeof text === "string" ? h("p", {}, text) : h("div", { class: "dbody" }, text), h("div", { class: "actions-row" },
+      h("button", { type: "button", onclick: () => dlg.close("no") }, "Cancel"),
+      h("button", { type: "button", class: "primary", onclick: () => dlg.close("yes") }, okLabel)));
+    dlg.addEventListener("close", () => { resolve(dlg.returnValue === "yes"); dlg.remove(); });
+    document.body.append(dlg); dlg.showModal();
+  });
+}
+
+function renderBanners() {
+  const box = document.getElementById("banners");
+  if (!box) return;
+  const items = [];
+  const list = (kind, title, lines) => items.push(h("div", { class: "banner " + kind, role: kind === "bad" ? "alert" : "status" }, h("b", {}, title),
+    lines.length ? h("ul", {}, lines.map(l => h("li", {}, l))) : null));
+  if (S.saveResult) {
+    const r = S.saveResult;
+    list("ok", r.message, [`Config written: ${r.saved}`, `Compiled: ${fmt(r.compiled.chars)} chars (${r.compiled.changed ? "updated" : "unchanged"})`,
+      r.link ? r.link.message : "No CLAUDE.local.md link in this project, so none was touched.",
+      ...(r.backup ? [`Backup of the agent config: ${r.backup}`] : []), "The configurator server stops now. Run /sox configure to edit again."]);
+  }
+  if (S.serverErrors.length) list("bad", "Not saved", S.serverErrors);
+  const probs = problems();
+  if (probs.length) list("bad", "Fix these before saving", probs.map(p => p.text));
+  if (S.preview && !S.preview.ok) list("bad", "The compiler rejects this choice", S.preview.errors);
+  if (S.notice) list(S.notice.kind, S.notice.text, []);
+  box.replaceChildren(...items);
+    document.querySelectorAll("tr[data-id]").forEach(tr => {
+    const msgs = [...probs.filter(p => p.id === tr.dataset.id).map(p => p.text), ...(S.serverRowErrors?.[tr.dataset.id] || [])];
+    tr.classList.toggle("err", msgs.length > 0);
+    const cell = tr.querySelector(".errmsg"); if (cell) cell.textContent = msgs.join(" ");
+  });
+}
+
+// Default / Custom: does this rule work by the SocratexAI defaults, or did this project change it (and where)?
+// Custom for a setting that this project's config changed (same badge as a changed rule)
+function configBadge(what) {
+  return h("span", { class: "tag custom", title: `🛠️ Custom.\n📋 ${what} by this project.\n📍 ${S.data.project.config_path}` }, "Custom");
+}
+function originBadge(r) {
+  if (!r.custom) return h("span", { class: "tag default", title: "✅ Default.\n📋 Works by SocratexAI rules." }, "Default");
+  const c = r.custom;
+  const what = c.mode === "replace" ? `🔁 Replaces ${c.target}.` : c.mode === "append" ? `➕ Adds to ${c.target}.` : "➕ Has an added rule.";
+  return h("span", { class: "tag custom", title: `🛠️ Custom.\n📋 Changed in this project.\n${what}\n📍 ${c.where}` }, "Custom");
+}
+function tags(r) {
+  const out = [];
+  if (r.scope === "global") out.push(h("span", { class: "tag glob", title: "🌐 Global.\n📍 Applies to every project on this machine." }, "\u{1F310} global"));
+  if (r.required) out.push(h("span", { class: "tag req", title: "🔒 Required.\n🚫 Cannot be turned off." }, "required"));
+  if (r.kind === "rule" && r.scope === "project" && (r.custom || r.id.startsWith("flow."))) out.push(originBadge(r));
+  if (FLOW_FILE_STEPS.has(r.id) && levelOf(r) === "off" && S.data.items.some(i => i.id === "flow.master" && levelOf(i) !== "off"))
+    out.push(h("span", { class: "tag warn", title: "📄 This step writes a file.\n💬 While off, nothing is saved.\n🧠 Next step reads the chat." }, "in session only"));
+  // needs / conflicts: only when something is actually wrong. The Flow master is obvious: every step is off while it is.
+  const ruleOn = id => { const m = S.data.items.find(i => i.kind === "rule" && i.id === id); return !!m && levelOf(m) !== "off"; };
+  const missing = (r.requires || []).filter(x => x !== FLOW_MASTER && !ruleOn(x));
+  if (missing.length && isIn(r)) out.push(h("span", { class: "tag warn", title: "🔗 Needs these rules.\n🚫 They are off." }, "needs " + missing.join(", ")));
+  const clash = (r.conflicts || []).filter(ruleOn);
+  if (clash.length && isIn(r)) out.push(h("span", { class: "tag warn", title: "⛔ Cannot run together with these.\n⚠️ They are on." }, "conflicts " + clash.join(", ")));
+  return out;
+}
+
+// A rule without a heading gets its first sentence as title: then the readable name is the last part of its id.
+function ruleName(r) {
+  const t = r.title.replace(/\s*\(.*$/, "").replace(/`/g, "").replace(/^\d+[a-z]?\.\s+/, "").trim();   // no step numbers: only the name
+  if (t.split(/\s+/).length <= 6 && t.length <= 50 && !/[.,:]$/.test(t)) return t;
+  const last = r.id.split(".").pop().replace(/[-_]/g, " ");
+  return last[0].toUpperCase() + last.slice(1);
+}
+const fileName = r => r.source.split("/").pop();
+const FLOW_MASTER = "flow.master";
+const flowIsOff = () => { const m = S.data.items.find(i => i.id === FLOW_MASTER); return !!m && levelOf(m) === "off"; };
+const FLOW_FILE_STEPS = new Set(["flow.intention-file", "flow.spec-file", "flow.plan-file", "flow.summary-file"]);
+
+// ---------- Flow settings panel (small tasks, where the files go, documentation channels) ----------
+function flowSelect(values, current, label, onpick) {
+  const el = h("select", { class: "level", "aria-label": label, onchange: e => onpick(e.target.value) }, values.map(v => h("option", { value: v }, v)));
+  el.value = current; return el;
+}
+function flowEdit(part, fn) { fn(); S.flowDirty = true; S.flowParts.add(part); changed(); }
+// the project's local folder: the config file sits in it when the storage is local; else only the name is known
+const localDir = () => { const p = S.data.project; return p.storage === "local" ? p.config_path.replace(/\/[^/]*$/, "") : `(${p.key} local folder)`; };
+// header control of the commit column: set every file's policy at once
+function commitAll(F, X) {
+  return h("select", { class: "level", "aria-label": "Set commit policy of all files", title: "✅ Set all files at once.\n(Each file can still differ.)",
+    onchange: e => { const v = e.target.value; if (v) flowEdit("files", () => { for (const k of X.kinds) F.files[k].commit = v; }); } },
+    h("option", { value: "" }, "all\u2026"), X.commit.map(v => h("option", { value: v }, v)));
+}
+function flowPanel() {
+  const F = S.flowDraft, X = S.data.flow;
+  if (!F) return null;
+  if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
+  const settings = h("table", {}, h("tbody", {},
+    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan, build, automated tests." }, "Small tasks"))),
+      h("td", { class: "lvl" }, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
+  const channelsMode = h("table", {}, h("tbody", {}, h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
+    h("td", { class: "lvl" }, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
+  const fileRows = X.kinds.map(kind => {
+    const e = F.files[kind];
+    return h("tr", {}, h("td", {}, h("span", { class: "id" }, kind)),
+      h("td", {}, flowSelect(X.where, e.where, `Where ${kind} is written`, v => flowEdit("files", () => { e.where = v; if (v === "local") e.path = X.defaults[kind]; })),
+        e.where === "none" ? h("span", { class: "tag warn", title: "📄 File not written.\n🧠 Next step reads the chat." }, "in session only") : null),
+      e.where === "local" ? h("td", { class: "autopath mono", title: `📁 Automatic path, not editable.\n📍 ${localDir()}/${e.path}` }, `(${S.data.project.key} local folder)`)
+      : e.where === "none" ? h("td", { class: "autopath", title: "📄 File not written." }, "not written")
+      : h("td", {}, h("input", { type: "text", value: e.path, size: 34, "aria-label": `Path of ${kind}`,
+        title: "📁 Relative path.\n🔤 {date} {name} {kind} get filled in.\n↩️ Default: " + X.defaults[kind], onchange: ev => flowEdit("files", () => { e.path = ev.target.value.trim() || X.defaults[kind]; }) })),
+      h("td", {}, flowSelect(X.commit, e.commit, `Commit policy of ${kind}`, v => flowEdit("files", () => { e.commit = v; }))));
+  });
+  const files = h("div", {}, h("div", { class: "kind-title" }, `Pipeline files (${X.files_name} in the project data folder)`),
+    h("table", {}, h("thead", {}, h("tr", {}, ["kind", "where", "path"].map(t => h("th", {}, t)), h("th", {}, "commit ", commitAll(F, X)))), h("tbody", {}, fileRows)));
+  const chRows = F.channels.map((c, i) => h("tr", {},
+    h("td", {}, h("input", { type: "text", value: c.name, size: 14, "aria-label": "Channel name", onchange: ev => flowEdit("channels", () => { c.name = ev.target.value.trim(); }) })),
+    h("td", {}, flowSelect(X.channel_kinds, c.kind, "Channel kind", v => flowEdit("channels", () => { c.kind = v; }))),
+    h("td", {}, h("input", { type: "text", value: c.ref, size: 36, "aria-label": "Channel reference (skill name, folder or command)", onchange: ev => flowEdit("channels", () => { c.ref = ev.target.value.trim(); }) })),
+    h("td", {}, flowSelect(X.channel_modes, c.mode, "Channel mode", v => flowEdit("channels", () => { c.mode = v; }))),
+    h("td", {}, h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.splice(i, 1); }) }, "Remove"))));
+  const channels = h("div", {}, h("div", { class: "kind-title" }, `Documentation channels (${X.channels_name})`), channelsMode,
+    F.settings.doc_channels === "auto" ? h("div", { class: "note" }, "auto: the agent looks for them itself.") : h("div", {},
+      h("table", {}, h("thead", {}, h("tr", {}, ["name", "kind", "reference", "mode", ""].map(t => h("th", {}, t)))), h("tbody", {}, chRows)),
+      h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.push({ name: "", kind: "folder", ref: "", mode: "read" }); }) }, "Add channel")));
+  return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings"), settings, files, channels);
+}
+// defaults mode: the flow-setting entries (small tasks, documentation channels, where each pipeline file goes)
+function flowDefaultsPanel() {
+  const X = S.data.flow, E = X.entries || {};
+  if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
+  const cur = name => E[name].id in S.flowDefault ? S.flowDefault[E[name].id] : E[name].default;
+  const put = (name, v) => { S.flowDefault[E[name].id] = v; changed(); };
+  const sel = (values, current, label, pick) => { const el = h("select", { class: "level", "aria-label": label, onchange: e => pick(e.target.value) }, values.map(v => h("option", { value: v }, v))); el.value = current; return el; };
+  const simple = (name, values) => h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, E[name].title)),
+    h("td", { class: "lvl" }, sel(values, cur(name), E[name].title, v => put(name, v))), h("td", { class: "badges" }, editFlag(E[name])));
+  const fileRows = X.kinds.map(kind => {
+    const name = "files." + kind, e = cur(name), part = (key, v) => put(name, { ...cur(name), [key]: v });
+    return h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, kind)),
+      h("td", {}, sel(X.where, e.where, `Where ${kind} is written`, v => part("where", v))),
+      h("td", {}, h("input", { type: "text", value: e.path, size: 34, "aria-label": `Default path of ${kind}`, onchange: ev => part("path", ev.target.value.trim() || e.path) })),
+      h("td", {}, sel(X.commit, e.commit, `Commit policy of ${kind}`, v => part("commit", v))), h("td", { class: "badges" }, editFlag(E[name])));
+  });
+  return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings (defaults)"),
+    h("table", {}, h("tbody", {}, simple("small_tasks", X.small_tasks), simple("doc_channels", X.doc_channels))),
+    h("div", { class: "kind-title" }, "Pipeline files"),
+    h("table", {}, h("thead", {}, h("tr", {}, ["kind", "where", "path", "commit", ""].map(t => h("th", {}, t)))), h("tbody", {}, fileRows)));
+}
+function ruleRow(r) {
+  const locked = levelLocked(r), on = isIn(r);
+  const dormant = isDormant(r);
+  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id },
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.tooltip }, r.kind === "rule" ? ruleName(r) : fileName(r))),
+      h("div", { class: "errmsg" })),
+    h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
+      v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),
+    h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"),
+    h("td", { class: "badges" }, tags(r), editFlag(r)));
+}
+
+// A feature node mixes machine-wide and project rows, so its level is written per rule id (each scope in its own layer).
+function setLevelIds(rows, level) {
+  for (const wide of [true, false]) {
+    const part = rows.filter(r => (r.scope === "global") === wide && !r.switch);   // a switch is never moved by its branch
+    if (part.length) setLevel(part, "ids", "", level);
+  }
+}
+function featureLevel(rows, label, withCounts) {
+  const free = rows.filter(r => !levelLocked(r) && r.inline && !r.switch);
+  const levels = [...new Set(free.map(levelOf))];
+  if (!free.length) return null;                     // nothing here can change: no control
+  const counts = withCounts ? rows.filter(r => !r.switch).reduce((c, r) => { const l = levelOf(r); c[l] = (c[l] || 0) + 1; return c; }, {}) : null;
+  return levelSelect(levels[0] || "always", label, false, v => setLevelIds(rows, v), levels.length > 1, false, counts);
+}
+
+// A main section lists its sub-features (rules), then one separate sub-section per other kind: skill actions, hooks, options.
+function subBlock(key, icon, title, summary, head, ...body) {
+  return det(key, false, h("summary", { title: summary || "" },
+    h("span", { class: "title" }, `${icon} ${title}`.trim()), h("span", { class: "grow" }), head), ...body);
+}
+function masterSwitch(r) {
+  return levelSelect(levelOf(r), "Flow on or off", false,
+    v => setLevel([r], "ids", r.id, v === "always" && r.default_level !== "off" ? r.default_level : v), false, true);
+}
+function ruleSub(child, part, parent) {
+  const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
+  return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
+    rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`, true) : null,
+    rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
+    child.id === "flow.mode" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
+}
+function kindSub(parent, icon, title, summary, rows, rowFn) {
+  return rows.length ? subBlock(parent + "/" + title, icon, title, summary, h("span", { class: "chip" }, String(rows.length)),
+    h("table", { class: "rows" }, h("tbody", {}, rows.map(rowFn)))) : null;
+}
+
+function featureSection(top, partOf) {
+  const parts = top.children.map(c => [c, partOf(c.id)]);
+  const rules = parts.flatMap(([, p]) => p.rules), actions = parts.flatMap(([, p]) => p.actions), opts = parts.flatMap(([, p]) => p.opts);
+  const ruleChildren = parts.filter(([c, p]) => p.rules.length || c.id === "flow.mode");
+  if (!rules.length && !actions.length && !opts.length) return null;
+  const hooks = opts.filter(r => r.kind === "hook");
+  const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
+  return det(top.title, false,
+    h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Switch turns the whole pipeline on or off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
+      master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
+    ruleChildren.map(([c, p]) => ruleSub(c, p, top.title)),
+    kindSub(top.title, "\u26A1", "Skill actions", "⚡ Slash actions of the sox skill.\n💰 Enabled ones with a trigger cost tokens.", actions, actionRow),
+    kindSub(top.title, "\u{1FA9D}", "Hooks", "🪝 Switches hooks read live.", hooks, optionRow),
+    kindSub(top.title, "\u{1F9E9}", "Options", "🧩 Profiles, extensions, packs.", opts.filter(r => r.kind !== "hook"), optionRow));
+}
+
+function actionRow(x) {
+  return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-id": x.id },
+    h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
+      title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
+      disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, "/sox " + x.id)), h("div", { class: "errmsg" })),
+    h("td", { class: "tok" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger", editFlag(x)));
+}
+
+function actionsSummary() {
+  const a = S.data.actions;
+  if (a.error) return h("div", { class: "banner bad" }, "Actions: " + a.error);
+  const cost = a.all.filter(x => S.actions.has(x.id)).reduce((s, x) => s + x.chars, 0);
+  return h("div", { class: "sub" }, `Skill actions: ${S.actions.size} of ${a.all.length} enabled, ~${fmt(tok(cost + (cost ? a.header_chars : 0)))} tok in the compiled text. Only enabled actions with a trigger cost tokens.`);
+}
+
+// ---------- options: profiles, extensions, packs ----------
+const O = { draft: null, busy: false, error: null, result: null, packBusy: "" };
+function loadOptions() {
+  const o = S.data.options;
+  O.draft = {};
+  for (const key of ["extensions", "profiles"]) if (o.lists[key]) O.draft[key] = { mode: o.lists[key].mode, enabled: new Set(o.lists[key].enabled) };
+  O.hooks = {}; O.variants = {};
+  for (const r of o.rows) { if (r.kind === "hook" && r.control === "switch") O.hooks[r.id] = r.enabled; if (r.kind === "profile" && r.variants.length) O.variants[r.id] = r.variant; }
+  O.error = null;
+}
+function optionsDirty() {
+  const o = S.data.options;
+  return ["extensions", "profiles"].some(k => o.lists[k] && (O.draft[k].mode !== o.lists[k].mode ||
+    [...O.draft[k].enabled].sort().join() !== [...o.lists[k].enabled].sort().join())) ||
+    o.rows.some(r => (r.kind === "hook" && r.control === "switch" && (O.hooks[r.id] === null ? r.origin === "project" : O.hooks[r.id] !== r.enabled)) ||
+                     (r.kind === "profile" && r.variants.length && O.variants[r.id] !== r.variant));
+}
+function optionsRequest() {
+  const out = {};
+  for (const [k, d] of Object.entries(O.draft)) out[k] = { mode: d.mode, enabled: [...d.enabled] };
+  if (Object.keys(O.hooks).length) out.hooks = { ...O.hooks };
+  if (Object.keys(O.variants).length) out.profile_variants = { ...O.variants };
+  return out;
+}
+const rowKey = r => r.kind === "profile" ? "profiles" : "extensions";
+const optionOn = r => r.control === "toggle" ? O.draft[rowKey(r)].enabled.has(r.id) : r.control === "switch" ? (O.hooks[r.id] ?? true) : r.control === "locked" ? true : r.enabled === true;
+function setOption(r, on) {
+  const d = O.draft[rowKey(r)];
+  on ? d.enabled.add(r.id) : d.enabled.delete(r.id);
+  if (d.mode === "default") d.mode = "append";                    // a change on top of the inherited list is an append unless told otherwise
+  O.result = null; renderOptions();
+}
+function modeSelect(key, label) {
+  const d = O.draft[key], list = S.data.options.lists[key];
+  const tips = { default: "↩️ Inherit.\n📁 Project stores nothing.",
+                 append: "➕ Append.\n📁 Project stores only its additions and drops.",
+                 replace: "🔁 Replace.\n📁 Project stores the whole list.\n🚫 Inherited list ignored." };
+  return h("span", { class: "level-toggle", role: "group", "aria-label": `How this project stores ${label}` },
+    ["default", "append", "replace"].map(m => h("button", { type: "button", class: "seg on-demand" + (d.mode === m ? " on" : ""), "aria-pressed": String(d.mode === m), title: tips[m],
+      onclick: () => { d.mode = m; if (m === "default") d.enabled = new Set(list.base); O.result = null; renderOptions(); } }, m)));
+}
+function optionTags(r) {
+  const tips = [];
+  const out = [];
+  if (r.status === "rejected") out.push(h("span", { class: "tag req", title: "⚠️ Rejected in the catalog.\n👎 Not recommended." }, "rejected"));
+  if (r.kind === "hook") {
+    out.push(h("span", { class: "tag", title: "⚡ Claude Code event this hook reacts to." }, r.event));
+    if (!r.wired) out.push(h("span", { class: "tag", title: "⚠️ `sox install` does not add this hook.\n✍️ Add it by hand to use it." }, "not wired"));
+    if (r.origin === "project") out.push(configBadge("This switch is set"));
+  }
+  return out.concat(tips);
+}
+function hookRow(r) {
+  const locked = r.control === "locked", on = optionOn(r);
+  const box = h("input", { type: "checkbox", checked: on, disabled: locked, "aria-label": `${on ? "On" : "Off"}: hook ${r.id}`,
+    title: locked ? r.locked : "🪝 Hook reads this switch live.\n📄 No settings file changes.",
+    onchange: e => { O.hooks[r.id] = e.target.checked; O.result = null; renderOptions(); } });
+  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id },
+    h("td", { class: "check" }, box),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title))),
+    h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off",
+      !locked && (r.origin === "project" && O.hooks[r.id] !== null) ? h("div", {}, h("button", { class: "linkish", title: "↩️ Drop the project switch.\n✅ Default applies again.",
+        onclick: () => { O.hooks[r.id] = null; O.result = null; renderOptions(); } }, "default")) : null),
+    h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
+}
+function variantPicker(r) {
+  const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "🧩 Variant the profile's tools use.\n(none): the folder they run in.",
+    onchange: e => { O.variants[r.id] = e.target.value; O.result = null; renderOptions(); } },
+    ["", ...r.variants].map(v => h("option", { value: v, selected: v === O.variants[r.id] }, v || "(none)")));
+  return h("div", { class: "sub" }, "Variant: ", pick, r.variant_origin === "project" ? configBadge("The variant is set") : null);
+}
+// defaults mode: one row per extension, profile or hook with the default a project gets and the `editable` flag of its entry
+function defaultOptionRow(r) {
+  const on = r.entry in S.optDefault ? S.optDefault[r.entry] : r.enabled, hard = r.hard_locked;
+  const box = h("input", { type: "checkbox", checked: on, disabled: hard, "aria-label": `Default for ${r.kind} ${r.id}`,
+    title: hard ? r.locked : "📋 The value a project gets when it chose nothing.",
+    onchange: e => { S.optDefault[r.entry] = e.target.checked; changed(); } });
+  return h("tr", { class: (hard ? "locked " : "") + (on ? "" : "off"), "data-id": r.entry },
+    h("td", { class: "check" }, box),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id" + (r.kind === "hook" ? " mono" : ""), title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title))),
+    h("td", { class: "tok" }, on ? "on by default" : "off by default"),
+    h("td", { class: "badges" }, hard ? h("span", { class: "tag req", title: r.locked }, "owner only") : editFlag(r)));
+}
+function optionRow(r) {
+  if (DEFAULTS()) return defaultOptionRow(r);
+  if (r.control === "install") return packRow(r);
+  if (r.kind === "hook") return hookRow(r);
+  const d = O.draft[rowKey(r)], on = d.enabled.has(r.id);
+  const box = h("input", { type: "checkbox", checked: on, "aria-label": `${on ? "Enabled" : "Disabled"}: ${r.id}`,
+    title: r.ext_kind === "note" ? "📝 Note only.\n✅ Records your choice.\n📦 Nothing to install." : "",
+    onchange: e => setOption(r, e.target.checked) });
+  return h("tr", { class: on ? "" : "off", "data-id": r.id },
+    h("td", { class: "check" }, box),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), r.variants && r.variants.length ? variantPicker(r) : null),
+    h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Context cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
+      r.context && r.context !== "unknown" ? `context cost: ${r.context}` : ""),
+    h("td", { class: "badges" }, optionTags(r)));
+}
+function packRow(r) {
+  const state = r.enabled === null ? "state unknown" : r.enabled ? "installed" : "not installed";
+  const btn = (action, label, ok, why) => h("button", { type: "button", disabled: !ok || !!O.packBusy, title: ok ? "" : why,
+    onclick: () => packAction(r, action) }, label);
+  return h("tr", { "data-id": r.id },
+    h("td", { class: "check" }),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, r.title))),
+    h("td", { class: "tok" }, btn("install", "Plan install", r.can_install, "This pack has no install script."),
+      btn("remove", "Plan remove", r.can_remove, "This pack has no remove script.")),
+    h("td", { class: "badges" }, optionTags(r), h("span", { class: "tag" }, state)));
+}
+async function packAction(r, action) {
+  O.packBusy = r.id; O.error = null; renderOptions();
+  try {
+    const plan = await api("/api/pack/plan", { name: r.id, action });
+    const body = h("div", {}, h("pre", { class: "mono", style: "white-space:pre-wrap;max-height:50vh;overflow:auto" }, plan.lines.join("\n") || "(no output)"),
+      r.changes_config ? h("div", { class: "sub" }, "A backup of the agent config is made first.") : null);
+    O.packBusy = "";
+    if (plan.ok && await confirmDialog(`${action} ${r.id}?`, body, `Confirm ${action}`)) {
+      O.packBusy = r.id; renderOptions();
+      const res = await api("/api/pack/apply", { name: r.id, action, plan_id: plan.id });
+      S.data.options = res.state; loadOptions(); O.result = { message: res.message, lines: res.lines };
+    } else if (!plan.ok) O.error = `The plan for ${action} ${r.id} failed:\n` + plan.lines.join("\n");
+  } catch (e) { O.error = [e.message, ...(e.details || [])].join(" "); }
+  O.packBusy = ""; renderOptions();
+}
+async function reviewOptions() {
+  O.busy = true; O.error = null; renderOptions();
+  try {
+    const plan = await api("/api/options/plan", optionsRequest());
+    const ok = await confirmDialog("Write the project config?", h("div", {}, h("pre", { class: "mono", style: "white-space:pre-wrap" }, plan.lines.join("\n")),
+      h("div", { class: "sub" }, "File: " + plan.file)), "Write");
+    if (ok) {
+      const res = await api("/api/options/apply", { ...optionsRequest(), plan_id: plan.id });
+      S.data.options = res.state; loadOptions(); O.result = { message: res.message, lines: res.lines };
+    }
+  } catch (e) { O.error = [e.message, ...(e.details || [])].join(" "); }
+  O.busy = false; renderOptions();
+}
+function alternativesBox(rows) {
+  const groups = new Map();
+  for (const r of rows) { if (!groups.has(r.group)) groups.set(r.group, []); groups.get(r.group).push(r); }
+  const multi = [...groups].filter(([, v]) => v.length > 1 && v.every(r => r.control === "toggle"));
+  if (!multi.length) return null;
+  return h("div", { class: "note" }, h("b", {}, "Providers of one function"),
+    multi.map(([name, v]) => {
+      const current = v.find(r => O.draft[rowKey(r)].enabled.has(r.id));
+      const pick = chosen => { for (const r of v) { const d = O.draft[rowKey(r)]; const want = r === chosen; want ? d.enabled.add(r.id) : d.enabled.delete(r.id);
+        if (d.mode === "default") d.mode = "append"; } O.result = null; renderOptions(); };
+      return h("div", { style: "margin:6px 0" }, h("span", { class: "id" }, name + ": "),
+        h("span", { class: "level-toggle", role: "group", "aria-label": `Provider of ${name}` },
+          v.map(r => h("button", { type: "button", class: "seg always" + (current === r ? " on" : ""), "aria-pressed": String(current === r),
+            title: `🔌 ${r.kind} (${r.source}): ${r.summary}`, onclick: () => pick(r) }, `${r.title} (${r.kind})`)),
+          h("button", { type: "button", class: "seg off" + (!current ? " on" : ""), "aria-pressed": String(!current), title: "🚫 No provider enabled.", onclick: () => pick(null) }, "none")));
+    }));
+}
+function optionsBody() {
+  const o = S.data.options;
+  if (o.error) return h("div", { class: "banner bad" }, "Options: " + o.error);
+  const rows = o.rows, out = [];
+  out.push(h("div", { class: "note", title: "📋 How this project stores its profile and extension lists.\n↩️ default: inherit.\n➕ append: add or drop on top.\n🔁 replace: own list only." }, h("b", {}, "Storage mode \u24D8")));
+  out.push(alternativesBox(rows.filter(r => r.control === "toggle")));
+  for (const [key, label] of [["profiles", "Profiles"], ["extensions", "Extensions"]]) {
+    const mine = rows.filter(r => rowKey(r) === key && r.control === "toggle");
+    out.push(h("div", { class: "opt-line" }, h("span", { class: "id" }, `${label}: `), h("span", { class: "chip" }, `${mine.filter(optionOn).length} of ${mine.length} on`), modeSelect(key, label)));
+  }
+  out.push(actionsSummary());
+  if (O.error) out.push(h("div", { class: "banner bad", role: "alert", style: "white-space:pre-wrap" }, O.error));
+  if (O.result) out.push(h("div", { class: "banner ok", role: "status" }, h("b", {}, O.result.message), h("ul", {}, O.result.lines.map(l => h("li", {}, l)))));
+  const dirty = optionsDirty();
+  out.push(h("div", { style: "padding:6px 14px 12px" }, h("button", { type: "button", class: "primary", disabled: O.busy || !dirty,
+    title: dirty ? "" : "✅ Nothing changed.\n📋 Nothing to review.", onclick: reviewOptions }, "Review changes")));
+  return out;
+}
+function optionsSection() {
+  const o = S.data.options, on = o.rows.filter(r => r.control === "toggle" && O.draft[rowKey(r)] && O.draft[rowKey(r)].enabled.has(r.id)).length;
+  return det("Options", false, h("summary", {}, h("span", { class: "title" }, "\u{1F39B}️ Options"), h("span", { class: "grow" }),
+    h("span", { class: "chip" }, `${on} profiles and extensions on`), optionsDirty() ? h("span", { class: "chip warn" }, "unsaved") : null),
+    h("div", { id: "options-body" }, o.error ? h("div", { class: "banner bad" }, "Options: " + o.error) : optionsBody()));
+}
+function renderOptions() { render(); }
+
+function render() {
+  const main = document.getElementById("main");
+  const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
+                          actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
+                          opts: S.data.options.rows.filter(r => r.feature === id) });
+  const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
+  if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI (storage modes, machine-wide visual switches) is hidden in defaults mode
+  const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
+  main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
+  renderHeader(); renderBanners();
+  updateSave();
+}
+
+// ---------- visual switches (machine-wide) ----------
+const V = { choice: {}, plan: null, result: null, error: null, busy: false };
+function loadVisual() {
+  V.choice = {}; V.plan = null; V.error = null;
+  for (const r of S.data.visual.rows) if (r.toggle) V.choice[r.id] = r.wanted;
+}
+const visualRows = () => S.data.visual.rows;
+const visualDirty = () => visualRows().some(r => r.toggle && V.choice[r.id] !== r.wanted);
+const visualMismatch = () => visualRows().some(r => r.mismatch);
+const STATE_LABEL = { on: "on", off: "off", "not-installed": "not installed", info: "info" };
+
+function visualRow(r) {
+  const box = h("input", { type: "checkbox", checked: r.toggle ? !!V.choice[r.id] : false, disabled: !r.toggle || r.state === "not-installed",
+    "aria-label": `Show ${r.title}`, title: r.toggle ? (r.state === "not-installed" ? "📦 Not installed.\n🚫 A switch never installs." : "") : "🔒 Read only.",
+    onchange: e => { V.choice[r.id] = e.target.checked; V.plan = null; V.result = null; V.error = null; renderVisual(); } });
+  const deps = (r.depends || []).map(d => h("span", { class: "tag", title: d.why }, "see " + d.id));
+  const want = r.toggle ? V.choice[r.id] : null;
+  const differs = r.toggle && (r.state === "on" || r.state === "off") && (r.state === "on") !== !!want;
+  return h("tr", { class: (r.toggle ? "" : "locked ") + (want === false ? "off" : ""), "data-id": r.id },
+    h("td", { class: "check" }, r.toggle ? box : null),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🎛️ " + r.description + "\n" + r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "") }, r.title), h("span", { class: "tag" }, r.kind), deps),
+      r.state === "not-installed" ? h("div", { class: "errmsg" }, "Not installed. Install by hand: " + (r.install.length ? r.install.join("  ;  ") : "no command known")) : null,
+      r.note && r.state !== "not-installed" ? h("div", { class: "sub" }, r.note) : null),
+    h("td", { class: "tok" }, h("span", { class: "chip " + (r.state === "on" ? "ok" : r.state === "not-installed" ? "warn" : "") }, "now: " + STATE_LABEL[r.state]),
+      differs ? h("div", { class: "errmsg" }, r.mismatch ? "config differs from now" : "will change") : null,
+      r.mismatch && !differs ? h("div", { class: "errmsg" }, "config differs from now") : null));
+}
+
+function visualBody() {
+  const v = S.data.visual;
+  if (v.error) return h("div", { class: "banner bad" }, "Visual: " + v.error);
+  const out = [h("table", {}, h("tbody", {}, v.rows.map(visualRow)))];
+  if (V.error) out.push(h("div", { class: "banner bad", role: "alert" }, V.error));
+  if (V.result) out.push(h("div", { class: "banner ok", role: "status" }, h("b", {}, V.result.message),
+    h("ul", {}, V.result.lines.map(l => h("li", {}, l))), V.result.backup ? h("div", { class: "sub" }, "Backup: " + V.result.backup) : null));
+  if (V.plan) {
+    const p = V.plan;
+    out.push(h("div", { class: "banner warn", role: "status" }, h("b", {}, "Changes to write (nothing is written until you confirm):"),
+      h("ul", {}, p.lines.map(l => h("li", {}, l))),
+      Object.keys(p.config_changes).length ? h("div", { class: "sub" }, "Config (local override layer): visual " + JSON.stringify(p.config_changes)) : null,
+      h("div", { class: "sub" }, "A backup of the agent config is made first. " + p.restart),
+      h("div", { style: "margin-top:8px;display:flex;gap:8px" },
+        h("button", { class: "primary", type: "button", disabled: V.busy, onclick: confirmVisual }, "Confirm and write"),
+        h("button", { type: "button", onclick: () => { V.plan = null; renderVisual(); } }, "Cancel"))));
+  } else {
+    out.push(h("div", { style: "padding:6px 14px 12px" }, h("button", { type: "button", class: "primary", disabled: V.busy || !(visualDirty() || visualMismatch()),
+      title: V.busy ? "⏳ Working..." : (visualDirty() || visualMismatch()) ? "" : "✅ Nothing changed.\n📋 Nothing to review.",
+      onclick: reviewVisual }, "Review changes")));
+  }
+  return out;
+}
+
+function visualSection() {
+  const v = S.data.visual;
+  const on = v.rows.filter(r => r.toggle && r.state === "on").length, all = v.rows.filter(r => r.toggle).length;
+  return det("Visual (machine-wide)", false, h("summary", {}, h("span", { class: "title" }, "Visual (machine-wide)"), h("span", { class: "grow" }),
+    h("span", { class: "chip" }, `${on} of ${all} on now`), visualMismatch() ? h("span", { class: "chip warn" }, "config differs from now") : null),
+    h("div", { id: "visual-body" }, visualBody()));
+}
+function renderVisual() { const box = document.getElementById("visual-body"); if (box) box.replaceChildren(...[visualBody()].flat()); renderFooter(); updateSave(); }
+
+async function reviewVisual() {
+  V.busy = true; V.error = null; V.result = null;
+  try { V.plan = await api("/api/visual/plan", { visual: V.choice }); } catch (e) { V.plan = null; V.error = [e.message, ...(e.details || [])].join(" "); }
+  V.busy = false; renderVisual();
+}
+async function confirmVisual() {
+  V.busy = true; renderVisual();
+  try {
+    V.result = await api("/api/visual/apply", { visual: V.choice, plan_id: V.plan.id });
+    S.data.visual = V.result.state; loadVisual(); V.plan = null;
+  } catch (e) { V.error = [e.message, ...(e.details || [])].join(" "); }
+  V.busy = false; render();
+}
+
+// ---------- save ----------
+async function saveDefaults() {
+  const btn = document.getElementById("save"); btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    const r = await api("/api/defaults/apply", { entries: defaultsEntries(), hash: S.data.manifest.hash });
+    load(await api("/api/state"));
+    S.notice = { kind: "ok", text: `${r.message} Changed: ${r.changed.length ? r.changed.join(", ") : "nothing"}.${r.backup ? " Backup: " + r.backup : ""}` };
+  } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; }
+  btn.textContent = "Apply"; render();
+}
+async function save() {
+  if (DEFAULTS()) return saveDefaults();
+  const btn = document.getElementById("save"); btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    const r = await api("/api/save", body());
+    S.saveResult = r; S.dirty = false; S.flowDirty = false; S.flowParts = new Set(); S.preview = r.preview; S.serverErrors = []; S.serverRowErrors = {}; S.base = snapshot();
+    S.finished = true; clearInterval(S.pinger);                          // the server stops a moment after a save
+  } catch (e) {
+    S.saveResult = null; S.serverErrors = [e.message, ...(e.details || [])];
+    S.serverRowErrors = {};
+    for (const line of e.details || []) for (const i of S.data.items) if (i.kind === "rule" && line.includes(`'${i.id}'`)) (S.serverRowErrors[i.id] ??= []).push(line);
+  }
+  btn.textContent = "Apply"; renderHeader(); renderBanners();
+}
+
+async function start() {
+  try { load(await api("/api/state")); } catch (e) {
+    document.getElementById("main").replaceChildren(h("div", { class: "banner bad" }, "Cannot load the configuration: " + e.message,
+      e.status === 0 || /fetch/i.test(e.message) ? " The server has stopped (page closed, config saved or idle). Run `/sox configure` again." : ""));
+    return;
+  }
+  render();
+  document.getElementById("save").onclick = async () => {
+    if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only default and editable of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
+    if (await confirmDialog("Save and compile?", changeSummary(), "Save and compile")) save();
+  };
+  const menu = document.getElementById("set-list"), setBtn = document.getElementById("set");
+  const openMenu = open => { menu.hidden = !open; setBtn.setAttribute("aria-expanded", String(open)); };
+  setBtn.onclick = e => { e.stopPropagation(); openMenu(menu.hidden); };
+  document.addEventListener("click", () => openMenu(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") openMenu(false); });
+  const item = (id, fn) => { document.getElementById(id).onclick = () => { openMenu(false); fn(); }; };
+  item("alloff-global", () => allOff(true)); item("alloff-project", () => allOff(false));
+  item("default-global", () => toDefaults(true)); item("default-project", () => toDefaults(false));
+  document.getElementById("reload").onclick = async () => {
+    if (await confirmDialog("Discard changes?", "Drops every unsaved change and reloads the saved configuration.", "Discard")) { load(await api("/api/state")); render(); }
+  };
+  document.getElementById("collapse").onclick = e => {
+    const body = document.getElementById("head-body"), open = body.hidden;
+    body.hidden = !open; e.currentTarget.innerHTML = open ? "&#9650;" : "&#9660;";
+    e.currentTarget.setAttribute("aria-expanded", String(open)); e.currentTarget.title = open ? "Collapse the header" : "Expand the header";
+  };
+  S.pinger = setInterval(() => api("/api/ping", {}).catch(() => {}), 5000);
+  window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye", new Blob(["{}"], { type: "application/json" })));
+  window.addEventListener("beforeunload", e => { if (S.dirty || optionsDirty() || visualDirty()) { e.preventDefault(); e.returnValue = ""; } });
+}
+start();
+</script>
+</body>
+</html>

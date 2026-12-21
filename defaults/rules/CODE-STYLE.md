@@ -7,6 +7,7 @@ updated: 2026-11-19
 
 # 🧱 Code style and quality
 
+<!-- rule: code-style.code-as-contract -->
 ## 📜 Code as contract
 - Prefer constructions whose meaning is explicit before runtime: explicit types, ownership, state transitions and side-effect boundaries.
 - Types over untyped parameters: value objects instead of primitive obsession, enums instead of magic strings or numbers, schema validation at boundaries, immutable by default (as far as the language version allows).
@@ -14,6 +15,7 @@ updated: 2026-11-19
 - Keep contracts mechanically checkable by tools and easy to navigate in the IDE.
 - Follow existing project conventions first; adapt syntax, naming and layout to them.
 
+<!-- rule: code-style.read-like-a-book -->
 ## 📖 Read like a book
 - Organize top-down: constants and dependencies, public entry points, orchestration, then lower-level helpers.
 - Public methods are the table of contents, named by business intent; their bodies are short sequences of calls to well-named private methods placed below them. Do not split trivial one-liners.
@@ -23,12 +25,14 @@ updated: 2026-11-19
 - Names expose business meaning, not mechanism; side effects stay visible in the call flow.
 - Separate pure logic from I/O, framework glue and persistence; isolate nondeterminism behind small testable interfaces.
 
+<!-- rule: code-style.comments -->
 ## 💬 Comments
 - No comments by default: the code explains itself through names and structure.
 - Only quirk comments: a workaround, a hazard, a TODO or a non-obvious constraint. Very short.
 - No docblocks that restate names, types or obvious behavior.
 - The project decides the comment style: it may be stricter ("no comments at all, last resort only") or looser (e.g. a short business comment per main class) in its `PROJECT.md` or code-style rules; the project wins.
 
+<!-- rule: code-style.quality-rules -->
 ## ✅ Quality rules
 - Guard clauses over deep nesting; explicit branching and error handling; fail fast on invalid state; normalize external errors at boundaries.
 - Syntax errors, type errors, unresolved references, linter and analyzer failures are must-fix.
@@ -47,6 +51,7 @@ updated: 2026-11-19
 - Placeholders only when clearly marked and scoped; never fake-complete behavior that looks production-ready.
 - Data-access code: explicit joins and aliases, qualified references, safeguards against unintended mass updates or deletes.
 
+<!-- rule: code-style.domain-and-invariants -->
 ## 🏛️ Domain and invariants (owner preference)
 - Code is an executable domain model: domain names, dependencies point inward, validation at the edges.
 - Invariants are findable: one obvious place per rule, checked where data enters.

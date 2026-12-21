@@ -176,25 +176,42 @@ def test_sync_waits_for_the_first_approved_apply(monkeypatch, capsys):
 
 # ---------- startup entry ----------
 
+def copy_root(tmp_path: Path, load: bool) -> Path:
+    """A copy of the sources the compiled machine-wide part reads, with startup.load_rules set to `load`."""
+    root = tmp_path / ("on" if load else "off")
+    for name in ("defaults", "claude", "core"):
+        shutil.copytree(REPO / name, root / name)
+    (root / "local").mkdir(parents=True)
+    shutil.copy(REPO / "local.example" / "profile.md", root / "local" / "profile.md")
+    override = root / "local" / "overrides" / "config.json"
+    override.parent.mkdir(parents=True)
+    override.write_text(json.dumps({"schema_version": 1, "startup": {"load_rules": load}}), encoding="utf-8")
+    return root
+
+
 @pytest.mark.parametrize("load", [True, False])
-def test_load_rules_toggles_the_rules_document(monkeypatch, load):
+def test_load_rules_toggles_the_rules_document(monkeypatch, tmp_path, load):
+    import compiler
+    root = copy_root(tmp_path, load)
     monkeypatch.setattr(install, "load_rules", lambda: load)
-    block = install.claude_block()
-    assert ("defaults/RULES.md" in block) is load
-    assert "core/INIT.md" in block and "defaults/STYLE.md" in block and "claude/CLAUDE.md" in block and "local/profile.md" in block
+    files = {item["file"].split("#")[0].removeprefix(str(root) + "/") for item in compiler.global_sources(root)}   # what the stub imports
+    assert ("defaults/RULES.md" in files) is load
+    assert {"core/INIT.md", "defaults/STYLE.md", "claude/CLAUDE.md", "local/profile.md"} <= files
     agents = install.codex_agents_md()
     assert (RULES_TITLE in agents) is load
     assert INIT_TITLE in agents and "Reply profile UCE" in agents
     assert generated.verify(agents) == "ok"
 
 
-def test_startup_size_shrinks_without_the_rules_document(monkeypatch):
-    monkeypatch.setattr(install, "load_rules", lambda: True)
-    full = {name: targets.startup_bytes(name) for name in ("claude", "codex")}
-    monkeypatch.setattr(install, "load_rules", lambda: False)
-    lean = {name: targets.startup_bytes(name) for name in ("claude", "codex")}
+def test_startup_size_shrinks_without_the_rules_document(monkeypatch, tmp_path):
+    sizes = {}
+    for load in (True, False):
+        monkeypatch.setattr(install, "SOCRATEX", copy_root(tmp_path, load))
+        monkeypatch.setattr(install, "load_rules", lambda load=load: load)
+        sizes[load] = {name: targets.startup_bytes(name) for name in ("claude", "codex")}
     rules = (REPO / "defaults" / "RULES.md").stat().st_size
-    assert all(lean[name] < full[name] for name in full) and full["claude"] - lean["claude"] >= rules
+    assert all(sizes[False][name] < sizes[True][name] for name in ("claude", "codex"))
+    assert sizes[True]["claude"] - sizes[False]["claude"] >= rules * 0.6      # rule text only; titles and intros are not compiled
 
 
 def test_load_rules_reads_the_config_key(tmp_path, monkeypatch):

@@ -9,7 +9,6 @@
   },
   "when_to_use": "Meta-skill that logs skill-improvement observations.",
   "status": "rejected",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

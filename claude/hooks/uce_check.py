@@ -83,6 +83,11 @@ def main() -> int:
         return 0
     if data.get("stop_hook_active"):
         return 0
+    home = Path(os.environ.get("SOCRATEX_HOME") or Path(__file__).resolve().parents[2])
+    sys.path.insert(0, str(home / "core"))
+    import hookswitch
+    if not hookswitch.enabled("uce_check", hookswitch.project_of(data.get("cwd") or os.getcwd()), home):
+        return 0                                            # switched off in config (hooks.uce_check: false)
     found = violations(last_assistant_text(data))
     if not found:
         return 0

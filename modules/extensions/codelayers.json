@@ -9,7 +9,6 @@
   },
   "when_to_use": "A 3D impact view of a pull request.",
   "status": "recommended",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

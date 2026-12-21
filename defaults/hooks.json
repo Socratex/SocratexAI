@@ -1,0 +1,28 @@
+{
+  "schema": "socratex-hooks/v1",
+  "note": "Inventory of the Claude Code hooks SocratexAI ships. `switch` true: the hook reads config key hooks.<name> at run time (default in defaults/configurator.json). `switch` false: part of the safety layer, only the owner changes it by hand. Where a hook is wired (event, matcher, timeout) is its `install` data in defaults/configurator.json.",
+  "hooks": [
+    {
+      "name": "guard",
+      "switch": false,
+      "summary": "Blocks destructive git, secret-file reads, whole-file dumps and edits of protected config.",
+      "locked": "Safety layer: it cannot be switched off from a page or by an agent. Only the owner changes it by hand."
+    },
+    {
+      "name": "logguard",
+      "switch": false,
+      "summary": "Stops raw log dumps from entering the context.",
+      "locked": "Safety layer: it cannot be switched off from a page or by an agent. Only the owner changes it by hand."
+    },
+    {
+      "name": "session_compiled",
+      "switch": true,
+      "summary": "At session start: recompiles when sources changed and tells the agent the compiled text is loaded. Off: no recompile at start; CLAUDE.local.md still loads what was compiled last."
+    },
+    {
+      "name": "uce_check",
+      "switch": true,
+      "summary": "Checks that the final reply keeps the UCE shape (emoji first, short lines) and asks for one rewrite. Not wired by `sox install`; add it to settings by hand to use it."
+    }
+  ]
+}

@@ -45,6 +45,152 @@
         }
       }
     },
+    "code_standard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"type": "string", "enum": ["socratex-code-standard/v1"]},
+        "preset": {"type": "string"},
+        "architecture": {"type": "object", "additionalProperties": false, "properties": {"use": {"type": "string", "enum": ["all", "none"]}, "except": {"type": "array", "items": {"type": "string"}}, "also": {"type": "array", "items": {"type": "string"}}, "only": {"type": "array", "items": {"type": "string"}}}},
+        "style": {"type": "object", "additionalProperties": false, "properties": {"use": {"type": "string", "enum": ["all", "none"]}, "except": {"type": "array", "items": {"type": "string"}}, "also": {"type": "array", "items": {"type": "string"}}, "only": {"type": "array", "items": {"type": "string"}}}},
+        "overrides": {"type": "object", "additionalProperties": {"type": "object", "required": ["value", "why"], "additionalProperties": false, "properties": {"value": {}, "why": {"type": "string"}}}},
+        "enforce": {"type": "object", "additionalProperties": false, "properties": {"guard_test": {"type": "string"}, "static": {"type": "array", "items": {"type": "string"}}}},
+        "disable": {"type": "array", "items": {"type": "string"}},
+        "glossary": {"type": "string"}
+      }
+    },
+    "compile": {
+      "title": "Compiled instructions",
+      "description": "Which rules reach compiled/<project>/ (see docs/specs/compiled-config/SPEC.md). Layers inherit: defaults, local overrides, group, project. Required rules (safety, routing) can never be left out.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rules": {
+          "title": "Rule selection",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "title": "Mode",
+              "description": "all: every rule. include: only the listed groups and rules (plus required and shared). exclude: everything except the listed groups and rules.",
+              "type": "string",
+              "enum": ["all", "include", "exclude"],
+              "default": "all",
+              "x-widget": "select"
+            },
+            "groups": {
+              "title": "Rule groups",
+              "description": "Group names (the id prefix, for example code-style, plan-com).",
+              "type": "array",
+              "items": {"type": "string"},
+              "default": [],
+              "x-widget": "checkboxes",
+              "x-options": "rule-groups"
+            },
+            "ids": {
+              "title": "Single rules",
+              "description": "Rule ids (<group>.<name>), see `sox rules index`.",
+              "type": "array",
+              "items": {"type": "string"},
+              "default": [],
+              "x-widget": "checkboxes",
+              "x-options": "rule-ids"
+            }
+          }
+        },
+        "load": {
+          "title": "Load levels",
+          "description": "How each rule reaches the session (SPEC decision 21). always: full text in compiled. on-demand: one index line in compiled, the full text in compiled/<project>/rules/<id>.md, read when its condition holds. off: not compiled at all. The most specific key wins: ids, then groups, then layers, then the built-in table (defaults/configurator.json). Required rules (safety, routing) are always. Without this section the defaults rebuild 3.1.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "layers": {"title": "Layers", "description": "Level per layer: preference, group, project-repo, project.", "type": "object", "additionalProperties": {"type": "string", "enum": ["always", "on-demand", "off"]}, "default": {}},
+            "groups": {"title": "Rule groups", "description": "Level per rule group (the id prefix).", "type": "object", "additionalProperties": {"type": "string", "enum": ["always", "on-demand", "off"]}, "default": {}},
+            "ids": {"title": "Single rules", "description": "Level per rule id.", "type": "object", "additionalProperties": {"type": "string", "enum": ["always", "on-demand", "off"]}, "default": {}}
+          }
+        },
+        "global_load": {
+          "title": "Load levels of the machine-wide rules",
+          "description": "Same as load, but for the machine-wide (_GLOBAL) rules every project shares; read from the machine-wide config layers only (local/overrides). Layer name: global. How each rule reaches the session (SPEC decision 21). always: full text in compiled. on-demand: one index line in compiled, the full text in compiled/<project>/rules/<id>.md, read when its condition holds. off: not compiled at all. The most specific key wins: ids, then groups, then layers, then the built-in table (defaults/configurator.json). Required rules (safety, routing) are always. Without this section the defaults rebuild 3.1.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "layers": {"title": "Layers", "description": "Level per layer: preference, group, project-repo, project.", "type": "object", "additionalProperties": {"type": "string", "enum": ["always", "on-demand", "off"]}, "default": {}},
+            "groups": {"title": "Rule groups", "description": "Level per rule group (the id prefix).", "type": "object", "additionalProperties": {"type": "string", "enum": ["always", "on-demand", "off"]}, "default": {}},
+            "ids": {"title": "Single rules", "description": "Level per rule id.", "type": "object", "additionalProperties": {"type": "string", "enum": ["always", "on-demand", "off"]}, "default": {}}
+          }
+        },
+        "actions": {
+          "title": "Skill actions",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "title": "Enabled actions",
+              "description": "Names of the skill actions switched on in this project (read by the `sox` skill). Not set at all: the registry defaults apply (core skills and the packs that are enabled by default); a list replaces them.",
+              "type": "array",
+              "items": {"type": "string"},
+              "default": [],
+              "x-widget": "checkboxes",
+              "x-options": "actions"
+            }
+          }
+        }
+      }
+    },
+    "flow": {
+      "title": "Flow",
+      "description": "Settings of the Flow pipeline (docs/specs/flow-pipeline/SPEC.md). The steps themselves are the flow.* rules behind the flow.master switch (compile.load).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "small_tasks": {
+          "title": "Small tasks",
+          "description": "What Flow does with a trivial or small task. skip: do it directly. ask: ask once. run: the full pipeline. lite: only PLAN, implementation and automated tests.",
+          "type": "string",
+          "enum": ["skip", "ask", "run", "lite"],
+          "default": "skip",
+          "x-widget": "select"
+        },
+        "doc_channels": {
+          "title": "Documentation channels",
+          "description": "configured: the channels listed in the project's doc-channels.json. auto: the agent finds them itself.",
+          "type": "string",
+          "enum": ["configured", "auto"],
+          "default": "configured",
+          "x-widget": "select"
+        }
+      }
+    },
+    "hooks": {
+      "title": "Hook switches",
+      "description": "Switches for hooks that are not part of the safety layer (see defaults/hooks.json). A hook reads this at run time, so no settings file changes. Not set: the hook is on. guard and logguard have no switch: only the owner changes them by hand.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_compiled": {"type": "boolean"},
+        "uce_check": {"type": "boolean"}
+      }
+    },
+    "profile_variants": {
+      "title": "Profile variants",
+      "description": "Which ready-made variant of a profile the profile's own tools use (a folder next to the profile's setup/), e.g. {\"advisor\": \"SocratexDev\"}. Not set: the profile's tools use the folder they run in.",
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "visual": {
+      "title": "Visual (machine-wide)",
+      "description": "Which visual Claude elements are on (see defaults/visual.json, `sox visual list`). Machine-wide: set in the owner's local override layer. A switch only enables or disables, it never installs. Not set: the inventory default (the state of the owner's machine).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lot_map": {"type": "boolean"},
+        "flow_panel": {"type": "boolean"},
+        "usage_band": {"type": "boolean"},
+        "side_stack": {"type": "boolean"},
+        "task_bar": {"type": "boolean"}
+      }
+    },
     "project_check": {
       "type": "object",
       "additionalProperties": false,

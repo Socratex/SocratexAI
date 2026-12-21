@@ -150,7 +150,7 @@ export const register: Register = (on, options) => {
       const ran = await next(e)
       resultTokens = tokensOf(ran)
       // A command that went to the background, or a Monitor, stays as a running block.
-      taskId = taskIdOf(tool, ran)
+      taskId = taskIdOf(tool, ran, (e as { agentId?: string }).agentId)
       monitorDeadline = tool === 'Monitor' ? monitorDeadlineMs(ran) : 0
       if (tool === 'TaskStop') {
         const stopped = stoppedTaskOf(args, ran)

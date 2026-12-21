@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1b1d;color:#e6e6e6;font:13px/1.35 system-ui,sans-serif;overflow:hidden}
+  #bar{position:fixed;top:8px;left:8px;z-index:100000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+       background:#2a2a2d;border:1px solid #47474d;border-radius:8px;padding:5px 10px}
+  #bar button{background:#3a3a3f;color:#eee;border:1px solid #58585e;border-radius:5px;padding:2px 10px;cursor:pointer;font-size:14px}
+  #bar .k{color:#9a9aa2}
+  #bar .y{display:inline-block;width:14px;height:10px;border:3px solid #ffe600;border-radius:3px;vertical-align:middle}
+  #bar .r{display:inline-block;width:14px;height:10px;border:3px solid #ff1744;border-radius:3px;vertical-align:middle}
+  #view{position:absolute;inset:0;cursor:grab;touch-action:none}
+  #view.pan{cursor:grabbing}
+  #stage{position:absolute;left:0;top:0;transform-origin:0 0}
+  #links{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:0}
+  .node{position:absolute;box-sizing:border-box;width:max-content;max-width:270px;min-width:170px;padding:8px 11px;border-radius:7px;border:3px solid;
+        cursor:move;user-select:none;z-index:1;box-shadow:0 2px 8px #0008}
+  .node .t{font-weight:600;font-size:14px}
+  .node .d{margin-top:9px;color:#cfcfd6}
+  .node .b{margin-top:9px;color:#ffd7d7}
+  .node .t{cursor:copy}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2e7d32;color:#fff;padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:100001}
+  #toast.on{opacity:1}
+  #q{background:#1b1b1d;color:#eee;border:1px solid #58585e;border-radius:5px;padding:3px 8px;width:170px;font-size:13px}
+  #cnt{color:#9a9aa2}
+  .chip{opacity:.55}
+  .chip.on{opacity:1;background:#4a5a7a !important;border-color:#8fb0ff !important}
+  .goto{color:#7fd1ff;text-decoration:underline;cursor:pointer}
+  .node.pulse{animation:pulse 1.6s ease-out 1}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #7fd1ffdd}70%{box-shadow:0 0 0 30px #7fd1ff00}100%{box-shadow:0 2px 8px #0008}}
+  .node.ready{border-color:#ffe600 !important}
+  .node.blocked{border-color:#ff1744 !important}
+  .node.root{border-radius:50%;text-align:center;background:#55575c;border-color:#8b8e95;max-width:230px;min-width:200px;padding:30px 22px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <b id="ttl"></b><span class="k" id="upd"></span>
+  <button id="zi" title="zoom in">+</button><button id="zo" title="zoom out">&minus;</button>
+  <input id="q" type="search" placeholder="filter nodes..." autocomplete="off"><span id="cnt"></span>
+  <span id="chips"><button class="chip" data-st="done" title="done">✅</button><button class="chip" data-st="doing" title="in progress">⏳</button><button class="chip" data-st="todo" title="not started">❌</button><button class="chip" data-st="blocked" title="blocked">🔒</button><button class="chip" data-st="ready" title="doable now">▶️</button></span>
+  <button id="fit" title="fit to window">fit</button><button id="tight" title="pull nodes closer together (press again for more)">tighten</button><button id="relax" title="back to the spread-out layout">relax</button>
+  <span class="k"><span class="y"></span> ▶️ doable now &nbsp; <span class="r"></span> 🔒 blocked &nbsp;|&nbsp; wheel = zoom, drag background = move, drag node = push others, type in the box or press ✅⏳❌🔒▶️ = hide non-matching, hover = bring to front, click a blue node name in a blocker = jump to it, click a title = copy the node</span>
+</div>
+<div id="toast">copied</div>
+<div id="view"><div id="stage"><svg id="links"></svg></div></div>
+
+<script type="application/json" id="map-data">
+__DATA__
+</script>
+
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('map-data').textContent);
+  const ST = {done:'✅', doing:'⏳', todo:'❌', blocked:'🔒', risk:'⚠️', unknown:'❓'};
+  const PAL = [
+    {f:'#3a1230', b:'#b8458b'}, {f:'#3a2a12', b:'#b8863a'}, {f:'#0f3637', b:'#3aa9a9'},
+    {f:'#251f48', b:'#7468d8'}, {f:'#1d3715', b:'#66b546'}, {f:'#3a1a1a', b:'#c0605a'}
+  ];
+  document.getElementById('ttl').textContent = DATA.title;
+  document.getElementById('upd').textContent = DATA.updated ? 'updated ' + DATA.updated : '';
+
+  const view = document.getElementById('view'), stage = document.getElementById('stage');
+  const links = document.getElementById('links');
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // ---- build nodes -------------------------------------------------------
+  const nodes = [];
+  let zTop = 10;
+  function mk(d, parent, depth, branch) {
+    const n = {d, parent, depth, branch, kids: [], x:0, y:0, vx:0, vy:0, w:0, h:0, pin:false, leaves:1};
+    n.el = document.createElement('div');
+    n.el.className = 'node' + (d.ready ? ' ready' : '') + (d.s === 'blocked' ? ' blocked' : '') + (depth === 0 ? ' root' : '');
+    if (depth > 0) { n.el.style.background = PAL[branch % PAL.length].f; n.el.style.borderColor = PAL[branch % PAL.length].b; }
+    let html;
+    if (depth === 0) {
+      html = `<div class="t">${esc(d.emoji||'')} ${esc(d.name)}</div><div class="d">${esc(d.desc||'')}</div>`;
+    } else {
+      html = `<div class="t">${d.ready ? '▶️' : ''}${ST[d.s]||'❓'}${esc(d.e||'')} ${esc(d.name)}</div>`;
+      if (d.desc) html += `<div class="d">${esc(d.desc)}</div>`;
+      if (d.block) html += `<div class="b">⛓️ ${d.block.decision ? 'decision ' + esc(d.block.decision) : 'blocked by node <a class="goto" data-node="' + esc(d.block.node) + '">' + esc(d.block.node) + '</a>'}${d.block.what ? ' - ' + esc(d.block.what) : ''}</div>`;
+    }
+    n.el.innerHTML = html;
+    stage.appendChild(n.el);
+    if (depth > 0) {
+      n.path = document.createElementNS(SVGNS, 'path');
+      n.path.setAttribute('fill', 'none');
+      n.path.setAttribute('stroke', PAL[branch % PAL.length].b);
+      n.path.setAttribute('stroke-opacity', '.75');
+      n.path.setAttribute('stroke-width', String(Math.max(2, 6 - depth)));
+      links.appendChild(n.path);
+    }
+    nodes.push(n);
+    (d.kids || []).forEach(k => n.kids.push(mk(k, n, depth + 1, depth === 0 ? n.kids.length : branch)));
+    return n;
+  }
+  const root = mk({emoji: DATA.root.emoji, name: DATA.root.name, desc: DATA.root.desc}, null, 0, 0);
+  // top-level branches get their own palette colour
+  (DATA.nodes || []).forEach((k, i) => root.kids.push(mk(k, root, 1, i)));
+
+  // ---- measure + radial start layout -------------------------------------
+  nodes.forEach(n => { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; });
+  (function leaves(n) { n.leaves = n.kids.length ? n.kids.reduce((s, k) => s + leaves(k), 0) : 1; return n.leaves; })(root);
+  const RING = [0, 330, 620, 880, 1120, 1360];
+  (function place(n, a0, a1) {
+    const a = (a0 + a1) / 2, r = RING[Math.min(n.depth, RING.length - 1)];
+    n.x = Math.cos(a) * r; n.y = Math.sin(a) * r; n.tx = n.x; n.ty = n.y; n.ox = n.x; n.oy = n.y;
+    let s = a0;
+    n.kids.forEach(k => { const span = (a1 - a0) * k.leaves / n.leaves; place(k, s, s + span); s += span; });
+  })(root, -Math.PI / 2, 1.5 * Math.PI);
+  root.pin = true;
+
+  // ---- physics: springs to parent + weak anchor + magnetic repulsion -----
+  let spread = 1;                                        // 1 = spread out, smaller = tighter
+  const margin = () => Math.max(12, 26 * spread), reach = () => 520 * Math.max(0.55, spread);
+  let alpha = 1, running = false;
+  function step() {
+    const REACH_ = reach(), MARGIN_ = margin();
+    for (const n of nodes) { n.fx = 0; n.fy = 0; }
+    for (const n of nodes) {
+      if (n.parent && !n.hidden && !n.parent.hidden) {
+        const p = n.parent, dx = n.x - p.x, dy = n.y - p.y, d = Math.hypot(dx, dy) || 1;
+        const rest = (RING[Math.min(n.depth, RING.length - 1)] - RING[Math.min(n.depth - 1, RING.length - 1)]) * spread;
+        const f = (d - rest) * 0.012;
+        n.fx -= dx / d * f; n.fy -= dy / d * f; p.fx += dx / d * f; p.fy += dy / d * f;
+      }
+      n.fx += (n.tx - n.x) * 0.006; n.fy += (n.ty - n.y) * 0.006;
+    }
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      if (a.hidden || b.hidden) continue;
+      const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 1;
+      if (d < REACH_) {                                  // soft magnetic push
+        const f = 1.4 * (1 - d / REACH_);
+        a.fx += dx / d * f; a.fy += dy / d * f; b.fx -= dx / d * f; b.fy -= dy / d * f;
+      }
+      const ox = (a.w + b.w) / 2 + MARGIN_ - Math.abs(dx), oy = (a.h + b.h) / 2 + MARGIN_ - Math.abs(dy);
+      if (ox > 0 && oy > 0) {                            // hard: never overlap
+        if (ox < oy) { const s = Math.sign(dx) || 1; a.fx += s * ox * 0.18; b.fx -= s * ox * 0.18; }
+        else { const s = Math.sign(dy) || 1; a.fy += s * oy * 0.18; b.fy -= s * oy * 0.18; }
+      }
+    }
+    let energy = 0;
+    for (const n of nodes) {
+      if (n.pin) { n.vx = n.vy = 0; continue; }
+      n.vx = (n.vx + n.fx) * 0.78; n.vy = (n.vy + n.fy) * 0.78;
+      n.x += n.vx * alpha; n.y += n.vy * alpha; energy += Math.abs(n.vx) + Math.abs(n.vy);
+    }
+    for (let pass = 0; pass < 3; pass++) {               // hard projection: no overlap survives
+      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+        const A = nodes[i], B = nodes[j];
+        if (A.hidden || B.hidden) continue;
+        const dx = A.x - B.x, dy = A.y - B.y;
+        const ox = (A.w + B.w) / 2 + MARGIN_ - Math.abs(dx), oy = (A.h + B.h) / 2 + MARGIN_ - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        const wa = A.pin ? 0 : 1, wb = B.pin ? 0 : 1, tot = wa + wb; if (!tot) continue;
+        if (ox < oy) { const m = ox * (Math.sign(dx) || 1); A.x += m * wa / tot; B.x -= m * wb / tot; }
+        else { const m = oy * (Math.sign(dy) || 1); A.y += m * wa / tot; B.y -= m * wb / tot; }
+      }
+    }
+    return energy;
+  }
+  function draw() {
+    for (const n of nodes) {
+      n.el.style.left = (n.x - n.w / 2) + 'px'; n.el.style.top = (n.y - n.h / 2) + 'px';
+      if (n.path) n.path.style.display = (n.hidden || n.parent.hidden) ? 'none' : '';
+      if (n.parent) {
+        const p = n.parent, mx = (p.x + n.x) / 2, my = (p.y + n.y) / 2;
+        n.path.setAttribute('d', `M${p.x} ${p.y} Q${mx + (n.y - p.y) * 0.08} ${my - (n.x - p.x) * 0.08} ${n.x} ${n.y}`);
+      }
+    }
+  }
+  function loop() {
+    const e = step(); draw(); alpha = Math.max(0.05, alpha * 0.995);
+    if (e > nodes.length * 0.05 || drag) requestAnimationFrame(loop); else running = false;
+  }
+  function heat(a) { alpha = Math.max(alpha, a); if (!running) { running = true; requestAnimationFrame(loop); } }
+  for (let i = 0; i < 500; i++) step();                   // settle before first paint
+  draw();
+
+  // ---- pan / zoom / drag --------------------------------------------------
+  let s = 1, tx = 0, ty = 0, drag = null, pan = null, touched = false;
+  const apply = () => { stage.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; };
+  function fit() {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const n of nodes) { if (n.hidden) continue; x0 = Math.min(x0, n.x - n.w / 2); x1 = Math.max(x1, n.x + n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); y1 = Math.max(y1, n.y + n.h / 2); }
+    if (x0 > x1) return;
+    const top = document.getElementById('bar').offsetHeight + 16;
+    const vw = view.clientWidth, vh = view.clientHeight - top, w = x1 - x0, h = y1 - y0;
+    s = Math.min(vw / w, vh / h) * 0.96; tx = (vw - w * s) / 2 - x0 * s; ty = top + (vh - h * s) / 2 - y0 * s; apply();
+  }
+  function zoomAt(f, cx, cy) { const ns = Math.min(8, Math.max(0.1, s * f)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); }
+  view.addEventListener('wheel', e => { touched = true; e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, {passive: false});
+  function nodeText(n) {                                  // whole node content as plain text
+    const d = n.d;
+    if (!n.parent) return [`${d.emoji || ''} ${d.name}`.trim(), d.desc || ''].filter(Boolean).join('\n\n');
+    const parts = [`${d.ready ? '▶️' : ''}${ST[d.s] || '❓'}${d.e || ''} ${d.name}`];
+    if (d.desc) parts.push(d.desc);
+    if (d.block) parts.push(`⛓️ ${d.block.decision ? 'decision ' + d.block.decision : 'blocked by node ' + d.block.node}${d.block.what ? ' - ' + d.block.what : ''}`);
+    return parts.join('\n\n');
+  }
+  function copyNode(n) {
+    const text = nodeText(n), toast = document.getElementById('toast');
+    const done = () => { toast.textContent = 'copied: ' + n.d.name; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 1200); };
+    const fallback = () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  }
+  const q = document.getElementById('q'), cnt = document.getElementById('cnt');
+  let qTimer = null;
+  const sel = new Set();
+  function applyFilter() {
+    const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const n of nodes) {
+      const text = nodeText(n).toLowerCase();
+      const stOk = sel.size === 0 || sel.has(n.d.s) || (sel.has('ready') && !!n.d.ready);
+      n.hidden = !stOk || (terms.length > 0 && !terms.every(t => text.includes(t)));
+      n.el.style.display = n.hidden ? 'none' : '';
+      if (!n.hidden) shown++;
+    }
+    cnt.textContent = (terms.length || sel.size) ? shown + '/' + nodes.length : '';
+    draw(); heat(0.3);
+    clearTimeout(qTimer); qTimer = setTimeout(() => { touched = true; fit(); }, 200);
+  }
+  q.addEventListener('input', applyFilter);
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { const k = b.dataset.st; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle('on', sel.has(k)); applyFilter(); });
+  q.addEventListener('keydown', e => { if (e.key === 'Escape') { q.value = ''; applyFilter(); q.blur(); } });
+  function focusNode(name) {
+    const n = nodes.find(m => m.d.name === name); if (!n) return;
+    if (n.hidden) { q.value = ''; sel.clear(); document.querySelectorAll('.chip').forEach(b => b.classList.remove('on')); applyFilter(); }
+    n.el.style.zIndex = ++zTop; n.el.classList.remove('pulse'); void n.el.offsetWidth; n.el.classList.add('pulse');
+    setTimeout(() => n.el.classList.remove('pulse'), 1700);
+    const ns = Math.max(s, 0.7), vw = view.clientWidth, vh = view.clientHeight;
+    const from = {s, tx, ty}, to = {s: ns, tx: vw / 2 - n.x * ns, ty: vh / 2 - n.y * ns}, t0 = performance.now();
+    (function anim(t) {
+      const k = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - k, 3);
+      s = from.s + (to.s - from.s) * e; tx = from.tx + (to.tx - from.tx) * e; ty = from.ty + (to.ty - from.ty) * e; apply();
+      if (k < 1) requestAnimationFrame(anim);
+    })(t0);
+  }
+  view.addEventListener('pointerdown', e => {
+    touched = true;
+    const g = e.target.closest('.goto');
+    if (g) { e.preventDefault(); focusNode(g.dataset.node); return; }
+    const el = e.target.closest('.node');
+    if (el) {
+      const n = nodes.find(m => m.el === el); n.pin = true; el.style.zIndex = ++zTop;
+      drag = {n, ox: n.x - e.clientX / s, oy: n.y - e.clientY / s, sx: e.clientX, sy: e.clientY, moved: false, title: !!e.target.closest('.t')}; el.setPointerCapture(e.pointerId); heat(0.6);
+    } else { pan = {x: e.clientX, y: e.clientY, tx, ty}; view.classList.add('pan'); view.setPointerCapture(e.pointerId); }
+  });
+  view.addEventListener('pointermove', e => {
+    if (drag) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) drag.moved = true; drag.n.x = drag.ox + e.clientX / s; drag.n.y = drag.oy + e.clientY / s; heat(0.6); }
+    else if (pan) { tx = pan.tx + e.clientX - pan.x; ty = pan.ty + e.clientY - pan.y; apply(); }
+  });
+  const up = () => { if (drag && drag.title && !drag.moved) copyNode(drag.n); if (drag) { drag.n.pin = false; drag.n.tx = drag.n.x; drag.n.ty = drag.n.y; drag = null; heat(0.4); } pan = null; view.classList.remove('pan'); };
+  view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+  // hover = permanently on top
+  nodes.forEach(n => n.el.addEventListener('pointerenter', () => { n.el.style.zIndex = ++zTop; }));
+  document.getElementById('fit').onclick = fit;
+  document.getElementById('tight').onclick = () => {
+    spread = Math.max(0.3, spread * 0.8);
+    nodes.forEach(n => { n.tx *= 0.8; n.ty *= 0.8; });
+    alpha = 1; heat(1); setTimeout(fit, 900);
+  };
+  document.getElementById('relax').onclick = () => {
+    spread = 1; nodes.forEach(n => { n.tx = n.ox; n.ty = n.oy; });
+    alpha = 1; heat(1); setTimeout(fit, 1200);
+  };
+  document.getElementById('zi').onclick = () => zoomAt(1.3, view.clientWidth / 2, view.clientHeight / 2);
+  document.getElementById('zo').onclick = () => zoomAt(1 / 1.3, view.clientWidth / 2, view.clientHeight / 2);
+  addEventListener('resize', fit);
+  fit(); heat(0.3); setTimeout(() => { if (!touched) fit(); }, 1200);
+})();
+</script>
+</body>
+</html>

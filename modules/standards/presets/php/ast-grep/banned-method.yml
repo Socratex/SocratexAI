@@ -1,0 +1,9 @@
+id: banned-method-name
+language: php
+severity: warning
+message: "Weak method name: say what happens (verb + object), not a vague verb or of/for"
+rule:
+  kind: method_declaration
+  has:
+    field: name
+    regex: '^(of|for|leave|record|apply|process|run|handle)$'

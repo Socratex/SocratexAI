@@ -5,6 +5,7 @@ description: When and how Claude and Codex commit, push and squash.
 updated: 2026-11-16
 ---
 
+<!-- rule: commits.main -->
 # 📦 Commit rules
 
 - Commit your own finished work at the end of the prompt, not after each small edit, and without asking.

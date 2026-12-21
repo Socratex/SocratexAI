@@ -1,6 +1,6 @@
 ---
 name: diagramize
-description: Explain a code change or how something works to the human operator mostly as colored Mermaid diagrams with emoji, one diagram per section, telegraphic UCE lines only as a supplement. Use on /diagramize or when the owner asks for a diagram-first explanation ("zdiagramuj", "pokaż na diagramach", "wyjaśnij obrazkowo"). Visual twin of explain. For the human reader, not for agents.
+description: Explain a change or mechanism to the owner as colored Mermaid diagrams. Use on /diagramize or "zdiagramuj", "pokaż na diagramach". Visual twin of explain.
 ---
 
 # 🗺️ Diagramize (explain, but as pictures)

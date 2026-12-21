@@ -1,0 +1,9 @@
+id: banned-method-name
+language: csharp
+severity: warning
+message: "Weak method name: say what happens (verb + object), not a vague verb or Of/For"
+rule:
+  kind: method_declaration
+  has:
+    field: name
+    regex: '^(Of|For|Leave|Record|Apply|Process|Run|Handle)$'

@@ -19,10 +19,10 @@ updated: 2026-12-06
 - Projekt, którego folderu nie ma na tym urządzeniu, jest pomijany ("not on this device").
 
 ## 🛠️ Komendy
-- `sox actions status` - co czeka, co zrobione, co zawiodło (tylko odczyt; `--project`, `--json`, `--brief`).
-- `sox actions apply --dry-run` - pokazuje, co by się uruchomiło.
-- `sox actions apply --yes` - uruchamia zaległe działania po kolei (`--project`, `--id`).
-- `sox actions mark --project P --id ID --result ok|skipped` - ręczny zapis.
+- `sox updates status` - co czeka, co zrobione, co zawiodło (tylko odczyt; `--project`, `--json`, `--brief`).
+- `sox updates apply --dry-run` - pokazuje, co by się uruchomiło.
+- `sox updates apply --yes` - uruchamia zaległe działania po kolei (`--project`, `--id`).
+- `sox updates mark --project P --id ID --result ok|skipped` - ręczny zapis.
 - Działanie z `consent: true` rusza tylko z `--yes`; bez tego jest tylko zgłoszone.
 - Działanie, które zawiodło, jest zapisane jako `failed` i ponawiane przy następnym `apply`. Nie blokuje innych projektów.
 
@@ -39,7 +39,7 @@ updated: 2026-12-06
 
 ## 💻 Nowe urządzenie
 - Dziennik jest pusty, więc wszystko jest zaległe: to zamierzone.
-- Kroki: sklonuj SocratexAI, `sox install`, `sox actions status`, potem `sox actions apply --yes`.
+- Kroki: sklonuj SocratexAI, `sox install`, `sox updates status`, potem `sox updates apply --yes`.
 - Projekty, których nie ma na urządzeniu, same się pominą.
 
 ## 🧠 Pierwsze działanie: `2026-12-06-memory-redirect`

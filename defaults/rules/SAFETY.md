@@ -5,6 +5,7 @@ description: Backup, consent and rollback rules for changing agent configuration
 updated: 2026-11-16
 ---
 
+<!-- rule: safety.config-changes -->
 # 🔒 Safety of configuration changes
 
 - Configuration means: `~/.claude/settings*.json`, `~/.codex/config.toml`, hooks, permissions, MCP servers, plugins, installed CLI tools, scheduled tasks and environment variables.

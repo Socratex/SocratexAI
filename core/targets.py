@@ -95,8 +95,9 @@ def check(target: str | None = None, out: Path | None = None) -> list[str]:
 
 
 def startup_bytes(target: str) -> int:
-    """Bytes the startup text costs at session start: for Claude the block plus every @imported file, for Codex the inlined file."""
+    """Bytes the startup text costs at session start: for Claude the block plus the imported compiled/_GLOBAL text, for Codex the inlined file."""
     if target == "codex":
         return len(install.codex_agents_md().encode("utf-8"))
-    items = install.startup_items(install.CLAUDE_IMPORTS)
-    return len(install.claude_block().encode("utf-8")) + sum((install.SOCRATEX / item).stat().st_size for item in items)
+    import compiler
+    compiled = compiler.render_global(compiler.global_sources(install.SOCRATEX))     # what the stub imports
+    return len(install.claude_block().encode("utf-8")) + len(compiled.encode("utf-8"))

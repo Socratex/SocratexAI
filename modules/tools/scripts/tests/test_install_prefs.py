@@ -11,6 +11,8 @@ import pytest  # noqa: E402
 
 import install  # noqa: E402
 
+REPO = Path(__file__).resolve().parents[4]
+
 
 @pytest.fixture(autouse=True)
 def restore_prefs():
@@ -36,12 +38,22 @@ def test_codex_plugin_and_flow_panel_are_optional():
     assert "PreToolUse" in fragment["hooks"] and fragment["permissions"]["deny"]
 
 
-def test_plain_style_drops_the_reply_style_document_everywhere():
+def test_plain_style_drops_the_reply_style_document_everywhere(tmp_path, monkeypatch):
+    import shutil
+
+    import compiler
+    root = tmp_path / "repo"
+    for name in ("defaults", "claude", "core", "local.example"):
+        shutil.copytree(REPO / name, root / name)
+    (root / "local").mkdir()
+    shutil.copy(root / "local.example" / "profile.md", root / "local" / "profile.md")
+    (root / "local" / "install.json").write_text('{"style": "plain"}', encoding="utf-8")
+    assert "Marker legend" not in compiler.render_global(compiler.global_sources(root))
+    (root / "local" / "install.json").write_text('{"style": "uce"}', encoding="utf-8")
+    assert "Marker legend" in compiler.render_global(compiler.global_sources(root))
     install.apply_prefs({"style": "plain"})
-    assert "defaults/STYLE.md" not in install.claude_block()
     assert "Reply profile UCE" not in install.codex_agents_md()
     install.apply_prefs({"style": "uce"})
-    assert "defaults/STYLE.md" in install.claude_block()
     assert "Reply profile UCE" in install.codex_agents_md()
 
 

@@ -1,0 +1,19 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "update-actions",
+  "kind": "install",
+  "category": "workflow",
+  "source": {
+    "path": "defaults/actions.json"
+  },
+  "when_to_use": "After updating SocratexAI on a device: see which follow-up actions are pending per project and apply them (sox updates status / apply).",
+  "status": "adopted",
+  "context_cost": {
+    "level": "none",
+    "note": "a script; sox context adds one line only when the project has pending actions"
+  },
+  "risks": "Actions with consent run only with --yes. A failed action is recorded and retried, never silently skipped.",
+  "install": [
+    "python core/sox updates status"
+  ]
+}

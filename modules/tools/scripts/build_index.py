@@ -63,6 +63,12 @@ def rel(path: Path) -> str:
     return path.relative_to(ROOT).as_posix()
 
 
+def sorted_paths(paths) -> list[Path]:
+    """Sort paths by their posix string. `sorted(Path)` is case-insensitive on Windows and case-sensitive on Linux,
+    which made the generated INDEX.json differ per OS; a plain string key is the same everywhere."""
+    return sorted(paths, key=lambda p: p.as_posix())
+
+
 def doc_folders() -> list[str]:
     specs = ROOT / "docs" / "specs"
     return DOC_DIRS + (sorted(rel(p) for p in specs.iterdir() if p.is_dir()) if specs.is_dir() else [])
@@ -73,7 +79,7 @@ class ManifestError(Exception):
 
 
 def manifest_files(root: Path = ROOT) -> list[Path]:
-    return sorted((root / MODULES_DIR).glob("**/module.json"))
+    return sorted_paths((root / MODULES_DIR).glob("**/module.json"))
 
 
 def _overlaps(a: str, b: str, module_dirs: frozenset[str] = frozenset()) -> bool:
@@ -146,33 +152,33 @@ def default_json_what(path: Path) -> str:
 def build() -> dict:
     docs = [{"path": rel(p), "what": frontmatter(p)["description"]}
             for folder in doc_folders() if (ROOT / folder).is_dir()
-            for p in sorted((ROOT / folder).glob("*.md"))]
+            for p in sorted_paths((ROOT / folder).glob("*.md"))]
     data = []
-    for p in sorted((ROOT / "core").glob("*.json")):
+    for p in sorted_paths((ROOT / "core").glob("*.json")):
         payload = json.loads(p.read_text(encoding="utf-8"))
         data.append({"path": rel(p), "what": payload.get("purpose") or payload.get("schema", p.stem)})
     data += [{"path": rel(p), "what": payload.get("purpose") or payload.get("title", p.stem)}
              for folder in ("stages/review", "engine", "stages/planning")
-             for p in sorted((ROOT / "modules" / folder).glob("*.json")) if p.name != "module.json"
+             for p in sorted_paths((ROOT / "modules" / folder).glob("*.json")) if p.name != "module.json"
              for payload in [json.loads(p.read_text(encoding="utf-8"))]]
-    data += [{"path": rel(p), "what": default_json_what(p)} for p in sorted((ROOT / "defaults").glob("*.json"))]
+    data += [{"path": rel(p), "what": default_json_what(p)} for p in sorted_paths((ROOT / "defaults").glob("*.json"))]
     data += [{"path": rel(p), "what": json.loads(p.read_text(encoding="utf-8"))["what"]}
-             for p in sorted((ROOT / "defaults").glob("*/*.json")) + sorted((ROOT / "defaults").glob("preferences/*/*.json"))]
+             for p in sorted_paths((ROOT / "defaults").glob("*/*.json")) + sorted_paths((ROOT / "defaults").glob("preferences/*/*.json"))]
     data += [{"path": rel(p), "what": "Machine-readable list of AI workflow improvements and their status"}
              for p in [ROOT / "docs" / "IMPROVEMENTS.json"] if p.exists()]
     skills = [{"name": frontmatter(p).get("name", p.parent.name), "path": rel(p.parent),
                "for": "claude" if "claude/skills" in rel(p) else "claude+codex", "what": frontmatter(p)["description"]}
               for folder in ("skills", "claude/skills") if (ROOT / folder).is_dir()
-              for p in sorted((ROOT / folder).glob("*/SKILL.md"))]
+              for p in sorted_paths((ROOT / folder).glob("*/SKILL.md"))]
     agents = [{"name": frontmatter(p).get("name", p.stem), "path": rel(p), "what": frontmatter(p)["description"]}
-              for p in sorted((ROOT / "claude" / "agents").glob("*.md"))]
+              for p in sorted_paths((ROOT / "claude" / "agents").glob("*.md"))]
     tools = [{"path": rel(p), "what": docstring(p)}
-             for p in sorted((ROOT / "modules" / "tools" / "scripts").glob("*.py")) + sorted((ROOT / "modules" / "engine").glob("*.py"))
-             + sorted((ROOT / "modules" / "stages" / "review").glob("*.py"))]
+             for p in sorted_paths((ROOT / "modules" / "tools" / "scripts").glob("*.py")) + sorted_paths((ROOT / "modules" / "engine").glob("*.py"))
+             + sorted_paths((ROOT / "modules" / "stages" / "review").glob("*.py"))]
     tools += [{"path": rel(p), "what": docstring(p)}
-              for p in sorted((ROOT / "core").glob("*.py")) + [ROOT / "core" / "sox"] if p.is_file()]
+              for p in sorted_paths((ROOT / "core").glob("*.py")) + [ROOT / "core" / "sox"] if p.is_file()]
     tools += [{"path": rel(p), "what": docstring(p)}
-              for p in sorted((ROOT / "tests").glob("test_*.py"))]
+              for p in sorted_paths((ROOT / "tests").glob("test_*.py"))]
     tools.append({"path": "claude/hooks/guard.py", "what": docstring(ROOT / "claude" / "hooks" / "guard.py")})
     return {
         "schema": "socratex-index/v1",

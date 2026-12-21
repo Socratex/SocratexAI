@@ -520,7 +520,11 @@ const recordOf = (ran: unknown): Record<string, unknown> => {
 
 // The id of the task a finished tool call started: Bash returns `backgroundTaskId`
 // only when the command went to the background, Monitor always returns `taskId`.
-export const taskIdOf = (tool: string, ran: unknown): string | undefined => {
+// A call made by a SUBAGENT (`agentId` set) starts no followed task: its end notice goes to the subagent,
+// never to this session, and the Stop list does not cover it, so no rule could close its block. The
+// subagent's own block already stands for that work, and its tasks end with it.
+export const taskIdOf = (tool: string, ran: unknown, agentId?: string): string | undefined => {
+  if (agentId !== undefined) return undefined
   const r = recordOf(ran)
   const id = tool === 'Bash' ? r.backgroundTaskId : tool === 'Monitor' ? r.taskId : undefined
 

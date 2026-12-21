@@ -1,0 +1,6 @@
+{
+  "schema": "socratex-pack/v1",
+  "name": "teams-sync",
+  "what": "Permanent local archive of Teams chats (attachment markers only) and meeting transcripts (separate files) in local/teams (outside git): teams-for-linux over CDP, read helper, on-demand media fetch. Stdlib only",
+  "when": "Owner or agent needs what was written or said in Teams (chat with X, a search, a transcript, a picture or file from a chat)"
+}

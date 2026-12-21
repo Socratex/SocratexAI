@@ -7,6 +7,7 @@ updated: 2026-11-19
 
 # 🚦 Task gating
 
+<!-- rule: task-gating.intro -->
 - Local, clear, reversible change: implement without asking.
 - Complex, under-specified or multi-boundary work: short plan first.
 - Research first for a new capability or system: how do established products and best practices solve it? Write a short note (known approaches, chosen one and why, resulting build order) before the architecture proposal. Not needed for local fixes. Also research first when the owner complains about the same thing a second or further time: the earlier fix missed the cause.
@@ -22,17 +23,20 @@ updated: 2026-11-19
 - Prefer explicit state machines, typed data and isolated modules; never mix UI, domain logic and persistence in one function.
 - Non-trivial structural work: propose the architecture (ownership boundaries, source of truth, runtime/data/view split, extension points, why this shape) and treat it as an approval checkpoint; then implement against it instead of improvising mid-flight.
 
+<!-- rule: task-gating.project-profile -->
 ## 🧬 Project profile (scale the change to the project)
 - Optional fields in the project `INDEX.json`: lifecycle (greenfield, active, legacy, sunset), test coverage (none, partial, good), framework kind.
 - Legacy or sunset code with weak tests: smallest safe change. No paradigm migration inside a small ticket.
 - Greenfield with good tests: modern shape and refactors are fine.
 - No profile given: infer it from the repo and say so in one line.
 
+<!-- rule: task-gating.frozen-layers -->
 ## 🧊 Frozen layers (owner preference)
 - Stable areas such as schema, auth, public API and id formats are listed in the project `.ai/` docs.
 - Changing one needs a stated reason, a bounded diff and a regression check.
 - Never change one casually while doing something else.
 
+<!-- rule: task-gating.many-requests-at-once -->
 ## 📥 Many requests at once
 - Order by cost of changing later: docs and contracts, then diagnostics, then enabling architecture, then features.
 - An item counts as a plan only with outcome, scope, verification and non-goals. Missing parts: ask in one form.

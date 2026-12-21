@@ -1,0 +1,242 @@
+{
+  "schema": "socratex-language-preset/v1",
+  "name": "csharp-unity",
+  "title": "C# with Unity",
+  "runner": "dotnet",
+  "source_extensions": [
+    ".cs"
+  ],
+  "ast_grep_excludes": [
+    "**/Library/**",
+    "**/Temp/**",
+    "**/obj/**",
+    "**/bin/**",
+    "**/Packages/**",
+    "**/Builds/**",
+    "**/node_modules/**"
+  ],
+  "method_name_regex": "(\\w+)\\s*[<(]",
+  "class_name_regex": "^\\s*(?:public\\s+|internal\\s+|sealed\\s+|static\\s+|abstract\\s+|partial\\s+)*(?:class|record|struct)\\s+(\\w+)",
+  "roles": {
+    "extra_roles": [
+      "Authoring"
+    ],
+    "framework_suffixes": [
+      "Behaviour",
+      "Drawer",
+      "Inspector",
+      "Attribute",
+      "Exception"
+    ],
+    "data_exceptions": [
+      "Order",
+      "Customer",
+      "User",
+      "Error",
+      "Number",
+      "Folder",
+      "Header",
+      "Layer",
+      "Color",
+      "Identifier",
+      "Parameter",
+      "Border",
+      "Letter",
+      "Buffer",
+      "Cluster",
+      "Vector",
+      "Collider",
+      "Renderer"
+    ]
+  },
+  "tools": {
+    "runtime": "dotnet (global SDK)",
+    "format": "dotnet format",
+    "note": "nothing is installed into the project; analyzers and NetArchTest stay in the project's own build",
+    "analyzer_package": "Microsoft.CodeAnalysis.BannedApiAnalyzers"
+  },
+  "layout": {
+    "source_root": ".",
+    "scan_roots": [
+      "."
+    ],
+    "pure_roots_from": "every directory holding a .csproj outside the engine folder (a pure library: no engine namespace allowed)",
+    "engine_dir": "Unity",
+    "layers": "By assembly, not by folder: pure libraries hold domain and application, engine assemblies (asmdef) hold view and infrastructure; references go one way, engine -> pure. Folder names inside an assembly are the project's own."
+  },
+  "rules": {
+    "class_names": {
+      "bare_role_words_from": [
+        "naming.extra_roles",
+        "naming.common_role_words",
+        "roles.extra_roles",
+        "roles.framework_suffixes"
+      ],
+      "banned_prefixes": [
+        "NotImplemented",
+        "Demo",
+        "NotConnected"
+      ],
+      "why": "a bare role word is never a class name (path independence); stand-in families are not built (boundary-interfaces)"
+    },
+    "banned_symbols": [
+      [
+        "P:System.DateTime.Now",
+        "Read time through the injected Clock"
+      ],
+      [
+        "P:System.DateTime.UtcNow",
+        "Read time through the injected Clock"
+      ],
+      [
+        "P:System.DateTimeOffset.Now",
+        "Read time through the injected Clock"
+      ],
+      [
+        "P:System.DateTimeOffset.UtcNow",
+        "Read time through the injected Clock"
+      ]
+    ]
+  },
+  "pipeline": {
+    "fixers": {
+      "when": "pre-commit, staged files, writes in place. Order: SocratexAI step first, then the project's own step",
+      "steps": [
+        {
+          "id": "socratex-style",
+          "tool": "dotnet-format",
+          "modules": [
+            "style.formatting"
+          ],
+          "status": "available-on-solutions",
+          "note": "our rules on a mirror copy: dotnet format takes style options only from an .editorconfig inside the tree (an injected global analyzer config is read but its fixes are not applied; spike 2026-12-14), so the projects of the solution are copied to state/standards/<project>/mirror without any .editorconfig, our generated one is added, `dotnet format whitespace` and `style` run on the given files, and only changed files are copied back. Projects without a solution file (engine-generated csproj) are skipped."
+        },
+        {
+          "id": "project-style",
+          "tool": "dotnet-format",
+          "modules": [],
+          "note": "dotnet format with the project's own .editorconfig and analyzers, on the given files"
+        }
+      ]
+    },
+    "checkers": {
+      "when": "before commit or on demand; findings go to the AI to fix",
+      "steps": [
+        {
+          "id": "pure-core",
+          "tool": "ast-grep",
+          "modules": [
+            "architecture.layers"
+          ],
+          "module": "architecture.layers",
+          "rules": "presets/csharp-unity/ast-grep/no-engine-in-pure.yml",
+          "roots_from": "pure_roots",
+          "note": "no engine namespace inside a pure library"
+        },
+        {
+          "id": "assembly-direction",
+          "tool": "assembly-files",
+          "modules": [
+            "architecture.layers"
+          ],
+          "note": "references go engine -> pure library only: a .csproj outside the engine folder must not reference engine projects or UnityEngine/UnityEditor; an asmdef must not reference an editor-only asmdef from a runtime one, nor an engine asmdef from a noEngineReferences one"
+        },
+        {
+          "id": "class-names",
+          "tool": "ast-grep",
+          "kind": "class-names",
+          "modules": [
+            "style.naming-path-independence"
+          ],
+          "module": "style.naming-path-independence",
+          "note": "rule generated from the registry word lists (rules.class_names)"
+        },
+        {
+          "id": "banned-names",
+          "tool": "ast-grep",
+          "modules": [
+            "style.method-verbs"
+          ],
+          "module": "style.method-verbs",
+          "rules": "presets/csharp-unity/ast-grep/banned-method.yml",
+          "filters": []
+        },
+        {
+          "id": "explicit-types",
+          "tool": "ast-grep",
+          "modules": [
+            "style.formatting"
+          ],
+          "module": "style.formatting",
+          "rules": "presets/csharp-unity/ast-grep/explicit-local-type.yml",
+          "note": "no var for locals (owner 2026-12-14)"
+        },
+        {
+          "id": "braces",
+          "tool": "ast-grep",
+          "modules": [
+            "style.formatting"
+          ],
+          "module": "style.formatting",
+          "rules": "presets/csharp-unity/ast-grep/braces-required.yml",
+          "note": "braces on every if/for/foreach/while body"
+        },
+        {
+          "id": "direct-time",
+          "tool": "ast-grep",
+          "modules": [
+            "style.clock-and-money"
+          ],
+          "module": "style.clock-and-money",
+          "rules": "presets/csharp-unity/ast-grep/direct-time.yml",
+          "roots_from": "pure_roots",
+          "note": "pure libraries only: the engine layer may read engine time (owner 2026-12-14)"
+        },
+        {
+          "id": "types",
+          "tool": "dotnet-build",
+          "modules": [
+            "style.clock-and-money"
+          ],
+          "on_request": true,
+          "note": "type-aware: dotnet build of the pure libraries with the project's own props plus our banned-symbols analyzer, output redirected to state/; run with --build"
+        }
+      ],
+      "deferred": [
+        "analyzer-based naming rules and own Roslyn rules (only where no analyzer covers a rule)"
+      ]
+    },
+    "tests": {
+      "when": "after fixers and checkers; failures go to the AI",
+      "commands": [
+        "dotnet test <solution>"
+      ],
+      "pick": "first *.sln in the project root"
+    },
+    "rename": null
+  },
+  "filters": {},
+  "disable_hint": "List step ids in code_standard.disable (pure-core, class-names, banned-names, direct-time, project-style).",
+  "style_editorconfig": {
+    "root": true,
+    "[*.cs]": {
+      "indent_style": "space",
+      "indent_size": "4",
+      "end_of_line": "lf",
+      "insert_final_newline": "true",
+      "trim_trailing_whitespace": "true",
+      "csharp_style_var_for_built_in_types": "false:warning",
+      "csharp_style_var_when_type_is_apparent": "false:warning",
+      "csharp_style_var_elsewhere": "false:warning",
+      "csharp_prefer_braces": "true:warning",
+      "csharp_new_line_before_open_brace": "all",
+      "dotnet_sort_system_directives_first": "true",
+      "dotnet_separate_import_directive_groups": "false"
+    }
+  },
+  "style_diagnostics": [
+    "IDE0007",
+    "IDE0008",
+    "IDE0011"
+  ]
+}

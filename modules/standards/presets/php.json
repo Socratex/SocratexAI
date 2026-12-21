@@ -1,0 +1,254 @@
+{
+  "schema": "socratex-language-preset/v1",
+  "name": "php",
+  "title": "PHP (backend, PSR-4 framework app)",
+  "source_extensions": [
+    ".php"
+  ],
+  "roles": {
+    "extra_roles": [
+      "Command"
+    ],
+    "framework_suffixes": [
+      "Listener",
+      "Extension",
+      "Pass",
+      "Middleware",
+      "Driver",
+      "Connection",
+      "Statement",
+      "Processor",
+      "Provider",
+      "Exception"
+    ],
+    "data_exceptions": [
+      "Order",
+      "Customer",
+      "User",
+      "Error",
+      "Number",
+      "Folder",
+      "Header",
+      "Layer",
+      "Color",
+      "Identifier",
+      "Parameter",
+      "Border",
+      "Letter",
+      "Buffer",
+      "Cluster"
+    ]
+  },
+  "tools": {
+    "install_dir": "state/tools/php",
+    "composer_require": [
+      "phpstan/phpstan",
+      "deptrac/deptrac",
+      "phparkitect/phparkitect",
+      "rector/rector",
+      "friendsofphp/php-cs-fixer"
+    ],
+    "prefer_project_binary": [
+      "phpstan",
+      "pint",
+      "php-cs-fixer",
+      "phpunit"
+    ]
+  },
+  "notes": "First preset. The rule documents are language-neutral; this file holds what is PHP-specific: role words, framework suffixes, starter data exceptions, analyser tools.",
+  "refactor_tooling": "Tested 2026-12-09 (PHP 8.4, PSR-4 framework app): Serena (Intelephense) returns no rename edits for PHP and cannot move a class, so it is not used. `ast-grep` (binary `ast-grep`, not `sg`) renames methods by name. A move script of about 100 lines using `PhpToken` moves classes (namespace, file, class name, every FQCN in code, strings, docblocks, docs, `use` for same-namespace users); keep a copy in the refactoring project. After each step: formatter on touched files only, autoload check, static analysis, grep for leftovers.",
+  "framework_notes": "Service provider = composition root; `#[Bind(Impl::class)]` = declarative binding on a port; Request and JsonResponse = framework HTTP classes; Pest arch or Deptrac for layer tests.",
+  "layout": {
+    "source_root": "app",
+    "layer_dirs": {
+      "Domain": "Domain",
+      "Application": "Application",
+      "Infrastructure": "Infrastructure",
+      "View": "View"
+    },
+    "context_roots": [
+      "Contexts/[^/]+",
+      "Shared"
+    ],
+    "common_dir": "Common"
+  },
+  "pipeline": {
+    "fixers": {
+      "when": "pre-commit, staged files, writes in place. Order: SocratexAI step first, then the project's own step; each can be disabled per project",
+      "steps": [
+        {
+          "id": "socratex-style",
+          "tool": "php-cs-fixer",
+          "modules": [
+            "style.formatting",
+            "style.comments-uce"
+          ],
+          "note": "our rules (preset style_rules), our binary, our generated config; never reads the project's config"
+        },
+        {
+          "id": "project-style",
+          "tool": "pint|php-cs-fixer",
+          "modules": [],
+          "note": "the project's own fixer after ours: Pint if the project has it, else its own php-cs-fixer config; skipped when the project has neither"
+        }
+      ]
+    },
+    "checkers": {
+      "when": "before commit or on demand; findings go to the AI to fix",
+      "steps": [
+        {
+          "id": "layers",
+          "tool": "deptrac",
+          "modules": [
+            "architecture.layers",
+            "architecture.import-rules"
+          ],
+          "filters": [
+            "declarative-binding"
+          ]
+        },
+        {
+          "id": "suffix-layer",
+          "tool": "phparkitect",
+          "modules": [
+            "architecture.layers"
+          ],
+          "note": "class suffix must sit in its layer (rules.suffix_layer)",
+          "kind": "suffix-layer"
+        },
+        {
+          "id": "class-names",
+          "tool": "phparkitect",
+          "kind": "class-names",
+          "modules": [
+            "style.naming-path-independence"
+          ],
+          "note": "no class named by a bare role word; no stand-in families (rules.class_names)"
+        },
+        {
+          "id": "banned-names",
+          "tool": "ast-grep",
+          "modules": [
+            "style.method-verbs"
+          ],
+          "rules": "presets/php/ast-grep/banned-method.yml",
+          "filters": [
+            "framework-methods"
+          ],
+          "module": "style.method-verbs"
+        },
+        {
+          "id": "direct-time",
+          "tool": "ast-grep",
+          "modules": [
+            "style.clock-and-money"
+          ],
+          "module": "style.clock-and-money",
+          "rules": "presets/php/ast-grep/direct-time.yml",
+          "note": "no now(), Carbon::now(), new DateTime outside the Clock class"
+        },
+        {
+          "id": "types",
+          "tool": "phpstan",
+          "modules": [],
+          "note": "the project's own phpstan config and binary (Larastan needs the project's vendor)"
+        }
+      ]
+    },
+    "tests": {
+      "when": "after fixers and checkers; failures go to the AI",
+      "commands": [
+        "php artisan test",
+        "vendor/bin/phpunit"
+      ],
+      "pick": "first command whose entry file exists (artisan, vendor/bin/phpunit)"
+    },
+    "rename": {
+      "tool": "rector",
+      "note": "`sox standards rename --project P --map FILE [--write]`: RenameClass and RenameMethod from a rename map; dry-run unless --write"
+    }
+  },
+  "filters": {
+    "declarative-binding": {
+      "drop_if_source_line_contains": [
+        "#[Bind("
+      ],
+      "why": "rule 7: a declarative binding on a port is not an import"
+    },
+    "framework-methods": {
+      "drop_if": {
+        "method": [
+          "handle",
+          "__invoke"
+        ],
+        "class_suffix": [
+          "Command",
+          "Job",
+          "Listener",
+          "Middleware"
+        ],
+        "source_contains": [
+          "Closure $next"
+        ]
+      },
+      "why": "the framework requires these method names (console commands, jobs, listeners, middleware signature)"
+    }
+  },
+  "style_rules": {
+    "@PSR12": true,
+    "no_unused_imports": true,
+    "ordered_imports": true,
+    "single_import_per_statement": true,
+    "trailing_comma_in_multiline": {
+      "elements": [
+        "arguments",
+        "arrays",
+        "parameters",
+        "match"
+      ]
+    },
+    "method_argument_space": {
+      "on_multiline": "ensure_fully_multiline"
+    },
+    "binary_operator_spaces": {
+      "default": "single_space"
+    },
+    "no_extra_blank_lines": true,
+    "control_structure_braces": true
+  },
+  "rules": {
+    "suffix_layer": {
+      "View": [
+        "Controller",
+        "Command",
+        "Middleware"
+      ],
+      "Application": [
+        "Service",
+        "Handler",
+        "Validator"
+      ],
+      "Infrastructure": [
+        "Provider"
+      ]
+    },
+    "class_names": {
+      "bare_role_words_from": [
+        "naming.extra_roles",
+        "naming.common_role_words",
+        "roles.extra_roles",
+        "roles.framework_suffixes"
+      ],
+      "banned_prefixes": [
+        "NotImplemented",
+        "Demo",
+        "NotConnected"
+      ],
+      "why": "a bare role word is never a class name (path independence); stand-in families are not built (boundary-interfaces)"
+    }
+  },
+  "disable_hint": "the disable list of the code standard block names step ids to skip; set it in the project layer or a local layer",
+  "runner": "php",
+  "method_name_regex": "function\\s+(\\w+)",
+  "class_name_regex": "^\\s*(?:final\\s+|abstract\\s+)*class\\s+(\\w+)"
+}

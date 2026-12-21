@@ -138,4 +138,5 @@ def test_installer_writes_hooks_with_the_new_paths():
     text = (REPO / "modules" / "tools" / "scripts" / "install.py").read_text(encoding="utf-8")
     assert '/modules/tools/scripts/install.py" --sync' in text
     assert '/modules/tools/scripts/check_leaks.py"' in text
+    assert '/modules/tools/scripts/prepush_guard.py" --hook' in text
     assert '/tools/install.py' not in text.replace("/modules/tools/scripts/install.py", "")

@@ -1,0 +1,51 @@
+{
+  "purpose": "Schema of defaults/configurator.json: the manifest that describes the whole configurator page",
+  "type": "object",
+  "required": ["schema", "tree", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"type": "string", "enum": ["socratex-configurator/v1"]},
+    "note": {"type": "string"},
+    "tree": {
+      "type": "object",
+      "required": ["fallback", "features", "map"],
+      "additionalProperties": false,
+      "properties": {
+        "fallback": {"type": "string"},
+        "features": {"type": "array", "items": {"type": "object"}},
+        "map": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "entries": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["kind"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"type": "string", "enum": ["rule", "action", "extension", "profile", "hook", "flow-setting", "plugin", "pack"]},
+          "source": {"type": "string"},
+          "mode": {"type": "string", "enum": ["switch", "toggle", "choice", "level"]},
+          "default": {},
+          "editable": {"type": "boolean"},
+          "when": {"type": "string"},
+          "required": {"type": "boolean"},
+          "shared": {"type": "boolean"},
+          "switch": {"type": "boolean"},
+          "requires": {"type": "array", "items": {"type": "string"}},
+          "conflicts": {"type": "array", "items": {"type": "string"}},
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "tooltip": {"type": "string"},
+          "summary": {"type": "string"},
+          "aliases": {"type": "object", "additionalProperties": false,
+                      "properties": {"en": {"type": "array", "items": {"type": "string"}}, "pl": {"type": "array", "items": {"type": "string"}}}},
+          "synonyms": {"type": "array", "items": {"type": "string"}},
+          "trigger": {"type": "string"},
+          "projects": {"type": "array", "items": {"type": "string"}},
+          "install": {"type": "object"}
+        }
+      }
+    }
+  }
+}

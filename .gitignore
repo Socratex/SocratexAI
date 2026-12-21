@@ -29,6 +29,9 @@ __pycache__/
 /state/
 audits/
 
+# Derived instructions written by `sox compile` (per project and _GLOBAL); always rebuildable
+/compiled/
+
 
 # Reference packs live outside the repo; this guards against a stray clone being committed
 /subrepos/
@@ -36,3 +39,6 @@ audits/
 # Generated install targets (sox install regenerates them; marker header + hash detect hand edits)
 /targets/
 /.claude/settings.local.json
+
+# advisor module: raw data lives in local/advisor/<profile>/data; this is a safety net
+modules/profiles/advisor/*/data/

@@ -107,7 +107,10 @@ def build_rules(root: Path, profiles: list[str], files: list[str], default: Path
     """Layer defaults, profile files, then extra files (relative ones against the project root)."""
     rules = _read_rules(default)
     for name in profiles:
-        rules = merge_rules(rules, _read_rules(profiles_dir / name / "RISK-RULES.json"))
+        rules_file = profiles_dir / name / "RISK-RULES.json"
+        if (profiles_dir / name).is_dir() and not rules_file.exists():
+            continue  # a profile may carry other things than risk rules (for example `advisor`)
+        rules = merge_rules(rules, _read_rules(rules_file))
     for entry in files:
         path = Path(entry)
         rules = merge_rules(rules, _read_rules(path if path.is_absolute() else root / path))

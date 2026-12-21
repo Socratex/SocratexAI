@@ -9,7 +9,6 @@
   },
   "when_to_use": "When writing notes under local/, link related notes with [[note-name]] and never edit .obsidian/. Vault is local/, never the repo root.",
   "status": "adopted",
-  "default_enabled": true,
   "context_cost": {
     "level": "low",
     "note": "An enabled extension adds one startup line; the Obsidian app itself costs 0 tokens."

@@ -9,7 +9,6 @@
   },
   "when_to_use": "A proxy wrapper (`headroom wrap claude`) claiming about 20% fewer tokens.",
   "status": "recommended",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

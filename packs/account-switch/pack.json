@@ -1,0 +1,11 @@
+{
+  "schema": "socratex-pack/v1",
+  "name": "account-switch",
+  "what": "Two skills for moving Claude chats to another account: chat-handoff lists active chats into local/handovers/ACTIVE-CHATS.md, chat-import imports exported session zips back into the sidebar",
+  "when": "Owner switches Claude account and wants to take active chats along (handoff, export, import of chats)",
+  "skills": [
+    "chat-handoff",
+    "chat-import"
+  ],
+  "default": "disabled"
+}

@@ -8,7 +8,6 @@
   },
   "when_to_use": "Logged skill learnings should become small owner-approved SKILL.md edits (/skill-reflect).",
   "status": "adopted",
-  "default_enabled": true,
   "context_cost": {
     "level": "low",
     "note": "skill description is listed at session start; the body loads on use"

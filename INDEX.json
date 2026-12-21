@@ -25,8 +25,24 @@
       "what": "Engineering standard for writing and reviewing code in any language; the project's own standard wins on conflict."
     },
     {
+      "path": "defaults/rules/CODEX-ART.md",
+      "what": "How a profile delegates graphics work to Codex without burning its subscription limit; task shape, budget gate, shape-then-style pipeline, deterministic gates, failure policy."
+    },
+    {
       "path": "defaults/rules/COMMITS.md",
       "what": "When and how Claude and Codex commit, push and squash."
+    },
+    {
+      "path": "defaults/rules/DOCS.md",
+      "what": "Docs hold formats, statuses, business data, specs, plans and decisions; never mirrors of code or git state such as branch names, paths or line positions."
+    },
+    {
+      "path": "defaults/rules/EASY-QUESTIONS.md",
+      "what": "How to write to people who answer slowly or read a foreign language badly. Ask only what blocks; for cheap-to-change things send a one-line notice with a default, not a question. Read before drafting any message that asks others something."
+    },
+    {
+      "path": "defaults/rules/FLOW-PIPELINE.md",
+      "what": "The gated working pipeline for non-trivial tasks - one rule per step, every step a switch behind the master switch."
     },
     {
       "path": "defaults/rules/FLOWS.md",
@@ -49,10 +65,6 @@
       "what": "How to choose between implementations and when to do the better version now."
     },
     {
-      "path": "defaults/rules/CODEX-ART.md",
-      "what": "How profiles delegate graphics assets to Codex without burning its limit: task shape, budget gate, shape-then-style pipeline, deterministic gates, failure policy."
-    },
-    {
       "path": "defaults/rules/ROUTING.md",
       "what": "Which model and effort to use, when to delegate or escalate, risk-based verification and the outcome log."
     },
@@ -65,8 +77,24 @@
       "what": "Short security checklist for business and client projects; run only when a change touches auth, secrets, payments, user input or external endpoints. Not for game projects."
     },
     {
+      "path": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "what": "Opt-in rules for structuring a business backend: contexts split into Application, Domain, Infrastructure and View, then into business sub-domains; where every kind of class goes, which imports are allowed and how to start or migrate a project."
+    },
+    {
+      "path": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "what": "Opt-in code style for object-oriented backends where a reader must see what a call does and whether it reads or writes; names say the role, no domain metaphors."
+    },
+    {
+      "path": "defaults/rules/SOCRATEX-NAMING.md",
+      "what": "Opt-in dictionary for SocratexCodeStyle: a name ending in a role does work, any other name is data; the er/or rule, path independence and where per-language lists live (presets)."
+    },
+    {
       "path": "defaults/rules/TASK-GATING.md",
       "what": "When to just do it, when to plan first, when to research first and when to ask."
+    },
+    {
+      "path": "defaults/rules/TESTS.md",
+      "what": "Which tests are never written and which are deleted on sight; keep only real business logic, flows and contracts."
     },
     {
       "path": "defaults/rules/WORKFLOW-DETAILS.md",
@@ -121,6 +149,14 @@
       "what": "Operational notes for a Claude Code setup that AI-PRACTICES does not cover - usage metrics, session hygiene, settings, memory conventions, monthly review, self-growth safety."
     },
     {
+      "path": "docs/SOCRATEX-ARCH-STYLE-PROPOSAL.md",
+      "what": "Proposal for the owner's TODO: (1) mapping to Graca's Explicit Architecture (DDD, hexagonal, onion, clean, CQRS) and ADIV, (2) a per-project module configurator in one JSON file, (3) rules that static analysis can check. Open decisions at the end."
+    },
+    {
+      "path": "docs/VERSIONS.md",
+      "what": "Code name, tag and one-line meaning for every SocratexAI release"
+    },
+    {
       "path": "claude/CLAUDE.md",
       "what": "Claude Code additions to the shared core (subagents, hooks, environment, tools); imported by the generated ~/.claude/CLAUDE.md."
     },
@@ -151,6 +187,34 @@
     {
       "path": "templates/knowledge/PROJECT.md",
       "what": "Facts about the {{name}} project (stack, zones, layout, secrets policy)"
+    },
+    {
+      "path": "docs/specs/compiled-config/ACTIONS.md",
+      "what": "Jak skille SocratexAI stały się akcjami jednego skilla sox, jak działa dopasowanie aliasów, włączanie w projekcie, linie wyzwalaczy i stub CLAUDE.md"
+    },
+    {
+      "path": "docs/specs/compiled-config/CONFIGURATOR.md",
+      "what": "Jak działa sox configure, co zapisuje, jak liczy tokeny i czym się zabezpiecza"
+    },
+    {
+      "path": "docs/specs/compiled-config/LOADING.md",
+      "what": "Test pięciu natywnych dróg wczytania dużego pliku (36 tys. znaków) do sesji Claude dla jednego projektu, z rekomendacją"
+    },
+    {
+      "path": "docs/specs/compiled-config/SPEC.md",
+      "what": "Konfiguracja projektu jako dane, kompilator do compiled/<projekt>, wstrzykiwanie hookiem zamiast ladowania wszystkiego, jeden skill sox z indeksem aliasow, konfigurator w przegladarce"
+    },
+    {
+      "path": "docs/specs/compiled-config/VISUAL.md",
+      "what": "Jak działa sekcja Visual (machine-wide) i sox visual: co przełącza, jakie klucze zmienia, jak wyłączyć lot-map zostawiając kropki Flow"
+    },
+    {
+      "path": "docs/specs/configure-default/SPEC.md",
+      "what": "One JSON manifest describes the whole configurator page and the install step; configure-default edits its defaults; configure renders it and compiles the owner's choices."
+    },
+    {
+      "path": "docs/specs/flow-pipeline/SPEC.md",
+      "what": "Sekcja Flow w configuratorze - 20 kroków od Documentation inject do Summary, pliki INTENTION, SPEC, PLAN, SUMMARY, każdy krok wyłączalny, polityka zapisu plików i kanały dokumentacji per projekt."
     },
     {
       "path": "docs/specs/planning-pipeline/SPEC.md",
@@ -195,8 +259,20 @@
       "what": "Schema of one SocratexAI config layer file (defaults, adapter, local overrides, project, project-private)"
     },
     {
+      "path": "core/configurator.schema.json",
+      "what": "Schema of defaults/configurator.json: the manifest that describes the whole configurator page"
+    },
+    {
+      "path": "core/doc-channels.schema.json",
+      "what": "Schema of doc-channels.json (project data folder), id socratex-doc-channels/v1: the documentation channels Flow reads (documentation inject) and writes (documentation update). core/flowcfg.py validate_channels is the executable check; tests keep the two in step."
+    },
+    {
       "path": "core/extension.schema.json",
       "what": "Schema of one extension manifest (modules/extensions/<name>.json shipped, local/extensions/<name>.json owner's), id socratex-extension/v1"
+    },
+    {
+      "path": "core/flow-files.schema.json",
+      "what": "Schema of flow-files.json (project data folder), id socratex-flow-files/v1: where each Flow pipeline file is written (the defaults live in defaults/configurator.json, entries flow-setting.files.<kind>). core/flowcfg.py validate_policy is the executable check; tests keep the two in step."
     },
     {
       "path": "core/flow.schema.json",
@@ -235,6 +311,10 @@
       "what": "Schema of core/safety.json: the named safety rules the guard hook enforces"
     },
     {
+      "path": "core/visual.schema.json",
+      "what": "Schema of defaults/visual.json: the inventory of visual elements switched by the config section `visual`"
+    },
+    {
       "path": "modules/stages/review/checkers.json",
       "what": "Registry of review micro-checkers (one concern each). A project may add, disable or retier them in .ai/review.json. Spec: docs/specs/review-pipeline/SPEC.md"
     },
@@ -247,24 +327,8 @@
       "what": "Registry of planning micro-checkers. Stage 1 (questions) is the normal AskUserQuestion form led by the main session and has no entry here. A project may add, disable or retier entries in .ai/planning.json. Spec: docs/specs/planning-pipeline/SPEC.md"
     },
     {
-      "path": "defaults/actions.json",
-      "what": "Update registry: ordered follow-up actions per project that a SocratexAI update needs; done/pending state lives per device in state/actions-ledger.json (docs/ACTIONS.md)"
-    },
-    {
-      "path": "defaults/config.json",
-      "what": "Shipped default values of the layered config (lowest layer, read by core/core.py)"
-    },
-    {
       "path": "defaults/DIRECTIVES.json",
       "what": "socratex-directives/v1"
-    },
-    {
-      "path": "defaults/flow.json",
-      "what": "The only place with the order of work steps: if (facts) then (stage, role, rule, gate, tool, ask). Facts and grammar: core/flow.schema.json"
-    },
-    {
-      "path": "defaults/project-check.json",
-      "what": "socratex-project-check/v1"
     },
     {
       "path": "defaults/RISK-RULES.json",
@@ -273,6 +337,34 @@
     {
       "path": "defaults/ROUTING.json",
       "what": "socratex-model-routing/v1"
+    },
+    {
+      "path": "defaults/actions.json",
+      "what": "Update registry: ordered follow-up actions per project that a SocratexAI update needs; done/pending state lives per device in state/actions-ledger.json (docs/ACTIONS.md)"
+    },
+    {
+      "path": "defaults/config.json",
+      "what": "Shipped default values of the layered config (lowest layer, read by core/core.py)"
+    },
+    {
+      "path": "defaults/configurator.json",
+      "what": "socratex-configurator/v1"
+    },
+    {
+      "path": "defaults/flow.json",
+      "what": "The only place with the order of work steps: if (facts) then (stage, role, rule, gate, tool, ask). Facts and grammar: core/flow.schema.json"
+    },
+    {
+      "path": "defaults/hooks.json",
+      "what": "socratex-hooks/v1"
+    },
+    {
+      "path": "defaults/project-check.json",
+      "what": "socratex-project-check/v1"
+    },
+    {
+      "path": "defaults/visual.json",
+      "what": "Inventory of the visual elements of Claude (machine-wide). `sox visual list` shows them with their real state; the config section `visual` (key = id) switches them. A switch only enables or disables, never installs or uninstalls."
     },
     {
       "path": "defaults/adapters/duo.json",
@@ -299,40 +391,50 @@
       "what": "Reply profile for reports and answers to the owner"
     },
     {
+      "path": "defaults/preferences/flow/flow.json",
+      "what": "The gated working pipeline for non-trivial tasks (intention, spec, plan, review)"
+    },
+    {
       "path": "docs/IMPROVEMENTS.json",
       "what": "Machine-readable list of AI workflow improvements and their status"
     }
   ],
   "skills": [
     {
+      "name": "business-code-review",
+      "path": "skills/business-code-review",
+      "for": "claude+codex",
+      "what": "Read-only review of one pull request or branch diff, security first, performance second. Use on \"CR\", \"code review\", \"review this PR\" with a link, number or branch. Draft findings by severity, never posted."
+    },
+    {
+      "name": "configure-default",
+      "path": "skills/configure-default",
+      "for": "claude+codex",
+      "what": "Edit the SocratexAI defaults (rule levels, editable flags, action defaults) in defaults/configurator.json through the configurator page. Only in the SocratexAI project."
+    },
+    {
       "name": "diagramize",
       "path": "skills/diagramize",
       "for": "claude+codex",
-      "what": "Explain a code change or how something works to the human operator mostly as colored Mermaid diagrams with emoji, one diagram per section, telegraphic UCE lines only as a supplement. Use on /diagramize or when the owner asks for a diagram-first explanation (\"zdiagramuj\", \"pokaż na diagramach\", \"wyjaśnij obrazkowo\"). Visual twin of explain. For the human reader, not for agents."
+      "what": "Explain a change or mechanism to the owner as colored Mermaid diagrams. Use on /diagramize or \"zdiagramuj\", \"pokaż na diagramach\". Visual twin of explain."
     },
     {
       "name": "explain",
       "path": "skills/explain",
       "for": "claude+codex",
-      "what": "Explain a code change or how something works to the human operator in plain business language, as named UCE sections with Mermaid diagrams. Use on /explain or when the owner asks to explain a diff, commit, PR, plan or module (\"wyjaśnij zmianę\", \"jak to działa\", \"po co ta zmiana\"). For the human reader, not for agents. Not for tiny edits the owner already understands."
+      "what": "Explain a change or mechanism to the owner in plain language with UCE sections and Mermaid. Use on /explain or \"wyjaśnij zmianę\", \"jak to działa\"."
     },
     {
-      "name": "gpt-share-read",
-      "path": "skills/gpt-share-read",
+      "name": "flow",
+      "path": "skills/flow",
       "for": "claude+codex",
-      "what": "Read a public ChatGPT conversation link (chatgpt.com/share/...) or a saved HTML of such a page and extract its messages as Markdown or JSON. Use whenever the owner pastes a GPT/ChatGPT link and wants it read, summarized, searched or continued. Do not use WebFetch or a browser for these links."
+      "what": "Run the Flow pipeline for a task - documentation inject, translator, surveys, INTENTION, SPEC and PLAN files, design checks, build, tests, review checks, review, documentation update, SUMMARY. Use on /sox flow, when the owner asks for the full gated way of working, or when the Flow master switch is on and the task is non-trivial."
     },
     {
       "name": "memory-review",
       "path": "skills/memory-review",
       "for": "claude+codex",
-      "what": "Monthly review of agent memory, scripts, skills and rule documents - merges duplicates, flags stale or unused items, asks the owner in one form what to change. Use on /memory-review or when the owner asks to clean up memory or tidy the tools."
-    },
-    {
-      "name": "progress",
-      "path": "skills/progress",
-      "for": "claude+codex",
-      "what": "Drive the task progress bar (rows drawn above the chat by the task-bar mod). Use on /progress, when the owner asks for a progress bar (\"pasek postępu\", \"progress rows\", \"pokaż postęp zadania\"), or at the start of a medium or big task. Not for trivial tasks."
+      "what": "Monthly clean-up of agent memory, scripts, skills and rules. Use on /memory-review or when the owner asks to tidy memory or tools."
     },
     {
       "name": "self-audit",
@@ -344,7 +446,13 @@
       "name": "skill-reflect",
       "path": "skills/skill-reflect",
       "for": "claude+codex",
-      "what": "Turn logged skill learnings (LEARNINGS.jsonl next to each skill) into small owner-approved edits of SKILL.md. Use on /skill-reflect, during memory-review, or when skill_learn.py reports a skill as READY. Not for writing new skills from scratch."
+      "what": "Turn logged skill learnings into small owner-approved SKILL.md edits. Use on /skill-reflect or when skill_learn.py reports READY."
+    },
+    {
+      "name": "sox",
+      "path": "skills/sox",
+      "for": "claude+codex",
+      "what": "Run a SocratexAI action by name or phrase (/sox spec, /sox jira export, /sox list). Use on /sox or when a compiled trigger line says to run /sox <action>."
     },
     {
       "name": "spec",
@@ -362,7 +470,7 @@
       "name": "usage-optimize",
       "path": "claude/skills/usage-optimize",
       "for": "claude",
-      "what": "Analyze token usage and cost of Claude Code work with `prompt-analytics` (local JSONL) and say what to optimize in the workflow (router sessions, cross-agent handoff, subagents, CLAUDE.md/AGENTS.md, MCP). Use when the owner asks about cost, usage, tokens, limits, \"what to optimize\", or provides a CSV from `prompt-analytics export`."
+      "what": "Analyze token usage and cost of Claude Code work with prompt-analytics. Use on questions about cost, tokens, limits, \"what to optimize\"."
     }
   ],
   "agents": [
@@ -388,10 +496,6 @@
     }
   ],
   "tools": [
-    {
-      "path": "modules/tools/scripts/actions.py",
-      "what": "Update registry: which follow-up actions of a SocratexAI update are done or still pending, per project and per device."
-    },
     {
       "path": "modules/tools/scripts/backup.py",
       "what": "Zip the global Claude Code and Codex configuration (never credentials) before any config change."
@@ -429,16 +533,16 @@
       "what": "`sox ledger find`: deterministic text search of docs/IMPROVEMENTS.json and the extension manifests."
     },
     {
+      "path": "modules/tools/scripts/logdig.py",
+      "what": "Read a log without dumping it: a digest that says what is in it and where, then exact raw lines on request."
+    },
+    {
       "path": "modules/tools/scripts/memory_setup.py",
       "what": "Point a project's agent memory at its per-project folder (defaults/rules/MEMORY.md)."
     },
     {
-      "path": "modules/tools/scripts/panel_stack.py",
-      "what": "Optional desktop side panel: Work map (lot-map) and Flow (flow-panel) stacked in one pane (side-stack)."
-    },
-    {
-      "path": "modules/tools/scripts/progress.py",
-      "what": "Per-task progress state files, read by a UI mod that draws one progress row per running task."
+      "path": "modules/tools/scripts/prepush_guard.py",
+      "what": "Pre-push guard: block a push whose new commits carry employer or client names."
     },
     {
       "path": "modules/tools/scripts/risk_score.py",
@@ -465,12 +569,20 @@
       "what": "Shared helper for machine output that lives in `state/` (outside git), so `local/` holds only owner settings."
     },
     {
+      "path": "modules/tools/scripts/status_map.py",
+      "what": "Build or refresh a STATUS-MAP.html: one self-contained file, no Markdown twin."
+    },
+    {
       "path": "modules/tools/scripts/subrepos.py",
       "what": "Reference packs of other agent toolkits: download on request, pin, bump and search (read-only, never run)."
     },
     {
       "path": "modules/tools/scripts/update.py",
       "what": "Update SocratexAI and the reference packs as two independent steps."
+    },
+    {
+      "path": "modules/tools/scripts/update_actions.py",
+      "what": "Update registry: which follow-up actions of a SocratexAI update are done or still pending, per project and per device."
     },
     {
       "path": "modules/engine/common.py",
@@ -521,40 +633,116 @@
       "what": "Select for test-necessity: Python tests without any assertion and tests whose body duplicates an earlier test."
     },
     {
+      "path": "core/actions.py",
+      "what": "Action registry: the SocratexAI skills as actions of the one `sox` skill (docs/specs/compiled-config/SPEC.md, phase 4)."
+    },
+    {
+      "path": "core/compiler.py",
+      "what": "Compiler: turns the SocratexAI layers into plain instruction files under compiled/ (see docs/specs/compiled-config/SPEC.md)."
+    },
+    {
+      "path": "core/configurator.py",
+      "what": "Configurator: `sox configure` serves one local page that edits the `compile` section of a project's config JSON"
+    },
+    {
       "path": "core/core.py",
       "what": "Config resolver: merges layered config files, validates them and records where every value came from."
+    },
+    {
+      "path": "core/delivery.py",
+      "what": "Delivery of the compiled project part: a `CLAUDE.local.md` link in the project folder (docs/specs/compiled-config/SPEC.md, phase 3a)."
     },
     {
       "path": "core/extensions.py",
       "what": "Extension registry: manifests of plugins, MCP servers, mods, skills and reference packs, and the `sox ext` actions."
     },
     {
+      "path": "core/features.py",
+      "what": "Feature tree of the configurator: groups rules by what they do, not by where they live."
+    },
+    {
+      "path": "core/flowcfg.py",
+      "what": "Flow settings of a project (docs/specs/flow-pipeline/SPEC.md): where the pipeline files go, which documentation channels exist,"
+    },
+    {
       "path": "core/flowdoc.py",
       "what": "Render docs/FLOW.md (Polish): the main flow table, layer order, sox commands and directory map, from the real data."
+    },
+    {
+      "path": "core/hookswitch.py",
+      "what": "Run-time switch of a hook (defaults/hooks.json lists the hooks, config key `hooks`, default in defaults/configurator.json)."
+    },
+    {
+      "path": "core/installdata.py",
+      "what": "Install data of the configurator manifest (spec docs/specs/configure-default/SPEC.md, phase 5)."
     },
     {
       "path": "core/knowledge.py",
       "what": "Project knowledge hub: layout of local/projects and local/groups, project keys, `sox context` and `sox project ...`."
     },
     {
+      "path": "core/manifest.py",
+      "what": "The configurator manifest: defaults/configurator.json is the one data source of what the configurator shows."
+    },
+    {
       "path": "core/migrate.py",
       "what": "Schema migrations for the config files that carry `schema_version` (`sox migrate`)."
+    },
+    {
+      "path": "core/options.py",
+      "what": "Options of the configurator: profiles, extensions and packs with their state, their source and how a project changes them."
+    },
+    {
+      "path": "core/pack.py",
+      "what": "`sox pack list|show|install|remove|run`: optional packs under packs/<name>/ (zero lines in the always-loaded core)."
+    },
+    {
+      "path": "core/packskills.py",
+      "what": "Shared install/remove for packs that only link skills into ~/.claude/skills (pack.json key `skills`)."
     },
     {
       "path": "core/project_check.py",
       "what": "`sox project check | init | explain`: audit a project against the current SocratexAI setup and onboard it."
     },
     {
+      "path": "core/rules.py",
+      "what": "Rule atoms: parse id markers in Markdown sources, build and validate the rule index (see docs/specs/compiled-config/SPEC.md, phase 2)."
+    },
+    {
       "path": "core/shims.py",
       "what": "Redirect shims at the old tools/<name>.py paths, kept for projects that still call $SOCRATEX_HOME/tools/...."
+    },
+    {
+      "path": "core/standards.py",
+      "what": "Resolve which SocratexArchitecture / SocratexCodeStyle modules a project uses (`sox standards`)."
+    },
+    {
+      "path": "core/standards_dotnet.py",
+      "what": "Runner of the `csharp-unity` preset: the dotnet-specific parts of the three automatic layers."
+    },
+    {
+      "path": "core/standards_pipeline.py",
+      "what": "Language-neutral entry of `sox standards check|fix|test|hook|rename`: picks the runner by `preset.runner`."
+    },
+    {
+      "path": "core/standards_run.py",
+      "what": "Run the three automatic layers of a standards preset against a project (`sox standards check|fix|test|hook`)."
     },
     {
       "path": "core/targets.py",
       "what": "Generated install targets: targets/claude/* and targets/codex/* (build output, gitignored, never edited by hand)."
     },
     {
+      "path": "core/visual.py",
+      "what": "Visual switches (phase 7): which visual Claude elements are on, machine-wide."
+    },
+    {
       "path": "core/sox",
       "what": "sox: the SocratexAI command line (config, index, modules; more subcommands register in COMMANDS)."
+    },
+    {
+      "path": "tests/test_actions.py",
+      "what": "Tests for the action registry and the `sox` skill (phase 4): core/actions.py, `sox actions`, trigger lines in compiled,"
     },
     {
       "path": "tests/test_backup.py",
@@ -565,8 +753,28 @@
       "what": "Tests for the cleanup phase: sox state/backup/test/migrate, checker provenance, flow `needs`, routing config keys."
     },
     {
+      "path": "tests/test_compile_config.py",
+      "what": "Tests for the project config of compiled instructions (phase 3): the `compile` section of core/config.schema.json,"
+    },
+    {
+      "path": "tests/test_compiler.py",
+      "what": "Tests for `sox compile` (core/compiler.py) and the SessionStart hook (claude/hooks/session_compiled.py)."
+    },
+    {
+      "path": "tests/test_configurator.py",
+      "what": "Tests for the configurator server (core/configurator.py, phase 5): state, preview, save, security checks, shutdown."
+    },
+    {
+      "path": "tests/test_configure_default.py",
+      "what": "`sox configure --defaults` and the `configure-default` action (core/configurator.py, core/actions.py, core/manifest.py)."
+    },
+    {
       "path": "tests/test_core.py",
       "what": "Tests for core/core.py (config resolver) and core/sox (CLI)."
+    },
+    {
+      "path": "tests/test_delivery.py",
+      "what": "Tests for the CLAUDE.local.md delivery of compiled project instructions (core/delivery.py, `sox compile --project/--clean`, hook)."
     },
     {
       "path": "tests/test_env_safe.py",
@@ -577,28 +785,76 @@
       "what": "Tests for the extension registry (core/extensions.py, `sox ext`): manifests, layers, add, enable, install, startup budget."
     },
     {
+      "path": "tests/test_features.py",
+      "what": "The configurator's feature tree (the tree of defaults/configurator.json): valid, and every repo rule lands in a real feature."
+    },
+    {
       "path": "tests/test_flow.py",
       "what": "Tests for the flow table, adapters, preference indexes and the initializer budget (core/core.py, core/sox)."
+    },
+    {
+      "path": "tests/test_flow_pipeline.py",
+      "what": "Tests for the Flow pipeline (docs/specs/flow-pipeline/SPEC.md): rule atoms and switches, compiled output, settings, file paths, channels."
     },
     {
       "path": "tests/test_flowdoc.py",
       "what": "Tests for `sox flow doc`: docs/FLOW.md is generated from defaults/flow.json, the parser help and the directory map."
     },
     {
+      "path": "tests/test_hooks_variants.py",
+      "what": "Hook switches (core/hookswitch.py, defaults/hooks.json), profile variants and their planning in core/options.py."
+    },
+    {
+      "path": "tests/test_installdata.py",
+      "what": "Install data of hooks, plugins and packs in defaults/configurator.json (spec phase 5): the installer and `sox pack` read it,"
+    },
+    {
       "path": "tests/test_knowledge.py",
       "what": "Tests for the project knowledge hub: group layer, project.json, `sox context`, `sox project init|list|show|check|adopt`."
+    },
+    {
+      "path": "tests/test_load_levels.py",
+      "what": "Tests for the load levels of compiled instructions (SPEC phase 8, decision 21, criteria L1-L6)."
+    },
+    {
+      "path": "tests/test_manifest.py",
+      "what": "The configurator manifest (core/manifest.py): loader, validator, sync, resolution order and `editable`."
+    },
+    {
+      "path": "tests/test_manifest_options.py",
+      "what": "Extensions, profiles, hooks and flow settings in defaults/configurator.json (spec phase 4): the entries are the one source of"
     },
     {
       "path": "tests/test_modules.py",
       "what": "Tests for module manifests (modules/**/module.json), their schema and the index generated from them."
     },
     {
+      "path": "tests/test_options.py",
+      "what": "Options of the configurator (core/options.py): list shapes, planning, the verify safety net, and the API on a temp layout."
+    },
+    {
+      "path": "tests/test_overrides.py",
+      "what": "Rule overrides: `overrides=<id> mode=replace|append` in a rule marker (core/rules.py, compiler.apply_overrides)."
+    },
+    {
+      "path": "tests/test_pack.py",
+      "what": "Tests for core/pack.py: list, plan-only default, unknown pack."
+    },
+    {
       "path": "tests/test_paths.py",
       "what": "No living file may point to a path the restructure removed or moved (history in docs/specs and the shims excepted)."
     },
     {
+      "path": "tests/test_prepush_guard.py",
+      "what": "The pre-push guard blocks new commits that carry names from a private pattern file."
+    },
+    {
       "path": "tests/test_project_check.py",
       "what": "Tests for `sox project check | init | explain` (core/project_check.py, defaults/project-check.json). Fixtures live in temp dirs."
+    },
+    {
+      "path": "tests/test_rules.py",
+      "what": "Tests for rule atoms (core/rules.py), `sox rules index`, rule selection in the compiler and per-rule measurement (phase 2)."
     },
     {
       "path": "tests/test_safety.py",
@@ -609,12 +865,28 @@
       "what": "Tests for the tools/ redirect shims and `sox shims`: forwarding, usage log, failure silence, template drift."
     },
     {
+      "path": "tests/test_standards.py",
+      "what": "Tests for the standards registry, language presets and module selection (core/standards.py, `sox standards`)."
+    },
+    {
+      "path": "tests/test_standards_dotnet.py",
+      "what": "test_standards_dotnet"
+    },
+    {
+      "path": "tests/test_standards_run.py",
+      "what": "Tests for the standards runner pieces that need no external tool (core/standards_run.py)."
+    },
+    {
       "path": "tests/test_storage_mode.py",
       "what": "Tests for the project storage mode: `repo` (data in <repo>/.socratex-ai) and `local` (data in local/projects/<key>)."
     },
     {
       "path": "tests/test_targets.py",
       "what": "Tests for generated targets (markers, hand-edit detection), `sox install --plan/--check/--yes` and startup.load_rules."
+    },
+    {
+      "path": "tests/test_visual.py",
+      "what": "Tests for the machine-wide visual switches (phase 7): inventory, `sox visual list/apply`, key scope, backup, the install"
     },
     {
       "path": "claude/hooks/guard.py",
@@ -630,20 +902,6 @@
       "entry": [],
       "paths": [
         "modules/engine"
-      ]
-    },
-    {
-      "name": "gpt",
-      "kind": "gpt",
-      "what": "ChatGPT conversation tools: extract a public share page and search local conversation exports",
-      "when": "When the owner pastes a chatgpt.com/share link or asks to search an exported ChatGPT archive",
-      "entry": [
-        "python modules/extensions/gpt/gpt_shared_conversation_extract.py --help",
-        "python modules/extensions/gpt/gpt_conversation_archive.py list --source <conversations.json>"
-      ],
-      "paths": [
-        "modules/extensions/gpt",
-        "skills/gpt-share-read"
       ]
     },
     {
@@ -784,11 +1042,13 @@
         "python modules/tools/scripts/check_leaks.py",
         "python modules/tools/scripts/build_index.py --check",
         "python modules/tools/scripts/json_read.py <file> [<path>]",
+        "python modules/tools/scripts/logdig.py <log> [--grep REGEX | --line N | --tail N]",
         "python modules/tools/scripts/env_safe.py <env file> [--keys-only | --compare <other>]",
         "python modules/tools/scripts/subrepos.py list",
         "python core/sox shims",
-        "python core/sox actions status",
-        "python core/sox ledger find \"<problem in 2-5 words>\" [--project <repo>]"
+        "python core/sox updates status",
+        "python core/sox ledger find \"<problem in 2-5 words>\" [--project <repo>]",
+        "python modules/tools/scripts/status_map.py <dir>/STATUS-MAP.html"
       ],
       "paths": [
         "modules/tools/scripts/install.py",
@@ -798,11 +1058,13 @@
         "modules/tools/scripts/check_leaks.py",
         "modules/tools/scripts/build_index.py",
         "modules/tools/scripts/json_read.py",
+        "modules/tools/scripts/logdig.py",
         "modules/tools/scripts/env_safe.py",
         "modules/tools/scripts/subrepos.py",
+        "modules/tools/scripts/status_map.py",
         "modules/tools/scripts/state.py",
         "modules/tools/scripts/ledger_find.py",
-        "modules/tools/scripts/actions.py",
+        "modules/tools/scripts/update_actions.py",
         "modules/tools/scripts/memory_setup.py",
         "core/shims.py",
         "tools"

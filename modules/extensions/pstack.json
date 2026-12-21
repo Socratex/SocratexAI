@@ -10,7 +10,6 @@
   },
   "when_to_use": "Rigor-over-throughput playbooks and skills; see docs/AUDIT-pstack-ecc.md",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "none",
     "note": "read-only reference, never loaded at session start"

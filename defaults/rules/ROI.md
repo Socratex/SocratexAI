@@ -5,6 +5,7 @@ description: How to choose between implementations and when to do the better ver
 updated: 2026-11-16
 ---
 
+<!-- rule: roi.main -->
 # 📈 ROI and leverage
 
 - Optimize return on implementation cost: prefer changes that unlock future work, cut future rewrite cost or clearly improve the product without disproportionate complexity.

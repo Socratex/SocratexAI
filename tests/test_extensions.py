@@ -92,18 +92,38 @@ def test_every_shipped_manifest_passes_json_schema():
             jsonschema.validate(json.loads(path.read_text(encoding="utf-8")), schema)
 
 
+def name_default(name):
+    """The default of a shipped extension: its entry in defaults/configurator.json."""
+    import manifest
+    return manifest.option_defaults("extension", REPO)[name]
+
+
+def test_shipped_extension_files_carry_no_default():
+    """The default of a shipped extension lives in defaults/configurator.json only (spec phase 4); a private one keeps its own."""
+    import manifest
+    for name, meta in extensions.load_manifests(REPO).items():
+        if meta["_layer"] == "shipped":
+            assert "default_enabled" not in meta, name
+            assert isinstance(manifest.option_defaults("extension", REPO).get(name), bool), name
+
+
 def test_shipped_reference_packs_are_pinned_github_manifests():
     refs = extensions.load_manifests(REPO, kinds=("ref",))
     assert len(refs) == 15 and {"superpowers", "ecc", "anthropic-skills", "awesome-claude-skills"} <= set(refs)
     for m in refs.values():
         assert m["source"]["url"].startswith("https://github.com/") and len(m["source"]["commit"]) == 40
-        assert m["default_enabled"] is False and "install" not in m
+        assert name_default(m["name"]) is False and "install" not in m
 
 
 def test_shipped_local_skills_mods_and_plugins_are_seeded():
     found = extensions.load_manifests(REPO)
-    for skill in ("spec", "memory-review", "skill-reflect", "gpt-share-read", "token-efficient-code", "usage-optimize"):
-        assert found[skill]["kind"] == "install" and found[skill]["default_enabled"] and "path" in found[skill]["source"]
+    for skill in ("spec", "memory-review", "skill-reflect", "token-efficient-code", "usage-optimize"):
+        assert found[skill]["kind"] == "install" and "path" in found[skill]["source"]
+    for skill in ("spec", "token-efficient-code"):  # only these add a startup line; the other internal skills are trimmed (no line)
+        assert name_default(skill)
+    for skill in ("memory-review", "skill-reflect", "usage-optimize", "explain", "diagramize", "obsidian"):
+        assert not name_default(skill)
+    assert not {"status-map", "progress", "gpt-share-read"} & set(found)  # moved into packs/<name>/extension.json
     assert found["flow-panel"]["kind"] == "install" and found["codex"]["source"]["id"] == "codex@openai-codex"
     assert {"rtk", "ast-grep", "serena", "graphify", "toon", "repomix"} <= set(found)
 
@@ -127,7 +147,7 @@ def test_real_defaults_fit_the_startup_budget(tmp_path):
     (copy / "core").mkdir()
     shutil.copy(REPO / "core" / "INIT.md", copy / "core" / "INIT.md")
     values = core.resolve(None, copy)["values"]
-    assert set(values["extensions"]) == set(extensions.default_enabled(REPO)) and len(values["extensions"]) >= 6
+    assert set(values["extensions"]) == set(extensions.default_enabled(REPO)) and len(values["extensions"]) >= 2
     assert core.init_size(None, copy) <= core.INIT_TOTAL_MAX_BYTES
 
 
@@ -574,12 +594,14 @@ def test_generated_startup_text_includes_the_extension_lines(root, monkeypatch):
     monkeypatch.setattr(install, "load_rules", lambda: True)
     (root / "core").mkdir(exist_ok=True)
     (root / "core" / "INIT.md").write_text("# init\n", encoding="utf-8")
-    block = install.claude_block()
-    assert core.EXTENSION_HEADER in block and "alpha: use alpha when needed" in block and "beta:" not in block
+    import compiler
+    text = compiler.render_global(compiler.global_sources(root))       # the stub imports this compiled text
+    assert core.EXTENSION_HEADER in text and "alpha: use alpha when needed" in text and "beta:" not in text
+    assert "compiled/_GLOBAL/CLAUDE.md" in install.claude_block()
     agents = install.codex_agents_md()
     assert "alpha: use alpha when needed" in agents
     extensions.set_enabled("beta", True, root)
-    assert "beta: use beta when needed" in install.claude_block()
+    assert "beta: use beta when needed" in compiler.render_global(compiler.global_sources(root))
     assert install.extension_lines()[0] == core.EXTENSION_HEADER
 
 

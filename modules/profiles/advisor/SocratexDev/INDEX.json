@@ -1,0 +1,40 @@
+{
+  "name": "SocratexDev",
+  "about": "Owner's personal profile of the advisor module (SocratexAI, modules/profiles/advisor). Semi-automation of the owner's decisions (Brain) and information intake (Observer). Raw data is NOT in this folder: local/advisor/SocratexDev/data/ (gitignored); point tools at it with ADVISOR_DATA.",
+  "status": "phase 2 in progress (2026-12-14): principles reviewed with owner, blind eval done (decider ~ baseline), rule v0 and batch intake built; next: more data batches, tune rule",
+  "parts": {
+    "Brain": "decision model: principles, decider role, feedback loop",
+    "Observer": "event intake from Teams dumps: crawler, triage, ping"
+  },
+  "files": {
+    "INDEX.json": "this map",
+    "../setup/docs/PROPOSAL.md": "main design: data, pipeline, decider, loop, Observer, more automation, phases, open decisions",
+    "../setup/docs/GPT-COMPARISON.md": "what GPT's write-up adds vs the proposal, with adopt/have/reject verdicts",
+    "../setup/AGENT.md": "draft of the decider role (output form: 'SocratexBrain: let's do A because B')",
+    "../setup/tools/extract_decisions.py": "phase 1 extractor: archive sessions -> data/decisions.jsonl (no LLM)",
+    "PRINCIPLES.json": "35 principles from the archive (kind, evidence, counter-examples, tensions); source of truth for the decider",
+    "BIASES.json": "8 bias candidates (habits the decider must not copy blindly)",
+    "docs/PHASE1-RESULTS.md": "phase 1 results: pipeline numbers, Recommended-option baseline, seed check, data problems, next steps",
+    "../setup/tools/select_informative.py": "picks informative train events and writes chunk files for tagging",
+    "../setup/tests/test_extract_decisions.py": "unit tests of the extractor (synthetic fixture)",
+    "EVALS.json": "held-out eval scores vs the Recommended baseline (aggregates only)",
+    "RULE.json": "versioned combine rule (Recommended default + guarded principle override) with score history",
+    "docs/PHASE2-RESULTS.md": "two blind runs, breakdown by context, what to do next",
+    "../setup/tools/build_eval.py": "builds blind eval cases and hidden key from eval-split events",
+    "../setup/tools/score_eval.py": "scores predictions vs key and vs always-Recommended baseline",
+    "../setup/tools/breakdown_eval.py": "results by context, confidence, principle",
+    "../setup/tools/score_rule.py": "scores a RULE.json version on eval predictions",
+    "../setup/tools/ingest.py": "on-demand batch intake with ledger (ingest, status, promote)",
+    "../setup/tests/test_build_eval.py": "tests for the eval builder",
+    "../setup/tests/test_ingest.py": "tests for batch intake",
+    "../setup/tools/advisor_profile.py": "resolves the profile dir ($ADVISOR_PROFILE, else cwd) for all tools",
+    "../setup/templates/": "empty skeletons of PRINCIPLES, BIASES, EVALS, RULE for a new profile",
+    "../setup/README.md": "generic system: pipeline, new profile, how to run",
+    "README.md": "this profile: what it holds and how to run the tools",
+    "../../../../.gitignore": "safety net: modules/profiles/advisor/*/data/ stays out of git"
+  },
+  "planned": {
+    "local/advisor/SocratexDev/data/": "outside modules/, gitignored: decisions.jsonl, chunks/, tags/, sample.md, eval/, outcomes.jsonl (later). Use: export ADVISOR_DATA=\"$PWD/local/advisor/SocratexDev/data\" (from the SocratexAI root)"
+  },
+  "open_decisions": "end of ../setup/docs/PROPOSAL.md"
+}

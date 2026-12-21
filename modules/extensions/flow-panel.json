@@ -8,7 +8,6 @@
   },
   "when_to_use": "A side panel should show how work and the 5-hour limit flow between you, Claude, sub-agents and tools.",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "none",
     "note": "costs no model tokens: it only listens to engine events and draws SVG"
