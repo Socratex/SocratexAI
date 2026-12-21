@@ -189,6 +189,20 @@ def source_info(root: Path | None = None) -> dict[str, dict]:
     return found
 
 
+FACT_KEYS = ("required", "shared", "switch", "requires", "conflicts")     # rule facts the manifest owns (phase 3)
+
+
+def source_facts(root: Path | None = None) -> dict[str, dict]:
+    """{id: {required, shared, switch, requires, conflicts}} read from the marker attributes of the tracked rules, only the
+    ones that are set. `sync` seeds a new entry with them; an existing entry is never touched."""
+    import rules as rule_atoms
+    out: dict[str, dict] = {}
+    for atom in rule_atoms.scan(root)[0]:
+        if not atom["source"].startswith(PRIVATE_PREFIX):
+            out[atom["id"]] = {k: atom[k] for k in FACT_KEYS if atom[k]}
+    return out
+
+
 def source_rules(root: Path | None = None) -> dict[str, str]:
     """{rule id: source file} of every tracked rule."""
     return {i: info["source"] for i, info in source_info(root).items()}
@@ -217,9 +231,10 @@ def sync(root: Path | None = None, write: bool = True) -> dict:
     wanted = {**{i: ("rule", s) for i, s in source_rules(root).items()}, **{i: ("action", s) for i, s in source_actions(root).items()}}
     added = []
     info = source_info(root)
+    facts = source_facts(root)
     for ident, (kind, source) in wanted.items():
         if ident not in entries:
-            entries[ident] = {"kind": kind, "source": source} if kind == "rule" else \
+            entries[ident] = {"kind": kind, "source": source, **facts.get(ident, {})} if kind == "rule" else \
                 {"kind": kind, "source": source, "aliases": {"en": [ident.replace("-", " ")], "pl": []}}
             added.append(ident)
     for ident, entry in entries.items():          # fill missing texts; an existing text is never overwritten

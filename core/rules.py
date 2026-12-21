@@ -1,10 +1,17 @@
 """Rule atoms: parse id markers in Markdown sources, build and validate the rule index (see docs/specs/compiled-config/SPEC.md, phase 2).
 
-A rule starts at a line `<!-- rule: <group>.<name> [required] [shared] [switch] [requires=a.b,c.d] [conflicts=x.y] [title="..."] [overrides=a.b mode=replace|append] -->`
+A rule starts at a line `<!-- rule: <group>.<name> [overrides=a.b mode=replace|append] -->`
 and runs to the next marker or the end of the file. The group is the id prefix before the dot.
 Text before the first marker (frontmatter, the H1 title) is not part of any rule and never reaches compiled output,
 unless a rule marked `shared` carries it. A file without markers is not atomized: it stays one whole item (gradual migration).
-Marker lines inside fenced code blocks are ignored, so docs can show the syntax."""
+Marker lines inside fenced code blocks are ignored, so docs can show the syntax.
+
+Facts of a rule (`required`, `shared`, `switch`, `requires`, `conflicts`, `title`) live in the configurator manifest
+(defaults/configurator.json, spec docs/specs/configure-default/SPEC.md, phase 3). A tracked marker is the id only;
+`overrides` and `mode` stay in the marker because they are a per-project fact. The parser still reads the old attributes
+(`[required] [shared] [switch] [requires=a.b,c.d] [conflicts=x.y] [title="..."]`) as a fallback for rules the manifest has
+no entry for: owner-private sources under local/ are not tracked, so they never get an entry. An id with an entry takes
+these facts from the manifest and ignores any such attribute in the marker (never two sources for one rule)."""
 
 from __future__ import annotations
 
@@ -14,6 +21,7 @@ import shlex
 from pathlib import Path
 
 import knowledge
+import manifest
 
 INDEX_VERSION = 1
 MARKER = re.compile(r"^<!--\s*rule:\s*(.+?)\s*-->\s*$")
@@ -25,6 +33,7 @@ LISTS = {"requires", "conflicts"}
 # (global files, preferences, group and project knowledge); a project repo's own AGENTS.md is added by the compiler.
 SOURCE_GLOBS = ["defaults/RULES.md", "defaults/STYLE.md", "defaults/rules/*.md", "claude/CLAUDE.md", "local/profile.md",
                 "AGENTS.md", "local/groups/*/*.md", "local/groups/*/rules/*.md", "local/projects/*/*.md"]
+FACT_KEYS = ("required", "shared", "switch", "requires", "conflicts", "title")   # the facts the manifest owns
 FRONTMATTER_KEY = re.compile(r"^[A-Za-z0-9_-]+:")
 
 
@@ -82,8 +91,34 @@ def _default_title(text: str) -> str:
     return ""
 
 
-def parse_text(text: str) -> dict:
-    """{'preamble': str, 'rules': [rule + text + line]} for one document; raises RuleError on a bad marker."""
+_FACTS_CACHE: dict[tuple, dict] = {}
+
+
+def manifest_facts(root: Path | None = None) -> dict[str, dict]:
+    """{id: {required, shared, switch, requires, conflicts, title?}} of the rule entries of the tracked manifest. Entries
+    of owner-private sources (local/) are left out so their marker attributes keep working. No manifest: no facts."""
+    base = Path(root) if root else knowledge.ROOT
+    target = manifest.path(base)
+    try:
+        stat = target.stat()
+    except OSError:
+        return {}
+    key = (str(target), stat.st_mtime_ns, stat.st_size)
+    if key not in _FACTS_CACHE:
+        _FACTS_CACHE.clear()
+        entries = manifest.load(base, check_sources=False)["entries"]
+        _FACTS_CACHE[key] = {
+            ident: {"required": bool(e.get("required")), "shared": bool(e.get("shared")), "switch": bool(e.get("switch")),
+                    "requires": list(e.get("requires", [])), "conflicts": list(e.get("conflicts", [])),
+                    **({"title": e["title"]} if e.get("title") else {})}
+            for ident, e in entries.items()
+            if e["kind"] == "rule" and not str(e.get("source", "")).startswith(manifest.PRIVATE_PREFIX)}
+    return _FACTS_CACHE[key]
+
+
+def parse_text(text: str, facts: dict[str, dict] | None = None) -> dict:
+    """{'preamble': str, 'rules': [rule + text + line]} for one document; raises RuleError on a bad marker.
+    `facts` (see manifest_facts) replaces the marker attributes of the ids it names."""
     lines = text.splitlines()
     start = _frontmatter_end(lines)
     preamble: list[str] = []
@@ -109,6 +144,8 @@ def parse_text(text: str) -> dict:
         if match:
             close()
             current = parse_marker(match.group(1))
+            if facts and current["id"] in facts:
+                current.update({"title": "", **facts[current["id"]]})
             current["line"] = number + 1
             body = []
         elif current is None:
@@ -138,10 +175,11 @@ def scan(root: Path | None = None) -> tuple[list[dict], list[str], list[str]]:
     rules: list[dict] = []
     errors: list[str] = []
     warnings: list[str] = []
+    facts = manifest_facts(root)
     for path in source_files(root):
         rel = path.relative_to(base).as_posix()
         try:
-            parsed = parse_text(path.read_text(encoding="utf-8"))
+            parsed = parse_text(path.read_text(encoding="utf-8"), facts)
         except (OSError, RuleError) as exc:
             errors.append(f"{rel}: {exc}")
             continue

@@ -44,7 +44,7 @@ Emoji is dropped only in machine text (code, JSON, logs) and where it would brea
 - Every line has an emoji at the start (a continuation line inside a bullet has none).
 - Can the line be shorter without losing meaning? Cut it.
 
-<!-- rule: style.example requires=style.shape -->
+<!-- rule: style.example -->
 ## 🧪 Example (bad -> good)
 Bad: long line with two thoughts, a number and a file name.
 - ✅ In the registry I fixed the UCE description and the legacy status. "I have ADHD" is rejected there, because the rules produce the effect. I also updated the memory note.

@@ -50,14 +50,14 @@ These rules load in every session for Claude and Codex. `$SOCRATEX_HOME` is the 
 - Raw output of unknown size never enters context. Logs: `logdig.py FILE` (errors), `--trace ID` (one entry), `--between A B` (time); a hook blocks dumps. Cause only from raw lines (`--line`). Big JSON: `json_read.py`. A `scout` only for wide searches (`defaults/rules/WORKFLOW-DETAILS.md`).
 - Warn before work that will burn unusual usage (large sweeps, long retry loops) and offer a cheaper scoped option.
 
-<!-- rule: routing.core required -->
+<!-- rule: routing.core -->
 ## 🤖 Model routing (details: `defaults/ROUTING.json`, `defaults/rules/ROUTING.md`)
 - The session is a router (owner decision 2026-12-16): it plans, integrates and verifies. Delegate when work needs over about 5 tool calls, gives big or unknown-size output, runs in parallel, or needs another tier. Do it yourself: answering, edits in known files, 1-5 calls. One subagent per task, reused (SendMessage); report at most 20 lines.
 - Plan high once, execute cheaper, gate deterministically, escalate on evidence (Principles: `defaults/rules/ROUTING.md`).
 - One main agent by default. A second agent is its subcontractor only when `codex.enabled` (`sox config show`): then costly work needing no decision may go to it; code and maths stay with the main agent (`defaults/rules/ROUTING.md`). Disabled: tier agents do everything.
 - Top tier only after an explained owner yes. Delegate one level deep, and check the result before reporting.
 
-<!-- rule: safety.rules required -->
+<!-- rule: safety.rules -->
 ## 🔒 Safety
 - Never touch other agents' or sessions' uncommitted changes. Commit only your own paths, never `git add -A`.
 - No destructive git (`reset --hard`, `clean -f`, `checkout .`, force push, `branch -D`) without an explicit owner yes. Never read or edit secret files (`.env`, keys, credentials).

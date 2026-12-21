@@ -942,14 +942,16 @@
       "source": "defaults/RULES.md",
       "title": "🤖 Model routing (details: `defaults/ROUTING.json`, `defaults/rules/ROUTING.md`)",
       "description": "The session is a router (owner decision 2026-12-16): it plans, integrates and verifies. Delegate when work needs over about 5 tool calls, gives big or unknown-size out...",
-      "tooltip": "📜 The session is a router (owner decision 2026-12-16): it plans, integrates and verifies. Delegate when work needs over about 5 tool calls, gives big or unknown-size out..."
+      "tooltip": "📜 The session is a router (owner decision 2026-12-16): it plans, integrates and verifies. Delegate when work needs over about 5 tool calls, gives big or unknown-size out...",
+      "required": true
     },
     "safety.rules": {
       "kind": "rule",
       "source": "defaults/RULES.md",
       "title": "🔒 Safety",
       "description": "Never touch other agents' or sessions' uncommitted changes. Commit only your own paths, never git add -A.",
-      "tooltip": "📜 Never touch other agents' or sessions' uncommitted changes. Commit only your own paths, never git add -A."
+      "tooltip": "📜 Never touch other agents' or sessions' uncommitted changes. Commit only your own paths, never git add -A.",
+      "required": true
     },
     "core.finishing": {
       "kind": "rule",
@@ -1002,7 +1004,10 @@
       "when": "unsure how a reply should look",
       "title": "🧪 Example (bad -> good)",
       "description": "Bad: long line with two thoughts, a number and a file name.",
-      "tooltip": "📜 Bad: long line with two thoughts, a number and a file name."
+      "tooltip": "📜 Bad: long line with two thoughts, a number and a file name.",
+      "requires": [
+        "style.shape"
+      ]
     },
     "style.marker-legend": {
       "kind": "rule",
@@ -1147,7 +1152,8 @@
       "default": "off",
       "title": "Flow: run the pipeline on non-trivial tasks",
       "description": "On: a non-trivial task goes through the steps below in order. Each step has its own rule (listed in the on-demand index): read it when you reach the step. A step that...",
-      "tooltip": "📜 On: a non-trivial task goes through the steps below in order. Each step has its own rule (listed in the on-demand index): read it when you reach the step. A step that..."
+      "tooltip": "📜 On: a non-trivial task goes through the steps below in order. Each step has its own rule (listed in the on-demand index): read it when you reach the step. A step that...",
+      "switch": true
     },
     "flow.documentation-inject": {
       "kind": "rule",
@@ -1155,7 +1161,11 @@
       "default": "on-demand",
       "title": "1. Documentation inject",
       "description": "Read the project's documentation channels (see the Flow settings line): skills, folders, commands. Nothing configured: say so in one line and go on.",
-      "tooltip": "📜 Read the project's documentation channels (see the Flow settings line): skills, folders, commands. Nothing configured: say so in one line and go on."
+      "tooltip": "📜 Read the project's documentation channels (see the Flow settings line): skills, folders, commands. Nothing configured: say so in one line and go on.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.translator": {
       "kind": "rule",
@@ -1163,7 +1173,11 @@
       "default": "on-demand",
       "title": "2. Translator",
       "description": "Rewrite what the operator wrote into a precise brief: correct terms, the real intent, nothing added.",
-      "tooltip": "📜 Rewrite what the operator wrote into a precise brief: correct terms, the real intent, nothing added."
+      "tooltip": "📜 Rewrite what the operator wrote into a precise brief: correct terms, the real intent, nothing added.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.pre-intention-survey": {
       "kind": "rule",
@@ -1171,7 +1185,11 @@
       "default": "on-demand",
       "title": "3. PRE-INTENTION survey",
       "description": "Read what the repo and the ledger answer first; ask only the rest.",
-      "tooltip": "📜 Read what the repo and the ledger answer first; ask only the rest."
+      "tooltip": "📜 Read what the repo and the ledger answer first; ask only the rest.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.intention-file": {
       "kind": "rule",
@@ -1179,7 +1197,11 @@
       "default": "on-demand",
       "title": "4. INTENTION file",
       "description": "Write INTENTION: the problem, what must be true afterwards, answered questions, out of scope.",
-      "tooltip": "📜 Write INTENTION: the problem, what must be true afterwards, answered questions, out of scope."
+      "tooltip": "📜 Write INTENTION: the problem, what must be true afterwards, answered questions, out of scope.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.task-split": {
       "kind": "rule",
@@ -1187,7 +1209,11 @@
       "default": "on-demand",
       "title": "5. Task split",
       "description": "The intention is more than one change: split it into tasks. One task = one change that can be specified, built and reviewed alone.",
-      "tooltip": "📜 The intention is more than one change: split it into tasks. One task = one change that can be specified, built and reviewed alone."
+      "tooltip": "📜 The intention is more than one change: split it into tasks. One task = one change that can be specified, built and reviewed alone.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.design-borrowed": {
       "kind": "rule",
@@ -1195,7 +1221,11 @@
       "default": "on-demand",
       "title": "6a. Design: borrowed over invented",
       "description": "For each part look for a library, framework feature, known pattern or an existing project tool before a custom solution.",
-      "tooltip": "📜 For each part look for a library, framework feature, known pattern or an existing project tool before a custom solution."
+      "tooltip": "📜 For each part look for a library, framework feature, known pattern or an existing project tool before a custom solution.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.design-roi": {
       "kind": "rule",
@@ -1203,7 +1233,11 @@
       "default": "on-demand",
       "title": "6b. Design: ROI, better version now",
       "description": "Write it well the first time when a modest extra step avoids an expensive retrofit. Name the cheapest prerequisite the request implies.",
-      "tooltip": "📜 Write it well the first time when a modest extra step avoids an expensive retrofit. Name the cheapest prerequisite the request implies."
+      "tooltip": "📜 Write it well the first time when a modest extra step avoids an expensive retrofit. Name the cheapest prerequisite the request implies.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.design-refactor": {
       "kind": "rule",
@@ -1211,7 +1245,11 @@
       "default": "on-demand",
       "title": "6c. Design: refactor what is around",
       "description": "Something broken or confusing next to the change: fix it in the same task when it is small and safe. Larger: list it as a separate task, do not smuggle it in.",
-      "tooltip": "📜 Something broken or confusing next to the change: fix it in the same task when it is small and safe. Larger: list it as a separate task, do not smuggle it in."
+      "tooltip": "📜 Something broken or confusing next to the change: fix it in the same task when it is small and safe. Larger: list it as a separate task, do not smuggle it in.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.design-research": {
       "kind": "rule",
@@ -1219,7 +1257,11 @@
       "default": "on-demand",
       "title": "6d. Design: research gate",
       "description": "Ask whether a tool, script or check should be improved along the way. List the candidates with cost; improve only what the owner agrees to.",
-      "tooltip": "📜 Ask whether a tool, script or check should be improved along the way. List the candidates with cost; improve only what the owner agrees to."
+      "tooltip": "📜 Ask whether a tool, script or check should be improved along the way. List the candidates with cost; improve only what the owner agrees to.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.design-performance": {
       "kind": "rule",
@@ -1227,7 +1269,11 @@
       "default": "on-demand",
       "title": "6e. Design: known performance drops",
       "description": "Short research: which classic performance drops exist in this area (for example per-item queries instead of batch operations in an ORM, a path search per enemy in a sw...",
-      "tooltip": "📜 Short research: which classic performance drops exist in this area (for example per-item queries instead of batch operations in an ORM, a path search per enemy in a sw..."
+      "tooltip": "📜 Short research: which classic performance drops exist in this area (for example per-item queries instead of batch operations in an ORM, a path search per enemy in a sw...",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.design-careful": {
       "kind": "rule",
@@ -1235,7 +1281,11 @@
       "default": "on-demand",
       "title": "6f. Design: careful with production and commands",
       "description": "Name what touches production, data or irreversible commands. For those, plan a dry run, a backup and an explicit owner yes before running.",
-      "tooltip": "📜 Name what touches production, data or irreversible commands. For those, plan a dry run, a backup and an explicit owner yes before running."
+      "tooltip": "📜 Name what touches production, data or irreversible commands. For those, plan a dry run, a backup and an explicit owner yes before running.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.pre-spec-survey": {
       "kind": "rule",
@@ -1243,7 +1293,11 @@
       "default": "on-demand",
       "title": "7. PRE-SPEC survey",
       "description": "Propose a SPEC draft and summarize it. Anything the owner does not fully accept: another survey round on exactly that, in sections when there are many points.",
-      "tooltip": "📜 Propose a SPEC draft and summarize it. Anything the owner does not fully accept: another survey round on exactly that, in sections when there are many points."
+      "tooltip": "📜 Propose a SPEC draft and summarize it. Anything the owner does not fully accept: another survey round on exactly that, in sections when there are many points.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.spec-file": {
       "kind": "rule",
@@ -1251,7 +1305,11 @@
       "default": "on-demand",
       "title": "8. SPEC file",
       "description": "Write SPEC (the spec skill format): goal, out of scope, decisions, acceptance criteria, edge cases, verification, phases with scope and what each must not touch.",
-      "tooltip": "📜 Write SPEC (the spec skill format): goal, out of scope, decisions, acceptance criteria, edge cases, verification, phases with scope and what each must not touch."
+      "tooltip": "📜 Write SPEC (the spec skill format): goal, out of scope, decisions, acceptance criteria, edge cases, verification, phases with scope and what each must not touch.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.pre-plan-survey": {
       "kind": "rule",
@@ -1259,7 +1317,11 @@
       "default": "on-demand",
       "title": "9. PRE-PLAN survey",
       "description": "Ask about order, risks and what to touch first, only where the SPEC leaves a real choice.",
-      "tooltip": "📜 Ask about order, risks and what to touch first, only where the SPEC leaves a real choice."
+      "tooltip": "📜 Ask about order, risks and what to touch first, only where the SPEC leaves a real choice.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.plan-file": {
       "kind": "rule",
@@ -1267,7 +1329,11 @@
       "default": "on-demand",
       "title": "10. PLAN file",
       "description": "Write PLAN from the accepted SPEC. Tests first (TDD): list the tests of each phase before the implementation steps.",
-      "tooltip": "📜 Write PLAN from the accepted SPEC. Tests first (TDD): list the tests of each phase before the implementation steps."
+      "tooltip": "📜 Write PLAN from the accepted SPEC. Tests first (TDD): list the tests of each phase before the implementation steps.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.swarm-check": {
       "kind": "rule",
@@ -1275,7 +1341,11 @@
       "default": "on-demand",
       "title": "11. Swarm check",
       "description": "Before implementing, mark which PLAN steps do not depend on each other and do not touch the same files. Those run in parallel in separate agents; dependent steps run i...",
-      "tooltip": "📜 Before implementing, mark which PLAN steps do not depend on each other and do not touch the same files. Those run in parallel in separate agents; dependent steps run i..."
+      "tooltip": "📜 Before implementing, mark which PLAN steps do not depend on each other and do not touch the same files. Those run in parallel in separate agents; dependent steps run i...",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.implementation": {
       "kind": "rule",
@@ -1283,7 +1353,11 @@
       "default": "on-demand",
       "title": "12. Implementation",
       "description": "One phase at a time, tests first. A phase is done only when its checks pass. One commit per phase, own paths only.",
-      "tooltip": "📜 One phase at a time, tests first. A phase is done only when its checks pass. One commit per phase, own paths only."
+      "tooltip": "📜 One phase at a time, tests first. A phase is done only when its checks pass. One commit per phase, own paths only.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.auto-tests": {
       "kind": "rule",
@@ -1291,7 +1365,11 @@
       "default": "on-demand",
       "title": "13. Automated tests and static tools",
       "description": "Run the test suite and the static tools of the project (linters, type checks, analyzers). They do not depend on each other: run them in parallel. Fix before going on.",
-      "tooltip": "📜 Run the test suite and the static tools of the project (linters, type checks, analyzers). They do not depend on each other: run them in parallel. Fix before going on."
+      "tooltip": "📜 Run the test suite and the static tools of the project (linters, type checks, analyzers). They do not depend on each other: run them in parallel. Fix before going on.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.manual-tests": {
       "kind": "rule",
@@ -1299,7 +1377,11 @@
       "default": "on-demand",
       "title": "14. Manual tests",
       "description": "Do your own check of the real flow. Then give the owner a list: what to click and what to expect. The owner clicks through alone.",
-      "tooltip": "📜 Do your own check of the real flow. Then give the owner a list: what to click and what to expect. The owner clicks through alone."
+      "tooltip": "📜 Do your own check of the real flow. Then give the owner a list: what to click and what to expect. The owner clicks through alone.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.review-security": {
       "kind": "rule",
@@ -1307,7 +1389,11 @@
       "default": "on-demand",
       "title": "15a. Review check: security",
       "description": "Check auth, secrets, payments, user input and external endpoints of the diff (business projects).",
-      "tooltip": "📜 Check auth, secrets, payments, user input and external endpoints of the diff (business projects)."
+      "tooltip": "📜 Check auth, secrets, payments, user input and external endpoints of the diff (business projects).",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.review-performance": {
       "kind": "rule",
@@ -1315,7 +1401,11 @@
       "default": "on-demand",
       "title": "15b. Review check: performance",
       "description": "Check the diff against the performance drops chosen in the SPEC and against new loops over queries or heavy work per item.",
-      "tooltip": "📜 Check the diff against the performance drops chosen in the SPEC and against new loops over queries or heavy work per item."
+      "tooltip": "📜 Check the diff against the performance drops chosen in the SPEC and against new loops over queries or heavy work per item.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.review-architecture": {
       "kind": "rule",
@@ -1323,7 +1413,11 @@
       "default": "on-demand",
       "title": "15c. Review check: architecture parity",
       "description": "Compare the diff with the project's architecture rules (boundaries, ownership, source of truth). List every deviation.",
-      "tooltip": "📜 Compare the diff with the project's architecture rules (boundaries, ownership, source of truth). List every deviation."
+      "tooltip": "📜 Compare the diff with the project's architecture rules (boundaries, ownership, source of truth). List every deviation.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.review-style": {
       "kind": "rule",
@@ -1331,7 +1425,11 @@
       "default": "on-demand",
       "title": "15d. Review check: style parity",
       "description": "Compare the diff with the project's code style and naming rules. List every deviation.",
-      "tooltip": "📜 Compare the diff with the project's code style and naming rules. List every deviation."
+      "tooltip": "📜 Compare the diff with the project's code style and naming rules. List every deviation.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.acceptance-tests": {
       "kind": "rule",
@@ -1339,7 +1437,11 @@
       "default": "on-demand",
       "title": "16. Acceptance tests from the SPEC",
       "description": "Write and run acceptance tests straight from the SPEC criteria, independent of the unit tests written during the build.",
-      "tooltip": "📜 Write and run acceptance tests straight from the SPEC criteria, independent of the unit tests written during the build."
+      "tooltip": "📜 Write and run acceptance tests straight from the SPEC criteria, independent of the unit tests written during the build.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.criteria-check": {
       "kind": "rule",
@@ -1347,7 +1449,11 @@
       "default": "on-demand",
       "title": "17. Criteria check",
       "description": "Walk the SPEC criterion by criterion and write the evidence next to each (command output, test name, observed behaviour). No evidence means not met; go back to impleme...",
-      "tooltip": "📜 Walk the SPEC criterion by criterion and write the evidence next to each (command output, test name, observed behaviour). No evidence means not met; go back to impleme..."
+      "tooltip": "📜 Walk the SPEC criterion by criterion and write the evidence next to each (command output, test name, observed behaviour). No evidence means not met; go back to impleme...",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.post-review": {
       "kind": "rule",
@@ -1355,7 +1461,11 @@
       "default": "on-demand",
       "title": "18. Post-implementation review",
       "description": "Review the whole diff in a separate context (reviewer subagent). Then a functional review: run the real flow as a user would and compare with the INTENTION, not only w...",
-      "tooltip": "📜 Review the whole diff in a separate context (reviewer subagent). Then a functional review: run the real flow as a user would and compare with the INTENTION, not only w..."
+      "tooltip": "📜 Review the whole diff in a separate context (reviewer subagent). Then a functional review: run the real flow as a user would and compare with the INTENTION, not only w...",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.documentation-update": {
       "kind": "rule",
@@ -1363,7 +1473,11 @@
       "default": "on-demand",
       "title": "19. Documentation update",
       "description": "Update the documentation in the same channels step 1 read from (write or both mode). Only what changed in behaviour, contracts or decisions.",
-      "tooltip": "📜 Update the documentation in the same channels step 1 read from (write or both mode). Only what changed in behaviour, contracts or decisions."
+      "tooltip": "📜 Update the documentation in the same channels step 1 read from (write or both mode). Only what changed in behaviour, contracts or decisions.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flow.summary-file": {
       "kind": "rule",
@@ -1371,7 +1485,11 @@
       "default": "on-demand",
       "title": "20. SUMMARY file",
       "description": "Write SUMMARY for the intention: each intention, how it was realized, where the evidence is (task, commit, test). Summarize it in chat.",
-      "tooltip": "📜 Write SUMMARY for the intention: each intention, how it was realized, where the evidence is (task, commit, test). Summarize it in chat."
+      "tooltip": "📜 Write SUMMARY for the intention: each intention, how it was realized, where the evidence is (task, commit, test). Summarize it in chat.",
+      "switch": true,
+      "requires": [
+        "flow.master"
+      ]
     },
     "flows.intro": {
       "kind": "rule",
@@ -1469,7 +1587,10 @@
       "source": "defaults/rules/ROUTING.md",
       "title": "🪜 Tiers",
       "description": "| Tier | Claude | Codex | Use for |",
-      "tooltip": "📜 | Tier | Claude | Codex | Use for |"
+      "tooltip": "📜 | Tier | Claude | Codex | Use for |",
+      "requires": [
+        "routing.core"
+      ]
     },
     "routing.verification-by-risk": {
       "kind": "rule",
@@ -1518,7 +1639,8 @@
       "source": "defaults/rules/SAFETY.md",
       "title": "🔒 Safety of configuration changes",
       "description": "Configuration means: ~/.claude/settings*.json, ~/.codex/config.toml, hooks, permissions, MCP servers, plugins, installed CLI tools, scheduled tasks and environment var...",
-      "tooltip": "📜 Configuration means: ~/.claude/settings*.json, ~/.codex/config.toml, hooks, permissions, MCP servers, plugins, installed CLI tools, scheduled tasks and environment var..."
+      "tooltip": "📜 Configuration means: ~/.claude/settings*.json, ~/.codex/config.toml, hooks, permissions, MCP servers, plugins, installed CLI tools, scheduled tasks and environment var...",
+      "required": true
     },
     "security-review.main": {
       "kind": "rule",

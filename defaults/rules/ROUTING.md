@@ -19,7 +19,7 @@ Source of truth: `defaults/ROUTING.json` (mirrored by `claude/agents/*.md` and `
 - The session is a router (owner decision 2026-12-16; replaces ALWAYS delegates of 2026-11-20, which made subagents 46% of the cost): it plans, integrates and verifies, and delegates by cost rather than by habit. Delegate when the work needs more than about 5 tool calls, produces big or unknown-size output (logs, tests, wide search, big diffs), is independent and can run in parallel, or needs another tier (plan, review). Why it pays: the router carries about 130-180k tokens of context, so every router turn is rent on all of it, while a fresh subagent context is small. Why it can lose: each subagent pays its own start (tools, rules) and its handoff can drop detail. Do it yourself: answering the owner, edits in known files, 1-5 tool calls, a brief longer than the work, the finalizer and commit. One subagent per task, not per step; continue it with SendMessage instead of starting a second one; its report is at most 20 lines (no dumps, no full file contents). Log reading: `logdig.py` first, `scout` only for many logs or cross-file questions (`defaults/rules/WORKFLOW-DETAILS.md`). One level of delegation, exact ownership, no full-history forks.
 - Watch the mix: high or top tier above about 15 percent of tasks means routing is too conservative.
 
-<!-- rule: routing.tiers requires=routing.core -->
+<!-- rule: routing.tiers -->
 ## 🪜 Tiers
 | Tier | Claude | Codex | Use for |
 | --- | --- | --- | --- |

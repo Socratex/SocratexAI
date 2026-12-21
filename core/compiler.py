@@ -107,12 +107,12 @@ _WHEN_BY_FILE = {"DOMAIN.md": "changing business logic or a domain term is uncle
 
 # ---------- sources ----------
 
-def _items_for(path: str, text: str | None, why: str, layer: str | None, inline: bool, when: str = "") -> list[dict]:
+def _items_for(path: str, text: str | None, why: str, layer: str | None, inline: bool, when: str = "", root: Path | None = None) -> list[dict]:
     """One item per rule for a file with markers, else one whole-file item. Selection happens later (select_items), so the
     required and uniqueness checks see every rule of every compiled file."""
     base = {"why": why, "inline": inline, **({"layer": layer} if layer else {}), **({"when": when} if when else {})}
     try:
-        atoms = rule_atoms.parse_text(text)["rules"] if text and inline and path.endswith(".md") else []
+        atoms = rule_atoms.parse_text(text, rule_atoms.manifest_facts(root))["rules"] if text and inline and path.endswith(".md") else []
     except rule_atoms.RuleError as exc:
         raise CompileError(f"{path}: {exc}") from exc
     if not atoms:
@@ -173,7 +173,7 @@ def global_sources(root: Path | None = None, rules: set[str] | None = None) -> l
     items = []
     for rel, why in GLOBAL_FILES:
         if rel not in dropped:
-            items += _items_for(str(base / rel), _read(base / rel), why, None, True)
+            items += _items_for(str(base / rel), _read(base / rel), why, None, True, root=root)
     try:
         lines = core.extension_block(values, root)
     except core.ConfigError as exc:
@@ -234,7 +234,7 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
         if row["exists"] and text is None:
             raise CompileError(f"cannot read {path}")
         items += _items_for(row["file"], text, row["why"], row["layer"], path.name not in REFERENCE_NAMES,
-                            row.get("load_when") or row.get("when") or "")
+                            row.get("load_when") or row.get("when") or "", root=root)
     extra = []
     repo, _ = knowledge._split_project_arg(project)
     if repo is not None:

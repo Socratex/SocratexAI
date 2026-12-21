@@ -101,7 +101,7 @@ def test_sync_adds_missing_entries_changes_nothing_else_and_is_idempotent(app):
     own = {k: v for k, v in after["entries"]["safety.rules"].items() if k not in manifest.TEXT_KEYS}
     assert own == before["entries"]["safety.rules"]            # an existing entry keeps its values; only missing texts are added
     assert after["tree"] == before["tree"]
-    assert all(set(after["entries"][i]) <= {"kind", "source", *manifest.TEXT_KEYS} for i in first["added"])   # no value: built-in default
+    assert all(set(after["entries"][i]) <= {"kind", "source", *manifest.FACT_KEYS, *manifest.TEXT_KEYS} for i in first["added"])   # no value: built-in default; marker facts are seeded
     text = (base / manifest.PATH).read_text(encoding="utf-8")
     second = manifest.sync(base)
     assert second["added"] == [] and not second["written"] and (base / manifest.PATH).read_text(encoding="utf-8") == text
@@ -180,3 +180,55 @@ def test_sync_fills_missing_texts_and_never_overwrites_a_hand_edited_one(app):
     manifest.sync(base)
     again = manifest.texts(base)[ident]
     assert again["description"] == "🔒 Hand edited." and again["tooltip"].startswith("\U0001F4DC ")
+
+
+# ---------- phase 3: marker facts live in the manifest ----------
+
+import re  # noqa: E402
+import subprocess  # noqa: E402
+
+import rules as rule_atoms  # noqa: E402
+
+TRACKED_MARKER = re.compile(r"^<!--\s*rule:\s*[a-z0-9.-]+(\s+overrides=\S+\s+mode=(replace|append))?\s*-->\s*$")
+
+
+def test_every_tracked_marker_id_has_a_manifest_entry():
+    entries = manifest.load(REPO, check_sources=False)["entries"]
+    atoms = rule_atoms.scan(REPO)[0]
+    missing = [a["id"] for a in atoms if not a["source"].startswith(manifest.PRIVATE_PREFIX) and a["id"] not in entries]
+    assert missing == []
+
+
+def test_a_tracked_marker_is_the_id_only():
+    tracked = subprocess.check_output(["git", "ls-files"], cwd=REPO, text=True).split("\n")
+    bad = []
+    for path in rule_atoms.source_files(REPO):
+        rel = path.relative_to(REPO).as_posix()
+        if rel not in tracked:
+            continue
+        fence = ""
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            opener = line.lstrip()[:3]
+            if opener in ("```", "~~~") and (not fence or opener == fence):
+                fence = "" if fence else opener
+            if not fence and rule_atoms.MARKER.match(line) and not TRACKED_MARKER.match(line):
+                bad.append(f"{rel}:{number}")
+    assert bad == []
+
+
+def test_the_manifest_wins_over_marker_attributes(app):
+    base = app[0]
+    put(base, {"routing.core": {"kind": "rule", "source": "defaults/RULES.md", "required": True, "requires": ["a.b"]}})
+    text = "<!-- rule: routing.core switch conflicts=x.y title=Old -->\nbody\n"
+    facts = rule_atoms.manifest_facts(base)
+    rule = rule_atoms.parse_text(text, facts)["rules"][0]
+    assert (rule["required"], rule["switch"], rule["requires"], rule["conflicts"]) == (True, False, ["a.b"], [])
+    assert rule["title"] == "body"
+
+
+def test_a_rule_without_an_entry_keeps_its_marker_attributes(app):
+    base = app[0]
+    put(base, {})
+    text = "<!-- rule: local.note required requires=a.b title=Mine -->\nbody\n"
+    rule = rule_atoms.parse_text(text, rule_atoms.manifest_facts(base))["rules"][0]
+    assert (rule["required"], rule["requires"], rule["title"]) == (True, ["a.b"], "Mine")

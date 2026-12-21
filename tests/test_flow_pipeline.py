@@ -57,7 +57,8 @@ def step_file(root: Path, repo: Path, rule_id: str) -> Path:
 # ---------- rules ----------
 
 def test_every_step_is_a_switch_behind_the_master():
-    parsed = rule_atoms.parse_text((REPO / "defaults" / "rules" / "FLOW-PIPELINE.md").read_text(encoding="utf-8"))["rules"]
+    parsed = rule_atoms.parse_text((REPO / "defaults" / "rules" / "FLOW-PIPELINE.md").read_text(encoding="utf-8"),
+                                   rule_atoms.manifest_facts(REPO))["rules"]
     by_id = {r["id"]: r for r in parsed}
     assert by_id["flow.master"]["switch"] and not by_id["flow.master"]["requires"]
     steps = [r for r in parsed if r["id"] != "flow.master"]

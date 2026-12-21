@@ -46,11 +46,12 @@ Resolution of a value: project config, then local overrides, then `default` in t
 7. Adding structure does not break defaults: `sox manifest sync` appends entries for ids found in the sources but missing in the manifest, with automatic values; entries whose source is gone are reported, never deleted silently. A test fails on an unregistered id.
 8. Compile and install read the manifest: `sox compile` turns manifest plus choices into compiled files as today; `sox install` wires hooks and installs plugins and packs listed with `install` data. Both stay explicit commands (no side effects on Apply of `configure-default`).
 9. The manifest file is not guard-protected. Safety does not depend on it (decision above on hard locks).
+10. Phase 3, markers: a tracked marker is `<!-- rule: id -->`, plus `overrides=<id> mode=replace|append` where it is an override (a per-project fact of a project or group file, so it stays in the marker). `required`, `shared`, `switch`, `requires`, `conflicts` and `title` are fields of the manifest entry; the compiler and the page read them there (`rules.manifest_facts`). Entries of owner-private sources (`local/`, not tracked) are never in the manifest: their marker attributes still work as a fallback, and an id with a tracked entry ignores any such attribute in its marker, so one rule never has two sources. `sox manifest sync` seeds a new entry from the marker attributes once; the test "a tracked marker is the id only" then asks to strip them. Tests: every tracked marker id has an entry; tracked markers carry no moved attribute.
 
 ## Phases (each shippable)
 1. Manifest, reader, validator, `manifest sync`; rule levels and actions move in (from `load-levels.json` and action metadata); `editable` enforced; `configure-default` and the `projects` field. `features.json` becomes the `tree` section.
 2. Titles, descriptions and tooltips move in (today derived from rule text and strings in the page).
-3. Rule markers shrink to ids; `requires`, `conflicts`, `required` come from the manifest.
+3. (done) Rule markers shrink to ids; `requires`, `conflicts`, `required` come from the manifest.
 4. Extensions, profiles, hooks and flow settings move in.
 5. Install data: hooks, plugins, packs are installed from the manifest.
 
