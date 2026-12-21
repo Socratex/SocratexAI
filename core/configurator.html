@@ -563,12 +563,11 @@ function flowPanel() {
       h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.push({ name: "", kind: "folder", ref: "", mode: "read" }); }) }, "Add channel")));
   return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings"), settings, files, channels);
 }
-const fileNote = r => (r.title ? r.title[0].toUpperCase() + r.title.slice(1) : "File") + ". Loaded as one block, not split into rules.";
 function ruleRow(r) {
   const locked = levelLocked(r), on = isIn(r);
   const dormant = isDormant(r);
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id },
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: (r.kind === "rule" ? "📜 " + (r.summary || r.source) : "📄 " + fileNote(r)) }, r.kind === "rule" ? ruleName(r) : fileName(r))),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.tooltip }, r.kind === "rule" ? ruleName(r) : fileName(r))),
       h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
       v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),

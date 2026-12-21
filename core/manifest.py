@@ -21,6 +21,7 @@ SCHEMA = "socratex-configurator/v1"
 SCHEMA_FILE = Path(__file__).resolve().parent / "configurator.schema.json"
 KINDS = ("rule", "action")
 LEVELS = ("always", "on-demand", "off")
+TEXT_KEYS = ("title", "description", "tooltip")     # hand-edited text of an entry (UCE style); `sync` only fills missing ones
 EDITED_KEYS = ("default", "editable")          # the only fields `configure --defaults` may write
 PRIVATE_PREFIX = "local/"                      # owner-private sources are not tracked, so they never get an entry
 
@@ -141,16 +142,38 @@ def action_entries(root: Path | None = None) -> dict[str, dict]:
 
 # ---------- sync ----------
 
-def source_rules(root: Path | None = None) -> dict[str, str]:
-    """{rule id: source file} of every tracked rule: marker rules of the shared sources plus whole-file rules of the global part."""
+def derive_summary(text: str) -> str:
+    """First content line of a rule text (heading and markdown marks dropped), at most 170 chars. Only `sync` and rows
+    that have no entry (owner-private sources) use it; a row with an entry shows the entry's own text."""
+    for line in text.splitlines():
+        line = line.strip().lstrip("-*> ").strip()
+        if line and not line.startswith("#") and not line.startswith("|---"):
+            line = line.replace("**", "").replace("`", "")
+            return line if len(line) <= 170 else line[:167].rstrip() + "..."
+    return ""
+
+
+def derive_texts(kind: str, title: str, text: str, source: str = "") -> dict:
+    """The automatic {title, description, tooltip} of a rule (kind `rule`) or a whole-file block (kind `file`)."""
+    description = derive_summary(text)
+    if kind == "rule":
+        tooltip = "\U0001F4DC " + (description or source)
+    else:
+        tooltip = "\U0001F4C4 " + (title[:1].upper() + title[1:] if title else "File") + ". Loaded as one block, not split into rules."
+    return {"title": title, "description": description, "tooltip": tooltip}
+
+
+def source_info(root: Path | None = None) -> dict[str, dict]:
+    """{id: {source, title, description, tooltip}} of every tracked rule: marker rules of the shared sources plus
+    whole-file blocks of the global part."""
     import compiler
     import rules as rule_atoms
     base = _base(root)
-    found: dict[str, str] = {}
+    found: dict[str, dict] = {}
     atoms, _errors, _warnings = rule_atoms.scan(root)
     for atom in atoms:
         if not atom["source"].startswith(PRIVATE_PREFIX):
-            found[atom["id"]] = atom["source"]
+            found[atom["id"]] = {"source": atom["source"], **derive_texts("rule", atom["title"], atom["text"], atom["source"])}
     for item in compiler.leveled_global(root):
         if "id" not in item or "rule" in item:
             continue
@@ -162,8 +185,21 @@ def source_rules(root: Path | None = None) -> dict[str, str]:
         except ValueError:
             continue
         if not rel.startswith(PRIVATE_PREFIX):
-            found[item["id"]] = rel
+            found[item["id"]] = {"source": rel, **derive_texts("file", item["why"], item["text"] or "", rel)}
     return found
+
+
+def source_rules(root: Path | None = None) -> dict[str, str]:
+    """{rule id: source file} of every tracked rule."""
+    return {i: info["source"] for i, info in source_info(root).items()}
+
+
+def texts(root: Path | None = None) -> dict[str, dict]:
+    """{id: {title, description, tooltip}} of the rule entries that carry text (what the page shows)."""
+    if not exists(root):
+        return {}
+    return {i: {k: e[k] for k in TEXT_KEYS if k in e} for i, e in load(root, check_sources=False)["entries"].items()
+            if e["kind"] == "rule"}
 
 
 def source_actions(root: Path | None = None) -> dict[str, str]:
@@ -180,11 +216,17 @@ def sync(root: Path | None = None, write: bool = True) -> dict:
     entries = data["entries"]
     wanted = {**{i: ("rule", s) for i, s in source_rules(root).items()}, **{i: ("action", s) for i, s in source_actions(root).items()}}
     added = []
+    info = source_info(root)
     for ident, (kind, source) in wanted.items():
         if ident not in entries:
             entries[ident] = {"kind": kind, "source": source} if kind == "rule" else \
                 {"kind": kind, "source": source, "aliases": {"en": [ident.replace("-", " ")], "pl": []}}
             added.append(ident)
+    for ident, entry in entries.items():          # fill missing texts; an existing text is never overwritten
+        if entry["kind"] == "rule" and ident in info:
+            for key in TEXT_KEYS:
+                if key not in entry and info[ident][key]:
+                    entry[key] = info[ident][key]
     base = _base(root)
     orphans = []
     for ident, entry in entries.items():

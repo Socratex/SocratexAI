@@ -98,9 +98,10 @@ def test_sync_adds_missing_entries_changes_nothing_else_and_is_idempotent(app):
     first = manifest.sync(base)
     assert first["written"] and set(first["added"]) == ids - {"safety.rules"}
     after = json.loads((base / manifest.PATH).read_text(encoding="utf-8"))
-    assert after["entries"]["safety.rules"] == before["entries"]["safety.rules"]            # an existing entry is never touched
+    own = {k: v for k, v in after["entries"]["safety.rules"].items() if k not in manifest.TEXT_KEYS}
+    assert own == before["entries"]["safety.rules"]            # an existing entry keeps its values; only missing texts are added
     assert after["tree"] == before["tree"]
-    assert all(set(after["entries"][i]) == {"kind", "source"} for i in first["added"])   # no value: built-in default
+    assert all(set(after["entries"][i]) <= {"kind", "source", *manifest.TEXT_KEYS} for i in first["added"])   # no value: built-in default
     text = (base / manifest.PATH).read_text(encoding="utf-8")
     second = manifest.sync(base)
     assert second["added"] == [] and not second["written"] and (base / manifest.PATH).read_text(encoding="utf-8") == text
@@ -165,3 +166,17 @@ def test_a_required_rule_stays_always_even_when_the_manifest_says_editable(app):
     write(base / manifest.PATH, manifest.dumps(data))
     levels = {i["id"]: i["level"] for i in compiler.leveled_global(base) if "id" in i}
     assert levels.get(required[0], "always") == "always"
+
+
+def test_sync_fills_missing_texts_and_never_overwrites_a_hand_edited_one(app):
+    base, _repo = app
+    manifest.sync(base)
+    data = json.loads((base / manifest.PATH).read_text(encoding="utf-8"))
+    ident = "safety.rules"
+    assert data["entries"][ident]["title"] and data["entries"][ident]["description"] and data["entries"][ident]["tooltip"]
+    data["entries"][ident]["description"] = "🔒 Hand edited."
+    del data["entries"][ident]["tooltip"]
+    write(base / manifest.PATH, manifest.dumps(data))
+    manifest.sync(base)
+    again = manifest.texts(base)[ident]
+    assert again["description"] == "🔒 Hand edited." and again["tooltip"].startswith("\U0001F4DC ")

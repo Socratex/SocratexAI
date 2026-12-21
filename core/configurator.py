@@ -41,16 +41,6 @@ LAYER_LABELS = {"preference": "Preferences", "group": "Group", "project": "Proje
                 "global": "Global"}
 
 
-def _summary(text: str) -> str:
-    """First content line of a rule text (heading and markdown marks dropped): what the rule tells the agent."""
-    for line in text.splitlines():
-        line = line.strip().lstrip("-*> ").strip()
-        if line and not line.startswith("#") and not line.startswith("|---"):
-            line = line.replace("**", "").replace("`", "")
-            return line if len(line) <= 170 else line[:167].rstrip() + "..."
-    return ""
-
-
 class ApiError(Exception):
     def __init__(self, status: int, message: str, details: list[str] | None = None) -> None:
         super().__init__(message)
@@ -103,6 +93,7 @@ class Session:
         out, tree = [], features.load(self.root)
         locked = manifest.locked_ids(self.root)
         known = set(self._rule_entries()) if self.defaults else set()
+        texts = manifest.texts(self.root)
         for scope, items in (("global", wide), ("project", mine)):
             for item in items:
                 if item["text"] is None or item["source"] in ("(config) actions", "(config) flow"):
@@ -112,7 +103,6 @@ class Session:
                 chars = len(item["text"])
                 row = {"scope": scope, "layer": item.get("layer", "global"), "source": _label(item["source"], self.base),
                        "chars": chars, "tokens": compiler.tokens(chars), "inline": bool(item.get("inline", True)),
-                       "summary": _summary(item["text"]),
                        "level": compiler.level_of(item), "default_level": item.get("default_level", "always"), "when": item.get("when", "")}
                 if "rule" in item:
                     atom = item["atom"]
@@ -129,12 +119,24 @@ class Session:
                         row["replaces_feature"] = target
                 else:
                     row.update({"kind": "file", "id": item.get("id", item["file"]), "title": item["why"]})
+                self._texts(row, item, texts.get(row["id"]))
                 row["editable"] = row["id"] not in locked
                 row["feature"] = features.feature_of(row["overrides"] if row.get("replaces_feature") else row["id"],
                                                      row["replaces_feature"]["layer"] if row.get("replaces_feature") else row["layer"], tree)
                 row.pop("replaces_feature", None)
                 out.append(row)
         return out
+
+    @staticmethod
+    def _texts(row: dict, item: dict, own: dict | None) -> None:
+        """Title, description (`summary`) and tooltip: the manifest entry's text; a row without an entry (owner-private source) gets
+        the automatic one. A replaced step keeps the title of the step it replaces."""
+        auto = manifest.derive_texts(row["kind"], row["title"], item["text"] or "", row["source"])
+        own = own or {}
+        if not row.get("replaces_feature"):
+            row["title"] = own.get("title", auto["title"])
+        row["summary"] = own.get("description", auto["description"])
+        row["tooltip"] = own.get("tooltip", auto["tooltip"])
 
     def _rule_entries(self) -> list[str]:
         try:
