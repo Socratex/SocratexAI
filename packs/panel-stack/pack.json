@@ -3,17 +3,5 @@
   "name": "panel-stack",
   "what": "Optional desktop side panel: Work map (lot-map) and Flow stacked in one pane via side-stack (pinned upstream builds, local marketplace sox-local, claude plugin install)",
   "when": "Owner wants the Work map and Flow in one side pane, or installs the progress pack (progress rows need the pane)",
-  "default": "enabled",
-  "entry": "panel_stack.py",
-  "changes_config": true,
-  "installs": [
-    "local marketplace ~/claude-mods/sox-local (built from pinned upstream sources)",
-    "claude plugin install side-stack, lot-map (patched)",
-    "~/.config/side-stack/config.json"
-  ],
-  "commands": [
-    "sox pack install panel-stack --yes",
-    "sox pack remove panel-stack --yes",
-    "sox pack run panel-stack --check"
-  ]
+  "default": "enabled"
 }

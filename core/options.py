@@ -19,6 +19,7 @@ from pathlib import Path
 
 import extensions as ext
 import hookswitch
+import installdata
 import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,9 +89,12 @@ def packs(root: Path | None = None) -> dict[str, dict]:
     found = {}
     for path in sorted((_base(root) / "packs").glob("*/pack.json")):
         meta = json.loads(path.read_text(encoding="utf-8"))
-        found[meta["name"]] = {"what": meta.get("what", ""), "when": meta.get("when", ""), "changes_config": bool(meta.get("changes_config")),
-                               "installs": list(meta.get("installs", [])), "skills": list(meta.get("skills", [])),
-                               "has_install": (path.parent / "install.py").is_file(), "has_remove": (path.parent / "remove.py").is_file()}
+        data = installdata.packs(root).get(meta["name"], {})      # what an install does lives in the manifest entry
+        scripts = data.get("scripts", {})
+        found[meta["name"]] = {"what": meta.get("what", ""), "when": meta.get("when", ""), "changes_config": bool(data.get("changes_config")),
+                               "installs": list(data.get("installs", [])), "skills": list(meta.get("skills", [])),
+                               "has_install": bool(scripts.get("install")) and (path.parent / scripts["install"]).is_file(),
+                               "has_remove": bool(scripts.get("remove")) and (path.parent / scripts["remove"]).is_file()}
     return found
 
 
@@ -148,10 +152,11 @@ def rows(state: dict, root: Path | None = None) -> list[dict]:
                     "control": "toggle", "category": "profile", "variant": chosen["values"].get(name, ""),
                     "variant_origin": "project" if name in chosen["set"] else "default"})
     hooks = state["hooks"]
+    wiring = installdata.hooks(root)
     for meta in hookswitch.inventory(root):
         name = meta["name"]
         default = hookswitch.default_of(name, root)
-        out.append({"kind": "hook", "id": name, "title": name, "summary": meta["summary"], "event": meta["event"], "wired": meta["wired"],
+        out.append({"kind": "hook", "id": name, "title": name, "summary": meta["summary"], "event": wiring.get(name, {}).get("event", ""), "wired": bool(wiring.get(name, {}).get("wired")),
                     "source": "SocratexAI", "group": name, "control": "switch" if meta["switch"] else "locked", "locked": meta.get("locked", ""),
                     "enabled": hooks["values"].get(name, default) is not False if meta["switch"] else True,
                     "origin": "project" if name in hooks["set"] else "default", "category": "hook"})

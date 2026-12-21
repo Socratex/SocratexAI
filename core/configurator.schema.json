@@ -23,7 +23,7 @@
         "required": ["kind"],
         "additionalProperties": false,
         "properties": {
-          "kind": {"type": "string", "enum": ["rule", "action", "extension", "profile", "hook", "flow-setting"]},
+          "kind": {"type": "string", "enum": ["rule", "action", "extension", "profile", "hook", "flow-setting", "plugin", "pack"]},
           "source": {"type": "string"},
           "mode": {"type": "string", "enum": ["switch", "toggle", "choice", "level"]},
           "default": {},
@@ -42,7 +42,8 @@
                       "properties": {"en": {"type": "array", "items": {"type": "string"}}, "pl": {"type": "array", "items": {"type": "string"}}}},
           "synonyms": {"type": "array", "items": {"type": "string"}},
           "trigger": {"type": "string"},
-          "projects": {"type": "array", "items": {"type": "string"}}
+          "projects": {"type": "array", "items": {"type": "string"}},
+          "install": {"type": "object"}
         }
       }
     }

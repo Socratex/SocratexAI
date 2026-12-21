@@ -4,16 +4,7 @@
   "what": "Create a new empty sub-session (no fork) with a given name and minimal context around the title",
   "when": "Owner types /subsession <name> and wants an empty named side session",
   "default": "disabled",
-  "entry": null,
-  "changes_config": true,
   "skills": [
     "subsession"
-  ],
-  "installs": [
-    "symlink ~/.claude/skills/subsession -> packs/subsession/skills/subsession"
-  ],
-  "commands": [
-    "sox pack install subsession --yes",
-    "sox pack remove subsession --yes"
   ]
 }

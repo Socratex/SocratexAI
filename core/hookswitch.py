@@ -22,9 +22,9 @@ def inventory(root: Path | None = None) -> list[dict]:
     if not path.is_file():                                  # a bare checkout has no inventory: nothing to switch
         return []
     hooks = json.loads(path.read_text(encoding="utf-8")).get("hooks")
-    required = {"name": str, "event": str, "wired": bool, "switch": bool, "summary": str}
+    required = {"name": str, "switch": bool, "summary": str}
     if not isinstance(hooks, list) or not all(isinstance(h, dict) and all(isinstance(h.get(k), t) for k, t in required.items()) for h in hooks):
-        raise ValueError(f"{PATH}: every hook needs name, event, summary (text) and wired, switch (true/false)")
+        raise ValueError(f"{PATH}: every hook needs name, summary (text) and switch (true/false)")
     if any(not h["switch"] and not h.get("locked") for h in hooks):
         raise ValueError(f"{PATH}: a hook without a switch needs a `locked` reason")
     return hooks

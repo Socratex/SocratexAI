@@ -3,14 +3,5 @@
   "name": "jira-sync",
   "what": "Local Jira mirror: pull what IS, edit what SHOULD BE, diff, push. Stdlib only; the owner runs push --apply, the agent never writes to Jira",
   "when": "Jira state must be compared with or changed from local files (end of work, bulk edits); not for reading one ticket",
-  "default": "enabled",
-  "entry": "jira_sync.py",
-  "changes_config": false,
-  "installs": [],
-  "commands": [
-    "sox pack run jira-sync init",
-    "sox pack run jira-sync pull <scope> [--jql JQL]",
-    "sox pack run jira-sync diff <scope>",
-    "sox pack run jira-sync push <scope> [--apply]"
-  ]
+  "default": "enabled"
 }

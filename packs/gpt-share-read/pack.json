@@ -4,17 +4,7 @@
   "what": "Read a public ChatGPT share link (chatgpt.com/share/...) or a saved HTML of it into Markdown or JSON; also search local ChatGPT exports (gpt/gpt_conversation_archive.py)",
   "when": "Owner pastes a chatgpt.com/share link or asks to search an exported ChatGPT archive",
   "default": "disabled",
-  "entry": "gpt/gpt_shared_conversation_extract.py",
-  "changes_config": true,
   "skills": [
     "gpt-share-read"
-  ],
-  "installs": [
-    "symlink ~/.claude/skills/gpt-share-read -> packs/gpt-share-read/skills/gpt-share-read"
-  ],
-  "commands": [
-    "sox pack install gpt-share-read --yes",
-    "sox pack remove gpt-share-read --yes",
-    "sox pack run gpt-share-read <args>"
   ]
 }

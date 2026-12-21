@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PATH = "defaults/configurator.json"
 SCHEMA = "socratex-configurator/v1"
 SCHEMA_FILE = Path(__file__).resolve().parent / "configurator.schema.json"
-KINDS = ("rule", "action", "extension", "profile", "hook", "flow-setting")
+KINDS = ("rule", "action", "extension", "profile", "hook", "flow-setting", "plugin", "pack")
+INSTALL_KINDS = ("hook", "plugin", "pack")        # carry an `install` object (core/installdata.py); a hook is also an option
 OPTION_KINDS = ("extension", "profile", "hook")   # a switch each: `default` (true/false) is required, there is no built-in value
 FLOW_PREFIX = "flow-setting."
 FLOW_FILES = "files."
@@ -118,11 +119,24 @@ def _problems(data: object, base: Path, check_sources: bool) -> list[str]:
         if check_sources and _checkable(source) and not (base / source).exists():
             out.append(f"entry '{ident}': source '{source}' does not exist")
         out += _option_problems(ident, entry)
+        out += _install_problems(ident, entry)
         if entry["kind"] == "rule" and source:
             other = claimed.setdefault(ident, source)
             if other != source:
                 out.append(f"entry '{ident}' is claimed by two sources")
     return out
+
+
+def _install_problems(ident: str, entry: dict) -> list[str]:
+    kind = entry["kind"]
+    if kind not in INSTALL_KINDS:
+        return [f"entry '{ident}': only a hook, plugin or pack has install data"] if "install" in entry else []
+    if not ident.startswith(kind + "."):
+        return [f"entry '{ident}': the id of a {kind} starts with '{kind}.'"]
+    if "install" not in entry:
+        return [f"entry '{ident}': a {kind} needs install data"]
+    import installdata
+    return installdata.problems(kind, ident[len(kind) + 1:], entry["install"])
 
 
 def _option_problems(ident: str, entry: dict) -> list[str]:
@@ -326,6 +340,19 @@ def source_actions(root: Path | None = None) -> dict[str, str]:
     return {name: info["file"] for name, info in actions.discover(root).items()}
 
 
+def source_installs(root: Path | None = None) -> dict[str, dict]:
+    """Seeds of the packs (and the install object of a new hook): `sync` writes them once, then the entry owns them.
+    A new pack gets `changes_config: true` (the safe side: its install is backed up first) and the scripts found in its folder;
+    a new hook is `wired: false` until the owner sets its event and wiring in the manifest."""
+    base = _base(root)
+    out: dict[str, dict] = {}
+    for path_ in sorted((base / "packs").glob("*/pack.json")):
+        scripts = {k: k + ".py" for k in ("install", "remove") if (path_.parent / (k + ".py")).is_file()}
+        out[entry_id("pack", path_.parent.name)] = {"kind": "pack", "source": path_.relative_to(base).as_posix(),
+                                                   "install": {"changes_config": True, "installs": [], "scripts": scripts}}
+    return out
+
+
 def source_options(root: Path | None = None) -> dict[str, dict]:
     """{entry id: seed entry} of every tracked extension, profile, hook and flow setting the sources have. The seed holds the value
     the sources give today (`default_enabled` of a shipped extension file, a hook's switch, the flow seeds); `sync` writes it once."""
@@ -345,9 +372,12 @@ def source_options(root: Path | None = None) -> dict[str, dict]:
                                           "description": meta["summary"], "default": False}
     for meta in hookswitch.inventory(root):
         seed = {"kind": "hook", "source": hookswitch.PATH, "mode": "switch", "title": meta["name"], "description": meta["summary"], "default": True}
+        seed["install"] = {"event": "PreToolUse", "wired": False}   # not wired until the owner sets event and wiring in the entry
         if not meta["switch"]:
             seed["editable"] = False                            # the safety layer; the code locks it whatever this says
         out[entry_id("hook", meta["name"])] = seed
+    for name, seed in source_installs(root).items():
+        out[name] = seed
     for name, (title, description, default) in FLOW_SEEDS.items():
         out[entry_id("flow-setting", name)] = {"kind": "flow-setting", "source": "(config) flow", "mode": "choice", "title": title,
                                                "description": description, "default": default}

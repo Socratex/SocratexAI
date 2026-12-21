@@ -2968,7 +2968,13 @@
       "title": "guard",
       "description": "Blocks destructive git, secret-file reads, whole-file dumps and edits of protected config.",
       "default": true,
-      "editable": false
+      "editable": false,
+      "install": {
+        "event": "PreToolUse",
+        "wired": true,
+        "matcher": "Bash|Read|Edit|Write",
+        "timeout": 10
+      }
     },
     "hook.logguard": {
       "kind": "hook",
@@ -2977,7 +2983,13 @@
       "title": "logguard",
       "description": "Stops raw log dumps from entering the context.",
       "default": true,
-      "editable": false
+      "editable": false,
+      "install": {
+        "event": "PreToolUse",
+        "wired": true,
+        "matcher": "Bash|Read",
+        "timeout": 10
+      }
     },
     "hook.session_compiled": {
       "kind": "hook",
@@ -2985,7 +2997,12 @@
       "mode": "switch",
       "title": "session_compiled",
       "description": "At session start: recompiles when sources changed and tells the agent the compiled text is loaded. Off: no recompile at start; CLAUDE.local.md still loads what was compiled last.",
-      "default": true
+      "default": true,
+      "install": {
+        "event": "SessionStart",
+        "wired": true,
+        "timeout": 30
+      }
     },
     "hook.uce_check": {
       "kind": "hook",
@@ -2993,7 +3010,11 @@
       "mode": "switch",
       "title": "uce_check",
       "description": "Checks that the final reply keeps the UCE shape (emoji first, short lines) and asks for one rewrite. Not wired by `sox install`; add it to settings by hand to use it.",
-      "default": true
+      "default": true,
+      "install": {
+        "event": "Stop",
+        "wired": false
+      }
     },
     "flow-setting.small_tasks": {
       "kind": "flow-setting",
@@ -3069,6 +3090,246 @@
         "where": "repo",
         "path": "docs/tasks/{date}_{name}/PLAN.md",
         "commit": "ask"
+      }
+    },
+    "plugin.codex": {
+      "kind": "plugin",
+      "source": "claude/settings.json",
+      "title": "codex",
+      "description": "The OpenAI Codex plugin for Claude Code (marketplace entry and enabled flag).",
+      "install": {
+        "pref": "codex_plugin",
+        "marketplaces": {
+          "openai-codex": {
+            "source": {
+              "source": "github",
+              "repo": "openai/codex-plugin-cc"
+            }
+          }
+        },
+        "enabled": {
+          "codex@openai-codex": true
+        }
+      }
+    },
+    "plugin.flow-panel": {
+      "kind": "plugin",
+      "source": "claude/mods/flow-panel",
+      "title": "flow-panel",
+      "description": "The Flow panel mod, loaded from its folder through CLAUDE_CODE_PLUGIN_DIRS.",
+      "install": {
+        "pref": "flow_panel",
+        "visual": "flow_panel",
+        "plugin_dir": "claude/mods/flow-panel"
+      }
+    },
+    "plugin.lot-map": {
+      "kind": "plugin",
+      "source": "modules/extensions",
+      "title": "lot-map",
+      "description": "Live work map of tool calls, agents and skills in a side pane, then /lot-map (alexeyw/lot-map).",
+      "install": {
+        "pref": "panel_stack",
+        "visual": "lot_map",
+        "plugin_configs": {
+          "lot-map@sox-local": {
+            "options": {
+              "guardedHooks": false
+            }
+          }
+        },
+        "suggest": [
+          "claude plugin marketplace add alexeyw/lot-map",
+          "claude plugin install lot-map@lot-map"
+        ]
+      }
+    },
+    "plugin.usage-band": {
+      "kind": "plugin",
+      "source": "modules/extensions",
+      "title": "usage-band",
+      "description": "Limits, context window and cache hit rate in one line above the prompt (CC-Usage-Band).",
+      "install": {
+        "suggest": [
+          "claude plugin marketplace add JetsonChan/CC-Usage-Band",
+          "claude plugin install usage-band@cc-usage-band"
+        ]
+      }
+    },
+    "pack.account-switch": {
+      "kind": "pack",
+      "source": "packs/account-switch/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/chat-handoff -> packs/account-switch/skills/chat-handoff",
+          "symlink ~/.claude/skills/chat-import -> packs/account-switch/skills/chat-import"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    },
+    "pack.bugsink": {
+      "kind": "pack",
+      "source": "packs/bugsink/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/bugsink -> packs/bugsink/skills/bugsink"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    },
+    "pack.gpt-share-read": {
+      "kind": "pack",
+      "source": "packs/gpt-share-read/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/gpt-share-read -> packs/gpt-share-read/skills/gpt-share-read"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "gpt/gpt_shared_conversation_extract.py"
+      }
+    },
+    "pack.jira-batch": {
+      "kind": "pack",
+      "source": "packs/jira-batch/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/jira-batch -> packs/jira-batch/skills/jira-batch"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    },
+    "pack.jira-flow": {
+      "kind": "pack",
+      "source": "packs/jira-flow/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/jira-flow -> packs/jira-flow/skills/jira-flow"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    },
+    "pack.jira-sync": {
+      "kind": "pack",
+      "source": "packs/jira-sync/pack.json",
+      "install": {
+        "changes_config": false,
+        "installs": [],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "jira_sync.py"
+      }
+    },
+    "pack.panel-stack": {
+      "kind": "pack",
+      "source": "packs/panel-stack/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "local marketplace ~/claude-mods/sox-local (built from pinned upstream sources)",
+          "claude plugin install side-stack, lot-map (patched)",
+          "~/.config/side-stack/config.json"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "panel_stack.py"
+      }
+    },
+    "pack.progress": {
+      "kind": "pack",
+      "source": "packs/progress/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/progress -> packs/progress/skills/progress"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "progress.py"
+      }
+    },
+    "pack.see-edge": {
+      "kind": "pack",
+      "source": "packs/see-edge/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/see-edge -> packs/see-edge/skills/see-edge"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    },
+    "pack.status-map": {
+      "kind": "pack",
+      "source": "packs/status-map/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/status-map -> packs/status-map/skills/status-map"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    },
+    "pack.subsession": {
+      "kind": "pack",
+      "source": "packs/subsession/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/subsession -> packs/subsession/skills/subsession"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    },
+    "pack.teams-sync": {
+      "kind": "pack",
+      "source": "packs/teams-sync/pack.json",
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "systemd user service socratex-teams-sync (daemon, Restart=always)",
+          "optional Teams.desktop launcher (install.py --desktop)",
+          "folder local/teams (0700, outside git)"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "teams_sync.py"
       }
     }
   }

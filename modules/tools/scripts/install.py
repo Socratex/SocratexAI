@@ -390,19 +390,32 @@ def visual_switches() -> dict[str, bool]:
 
 
 def settings_fragment(python: str) -> dict:
-    """The settings.json fragment for the chosen options (optional parts are dropped, never forced)."""
+    """The settings.json fragment: the fixed part of claude/settings.json plus the wiring of hooks and plugins from the install data
+    of the manifest (defaults/configurator.json). Optional parts are dropped, never forced."""
+    import core
+    import installdata
     text = (SOCRATEX / "claude" / "settings.json").read_text(encoding="utf-8")
     fragment = json.loads(text.replace("{SOCRATEX_HOME}", posix(SOCRATEX)).replace("{PYTHON}", python.replace("\\", "/"))
                                .replace("{REFS_DIR}", posix(refs_folder())))
-    if not PREFS["codex_plugin"]:
-        fragment.pop("extraKnownMarketplaces", None)
-        fragment.pop("enabledPlugins", None)
+    wired = installdata.hook_settings(python.replace("\\", "/"), posix(SOCRATEX), SOCRATEX)
+    if not wired:
+        raise core.ConfigError("defaults/configurator.json has no wired hook (entries hook.* with install data); run `sox manifest sync`")
+    fragment["hooks"] = wired
     switches = visual_switches()
-    if not PREFS["flow_panel"] or not switches.get("flow_panel", True):
-        fragment.get("env", {}).pop("CLAUDE_CODE_PLUGIN_DIRS", None)
-    if PREFS["panel_stack"] and switches.get("lot_map", True):
-        # keeps lot-map from putting "hook was skipped" notices into the chat; synced on every sync/pull
-        fragment["pluginConfigs"] = {"lot-map@sox-local": {"options": {"guardedHooks": False}}}
+    for name, data in installdata.plugins(SOCRATEX).items():
+        if data.get("pref") and not PREFS.get(data["pref"]):
+            continue                                        # the owner declined this part
+        if data.get("visual") and not switches.get(data["visual"], True):
+            continue                                        # switched off with `sox visual`
+        if data.get("marketplaces"):
+            fragment["extraKnownMarketplaces"] = data["marketplaces"]
+        if data.get("enabled"):
+            fragment["enabledPlugins"] = data["enabled"]
+        if data.get("plugin_dir"):
+            fragment.setdefault("env", {})["CLAUDE_CODE_PLUGIN_DIRS"] = f"{posix(SOCRATEX)}/{data['plugin_dir']}"
+        if data.get("plugin_configs"):
+            # keeps lot-map from putting "hook was skipped" notices into the chat; synced on every sync/pull
+            fragment["pluginConfigs"] = data["plugin_configs"]
     return fragment
 
 
@@ -682,21 +695,17 @@ def run_only(only: str) -> int:
     return 0
 
 
-SUGGESTED_MODS = (
-    ("usage-band", "limits, context window and cache hit rate in one line above the prompt (CC-Usage-Band)",
-     ("claude plugin marketplace add JetsonChan/CC-Usage-Band", "claude plugin install usage-band@cc-usage-band")),
-    ("lot-map", "live work map of tool calls, agents and skills in a side pane, then /lot-map (alexeyw/lot-map)",
-     ("claude plugin marketplace add alexeyw/lot-map", "claude plugin install lot-map@lot-map")),
-)
-
-
 def print_suggested_mods() -> None:
     """Third-party desktop-app mods we use. Only printed: the owner installs them (agent config, third-party code)."""
     print("\nSuggested mods (not installed by this script; read their code before you install, see modules/extensions/):")
-    for name, what, commands in SUGGESTED_MODS:
-        print(f"  {name}: {what}")
-        for command in commands:
-            print(f"    {command}")
+    import installdata
+    import manifest
+    entries = manifest.light(SOCRATEX)
+    for name, data in installdata.plugins(SOCRATEX).items():
+        if data.get("suggest"):
+            print(f"  {name}: {entries['plugin.' + name].get('description', '')}")
+            for command in data["suggest"]:
+                print(f"    {command}")
 
 
 def main(argv: list[str] | None = None) -> int:

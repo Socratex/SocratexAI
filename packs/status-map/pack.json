@@ -4,16 +4,7 @@
   "what": "Interactive status tree (STATUS-MAP.html) growing from the centre: phases, tasks, done, open, blocked by whom, doable now. Ships the extension manifest (extension.json, catalog data, not enabled)",
   "when": "Owner asks for a status tree or map (/status-map, status map, what is done and what blocks)",
   "default": "enabled",
-  "entry": null,
-  "changes_config": true,
   "skills": [
     "status-map"
-  ],
-  "installs": [
-    "symlink ~/.claude/skills/status-map -> packs/status-map/skills/status-map"
-  ],
-  "commands": [
-    "sox pack install status-map --yes",
-    "sox pack remove status-map --yes"
   ]
 }

@@ -261,7 +261,7 @@ def test_hook_end_to_end_with_real_sox_cli_and_unknown_project():
 def test_fragment_registers_the_hook_and_install_replaces_the_old_loader():
     import install
 
-    fragment = json.loads((REPO / "claude" / "settings.json").read_text(encoding="utf-8"))
+    fragment = install.settings_fragment("python")
     entries = fragment["hooks"]["SessionStart"]
     assert len(entries) == 1 and "session_compiled.py" in json.dumps(entries)
     old = [{"hooks": [{"type": "command", "command": "bash /home/user/.claude/hooks/socratex-pipeline-loader.sh"}]}]

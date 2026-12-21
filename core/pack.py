@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """`sox pack list|show|install|remove|run`: optional packs under packs/<name>/ (zero lines in the always-loaded core).
 
-A pack has pack.json (name, what, when, entry, changes_config), README.md and optional install.py / remove.py that take
---plan (default, prints every change) or --yes (does it). A pack that changes agent configuration or systemd is backed up
-first (modules/tools/scripts/backup.py); the agent passes --yes only after the owner's explicit yes in chat. Stdlib only.
+A pack has pack.json (name, what, when, skills), README.md and optional install.py / remove.py that take --plan (default,
+prints every change) or --yes (does it). What an install does (scripts, entry, changes_config, installs) is the `install` object
+of its entry `pack.<name>` in defaults/configurator.json (core/installdata.py); a pack without one is refused. A pack that
+changes agent configuration or systemd is backed up first (modules/tools/scripts/backup.py); the agent passes --yes only after the owner's explicit yes in chat. Stdlib only.
 """
 
 from __future__ import annotations
@@ -26,9 +27,21 @@ def load(name: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def install_data(name: str) -> dict:
+    """The `install` object of the pack's manifest entry; refuses a pack the manifest does not know (nothing runs unbacked)."""
+    sys.path.insert(0, str(ROOT / "core"))
+    import installdata
+
+    data = installdata.packs(ROOT).get(name)
+    if data is None:
+        raise SystemExit(f"{name}: no install data in defaults/configurator.json (run: sox manifest sync)")
+    return data
+
+
 def _script(name: str, script: str, flag: str, extra: list[str] | None = None) -> int:
-    path = PACKS / name / script
-    if not path.is_file():
+    file = install_data(name)["scripts"].get(script.removesuffix(".py"))
+    path = PACKS / name / (file or script)
+    if not file or not path.is_file():
         print(f"{name}: no {script}")
         return 0
     return subprocess.run([sys.executable, str(path), flag, *(extra or [])], cwd=ROOT, env=os.environ).returncode
@@ -36,13 +49,13 @@ def _script(name: str, script: str, flag: str, extra: list[str] | None = None) -
 
 def _change(name: str, script: str, rest: list[str]) -> int:
     yes, extra = "--yes" in rest, [a for a in rest[1:] if a != "--yes"]
-    meta = load(name)
+    load(name)
     rc = _script(name, script, "--plan", extra)
     if rc or not yes:
         if not yes and not rc:
             print("plan only: nothing changed. Get the owner's explicit yes, then run again with --yes")
         return rc
-    if meta.get("changes_config"):
+    if install_data(name)["changes_config"]:
         sys.path.insert(0, str(ROOT / "modules" / "tools" / "scripts"))
         import backup
 
@@ -71,7 +84,7 @@ def main(argv: list[str]) -> int:
     if cmd in ("install", "remove"):
         return _change(rest[0], "install.py" if cmd == "install" else "remove.py", rest)
     if cmd == "run":
-        entry = load(rest[0]).get("entry")
+        entry = install_data(rest[0]).get("entry")
         if not entry:
             print(f"{rest[0]}: pack has no entry command", file=sys.stderr)
             return 2

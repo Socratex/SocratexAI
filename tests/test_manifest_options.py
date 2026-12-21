@@ -30,7 +30,7 @@ def hook_file(base: Path) -> None:
 
 
 def hook(default: bool, **more: object) -> dict:
-    return {"kind": "hook", "source": "defaults/hooks.json", "default": default, **more}
+    return {"kind": "hook", "source": "defaults/hooks.json", "default": default, "install": {"event": "Stop", "wired": False}, **more}
 
 
 def test_every_option_of_the_repo_has_a_valid_entry():
