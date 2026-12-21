@@ -855,8 +855,8 @@ function render() {
                           opts: S.data.options.rows.filter(r => r.feature === id) });
   const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
   if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI (storage modes, machine-wide visual switches) is hidden in defaults mode
-  main.replaceChildren(DEFAULTS() ? h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project") : null,
-    h("div", { id: "banners" }), ...secs);
+  const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
+  main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
   updateSave();
 }
