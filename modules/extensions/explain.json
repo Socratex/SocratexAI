@@ -8,7 +8,6 @@
   },
   "when_to_use": "A code change, plan or mechanism has to be explained to the human operator in plain business language: six named UCE sections plus Mermaid diagrams (/explain).",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "low",
     "note": "skill description is listed at session start; the body loads on use"

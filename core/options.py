@@ -19,6 +19,7 @@ from pathlib import Path
 
 import extensions as ext
 import hookswitch
+import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 LISTS = ("extensions", "profiles")
@@ -103,11 +104,16 @@ def _installed(root: Path | None, name: str, meta: dict) -> bool | None:
     return True if packskills.installed(_base(root) / "packs" / name) else None
 
 
+def default_profiles(root: Path | None = None) -> list[str]:
+    chosen = manifest.option_defaults("profile", root)
+    return [n for n in sorted(profiles(root)) if chosen.get(n)]
+
+
 def list_state(raw: dict, effective: dict, root: Path | None = None) -> dict:
     """Per list key: mode, wanted names now, base (what the lower layers give), and the appended/removed names."""
     out = {}
     manifests = ext.load_manifests(root)
-    defaults = {"extensions": ext.default_enabled(root), "profiles": []}
+    defaults = {"extensions": ext.default_enabled(root), "profiles": default_profiles(root)}
     for key in LISTS:
         value = raw.get(key)
         mode = mode_of(value)
@@ -144,21 +150,42 @@ def rows(state: dict, root: Path | None = None) -> list[dict]:
     hooks = state["hooks"]
     for meta in hookswitch.inventory(root):
         name = meta["name"]
+        default = hookswitch.default_of(name, root)
         out.append({"kind": "hook", "id": name, "title": name, "summary": meta["summary"], "event": meta["event"], "wired": meta["wired"],
                     "source": "SocratexAI", "group": name, "control": "switch" if meta["switch"] else "locked", "locked": meta.get("locked", ""),
-                    "enabled": hooks["values"].get(name, True) is not False if meta["switch"] else True,
+                    "enabled": hooks["values"].get(name, default) is not False if meta["switch"] else True,
                     "origin": "project" if name in hooks["set"] else "default", "category": "hook"})
+    defaults_on = set(ext.default_enabled(root))
     for name, meta in ext.load_manifests(_base(root)).items():
         out.append({"kind": "extension", "id": name, "title": name, "summary": meta["when_to_use"], "category": meta["category"],
                     "status": meta["status"], "ext_kind": meta["kind"], "source": meta["source"].get("id") or meta["source"].get("url", ""),
-                    "group": stem(name), "enabled": name in on["extensions"], "default": bool(meta["default_enabled"]),
+                    "group": stem(name), "enabled": name in on["extensions"], "default": name in defaults_on,
                     "origin": _origin(state["extensions"], name), "control": "toggle", "context": meta["context_cost"]["level"], "context_note": meta["context_cost"]["note"]})
     for name, meta in packs(root).items():
         out.append({"kind": "pack", "id": name, "title": name, "summary": meta["what"], "when": meta["when"], "source": "SocratexAI",
                     "group": stem(name), "enabled": _installed(root, name, meta), "origin": "machine", "control": "install",
                     "changes_config": meta["changes_config"], "installs": meta["installs"],
                     "can_install": meta["has_install"], "can_remove": meta["has_remove"], "category": "pack"})
-    return out
+    return _with_entries(out, root)
+
+
+def _with_entries(rows: list[dict], root: Path | None) -> list[dict]:
+    """The text of an option comes from its manifest entry (title, description), the plain source text where it has none; `editable`
+    is added only to a row whose entry is not editable (the page shows no control for it)."""
+    try:
+        texts = manifest.option_texts(root)
+        entries = manifest.light(root)
+    except manifest.ManifestError:
+        return rows
+    for row in rows:
+        if row["kind"] not in manifest.OPTION_KINDS:
+            continue
+        ident = manifest.entry_id(row["kind"], row["id"])
+        own = texts.get(ident, {})
+        row["title"], row["summary"] = own.get("title", row["title"]), own.get("description", row["summary"])
+        if entries.get(ident, {}).get("editable") is False and row.get("control") != "locked":
+            row["editable"] = False
+    return rows
 
 
 def _origin(entry: dict, name: str) -> str:

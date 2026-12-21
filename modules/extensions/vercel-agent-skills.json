@@ -10,7 +10,6 @@
   },
   "when_to_use": "Vercel skills for React, web design and deployment",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "none",
     "note": "read-only reference, never loaded at session start"

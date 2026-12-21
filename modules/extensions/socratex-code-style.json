@@ -8,7 +8,6 @@
   },
   "when_to_use": "Optional, off by default: writing or reviewing code in a project that chose explicit role-named style (defaults/rules/SOCRATEX-CODE-STYLE.md).",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "low",
     "note": "An enabled extension adds one startup line; the document loads only when code is written or reviewed."

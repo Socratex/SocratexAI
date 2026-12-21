@@ -1,7 +1,8 @@
-"""Run-time switch of a hook (defaults/hooks.json, config key `hooks`).
+"""Run-time switch of a hook (defaults/hooks.json lists the hooks, config key `hooks`, default in defaults/configurator.json).
 
 A hook that has a switch asks `enabled(name, project, root)` before it does anything. The answer comes from the merged config
-(defaults, machine-wide overrides, group, project): `hooks.<name>: false` turns it off, anything else (or no answer) leaves it on.
+(defaults, machine-wide overrides, group, project): `hooks.<name>: false` turns it off. With no answer the default of its entry
+in the manifest applies (a bare checkout: on), and a choice for an entry with `editable: false` is ignored.
 It fails open on purpose: a broken config read must never make a hook disappear silently, and the safety hooks do not ask at all.
 Stdlib only; hooks run with `python -I`, so the caller puts the core folder on sys.path itself."""
 
@@ -47,14 +48,23 @@ def switchable(root: Path | None = None) -> list[str]:
     return [h["name"] for h in inventory(root) if h["switch"]]
 
 
+def default_of(name: str, root: Path | None = None) -> bool:
+    import manifest
+    return manifest.option_defaults("hook", root).get(name, True)
+
+
 def enabled(name: str, project: Path | str | None, root: Path | None = None) -> bool:
-    """False only when the merged config says `hooks.<name>: false` for a hook that has a switch."""
+    """False when the merged config says `hooks.<name>: false` (or, with no answer, the manifest default is off) for a hook that has a switch."""
     try:
         if name not in switchable(root):
             return True
         import core
         values = core.resolve(Path(project) if project else None, Path(root or ROOT))["values"]
-        return (values.get("hooks") or {}).get(name, True) is not False
+        import manifest
+        default = default_of(name, root)
+        if name in manifest.option_locked("hook", root):
+            return default
+        return (values.get("hooks") or {}).get(name, default) is not False
     except Exception as exc:                                # fail open (see the module docstring), but never silently
         print(f"hookswitch: could not read the switch of '{name}' ({type(exc).__name__}: {exc}); the hook stays on", file=sys.stderr)
         return True

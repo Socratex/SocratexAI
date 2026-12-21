@@ -10,7 +10,6 @@
   },
   "when_to_use": "Agile AI-driven development method with role agents and workflows",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "none",
     "note": "read-only reference, never loaded at session start"

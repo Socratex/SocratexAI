@@ -8,7 +8,6 @@
   },
   "when_to_use": "Optional, off by default: designing, placing or migrating business code in a project that chose the ADIV four-layer context architecture (defaults/rules/SOCRATEX-ARCHITECTURE.md).",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "low",
     "note": "An enabled extension adds one startup line; the document loads only when code is placed or designed."

@@ -10,7 +10,6 @@
   },
   "when_to_use": "A pane beside the chat should draw a live map of what Claude is doing: tool calls, agents, skills, hooks, memory and the context ring.",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "none",
     "note": "no model calls, no network, adds nothing to the conversation (PRIVACY.md and grep of hooks for version 0.14.1; not yet measured)"

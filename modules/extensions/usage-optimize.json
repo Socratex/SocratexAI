@@ -8,7 +8,6 @@
   },
   "when_to_use": "Cost, tokens or limits of Claude Code work need analysis with prompt-analytics (/usage-optimize).",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "low",
     "note": "skill description is listed at session start; the body loads on use"

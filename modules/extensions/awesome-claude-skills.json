@@ -10,7 +10,6 @@
   },
   "when_to_use": "Curated list of Claude skills",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "none",
     "note": "read-only reference, never loaded at session start"

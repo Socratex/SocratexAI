@@ -9,7 +9,6 @@
   },
   "when_to_use": "A side pane that explains why Claude asks a question and where each option leads.",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

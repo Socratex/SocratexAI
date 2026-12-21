@@ -27,15 +27,6 @@ SMALL_TASKS = ("skip", "ask", "run", "lite")
 CHANNEL_MODES = ("configured", "auto")
 CHANNEL_KINDS = ("skill", "folder", "command")
 CHANNEL_RW = ("read", "write", "both")
-DEFAULT_PATHS = {
-    "intention": "docs/tasks/_intentions/{date}_{name}/INTENTION.md",
-    "summary": "docs/tasks/_intentions/{date}_{name}/SUMMARY.md",
-    "task-intention": "docs/tasks/{date}_{name}/INTENTION.md",
-    "spec": "docs/tasks/{date}_{name}/SPEC.md",
-    "plan": "docs/tasks/{date}_{name}/PLAN.md",
-}
-DEFAULT_SMALL = "skip"
-DEFAULT_CHANNELS = "configured"
 MASTER = "flow.master"
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")           # used with fullmatch: no trailing newline slips through
 TOKENS = ("{date}", "{name}", "{kind}")
@@ -48,11 +39,20 @@ class FlowCfgError(Exception):
 
 # ---------- settings from the config ----------
 
-def settings(values: dict) -> dict:
-    """{small_tasks, doc_channels} with defaults; the config schema already limits the values."""
+def defaults(root: Path | None = None) -> dict:
+    """{small_tasks, doc_channels, files: {kind: {where, path, commit}}}: the flow-setting entries of defaults/configurator.json."""
+    try:
+        return manifest.flow_defaults(root)
+    except manifest.ManifestError as exc:
+        raise FlowCfgError(str(exc)) from exc
+
+
+def settings(values: dict, root: Path | None = None) -> dict:
+    """{small_tasks, doc_channels}: the config over the manifest defaults; the config schema already limits the values."""
     section = values.get("flow") or {}
-    small = section.get("small_tasks", DEFAULT_SMALL)
-    channels = section.get("doc_channels", DEFAULT_CHANNELS)
+    base = defaults(root)
+    small = section.get("small_tasks", base["small_tasks"])
+    channels = section.get("doc_channels", base["doc_channels"])
     if small not in SMALL_TASKS:
         raise FlowCfgError(f"flow.small_tasks must be one of {list(SMALL_TASKS)}, not '{small}'")
     if channels not in CHANNEL_MODES:
@@ -143,18 +143,17 @@ def validate_channels(data: dict, where: str = CHANNELS_NAME) -> list[str]:
     return errors
 
 
-def load_policy(data_dir: Path) -> dict:
-    """{kind: {where, path, commit}} for every kind: the project's entries over the defaults."""
+def load_policy(data_dir: Path, root: Path | None = None) -> dict:
+    """{kind: {where, path, commit}} for every kind: the project's entries over the manifest defaults."""
     path = Path(data_dir) / FILES_NAME
     data = _read(path, FILES_SCHEMA) or {"files": {}}
     errors = validate_policy(data, str(path))
     if errors:
         raise FlowCfgError("; ".join(errors))
-    out = {}
+    out, base = {}, defaults(root)["files"]
     for kind in KINDS:
         entry = (data.get("files") or {}).get(kind) or {}
-        out[kind] = {"where": entry.get("where", "repo"), "path": entry.get("path", DEFAULT_PATHS[kind]),
-                     "commit": entry.get("commit", "ask")}
+        out[kind] = {key: entry.get(key, base[kind][key]) for key in ("where", "path", "commit")}
     return out
 
 
@@ -172,7 +171,7 @@ def load_channels(data_dir: Path) -> list[dict]:
 # ---------- paths ----------
 
 def resolve_path(kind: str, name: str, repo: Path, data_dir: Path, local_dir: Path, day: str | None = None,
-                 new: bool = False) -> dict:
+                 new: bool = False, root: Path | None = None) -> dict:
     """Where one pipeline file goes. `where: none` -> path None. `new`: the folder is for a new task or intention, so a folder
     that already exists gets a numeric suffix (-2, -3) instead of being reused. A name or date outside the safe set is refused."""
     if kind not in KINDS:
@@ -186,7 +185,7 @@ def resolve_path(kind: str, name: str, repo: Path, data_dir: Path, local_dir: Pa
         _date.fromisoformat(day)
     except ValueError as exc:
         raise FlowCfgError(f"date '{day}' must be a real date, YYYY-MM-DD") from exc
-    entry = load_policy(data_dir)[kind]
+    entry = load_policy(data_dir, root)[kind]
     result = {"kind": kind, "where": entry["where"], "commit": entry["commit"], "path": None}
     if entry["where"] == "none":
         return result
@@ -221,10 +220,10 @@ def project_dirs(project: str, root: Path | None = None) -> tuple[str, Path, Pat
 
 # ---------- the Flow settings line ----------
 
-def lines(values: dict, data_dir: Path) -> list[str]:
+def lines(values: dict, data_dir: Path, root: Path | None = None) -> list[str]:
     """Text lines for the compiled instructions: the settings the Flow steps refer to."""
-    cfg = settings(values)
-    policy = load_policy(data_dir)
+    cfg = settings(values, root)
+    policy = load_policy(data_dir, root)
     out = ["Flow settings (project):", f"- small tasks: {cfg['small_tasks']} (skip: do directly; ask: ask once; run: full pipeline; lite: PLAN, implementation, automated tests)"]
     if cfg["doc_channels"] == "auto":
         out.append("- documentation channels: auto (find them yourself: skills, ticket tools, doc folders; say which you used)")

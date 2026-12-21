@@ -2488,6 +2488,588 @@
       "projects": [
         "SocratexAI"
       ]
+    },
+    "extension.advisor-tool": {
+      "kind": "extension",
+      "source": "modules/extensions/advisor-tool.json",
+      "mode": "toggle",
+      "title": "advisor-tool",
+      "description": "The main model consults a stronger one at key moments (`claude --advisor opus`, built in).",
+      "default": false
+    },
+    "extension.agentshield": {
+      "kind": "extension",
+      "source": "modules/extensions/agentshield.json",
+      "mode": "toggle",
+      "title": "agentshield",
+      "description": "Business projects only: scan the agent setup for secrets, wildcard permissions, risky hooks and MCP servers.",
+      "default": false
+    },
+    "extension.anthropic-code-review": {
+      "kind": "extension",
+      "source": "modules/extensions/anthropic-code-review.json",
+      "mode": "toggle",
+      "title": "anthropic-code-review",
+      "description": "Anthropic's official review plugin.",
+      "default": false
+    },
+    "extension.anthropic-skills": {
+      "kind": "extension",
+      "source": "modules/extensions/anthropic-skills.json",
+      "mode": "toggle",
+      "title": "anthropic-skills",
+      "description": "Official Anthropic example skills (documents, design, MCP builder)",
+      "default": false
+    },
+    "extension.ast-grep": {
+      "kind": "extension",
+      "source": "modules/extensions/ast-grep.json",
+      "mode": "toggle",
+      "title": "ast-grep",
+      "description": "Syntax-shape search such as allocations or call patterns (rejected as a default).",
+      "default": false
+    },
+    "extension.awesome-claude-code": {
+      "kind": "extension",
+      "source": "modules/extensions/awesome-claude-code.json",
+      "mode": "toggle",
+      "title": "awesome-claude-code",
+      "description": "Curated list of Claude Code skills, hooks, commands and tools",
+      "default": false
+    },
+    "extension.awesome-claude-skills": {
+      "kind": "extension",
+      "source": "modules/extensions/awesome-claude-skills.json",
+      "mode": "toggle",
+      "title": "awesome-claude-skills",
+      "description": "Curated list of Claude skills",
+      "default": false
+    },
+    "extension.bmad-method": {
+      "kind": "extension",
+      "source": "modules/extensions/bmad-method.json",
+      "mode": "toggle",
+      "title": "bmad-method",
+      "description": "Agile AI-driven development method with role agents and workflows",
+      "default": false
+    },
+    "extension.caveman": {
+      "kind": "extension",
+      "source": "modules/extensions/caveman.json",
+      "mode": "toggle",
+      "title": "caveman",
+      "description": "A skill that makes the model answer in clipped fragments to cut output tokens.",
+      "default": false
+    },
+    "extension.cc-usage-band": {
+      "kind": "extension",
+      "source": "modules/extensions/cc-usage-band.json",
+      "mode": "toggle",
+      "title": "cc-usage-band",
+      "description": "One band above the prompt should show the 5h and 7d limits, context window and cache hit rate.",
+      "default": false
+    },
+    "extension.claude-code-setup": {
+      "kind": "extension",
+      "source": "modules/extensions/claude-code-setup.json",
+      "mode": "toggle",
+      "title": "claude-code-setup",
+      "description": "Anthropic plugin that recommends automations for a project.",
+      "default": false
+    },
+    "extension.claude-mem": {
+      "kind": "extension",
+      "source": "modules/extensions/claude-mem.json",
+      "mode": "toggle",
+      "title": "claude-mem",
+      "description": "Persistent memory plugin with a background compression model.",
+      "default": false
+    },
+    "extension.cli-anything": {
+      "kind": "extension",
+      "source": "modules/extensions/cli-anything.json",
+      "mode": "toggle",
+      "title": "cli-anything",
+      "description": "A plugin that generates a CLI harness (JSON output, REPL, SKILL.md) for software with a codebase.",
+      "default": false
+    },
+    "extension.code-review-graph": {
+      "kind": "extension",
+      "source": "modules/extensions/code-review-graph.json",
+      "mode": "toggle",
+      "title": "code-review-graph",
+      "description": "A visual review graph of a diff, started by hand, supports C#.",
+      "default": false
+    },
+    "extension.codelayers": {
+      "kind": "extension",
+      "source": "modules/extensions/codelayers.json",
+      "mode": "toggle",
+      "title": "codelayers",
+      "description": "A 3D impact view of a pull request.",
+      "default": false
+    },
+    "extension.codex": {
+      "kind": "extension",
+      "source": "modules/extensions/codex.json",
+      "mode": "toggle",
+      "title": "codex",
+      "description": "A second opinion on a diff (/codex:review) or delegated mechanical work (/codex:rescue) is needed.",
+      "default": false
+    },
+    "extension.context7": {
+      "kind": "extension",
+      "source": "modules/extensions/context7.json",
+      "mode": "toggle",
+      "title": "context7",
+      "description": "A documentation-lookup MCP (not installed).",
+      "default": false
+    },
+    "extension.coplaydev-unity-mcp": {
+      "kind": "extension",
+      "source": "modules/extensions/coplaydev-unity-mcp.json",
+      "mode": "toggle",
+      "title": "coplaydev-unity-mcp",
+      "description": "A second Unity MCP (not wired: duplicate of the official one).",
+      "default": false
+    },
+    "extension.diagramize": {
+      "kind": "extension",
+      "source": "modules/extensions/diagramize.json",
+      "mode": "toggle",
+      "title": "diagramize",
+      "description": "A code change, plan or mechanism has to be explained to the human operator mostly as colored Mermaid diagrams, one per section, with telegraphic UCE lines only as supplement (/diagramize).",
+      "default": false
+    },
+    "extension.ecc": {
+      "kind": "extension",
+      "source": "modules/extensions/ecc.json",
+      "mode": "toggle",
+      "title": "ecc",
+      "description": "Large agent harness: many agents, skills, commands, hooks; reference only, see docs/AUDIT-pstack-ecc.md",
+      "default": false
+    },
+    "extension.elephant-goldfish": {
+      "kind": "extension",
+      "source": "modules/extensions/elephant-goldfish.json",
+      "mode": "toggle",
+      "title": "elephant-goldfish",
+      "description": "The main session keeps all context while fresh-context agents do the work (EGM plugin).",
+      "default": false
+    },
+    "extension.explain": {
+      "kind": "extension",
+      "source": "modules/extensions/explain.json",
+      "mode": "toggle",
+      "title": "explain",
+      "description": "A code change, plan or mechanism has to be explained to the human operator in plain business language: six named UCE sections plus Mermaid diagrams (/explain).",
+      "default": false
+    },
+    "extension.flow-panel": {
+      "kind": "extension",
+      "source": "modules/extensions/flow-panel.json",
+      "mode": "toggle",
+      "title": "flow-panel",
+      "description": "A side panel should show how work and the 5-hour limit flow between you, Claude, sub-agents and tools.",
+      "default": false
+    },
+    "extension.game-studios": {
+      "kind": "extension",
+      "source": "modules/extensions/game-studios.json",
+      "mode": "toggle",
+      "title": "game-studios",
+      "description": "Agent team and skills for game development studios",
+      "default": false
+    },
+    "extension.graphify": {
+      "kind": "extension",
+      "source": "modules/extensions/graphify.json",
+      "mode": "toggle",
+      "title": "graphify",
+      "description": "Repeated cross-file architecture exploration of a large code repo (affected, path, explain).",
+      "default": false
+    },
+    "extension.grill-me": {
+      "kind": "extension",
+      "source": "modules/extensions/grill-me.json",
+      "mode": "toggle",
+      "title": "grill-me",
+      "description": "Interviews the user about a plan, one question at a time.",
+      "default": false
+    },
+    "extension.gstack": {
+      "kind": "extension",
+      "source": "modules/extensions/gstack.json",
+      "mode": "toggle",
+      "title": "gstack",
+      "description": "Garry Tan's skill stack: roles, review, shipping workflow",
+      "default": false
+    },
+    "extension.headroom": {
+      "kind": "extension",
+      "source": "modules/extensions/headroom.json",
+      "mode": "toggle",
+      "title": "headroom",
+      "description": "A proxy wrapper (`headroom wrap claude`) claiming about 20% fewer tokens.",
+      "default": false
+    },
+    "extension.lot-map": {
+      "kind": "extension",
+      "source": "modules/extensions/lot-map.json",
+      "mode": "toggle",
+      "title": "lot-map",
+      "description": "A pane beside the chat should draw a live map of what Claude is doing: tool calls, agents, skills, hooks, memory and the context ring.",
+      "default": false
+    },
+    "extension.memory-review": {
+      "kind": "extension",
+      "source": "modules/extensions/memory-review.json",
+      "mode": "toggle",
+      "title": "memory-review",
+      "description": "Monthly clean-up of agent memory, scripts, skills and rule documents (/memory-review).",
+      "default": false
+    },
+    "extension.ndepend": {
+      "kind": "extension",
+      "source": "modules/extensions/ndepend.json",
+      "mode": "toggle",
+      "title": "ndepend",
+      "description": "Closest match to a spatial code-review view (paid Visual Studio add-in, trial suggested).",
+      "default": false
+    },
+    "extension.obsidian": {
+      "kind": "extension",
+      "source": "modules/extensions/obsidian.json",
+      "mode": "toggle",
+      "title": "obsidian",
+      "description": "When writing notes under local/, link related notes with [[note-name]] and never edit .obsidian/. Vault is local/, never the repo root.",
+      "default": false
+    },
+    "extension.obsidian-skills": {
+      "kind": "extension",
+      "source": "modules/extensions/obsidian-skills.json",
+      "mode": "toggle",
+      "title": "obsidian-skills",
+      "description": "Skills for working with Obsidian vaults.",
+      "default": false
+    },
+    "extension.ollama": {
+      "kind": "extension",
+      "source": "modules/extensions/ollama.json",
+      "mode": "toggle",
+      "title": "ollama",
+      "description": "A local model runtime for zero-token local chat (used only by the Nexus voice assistant).",
+      "default": false
+    },
+    "extension.openspec": {
+      "kind": "extension",
+      "source": "modules/extensions/openspec.json",
+      "mode": "toggle",
+      "title": "openspec",
+      "description": "Lightweight spec-driven development for AI coding assistants",
+      "default": false
+    },
+    "extension.ponytail": {
+      "kind": "extension",
+      "source": "modules/extensions/ponytail.json",
+      "mode": "toggle",
+      "title": "ponytail",
+      "description": "Makes the agent check cheaper options before writing code.",
+      "default": false
+    },
+    "extension.prompt-analytics": {
+      "kind": "extension",
+      "source": "modules/extensions/prompt-analytics.json",
+      "mode": "toggle",
+      "title": "prompt-analytics",
+      "description": "Token usage and cost of local Claude Code logs need numbers (summary, overhead, burn-rate).",
+      "default": false
+    },
+    "extension.pstack": {
+      "kind": "extension",
+      "source": "modules/extensions/pstack.json",
+      "mode": "toggle",
+      "title": "pstack",
+      "description": "Rigor-over-throughput playbooks and skills; see docs/AUDIT-pstack-ecc.md",
+      "default": false
+    },
+    "extension.qa-guide": {
+      "kind": "extension",
+      "source": "modules/extensions/qa-guide.json",
+      "mode": "toggle",
+      "title": "qa-guide",
+      "description": "A side pane that explains why Claude asks a question and where each option leads.",
+      "default": false
+    },
+    "extension.repomix": {
+      "kind": "extension",
+      "source": "modules/extensions/repomix.json",
+      "mode": "toggle",
+      "title": "repomix",
+      "description": "A multi-file export for an explicit handoff (rejected as a default).",
+      "default": false
+    },
+    "extension.rtk": {
+      "kind": "extension",
+      "source": "modules/extensions/rtk.json",
+      "mode": "toggle",
+      "title": "rtk",
+      "description": "Verbose Git, search or build output needs shortening (rejected as a default).",
+      "default": false
+    },
+    "extension.serena": {
+      "kind": "extension",
+      "source": "modules/extensions/serena.json",
+      "mode": "toggle",
+      "title": "serena",
+      "description": "Symbol-level navigation (find_symbol, references) in a code repo where ripgrep is not enough.",
+      "default": false
+    },
+    "extension.skill-creator": {
+      "kind": "extension",
+      "source": "modules/extensions/skill-creator.json",
+      "mode": "toggle",
+      "title": "skill-creator",
+      "description": "Create or evaluate a skill with Anthropic's skill-creator.",
+      "default": false
+    },
+    "extension.skill-reflect": {
+      "kind": "extension",
+      "source": "modules/extensions/skill-reflect.json",
+      "mode": "toggle",
+      "title": "skill-reflect",
+      "description": "Logged skill learnings should become small owner-approved SKILL.md edits (/skill-reflect).",
+      "default": false
+    },
+    "extension.socratex-architecture": {
+      "kind": "extension",
+      "source": "modules/extensions/socratex-architecture.json",
+      "mode": "toggle",
+      "title": "socratex-architecture",
+      "description": "Optional, off by default: designing, placing or migrating business code in a project that chose the ADIV four-layer context architecture (defaults/rules/SOCRATEX-ARCHITECTURE.md).",
+      "default": false
+    },
+    "extension.socratex-code-style": {
+      "kind": "extension",
+      "source": "modules/extensions/socratex-code-style.json",
+      "mode": "toggle",
+      "title": "socratex-code-style",
+      "description": "Optional, off by default: writing or reviewing code in a project that chose explicit role-named style (defaults/rules/SOCRATEX-CODE-STYLE.md).",
+      "default": false
+    },
+    "extension.spec": {
+      "kind": "extension",
+      "source": "modules/extensions/spec.json",
+      "mode": "toggle",
+      "title": "spec",
+      "description": "Before work over about an hour or touching architecture, data, saves, payments or auth: interview that ends in SPEC.md.",
+      "default": true
+    },
+    "extension.spec-kit": {
+      "kind": "extension",
+      "source": "modules/extensions/spec-kit.json",
+      "mode": "toggle",
+      "title": "spec-kit",
+      "description": "GitHub's spec-driven development toolkit",
+      "default": false
+    },
+    "extension.superpowers": {
+      "kind": "extension",
+      "source": "modules/extensions/superpowers.json",
+      "mode": "toggle",
+      "title": "superpowers",
+      "description": "Skill-based development workflow for coding agents (brainstorm, plan, TDD, review)",
+      "default": false
+    },
+    "extension.task-observer": {
+      "kind": "extension",
+      "source": "modules/extensions/task-observer.json",
+      "mode": "toggle",
+      "title": "task-observer",
+      "description": "Meta-skill that logs skill-improvement observations.",
+      "default": false
+    },
+    "extension.token-efficient-code": {
+      "kind": "extension",
+      "source": "modules/extensions/token-efficient-code.json",
+      "mode": "toggle",
+      "title": "token-efficient-code",
+      "description": "Bounded code retrieval or CLI output reduction with locally installed RTK, ast-grep, Serena, Graphify, TOON or Repomix.",
+      "default": true
+    },
+    "extension.toon": {
+      "kind": "extension",
+      "source": "modules/extensions/toon.json",
+      "mode": "toggle",
+      "title": "toon",
+      "description": "Selected uniform JSON records could be sent in a compact form (rejected as a default).",
+      "default": false
+    },
+    "extension.ui-ux-pro-max": {
+      "kind": "extension",
+      "source": "modules/extensions/ui-ux-pro-max.json",
+      "mode": "toggle",
+      "title": "ui-ux-pro-max",
+      "description": "Design intelligence skill for building UI/UX",
+      "default": false
+    },
+    "extension.usage-optimize": {
+      "kind": "extension",
+      "source": "modules/extensions/usage-optimize.json",
+      "mode": "toggle",
+      "title": "usage-optimize",
+      "description": "Cost, tokens or limits of Claude Code work need analysis with prompt-analytics (/usage-optimize).",
+      "default": false
+    },
+    "extension.vercel-agent-skills": {
+      "kind": "extension",
+      "source": "modules/extensions/vercel-agent-skills.json",
+      "mode": "toggle",
+      "title": "vercel-agent-skills",
+      "description": "Vercel skills for React, web design and deployment",
+      "default": false
+    },
+    "extension.voltagent-subagents": {
+      "kind": "extension",
+      "source": "modules/extensions/voltagent-subagents.json",
+      "mode": "toggle",
+      "title": "voltagent-subagents",
+      "description": "Catalog of specialist Claude Code subagents",
+      "default": false
+    },
+    "extension.wshobson-agents": {
+      "kind": "extension",
+      "source": "modules/extensions/wshobson-agents.json",
+      "mode": "toggle",
+      "title": "wshobson-agents",
+      "description": "Large collection of specialist subagents, skills and plugins",
+      "default": false
+    },
+    "profile.advisor": {
+      "kind": "profile",
+      "source": "modules/profiles/advisor",
+      "mode": "toggle",
+      "title": "advisor",
+      "description": "Opcjonalny moduł doradcy decyzji (Brain i Observer): ogólne narzędzia w setup/, osobiste profile w folderach obok, włączany kluczem profiles",
+      "default": false
+    },
+    "profile.gamedev": {
+      "kind": "profile",
+      "source": "modules/profiles/gamedev",
+      "mode": "toggle",
+      "title": "gamedev",
+      "description": "Warstwa reguł dla projektów gier (silnik, zapisy, generowanie świata), włączana kluczem profiles w konfiguracji",
+      "default": false
+    },
+    "hook.guard": {
+      "kind": "hook",
+      "source": "defaults/hooks.json",
+      "mode": "switch",
+      "title": "guard",
+      "description": "Blocks destructive git, secret-file reads, whole-file dumps and edits of protected config.",
+      "default": true,
+      "editable": false
+    },
+    "hook.logguard": {
+      "kind": "hook",
+      "source": "defaults/hooks.json",
+      "mode": "switch",
+      "title": "logguard",
+      "description": "Stops raw log dumps from entering the context.",
+      "default": true,
+      "editable": false
+    },
+    "hook.session_compiled": {
+      "kind": "hook",
+      "source": "defaults/hooks.json",
+      "mode": "switch",
+      "title": "session_compiled",
+      "description": "At session start: recompiles when sources changed and tells the agent the compiled text is loaded. Off: no recompile at start; CLAUDE.local.md still loads what was compiled last.",
+      "default": true
+    },
+    "hook.uce_check": {
+      "kind": "hook",
+      "source": "defaults/hooks.json",
+      "mode": "switch",
+      "title": "uce_check",
+      "description": "Checks that the final reply keeps the UCE shape (emoji first, short lines) and asks for one rewrite. Not wired by `sox install`; add it to settings by hand to use it.",
+      "default": true
+    },
+    "flow-setting.small_tasks": {
+      "kind": "flow-setting",
+      "source": "(config) flow",
+      "mode": "choice",
+      "title": "Small tasks",
+      "description": "What Flow does with a small task: skip, ask, run or lite.",
+      "default": "skip"
+    },
+    "flow-setting.doc_channels": {
+      "kind": "flow-setting",
+      "source": "(config) flow",
+      "mode": "choice",
+      "title": "Documentation channels",
+      "description": "Where Flow reads and writes documentation: a configured list or found by the agent.",
+      "default": "configured"
+    },
+    "flow-setting.files.intention": {
+      "kind": "flow-setting",
+      "source": "(config) flow",
+      "mode": "choice",
+      "title": "Intention file",
+      "description": "Where the intention file goes.",
+      "default": {
+        "where": "repo",
+        "path": "docs/tasks/_intentions/{date}_{name}/INTENTION.md",
+        "commit": "ask"
+      }
+    },
+    "flow-setting.files.summary": {
+      "kind": "flow-setting",
+      "source": "(config) flow",
+      "mode": "choice",
+      "title": "Summary file",
+      "description": "Where the summary file goes.",
+      "default": {
+        "where": "repo",
+        "path": "docs/tasks/_intentions/{date}_{name}/SUMMARY.md",
+        "commit": "ask"
+      }
+    },
+    "flow-setting.files.task-intention": {
+      "kind": "flow-setting",
+      "source": "(config) flow",
+      "mode": "choice",
+      "title": "Task intention file",
+      "description": "Where the intention file of a task goes.",
+      "default": {
+        "where": "repo",
+        "path": "docs/tasks/{date}_{name}/INTENTION.md",
+        "commit": "ask"
+      }
+    },
+    "flow-setting.files.spec": {
+      "kind": "flow-setting",
+      "source": "(config) flow",
+      "mode": "choice",
+      "title": "Spec file",
+      "description": "Where the spec file goes.",
+      "default": {
+        "where": "repo",
+        "path": "docs/tasks/{date}_{name}/SPEC.md",
+        "commit": "ask"
+      }
+    },
+    "flow-setting.files.plan": {
+      "kind": "flow-setting",
+      "source": "(config) flow",
+      "mode": "choice",
+      "title": "Plan file",
+      "description": "Where the plan file goes.",
+      "default": {
+        "where": "repo",
+        "path": "docs/tasks/{date}_{name}/PLAN.md",
+        "commit": "ask"
+      }
     }
   }
 }

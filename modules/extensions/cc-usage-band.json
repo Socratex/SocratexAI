@@ -10,7 +10,6 @@
   },
   "when_to_use": "One band above the prompt should show the 5h and 7d limits, context window and cache hit rate.",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "low",
     "note": "draws a band; no model calls (code read for version 1.0.6)"

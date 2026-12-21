@@ -96,12 +96,13 @@ def test_sync_adds_missing_entries_changes_nothing_else_and_is_idempotent(app):
     put(base, {"safety.rules": {"kind": "rule", "source": "defaults/RULES.md", "default": "off", "editable": False}})
     before = json.loads((base / manifest.PATH).read_text(encoding="utf-8"))
     first = manifest.sync(base)
-    assert first["written"] and set(first["added"]) == ids - {"safety.rules"}
+    options_added = {i for i in first["added"] if i.startswith("flow-setting.")}      # seeded in any layout (see test_options_entries)
+    assert first["written"] and set(first["added"]) - options_added == ids - {"safety.rules"}
     after = json.loads((base / manifest.PATH).read_text(encoding="utf-8"))
     own = {k: v for k, v in after["entries"]["safety.rules"].items() if k not in manifest.TEXT_KEYS}
     assert own == before["entries"]["safety.rules"]            # an existing entry keeps its values; only missing texts are added
     assert after["tree"] == before["tree"]
-    assert all(set(after["entries"][i]) <= {"kind", "source", *manifest.FACT_KEYS, *manifest.TEXT_KEYS} for i in first["added"])   # no value: built-in default; marker facts are seeded
+    assert all(set(after["entries"][i]) <= {"kind", "source", *manifest.FACT_KEYS, *manifest.TEXT_KEYS} for i in set(first["added"]) - options_added)   # no value: built-in default; marker facts are seeded
     text = (base / manifest.PATH).read_text(encoding="utf-8")
     second = manifest.sync(base)
     assert second["added"] == [] and not second["written"] and (base / manifest.PATH).read_text(encoding="utf-8") == text

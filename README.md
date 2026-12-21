@@ -370,7 +370,7 @@ core/sox project migrate <project> --to repo|local [--write]   # move the projec
 A manifest per item in `modules/extensions/<name>.json` (yours in `local/extensions/<name>.json`, which wins).  
 Kinds: `ref` (read-only reference, never run), `install` (changes the agent config), `note` (recommendation only).  
 Enabling is plain config: the key `extensions` lists the enabled names.  
-Manifests with `default_enabled` seed it, and each layer can `$append` or `$remove`.  
+Entries with `default: true` in `defaults/configurator.json` seed it, and each layer can `$append` or `$remove`.  
 The enabled ones cost one line each at session start.
 
 ```bash

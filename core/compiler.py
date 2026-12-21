@@ -214,7 +214,7 @@ def flow_settings_lines(project: str, root: Path | None = None) -> list[str]:
     try:
         key = knowledge.project_key(repo, root) if repo is not None else given
         data_dir = knowledge.data_dir_quiet(key, root, repo)
-        return flowcfg.lines(values, data_dir)
+        return flowcfg.lines(values, data_dir, root)
     except (flowcfg.FlowCfgError, core.ConfigError) as exc:
         raise CompileError(f"flow: {exc}") from exc
 

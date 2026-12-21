@@ -25,6 +25,7 @@ import core
 import delivery
 import features
 import flowcfg
+import hookswitch
 import knowledge
 import manifest
 import options
@@ -206,6 +207,7 @@ class Session:
                 or not isinstance(body.get("hash"), str):
             raise ApiError(400, "body must be {entries: {id: {default, editable}}, hash}")
         required = {a["id"] for a in rule_atoms.scan(self.root)[0] if a["required"]}
+        required |= {manifest.entry_id("hook", h["name"]) for h in hookswitch.inventory(self.root) if not h["switch"]}   # the safety hooks
         try:
             result = manifest.apply_defaults(self.root, body["entries"], body["hash"], required)
         except manifest.ManifestError as exc:
@@ -271,21 +273,61 @@ class Session:
 
     def options_state(self, values: dict | None = None) -> dict:
         try:
-            values = values if values is not None else compiler.config_values(self._argument(), self.root)
-            lists = options.list_state(self._project_raw(), values, self.root)
+            if self.defaults:                      # no project choice: every option shows its manifest default
+                values = {"extensions": ext_default_enabled(self.root), "profiles": options.default_profiles(self.root)}
+                raw = {}
+            else:
+                values = values if values is not None else compiler.config_values(self._argument(), self.root)
+                raw = self._project_raw()
+            lists = options.list_state(raw, values, self.root)
             tree = features.load(self.root)
             rows = options.rows(lists, self.root)
+            if self.defaults:
+                rows = [self._default_row(r) for r in rows if r["kind"] != "pack"]
             for row in rows:
                 row["feature"] = features.feature_of(row["id"], "", tree, row["kind"], row.get("category", ""))
             return {"lists": lists, "rows": rows, "error": None}
         except (options.OptionsError, ext_errors(), compiler.CompileError, ValueError) as exc:     # ValueError: a broken defaults/hooks.json
             return {"lists": {}, "rows": [], "error": str(exc)}
 
+    def _default_row(self, row: dict) -> dict:
+        """Defaults mode: the row carries its entry id, the default it shows and whether projects may change it."""
+        if row["kind"] in manifest.OPTION_KINDS:
+            entry = manifest.light(self.root).get(manifest.entry_id(row["kind"], row["id"]), {})
+            row["entry"] = manifest.entry_id(row["kind"], row["id"])
+            row["editable"] = entry.get("editable") is not False
+            row["hard_locked"] = row.get("control") == "locked"
+        return row
+
     def _options_request(self, body: object) -> dict:
         keys = options.LISTS + options.MAPS
         if not isinstance(body, dict) or not (set(body) & set(keys)):
             raise ApiError(400, "body must be {extensions: {mode, enabled}, profiles: {mode, enabled}, hooks: {name: bool}, profile_variants: {profile: variant}}")
-        return {k: body[k] for k in keys if k in body}
+        request = {k: body[k] for k in keys if k in body}
+        self._reject_locked_options(request)
+        return request
+
+    def _reject_locked_options(self, request: dict) -> None:
+        """422 for an options write that changes an extension, profile or hook with `editable: false`. A value equal to the saved
+        one passes (the page sends the whole draft back, and the config resolver ignores a stale one)."""
+        try:
+            state = options.list_state(self._project_raw(), compiler.config_values(self._argument(), self.root), self.root)
+        except (options.OptionsError, ext_errors(), compiler.CompileError, ValueError):
+            return
+        bad = []
+        for kind, key in (("extension", "extensions"), ("profile", "profiles")):
+            ask = request.get(key)
+            if not isinstance(ask, dict) or not isinstance(ask.get("enabled"), list):
+                continue
+            changed = set(ask["enabled"]) ^ set(state[key]["enabled"])
+            bad += [f"{kind} '{n}' is not editable (editable: false in {manifest.PATH})" for n in sorted(changed & manifest.option_locked(kind, self.root))]
+        hooks = request.get("hooks")
+        if isinstance(hooks, dict):
+            for name in sorted(set(hooks) & manifest.option_locked("hook", self.root)):
+                if hooks[name] is not None and hooks[name] != (state["hooks"]["values"].get(name, hookswitch.default_of(name, self.root)) is not False):
+                    bad.append(f"hook '{name}' is not editable (editable: false in {manifest.PATH})")
+        if bad:
+            raise ApiError(422, "the choice changes an entry that is not editable", bad)
 
     def options_plan(self, body: object) -> dict:
         request = self._options_request(body)
@@ -368,21 +410,44 @@ class Session:
         return self.config_path.parent
 
     def flow_state(self, values: dict | None = None) -> dict:
-        """What the Flow panel edits: the two settings, the file policy per kind and the documentation channels."""
+        """What the Flow panel edits: the two settings, the file policy per kind and the documentation channels. In defaults mode:
+        the manifest defaults (no project file) and the flow-setting entries the panel edits."""
         try:
-            values = values if values is not None else compiler.config_values(self._argument(), self.root)
-            return {"error": None, "settings": flowcfg.settings(values), "master": flowcfg.master_on(values, self.root),
-                    "files": flowcfg.load_policy(self.data_dir), "channels": flowcfg.load_channels(self.data_dir),
-                    "kinds": list(flowcfg.KINDS), "where": list(flowcfg.WHERE), "commit": list(flowcfg.COMMIT),
-                    "small_tasks": list(flowcfg.SMALL_TASKS), "doc_channels": list(flowcfg.CHANNEL_MODES),
-                    "channel_kinds": list(flowcfg.CHANNEL_KINDS), "channel_modes": list(flowcfg.CHANNEL_RW),
-                    "defaults": flowcfg.DEFAULT_PATHS, "files_name": flowcfg.FILES_NAME, "channels_name": flowcfg.CHANNELS_NAME}
-        except (flowcfg.FlowCfgError, compiler.CompileError) as exc:
-            return {"error": str(exc), "settings": {"small_tasks": flowcfg.DEFAULT_SMALL, "doc_channels": flowcfg.DEFAULT_CHANNELS},
-                    "master": False, "files": {}, "channels": [], "kinds": list(flowcfg.KINDS), "where": list(flowcfg.WHERE),
-                    "commit": list(flowcfg.COMMIT), "small_tasks": list(flowcfg.SMALL_TASKS), "doc_channels": list(flowcfg.CHANNEL_MODES),
-                    "channel_kinds": list(flowcfg.CHANNEL_KINDS), "channel_modes": list(flowcfg.CHANNEL_RW),
-                    "defaults": flowcfg.DEFAULT_PATHS, "files_name": flowcfg.FILES_NAME, "channels_name": flowcfg.CHANNELS_NAME}
+            base = flowcfg.defaults(self.root)
+            if self.defaults:
+                values = {}
+            else:
+                values = values if values is not None else compiler.config_values(self._argument(), self.root)
+            out = {"error": None, "settings": flowcfg.settings(values, self.root), "master": flowcfg.master_on(values, self.root),
+                   "files": base["files"] if self.defaults else flowcfg.load_policy(self.data_dir, self.root),
+                   "channels": [] if self.defaults else flowcfg.load_channels(self.data_dir), **self._flow_lists(base)}
+            if self.defaults:
+                out["entries"] = self._flow_entries()
+            else:
+                locked = sorted(manifest.flow_locked(self.root))
+                if locked:                         # only present when something is locked: the panel hides that control
+                    out["locked"] = locked
+            return out
+        except (flowcfg.FlowCfgError, compiler.CompileError, manifest.ManifestError) as exc:
+            return {"error": str(exc), "settings": {"small_tasks": "skip", "doc_channels": "configured"},
+                    "master": False, "files": {}, "channels": [], **self._flow_lists(None)}
+
+    @staticmethod
+    def _flow_lists(base: dict | None) -> dict:
+        return {"kinds": list(flowcfg.KINDS), "where": list(flowcfg.WHERE), "commit": list(flowcfg.COMMIT),
+                "small_tasks": list(flowcfg.SMALL_TASKS), "doc_channels": list(flowcfg.CHANNEL_MODES),
+                "channel_kinds": list(flowcfg.CHANNEL_KINDS), "channel_modes": list(flowcfg.CHANNEL_RW),
+                "defaults": {k: v["path"] for k, v in base["files"].items()} if base else {},
+                "files_name": flowcfg.FILES_NAME, "channels_name": flowcfg.CHANNELS_NAME}
+
+    def _flow_entries(self) -> dict:
+        """Defaults mode: {setting name: {id, title, description, default, editable}} of the flow-setting entries."""
+        found = {}
+        for ident, entry in manifest.light(self.root).items():
+            if entry.get("kind") == "flow-setting":
+                found[ident[len(manifest.FLOW_PREFIX):]] = {"id": ident, "title": entry.get("title", ident), "description": entry.get("description", ""),
+                                                            "default": entry["default"], "editable": entry.get("editable") is not False}
+        return found
 
     @staticmethod
     def _flow_payload(body: object) -> dict | None:
@@ -393,9 +458,9 @@ class Session:
         if not isinstance(flow, dict) or set(flow) - {"small_tasks", "doc_channels", "files", "channels"}:
             raise ApiError(400, "flow must be {small_tasks, doc_channels, files, channels}")
         problems = []
-        if flow.get("small_tasks", flowcfg.DEFAULT_SMALL) not in flowcfg.SMALL_TASKS:
+        if flow.get("small_tasks", flowcfg.SMALL_TASKS[0]) not in flowcfg.SMALL_TASKS:
             problems.append(f"flow.small_tasks must be one of {list(flowcfg.SMALL_TASKS)}")
-        if flow.get("doc_channels", flowcfg.DEFAULT_CHANNELS) not in flowcfg.CHANNEL_MODES:
+        if flow.get("doc_channels", flowcfg.CHANNEL_MODES[0]) not in flowcfg.CHANNEL_MODES:
             problems.append(f"flow.doc_channels must be one of {list(flowcfg.CHANNEL_MODES)}")
         if flow.get("files") is not None:
             problems += flowcfg.validate_policy({"files": flow["files"]}) if isinstance(flow["files"], dict) else ["flow.files must be an object"]
@@ -404,6 +469,25 @@ class Session:
         if problems:
             raise ApiError(422, "the Flow settings are not valid", problems)
         return flow
+
+    def _reject_locked_flow(self, flow: dict | None) -> None:
+        """422 for a Flow setting with `editable: false` that the save changes (a value equal to the saved one passes)."""
+        locked = manifest.flow_locked(self.root) if flow else set()
+        if not locked:
+            return
+        try:
+            now = self.flow_state()
+        except ApiError:
+            return
+        bad = []
+        for name in ("small_tasks", "doc_channels"):
+            if name in locked and name in flow and flow[name] != now["settings"][name]:
+                bad.append(f"flow setting '{name}' is not editable (editable: false in {manifest.PATH})")
+        for kind, value in (flow.get("files") or {}).items():
+            if f"files.{kind}" in locked and value != now["files"].get(kind):
+                bad.append(f"flow setting 'files.{kind}' is not editable (editable: false in {manifest.PATH})")
+        if bad:
+            raise ApiError(422, "the choice changes an entry that is not editable", bad)
 
     def _write_flow(self, flow: dict, data: dict) -> list[tuple[Path, str | None]]:
         """Put the Flow settings into the config `data` and write the two project files; returns (path, old text) to restore."""
@@ -505,6 +589,7 @@ class Session:
             raise ApiError(403, "this page edits the SocratexAI defaults; it never writes a project config")
         choice, acts, load, gload = self._read_payload(body)
         flow = self._flow_payload(body)
+        self._reject_locked_flow(flow)
         if not self.project_json.is_file():
             raise ApiError(409, f"project '{self.key}' has no local/projects/{self.key}/project.json; run `sox project init` first")
         check = self.preview(body)
@@ -579,6 +664,11 @@ class Session:
             path.unlink(missing_ok=True)
         else:
             compiler._atomic_write(path, old_text)
+
+
+def ext_default_enabled(root: Path | None) -> list[str]:
+    import extensions
+    return extensions.default_enabled(root)
 
 
 def ext_errors():

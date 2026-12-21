@@ -10,7 +10,6 @@
   },
   "when_to_use": "Design intelligence skill for building UI/UX",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "none",
     "note": "read-only reference, never loaded at session start"

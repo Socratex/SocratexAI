@@ -92,12 +92,27 @@ def test_every_shipped_manifest_passes_json_schema():
             jsonschema.validate(json.loads(path.read_text(encoding="utf-8")), schema)
 
 
+def name_default(name):
+    """The default of a shipped extension: its entry in defaults/configurator.json."""
+    import manifest
+    return manifest.option_defaults("extension", REPO)[name]
+
+
+def test_shipped_extension_files_carry_no_default():
+    """The default of a shipped extension lives in defaults/configurator.json only (spec phase 4); a private one keeps its own."""
+    import manifest
+    for name, meta in extensions.load_manifests(REPO).items():
+        if meta["_layer"] == "shipped":
+            assert "default_enabled" not in meta, name
+            assert isinstance(manifest.option_defaults("extension", REPO).get(name), bool), name
+
+
 def test_shipped_reference_packs_are_pinned_github_manifests():
     refs = extensions.load_manifests(REPO, kinds=("ref",))
     assert len(refs) == 15 and {"superpowers", "ecc", "anthropic-skills", "awesome-claude-skills"} <= set(refs)
     for m in refs.values():
         assert m["source"]["url"].startswith("https://github.com/") and len(m["source"]["commit"]) == 40
-        assert m["default_enabled"] is False and "install" not in m
+        assert name_default(m["name"]) is False and "install" not in m
 
 
 def test_shipped_local_skills_mods_and_plugins_are_seeded():
@@ -105,9 +120,9 @@ def test_shipped_local_skills_mods_and_plugins_are_seeded():
     for skill in ("spec", "memory-review", "skill-reflect", "token-efficient-code", "usage-optimize"):
         assert found[skill]["kind"] == "install" and "path" in found[skill]["source"]
     for skill in ("spec", "token-efficient-code"):  # only these add a startup line; the other internal skills are trimmed (no line)
-        assert found[skill]["default_enabled"]
+        assert name_default(skill)
     for skill in ("memory-review", "skill-reflect", "usage-optimize", "explain", "diagramize", "obsidian"):
-        assert not found[skill]["default_enabled"]
+        assert not name_default(skill)
     assert not {"status-map", "progress", "gpt-share-read"} & set(found)  # moved into packs/<name>/extension.json
     assert found["flow-panel"]["kind"] == "install" and found["codex"]["source"]["id"] == "codex@openai-codex"
     assert {"rtk", "ast-grep", "serena", "graphify", "toon", "repomix"} <= set(found)

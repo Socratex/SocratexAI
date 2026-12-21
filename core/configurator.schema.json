@@ -23,8 +23,9 @@
         "required": ["kind"],
         "additionalProperties": false,
         "properties": {
-          "kind": {"type": "string", "enum": ["rule", "action"]},
+          "kind": {"type": "string", "enum": ["rule", "action", "extension", "profile", "hook", "flow-setting"]},
           "source": {"type": "string"},
+          "mode": {"type": "string", "enum": ["switch", "toggle", "choice", "level"]},
           "default": {},
           "editable": {"type": "boolean"},
           "when": {"type": "string"},

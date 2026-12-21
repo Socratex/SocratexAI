@@ -10,7 +10,6 @@
   },
   "when_to_use": "Large agent harness: many agents, skills, commands, hooks; reference only, see docs/AUDIT-pstack-ecc.md",
   "status": "adopted",
-  "default_enabled": false,
   "context_cost": {
     "level": "none",
     "note": "read-only reference, never loaded at session start"

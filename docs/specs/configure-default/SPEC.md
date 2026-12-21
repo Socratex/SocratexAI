@@ -2,7 +2,7 @@
 type: spec
 title: "Configurator manifest and /sox configure-default"
 description: One JSON manifest describes the whole configurator page and the install step; configure-default edits its defaults; configure renders it and compiles the owner's choices.
-updated: 2026-12-20
+updated: 2026-12-21
 status: accepted
 ---
 
@@ -47,12 +47,14 @@ Resolution of a value: project config, then local overrides, then `default` in t
 8. Compile and install read the manifest: `sox compile` turns manifest plus choices into compiled files as today; `sox install` wires hooks and installs plugins and packs listed with `install` data. Both stay explicit commands (no side effects on Apply of `configure-default`).
 9. The manifest file is not guard-protected. Safety does not depend on it (decision above on hard locks).
 10. Phase 3, markers: a tracked marker is `<!-- rule: id -->`, plus `overrides=<id> mode=replace|append` where it is an override (a per-project fact of a project or group file, so it stays in the marker). `required`, `shared`, `switch`, `requires`, `conflicts` and `title` are fields of the manifest entry; the compiler and the page read them there (`rules.manifest_facts`). Entries of owner-private sources (`local/`, not tracked) are never in the manifest: their marker attributes still work as a fallback, and an id with a tracked entry ignores any such attribute in its marker, so one rule never has two sources. `sox manifest sync` seeds a new entry from the marker attributes once; the test "a tracked marker is the id only" then asks to strip them. Tests: every tracked marker id has an entry; tracked markers carry no moved attribute.
+11. Phase 4, options and flow settings: kinds `extension`, `profile`, `hook`, `flow-setting`. Ids carry the kind (`extension.spec`, `hook.guard`, `profile.gamedev`, `flow-setting.small_tasks`, `flow-setting.files.spec`) because a plain name may be a rule or action too. `default` is required and always stored (a switch has no built-in value; a flow file default is the object `{where, path, commit}`). `title` and `description` are seeded once by `sync` from the source and then owned by the entry (like rules); the row on the page reads them there. `editable: false` is enforced by the server (422 on an options or Flow save that changes the saved value) and by the config resolver (`core.resolve` restores the default and returns `notes`; `hookswitch.enabled` ignores a choice). Safety hooks (`switch: false` in `hooks.json`) are locked by code whatever the entry says. A pack stays outside (phase 5); machine-wide visual switches stay hidden in defaults mode (they are not manifest entries).
+12. What stays where. Deleted: `default_enabled` in shipped `modules/extensions/*.json` (the field stays allowed only in the owner's private `local/extensions`, which has no entry), the run-time default-on in `hookswitch`, `DEFAULT_SMALL`, `DEFAULT_CHANNELS`, `DEFAULT_PATHS` in `flowcfg`, the `default` annotations in `flow-files.schema.json`. Kept because they are structure, not defaults: the sequence of steps in `defaults/flow.json`, hook `event`, `wired`, `switch`, `locked` in `defaults/hooks.json` (phase 5 moves install data), the allowed values (`SMALL_TASKS`, `WHERE`, ...) in `flowcfg`. `manifest.FLOW_SEEDS` is read only by `sync` (to write a new entry) and by a bare checkout without a manifest; the same holds for the hook default `true` and the private extension field. Profile variants have no default entry (a variant is a project choice with no shared default).
 
 ## Phases (each shippable)
 1. Manifest, reader, validator, `manifest sync`; rule levels and actions move in (from `load-levels.json` and action metadata); `editable` enforced; `configure-default` and the `projects` field. `features.json` becomes the `tree` section.
 2. Titles, descriptions and tooltips move in (today derived from rule text and strings in the page).
 3. (done) Rule markers shrink to ids; `requires`, `conflicts`, `required` come from the manifest.
-4. Extensions, profiles, hooks and flow settings move in.
+4. (done) Extensions, profiles, hooks and flow settings move in.
 5. Install data: hooks, plugins, packs are installed from the manifest.
 
 ## Acceptance criteria (phase 1)

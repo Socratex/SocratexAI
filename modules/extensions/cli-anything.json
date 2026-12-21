@@ -9,7 +9,6 @@
   },
   "when_to_use": "A plugin that generates a CLI harness (JSON output, REPL, SKILL.md) for software with a codebase.",
   "status": "recommended",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

@@ -9,7 +9,6 @@
   },
   "when_to_use": "The main session keeps all context while fresh-context agents do the work (EGM plugin).",
   "status": "rejected",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"

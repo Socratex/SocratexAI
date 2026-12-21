@@ -238,7 +238,7 @@ function load(data) {
   S.gloadDirty = false;
   loadVisual(); loadOptions();
   S.flowDraft = JSON.parse(JSON.stringify(data.flow)); S.flowDirty = false; S.flowParts = new Set();
-  S.editable = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
+  S.editable = {}; S.optDefault = {}; S.flowDefault = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
   S.base = snapshot();
 }
 
@@ -263,11 +263,12 @@ function levelWith(r, seen) {
 const DEFAULTS = () => !!S.data && S.data.mode === "defaults";       // `sox configure --defaults`: edits the SocratexAI defaults, not a project
 const levelLocked = r => r.required || !r.inline || (r.editable === false && !DEFAULTS());   // a row that is not editable has no control
 // defaults mode: the `editable` flag of each entry is a draft of its own; Apply writes only the differences
-const editableNow = x => (S.editable && x.id in S.editable) ? S.editable[x.id] : x.editable !== false;
+const editKey = x => x.entry || x.id;                    // an option's manifest id (an extension and an action may share a plain name)
+const editableNow = x => (S.editable && editKey(x) in S.editable) ? S.editable[editKey(x)] : x.editable !== false;
 function editFlag(x) {
   return DEFAULTS() ? h("label", { class: "editflag", title: "🔒 Off: projects get no control for this entry and the server rejects a write." },
     h("input", { type: "checkbox", checked: editableNow(x), "aria-label": `Projects may change ${x.id}`,
-      onchange: e => { (S.editable ??= {})[x.id] = e.target.checked; changed(); } }), " editable") : null;
+      onchange: e => { (S.editable ??= {})[editKey(x)] = e.target.checked; changed(); } }), " editable") : null;
 }
 function defaultsEntries() {
   const out = {};
@@ -278,8 +279,11 @@ function defaultsEntries() {
     if (L.ids[r.id] !== undefined && L.ids[r.id] !== r.default_level) ent(r.id).default = L.ids[r.id];
   }
   for (const x of S.data.actions.all) if (S.actions.has(x.id) !== x.default) ent(x.id).default = S.actions.has(x.id);
+  for (const r of S.data.options.rows) if (r.entry && r.entry in S.optDefault && S.optDefault[r.entry] !== r.enabled) ent(r.entry).default = S.optDefault[r.entry];
+  for (const e of Object.values(S.data.flow.entries || {})) if (e.id in S.flowDefault && JSON.stringify(S.flowDefault[e.id]) !== JSON.stringify(e.default)) ent(e.id).default = S.flowDefault[e.id];
   for (const [id, v] of Object.entries(S.editable || {})) {
-    const row = S.data.items.find(i => i.id === id) || S.data.actions.all.find(i => i.id === id);
+    const row = S.data.items.find(i => i.id === id) || S.data.actions.all.find(i => i.id === id) || S.data.options.rows.find(i => i.entry === id) ||
+      Object.values(S.data.flow.entries || {}).find(e => e.id === id);
     if (row && (row.editable !== false) !== v) ent(id).editable = v;
   }
   return out;
@@ -563,6 +567,27 @@ function flowPanel() {
       h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.push({ name: "", kind: "folder", ref: "", mode: "read" }); }) }, "Add channel")));
   return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings"), settings, files, channels);
 }
+// defaults mode: the flow-setting entries (small tasks, documentation channels, where each pipeline file goes)
+function flowDefaultsPanel() {
+  const X = S.data.flow, E = X.entries || {};
+  if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
+  const cur = name => E[name].id in S.flowDefault ? S.flowDefault[E[name].id] : E[name].default;
+  const put = (name, v) => { S.flowDefault[E[name].id] = v; changed(); };
+  const sel = (values, current, label, pick) => { const el = h("select", { class: "level", "aria-label": label, onchange: e => pick(e.target.value) }, values.map(v => h("option", { value: v }, v))); el.value = current; return el; };
+  const simple = (name, values) => h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, E[name].title)),
+    h("td", { class: "lvl" }, sel(values, cur(name), E[name].title, v => put(name, v))), h("td", { class: "badges" }, editFlag(E[name])));
+  const fileRows = X.kinds.map(kind => {
+    const name = "files." + kind, e = cur(name), part = (key, v) => put(name, { ...cur(name), [key]: v });
+    return h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, kind)),
+      h("td", {}, sel(X.where, e.where, `Where ${kind} is written`, v => part("where", v))),
+      h("td", {}, h("input", { type: "text", value: e.path, size: 34, "aria-label": `Default path of ${kind}`, onchange: ev => part("path", ev.target.value.trim() || e.path) })),
+      h("td", {}, sel(X.commit, e.commit, `Commit policy of ${kind}`, v => part("commit", v))), h("td", { class: "badges" }, editFlag(E[name])));
+  });
+  return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings (defaults)"),
+    h("table", {}, h("tbody", {}, simple("small_tasks", X.small_tasks), simple("doc_channels", X.doc_channels))),
+    h("div", { class: "kind-title" }, "Pipeline files"),
+    h("table", {}, h("thead", {}, h("tr", {}, ["kind", "where", "path", "commit", ""].map(t => h("th", {}, t)))), h("tbody", {}, fileRows)));
+}
 function ruleRow(r) {
   const locked = levelLocked(r), on = isIn(r);
   const dormant = isDormant(r);
@@ -604,7 +629,7 @@ function ruleSub(child, part, parent) {
   return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
     rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`, true) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
-    child.id === "flow.mode" && !DEFAULTS() ? flowPanel() : null);
+    child.id === "flow.mode" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
 }
 function kindSub(parent, icon, title, summary, rows, rowFn) {
   return rows.length ? subBlock(parent + "/" + title, icon, title, summary, h("span", { class: "chip" }, String(rows.length)),
@@ -714,7 +739,20 @@ function variantPicker(r) {
     ["", ...r.variants].map(v => h("option", { value: v, selected: v === O.variants[r.id] }, v || "(none)")));
   return h("div", { class: "sub" }, "Variant: ", pick, r.variant_origin === "project" ? configBadge("The variant is set") : null);
 }
+// defaults mode: one row per extension, profile or hook with the default a project gets and the `editable` flag of its entry
+function defaultOptionRow(r) {
+  const on = r.entry in S.optDefault ? S.optDefault[r.entry] : r.enabled, hard = r.hard_locked;
+  const box = h("input", { type: "checkbox", checked: on, disabled: hard, "aria-label": `Default for ${r.kind} ${r.id}`,
+    title: hard ? r.locked : "📋 The value a project gets when it chose nothing.",
+    onchange: e => { S.optDefault[r.entry] = e.target.checked; changed(); } });
+  return h("tr", { class: (hard ? "locked " : "") + (on ? "" : "off"), "data-id": r.entry },
+    h("td", { class: "check" }, box),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id" + (r.kind === "hook" ? " mono" : ""), title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title))),
+    h("td", { class: "tok" }, on ? "on by default" : "off by default"),
+    h("td", { class: "badges" }, hard ? h("span", { class: "tag req", title: r.locked }, "owner only") : editFlag(r)));
+}
 function optionRow(r) {
+  if (DEFAULTS()) return defaultOptionRow(r);
   if (r.control === "install") return packRow(r);
   if (r.kind === "hook") return hookRow(r);
   const d = O.draft[rowKey(r)], on = d.enabled.has(r.id);
@@ -814,9 +852,9 @@ function render() {
   const main = document.getElementById("main");
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
-                          opts: DEFAULTS() ? [] : S.data.options.rows.filter(r => r.feature === id) });
+                          opts: S.data.options.rows.filter(r => r.feature === id) });
   const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
-  if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI is hidden in defaults mode
+  if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI (storage modes, machine-wide visual switches) is hidden in defaults mode
   main.replaceChildren(DEFAULTS() ? h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project") : null,
     h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();

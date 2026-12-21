@@ -368,20 +368,27 @@ def resolve(project_root: Path | str | None = None, root: Path | None = None) ->
     if base_extensions:
         sources.append(base_extensions[0])
         _merge(values, prov, {"extensions": base_extensions[1]}, "defaults", base_extensions[0]["file"], "")
+    base_profiles = _profile_base(root)
+    if base_profiles:
+        _merge(values, prov, {"profiles": base_profiles}, "defaults", "defaults/configurator.json", "")
     for layer, data in loaded:
         sources.append({"layer": layer["name"], "file": str(layer["path"]), "sha256": file_hash(layer["path"])})
         _merge(values, prov, data, layer["name"], str(layer["path"]), "")
+    notes = _enforce_locked(values, root)
     errors = validate(values, _schema(), "$")
     errors += _unknown_extensions(values, root)
     if errors:
         raise ConfigError("resolved config: " + "; ".join(errors))
     relaxed, unusable = _relaxed_rules(values, prov, Path(root) if root else ROOT)
-    return {"values": values, "provenance": prov, "sources": sources,
-            "safety": {"relaxed": relaxed, "errors": safety_errors + unusable}}
+    result = {"values": values, "provenance": prov, "sources": sources,
+              "safety": {"relaxed": relaxed, "errors": safety_errors + unusable}}
+    if notes:
+        result["notes"] = notes
+    return result
 
 
 def _extension_base(root: Path | None) -> tuple[dict, list[str]] | None:
-    """The lowest `extensions` value: every manifest with default_enabled (None when the root has no manifests)."""
+    """The lowest `extensions` value: every extension with default true in defaults/configurator.json (None when the root has no manifests)."""
     import extensions
     root = Path(root) if root else ROOT
     if not extensions.has_manifests(root):
@@ -389,6 +396,53 @@ def _extension_base(root: Path | None) -> tuple[dict, list[str]] | None:
     names = extensions.default_enabled(root)
     fingerprint = extensions.fingerprint(root)
     return (fingerprint, names) if names and fingerprint else None
+
+
+def _profile_base(root: Path | None) -> list[str]:
+    """The lowest `profiles` value: the profile entries of defaults/configurator.json with default true."""
+    import manifest
+    try:
+        return sorted(n for n, on in manifest.option_defaults("profile", root).items() if on)
+    except manifest.ManifestError:
+        return []
+
+
+def _enforce_locked(values: dict, root: Path | None) -> list[str]:
+    """An option or flow setting whose manifest entry says `editable: false` keeps its default: a choice of a layer is ignored
+    and reported (like a locked rule in the compiler). Returns one note per ignored choice."""
+    import manifest
+    notes: list[str] = []
+    try:
+        for kind, key in (("extension", "extensions"), ("profile", "profiles")):
+            locked = manifest.option_locked(kind, root)
+            if not locked:
+                continue
+            chosen, defaults = list(values.get(key, [])), manifest.option_defaults(kind, root)
+            before = list(chosen)
+            for name in sorted(locked):
+                want = defaults.get(name, False)
+                if want and name not in chosen:
+                    chosen.append(name)
+                elif not want and name in chosen:
+                    chosen.remove(name)
+                else:
+                    continue
+                notes.append(f"ignored the choice for {kind} '{name}': it is not editable (defaults/configurator.json)")
+            if chosen != before:
+                values[key] = chosen
+        hooks = values.get("hooks")
+        for name in sorted(manifest.option_locked("hook", root)):
+            if isinstance(hooks, dict) and name in hooks:
+                del hooks[name]
+                notes.append(f"ignored the choice for hook '{name}': it is not editable (defaults/configurator.json)")
+        flow, defaults = values.get("flow"), manifest.flow_defaults(root)
+        for name in sorted(manifest.flow_locked(root) & {"small_tasks", "doc_channels"}):
+            if isinstance(flow, dict) and name in flow and flow[name] != defaults[name]:
+                flow[name] = defaults[name]
+                notes.append(f"ignored the choice for flow setting '{name}': it is not editable (defaults/configurator.json)")
+    except manifest.ManifestError:
+        pass                                               # a broken manifest is reported by the commands that read it whole
+    return notes
 
 
 def _unknown_extensions(values: dict, root: Path | None) -> list[str]:

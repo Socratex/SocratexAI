@@ -19,7 +19,24 @@ ROOT = Path(__file__).resolve().parents[1]
 PATH = "defaults/configurator.json"
 SCHEMA = "socratex-configurator/v1"
 SCHEMA_FILE = Path(__file__).resolve().parent / "configurator.schema.json"
-KINDS = ("rule", "action")
+KINDS = ("rule", "action", "extension", "profile", "hook", "flow-setting")
+OPTION_KINDS = ("extension", "profile", "hook")   # a switch each: `default` (true/false) is required, there is no built-in value
+FLOW_PREFIX = "flow-setting."
+FLOW_FILES = "files."
+# What `sync` writes into a NEW flow-setting entry, and what a bare checkout (no manifest) uses. Never read while the manifest
+# has the entry: the manifest owns the default (spec phase 4). Choices and validation stay in core/flowcfg.py.
+FLOW_SEEDS = {
+    "small_tasks": ("Small tasks", "What Flow does with a small task: skip, ask, run or lite.", "skip"),
+    "doc_channels": ("Documentation channels", "Where Flow reads and writes documentation: a configured list or found by the agent.", "configured"),
+    "files.intention": ("Intention file", "Where the intention file goes.",
+                        {"where": "repo", "path": "docs/tasks/_intentions/{date}_{name}/INTENTION.md", "commit": "ask"}),
+    "files.summary": ("Summary file", "Where the summary file goes.",
+                      {"where": "repo", "path": "docs/tasks/_intentions/{date}_{name}/SUMMARY.md", "commit": "ask"}),
+    "files.task-intention": ("Task intention file", "Where the intention file of a task goes.",
+                             {"where": "repo", "path": "docs/tasks/{date}_{name}/INTENTION.md", "commit": "ask"}),
+    "files.spec": ("Spec file", "Where the spec file goes.", {"where": "repo", "path": "docs/tasks/{date}_{name}/SPEC.md", "commit": "ask"}),
+    "files.plan": ("Plan file", "Where the plan file goes.", {"where": "repo", "path": "docs/tasks/{date}_{name}/PLAN.md", "commit": "ask"}),
+}
 LEVELS = ("always", "on-demand", "off")
 TEXT_KEYS = ("title", "description", "tooltip")     # hand-edited text of an entry (UCE style); `sync` only fills missing ones
 EDITED_KEYS = ("default", "editable")          # the only fields `configure --defaults` may write
@@ -75,6 +92,11 @@ def _checkable(source: str) -> bool:
     return bool(source) and not source.startswith("(") and not source.startswith(PRIVATE_PREFIX)
 
 
+def entry_id(kind: str, name: str) -> str:
+    """The manifest id of an option or flow setting: plain names (an extension `spec`, an action `spec`) would collide."""
+    return f"{FLOW_PREFIX}{name}" if kind == "flow-setting" else f"{kind}.{name}"
+
+
 def _problems(data: object, base: Path, check_sources: bool) -> list[str]:
     import core
     if not isinstance(data, dict):
@@ -93,13 +115,38 @@ def _problems(data: object, base: Path, check_sources: bool) -> list[str]:
         if entry["kind"] == "action" and "default" in entry and not isinstance(entry["default"], bool):
             out.append(f"entry '{ident}': an action default must be true or false")
         source = entry.get("source", "")
-        if check_sources and _checkable(source) and not (base / source).is_file():
+        if check_sources and _checkable(source) and not (base / source).exists():
             out.append(f"entry '{ident}': source '{source}' does not exist")
+        out += _option_problems(ident, entry)
         if entry["kind"] == "rule" and source:
             other = claimed.setdefault(ident, source)
             if other != source:
                 out.append(f"entry '{ident}' is claimed by two sources")
     return out
+
+
+def _option_problems(ident: str, entry: dict) -> list[str]:
+    kind = entry["kind"]
+    if kind in OPTION_KINDS:
+        if not ident.startswith(kind + "."):
+            return [f"entry '{ident}': the id of a {kind} starts with '{kind}.'"]
+        return [] if isinstance(entry.get("default"), bool) else [f"entry '{ident}': default must be true or false (there is no built-in value)"]
+    if kind != "flow-setting":
+        return []
+    import flowcfg
+    name = ident[len(FLOW_PREFIX):] if ident.startswith(FLOW_PREFIX) else ""
+    if name not in FLOW_SEEDS:
+        return [f"entry '{ident}': unknown flow setting"]
+    value = entry.get("default")
+    if name == "small_tasks":
+        ok = value in flowcfg.SMALL_TASKS
+    elif name == "doc_channels":
+        ok = value in flowcfg.CHANNEL_MODES
+    else:
+        kind_name = name[len(FLOW_FILES):]
+        ok = isinstance(value, dict) and set(value) == {"where", "path", "commit"} and \
+            not flowcfg.validate_policy({"files": {kind_name: value}}, ident)
+    return [] if ok else [f"entry '{ident}': bad default {value!r}"]
 
 
 def load(root: Path | None = None, check_sources: bool = True) -> dict:
@@ -138,6 +185,63 @@ def action_entries(root: Path | None = None) -> dict[str, dict]:
     if not exists(root):
         raise ManifestError(f"{PATH} is missing")
     return {i: e for i, e in load(root, check_sources=False)["entries"].items() if e["kind"] == "action"}
+
+
+_LIGHT: dict = {}
+
+
+def light(root: Path | None = None) -> dict:
+    """{id: entry} parsed without the schema check, cached by file stamp: for run-time reads (hooks, config resolution) that must
+    stay cheap. A bare checkout (no manifest) has none; a broken file raises ManifestError (callers decide to fail open)."""
+    target = path(root)
+    try:
+        stat = target.stat()
+    except OSError:
+        return {}
+    key = (str(target), stat.st_mtime_ns, stat.st_size)
+    if _LIGHT.get("key") != key:
+        data = parse(target.read_text(encoding="utf-8"))
+        entries = data.get("entries") if isinstance(data, dict) else None
+        if not isinstance(entries, dict):
+            raise ManifestError(f"{PATH}: no entries")
+        _LIGHT.update(key=key, entries=entries)
+    return _LIGHT["entries"]
+
+
+def option_entries(kind: str, root: Path | None = None) -> dict[str, dict]:
+    """{name: entry} of one option kind (extension, profile, hook)."""
+    prefix = kind + "."
+    return {i[len(prefix):]: e for i, e in light(root).items() if e.get("kind") == kind and i.startswith(prefix)}
+
+
+def option_defaults(kind: str, root: Path | None = None) -> dict[str, bool]:
+    return {n: bool(e["default"]) for n, e in option_entries(kind, root).items() if isinstance(e.get("default"), bool)}
+
+
+def option_locked(kind: str, root: Path | None = None) -> set[str]:
+    return {n for n, e in option_entries(kind, root).items() if e.get("editable") is False}
+
+
+def flow_defaults(root: Path | None = None) -> dict:
+    """{small_tasks, doc_channels, files: {kind: {where, path, commit}}} from the flow-setting entries; a setting without an entry
+    (bare checkout) takes its seed."""
+    entries = light(root)
+
+    def value(name: str) -> object:
+        entry = entries.get(FLOW_PREFIX + name)
+        return entry["default"] if entry and "default" in entry else FLOW_SEEDS[name][2]
+    files = {n[len(FLOW_FILES):]: dict(value(n)) for n in FLOW_SEEDS if n.startswith(FLOW_FILES)}
+    return {"small_tasks": value("small_tasks"), "doc_channels": value("doc_channels"), "files": files}
+
+
+def flow_locked(root: Path | None = None) -> set[str]:
+    """Flow setting names (`small_tasks`, `doc_channels`, `files.spec`) whose entry says `editable: false`."""
+    return {i[len(FLOW_PREFIX):] for i, e in light(root).items() if e.get("kind") == "flow-setting" and e.get("editable") is False}
+
+
+def option_texts(root: Path | None = None) -> dict[str, dict]:
+    """{entry id: {title, description}} of the option entries (what the page shows)."""
+    return {i: {k: e[k] for k in TEXT_KEYS if k in e} for i, e in light(root).items() if e.get("kind") in OPTION_KINDS}
 
 
 # ---------- sync ----------
@@ -222,6 +326,34 @@ def source_actions(root: Path | None = None) -> dict[str, str]:
     return {name: info["file"] for name, info in actions.discover(root).items()}
 
 
+def source_options(root: Path | None = None) -> dict[str, dict]:
+    """{entry id: seed entry} of every tracked extension, profile, hook and flow setting the sources have. The seed holds the value
+    the sources give today (`default_enabled` of a shipped extension file, a hook's switch, the flow seeds); `sync` writes it once."""
+    import extensions as ext
+    import hookswitch
+    import options
+    base = _base(root)
+    out: dict[str, dict] = {}
+    for name, meta in ext.load_manifests(root).items():
+        if meta["_layer"] != "shipped":
+            continue                                           # the owner's own manifests are private: no entry
+        rel = Path(meta["_file"]).resolve().relative_to(base.resolve()).as_posix()
+        out[entry_id("extension", name)] = {"kind": "extension", "source": rel, "mode": "toggle", "title": name,
+                                            "description": meta["when_to_use"], "default": bool(meta.get("default_enabled", False))}
+    for name, meta in options.profiles(root).items():
+        out[entry_id("profile", name)] = {"kind": "profile", "source": f"modules/profiles/{name}", "mode": "toggle", "title": name,
+                                          "description": meta["summary"], "default": False}
+    for meta in hookswitch.inventory(root):
+        seed = {"kind": "hook", "source": hookswitch.PATH, "mode": "switch", "title": meta["name"], "description": meta["summary"], "default": True}
+        if not meta["switch"]:
+            seed["editable"] = False                            # the safety layer; the code locks it whatever this says
+        out[entry_id("hook", meta["name"])] = seed
+    for name, (title, description, default) in FLOW_SEEDS.items():
+        out[entry_id("flow-setting", name)] = {"kind": "flow-setting", "source": "(config) flow", "mode": "choice", "title": title,
+                                               "description": description, "default": default}
+    return out
+
+
 def sync(root: Path | None = None, write: bool = True) -> dict:
     """Append an entry for every rule and skill the sources have and the manifest lacks (no values, so the built-in default
     applies). Never changes or deletes an existing entry. Returns {added, orphans, written}; orphans are entries whose
@@ -230,6 +362,15 @@ def sync(root: Path | None = None, write: bool = True) -> dict:
     entries = data["entries"]
     wanted = {**{i: ("rule", s) for i, s in source_rules(root).items()}, **{i: ("action", s) for i, s in source_actions(root).items()}}
     added = []
+    options_wanted = source_options(root)
+    for ident, seed in options_wanted.items():
+        if ident not in entries:
+            entries[ident] = seed
+            added.append(ident)
+        else:                                          # fill missing texts only
+            for key in ("title", "description"):
+                if key not in entries[ident] and seed.get(key):
+                    entries[ident][key] = seed[key]
     info = source_info(root)
     facts = source_facts(root)
     for ident, (kind, source) in wanted.items():
@@ -246,8 +387,9 @@ def sync(root: Path | None = None, write: bool = True) -> dict:
     orphans = []
     for ident, entry in entries.items():
         source = entry.get("source", "")
-        gone = _checkable(source) and not (base / source).is_file()
-        stale = entry["kind"] == "rule" and ident not in wanted and not str(source).startswith(PRIVATE_PREFIX) and source
+        gone = _checkable(source) and not (base / source).exists()
+        stale = (entry["kind"] == "rule" and ident not in wanted and not str(source).startswith(PRIVATE_PREFIX) and source) or \
+            (entry["kind"] in OPTION_KINDS + ("flow-setting",) and ident not in options_wanted)
         if gone or stale:
             orphans.append(ident)
     text = dumps(data)
@@ -261,7 +403,7 @@ def sync(root: Path | None = None, write: bool = True) -> dict:
 def unregistered(root: Path | None = None) -> list[str]:
     """Ids found in the sources that have no entry (a test fails on a non-empty list)."""
     entries = load(root, check_sources=False)["entries"]
-    wanted = set(source_rules(root)) | set(source_actions(root))
+    wanted = set(source_rules(root)) | set(source_actions(root)) | set(source_options(root))
     return sorted(wanted - set(entries))
 
 
@@ -291,10 +433,17 @@ def apply_defaults(root: Path | None, changes: dict, expect_hash: str, hard_lock
             continue
         if ident in hard_locked and change.get("default", entry.get("default")) not in (None, "always", True):
             problems.append(f"{ident}: this entry is locked by the code (required)")
-        if "default" in change and change["default"] is not None:
-            ok = change["default"] in LEVELS if entry["kind"] == "rule" else isinstance(change["default"], bool)
-            if not ok:
-                problems.append(f"{ident}: bad default {change['default']!r}")
+        if "default" in change and change["default"] is None and (entry["kind"] in OPTION_KINDS or entry["kind"] == "flow-setting"):
+            problems.append(f"{ident}: this entry has no built-in value; give a default")
+        elif "default" in change and change["default"] is not None:
+            if entry["kind"] in OPTION_KINDS + ("flow-setting",):
+                problems += _option_problems(ident, {**entry, "default": change["default"]})
+                if entry["kind"] == "extension" and change["default"] is True and _extension_kind(ident, root) == "ref":
+                    problems.append(f"{ident}: a reference pack is never enabled by default")
+            else:
+                ok = change["default"] in LEVELS if entry["kind"] == "rule" else isinstance(change["default"], bool)
+                if not ok:
+                    problems.append(f"{ident}: bad default {change['default']!r}")
         if "editable" in change and not isinstance(change["editable"], bool):
             problems.append(f"{ident}: editable must be true or false")
     if problems:
@@ -303,7 +452,9 @@ def apply_defaults(root: Path | None, changes: dict, expect_hash: str, hard_lock
     for ident, change in changes.items():
         entry = entries[ident]
         before = dict(entry)
-        if "default" in change:
+        if "default" in change and entry["kind"] in OPTION_KINDS + ("flow-setting",):
+            entry["default"] = change["default"]                # no built-in value to compare with: the default is always stored
+        elif "default" in change:
             if change["default"] is None or change["default"] == _builtin(ident, entry, root):
                 entry.pop("default", None)
             else:
@@ -326,6 +477,12 @@ def apply_defaults(root: Path | None, changes: dict, expect_hash: str, hard_lock
         tmp.write_text(new_text, encoding="utf-8", newline="\n")
         tmp.replace(target)
     return {"changed": touched, "backup": str(backup) if backup else None}
+
+
+def _extension_kind(ident: str, root: Path | None) -> str:
+    import extensions as ext
+    name = ident.split(".", 1)[1]
+    return ext.load_manifests(root).get(name, {}).get("kind", "")
 
 
 def _builtin(ident: str, entry: dict, root: Path | None) -> object:

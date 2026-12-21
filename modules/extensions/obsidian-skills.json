@@ -9,7 +9,6 @@
   },
   "when_to_use": "Skills for working with Obsidian vaults.",
   "status": "recommended",
-  "default_enabled": false,
   "context_cost": {
     "level": "unknown",
     "note": "not measured"
