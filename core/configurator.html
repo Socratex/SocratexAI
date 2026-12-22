@@ -116,7 +116,12 @@ tr.err td { box-shadow: inset 3px 0 0 var(--bad); }
 .opt-line { display: flex; gap: var(--gap); align-items: center; padding: var(--cell-y) 8px; flex-wrap: wrap; }
 .feature-note { color: var(--muted); font-size: 13px; margin: 2px 2px 8px; }
 .errmsg { color: var(--bad); font-size: 12.5px; margin-top: 2px; }
-input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+/* a small green check instead of the loud native box */
+input[type=checkbox] { appearance: none; width: 13px; height: 13px; margin: 0; vertical-align: middle; display: inline-grid; place-content: center; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+input[type=checkbox]:checked { border-color: transparent; }
+input[type=checkbox]:checked::after { content: "\2713"; color: var(--ok); font-size: 14px; font-weight: 700; line-height: 1; }
+input[type=checkbox]:not(:checked) { border-color: var(--muted); }
+input[type=checkbox]:disabled { cursor: not-allowed; opacity: .5; }
 .note { color: var(--muted); padding: var(--cell-y) 8px; font-size: 12.5px; }
 .stale { opacity: .6; }
 .level-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
