@@ -35,7 +35,7 @@ python3 "$SOCRATEX_HOME/core/sox" configure [--project <katalog>] [--no-open] [-
 - Wskaźnik limitu hooka jest informacyjny: od fazy 3a część projektowa idzie przez `CLAUDE.local.md` bez limitu.
 
 ## Tabs
-Spec: `docs/specs/configurator-presets/SPEC.md`. Tabs GLOBAL, PRESET: <name>, PROJECT edit one layer each; `--defaults` mode has no tabs (two dividers, as before).
+Spec: `docs/specs/configurator-presets/SPEC.md`. Tabs GLOBAL, PRESET, PROJECT edit one layer each; `--defaults` mode has no tabs (two dividers, as before).
 
 - PRESET: selector, `+ new` (copy of the shown one), Rename, set as default (star), Delete (refused for SocratexAI, the starred and used presets). Bottom section "Preset info": projects using it, their override counts, new preset from a project. Lists only what a preset can set.
 - SocratexAI preset: the repo defaults. Editable only when the configurator was opened in the SocratexAI project; saving writes the manifest and flow defaults and recompiles everything (no "Set default" button). View only elsewhere.
