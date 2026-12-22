@@ -411,9 +411,14 @@ function changed() {
   previewTimer = setTimeout(refreshPreview, 200);
   render();
 }
+let previewSeq = 0;                  // an answer for a draft that was changed or cancelled since is dropped
 async function refreshPreview() {
-  try { S.preview = await api("/api/preview", body()); }
-  catch (e) { S.preview = { ok: false, errors: [e.message, ...(e.details || [])] }; }
+  const seq = ++previewSeq;
+  let preview;
+  try { preview = await api("/api/preview", body()); }
+  catch (e) { preview = { ok: false, errors: [e.message, ...(e.details || [])] }; }
+  if (seq !== previewSeq) return;
+  S.preview = preview;
   S.previewing = false; renderHeader(); renderBanners();
   updateSave();
 }
@@ -500,6 +505,11 @@ function renderFooter() {
     stat("always on", String(f.always), "📌 Features with a rule in every session."),
     stat("on demand", String(f.demand), "📎 Features whose rules are read when needed."),
     stat("always loaded", ok ? `~${fmt(pv.total_tokens)} tok` : "?", "📌 Tokens in every session.\n🌐 Global plus project."));
+}
+// Cancel: back to what was loaded. No server call, so it works after the server has stopped too.
+function discard() {
+  clearTimeout(previewTimer); previewSeq++; S.previewing = false; S.serverRowErrors = {}; S.saveResult = null;
+  load(S.data); render();
 }
 // Footer buttons. Both only change the draft; nothing is written until Save.
 function allOff(wide) { setLevelIds(S.data.items.filter(r => r.inline && (r.scope === "global") === wide), "off"); }
@@ -1248,7 +1258,7 @@ async function start() {
   item("alloff-global", () => allOff(true)); item("alloff-project", () => allOff(false));
   item("default-global", () => toDefaults(true)); item("default-project", () => toDefaults(false));
   document.getElementById("reload").onclick = async () => {
-    if (await confirmDialog("Discard changes?", "Drops every unsaved change and reloads the saved configuration.", "Discard")) { load(await api("/api/state")); render(); }
+    if (await confirmDialog("Discard changes?", "Goes back to the saved settings. Nothing is written.", "Discard")) discard();
   };
   document.getElementById("collapse").onclick = e => {
     const body = document.getElementById("head-body"), open = body.hidden;
