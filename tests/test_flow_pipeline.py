@@ -83,13 +83,24 @@ def test_rule_index_is_valid():
 def test_load_levels_cover_every_flow_rule():
     ids = manifest.rule_levels(REPO)["ids"]
     assert {i for i in ids if i.startswith("flow.")} == set(flow_ids())
-    assert ids["flow.master"] == "off" and all(v == "on-demand" for k, v in ids.items() if k.startswith("flow.") and k != "flow.master")
+    assert ids["flow.master"] == "on-demand" and all(v == "on-demand" for k, v in ids.items() if k.startswith("flow.") and k != "flow.master")
 
 
 # ---------- compiled output ----------
 
+def test_master_on_demand_is_one_short_note_without_the_steps(flow_root):
+    repo = make_project(flow_root)
+    project_config(flow_root, {"compile": {"load": {"ids": {"flow.translator": "off"}}}})
+    text = compiled_text(flow_root, repo)
+    assert "Flow (on demand)" in text and "ask the owner whether to run Flow" in text
+    assert "Steps switched off here: translator." in text
+    assert "Flow settings" not in text and "flow.documentation-inject" not in text and "PRE-INTENTION" not in text
+    assert not step_file(flow_root, repo, "flow.spec-file").exists()
+
+
 def test_master_off_compiles_no_flow_text(flow_root):
     repo = make_project(flow_root)
+    project_config(flow_root, {"compile": {"load": {"ids": {"flow.master": "off"}}}})
     text = compiled_text(flow_root, repo)
     assert "Flow settings" not in text and "PRE-INTENTION" not in text and "Flow (master switch)" not in text
 
@@ -263,9 +274,9 @@ def test_state_lists_the_flow_branch_with_its_switches(flow_root):
     branch = next(t for t in state["features"] if t["id"] == "flow")
     assert [c["id"] for c in branch["children"]] == ["flow.mode", "flow.intake", "flow.design", "flow.spec", "flow.build", "flow.review", "flow.close"]
     rows = {r["id"]: r for r in state["items"] if r["id"].startswith("flow.")}
-    assert rows["flow.master"]["feature"] == "flow.mode" and rows["flow.master"]["switch"] and rows["flow.master"]["level"] == "off"
+    assert rows["flow.master"]["feature"] == "flow.mode" and rows["flow.master"]["switch"] and rows["flow.master"]["level"] == "on-demand"
     assert rows["flow.design-roi"]["feature"] == "flow.design" and rows["flow.review-style"]["feature"] == "flow.review"
-    assert rows["flow.translator"]["level"] == "off"                       # forced off behind the master
+    assert rows["flow.translator"]["level"] == "on-demand"                 # configurable while Flow is only offered
     assert state["flow"]["settings"] == {"small_tasks": "skip", "doc_channels": "configured"} and state["flow"]["master"] is False
     assert not any(r["id"] == "(config) flow" for r in state["items"])
 

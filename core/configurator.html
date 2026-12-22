@@ -679,8 +679,12 @@ function subBlock(key, icon, title, summary, head, ...body) {
     h("span", { class: "title" }, `${icon} ${title}`.trim()), h("span", { class: "grow" }), head), ...body);
 }
 function masterSwitch(r) {
-  return levelSelect(levelOf(r), "Flow on or off", false,
-    v => setLevel([r], "ids", r.id, v === "always" && r.default_level !== "off" ? r.default_level : v), false, true);
+  const tips = { "always": "✅ Always on.\n🚀 Every non-trivial task runs the pipeline.",
+                 "on-demand": "💤 On demand.\n❓ A big task: the agent asks first.\n📉 One short note in context.",
+                 "off": "🚫 Turned off.\n▶️ Only /sox flow starts it." };
+  const box = levelSelect(levelOf(r), "Flow mode", false, v => setLevel([r], "ids", r.id, v));
+  ["always", "on-demand", "off"].forEach(v => { const b = box.querySelector("button.seg." + v); if (b) b.title = tips[v]; });
+  return box;
 }
 function ruleSub(child, part, parent) {
   const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
@@ -744,7 +748,7 @@ function featureSection(top, partOf) {
   const hooks = opts.filter(r => r.kind === "hook");
   const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
   return det(top.title, false,
-    h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Switch turns the whole pipeline on or off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
+    h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Always. On demand. Off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
       master ? flowCount(rules.filter(r => r !== master)) : null,
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
       master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),

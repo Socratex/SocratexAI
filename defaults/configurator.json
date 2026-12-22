@@ -1336,7 +1336,7 @@
     "flow.master": {
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
-      "default": "off",
+      "default": "on-demand",
       "title": "Flow: run the pipeline on non-trivial tasks",
       "description": "On: a non-trivial task goes through the steps below in order. Each step has its own rule (listed in the on-demand index): read it when you reach the step. A step that...",
       "tooltip": "📜 On: a non-trivial task goes through the steps below in order. Each step has its own rule (listed in the on-demand index): read it when you reach the step. A step that...",
@@ -2338,7 +2338,7 @@
         "profil pracy",
         "ankieta intencja spec plan implementacja review"
       ],
-      "trigger": "the owner asks for the full gated way of working, or the Flow master switch is on and the task is non-trivial"
+      "trigger": "the owner asks for the full gated way of working, or Flow is always on and the task is non-trivial"
     },
     "memory-review": {
       "kind": "action",

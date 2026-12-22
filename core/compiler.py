@@ -404,6 +404,25 @@ def _switch_off_dependents(items: list[dict]) -> None:
                 item["level"], changed = "off", True
 
 
+FLOW_ADVICE = ("# 🧭 Flow (on demand)\n"
+               "- A big task (over about an hour, or touching architecture, data, saves, payments or auth): before starting, ask the "
+               "owner whether to run Flow for it. Yes: `/sox flow`. Never start it unasked. Smaller tasks: just do them.")
+
+
+def flow_advice(items: list[dict]) -> list[dict]:
+    """flow.master at on-demand: the pipeline stays out of the context and one short always-loaded note makes the agent offer it."""
+    master = next((i for i in items if i.get("id") == "flow.master" and i["level"] == "on-demand"), None)
+    if not master:
+        return items
+    steps = [i for i in items if i is not master and str(i.get("id", "")).startswith("flow.")]
+    skipped = [i["id"].removeprefix("flow.") for i in steps if i["level"] == "off"]
+    text = FLOW_ADVICE + (f"\n- Steps switched off here: {', '.join(skipped)}." if skipped else "")
+    for item in steps:
+        item["level"] = "off"
+    master.update(level="always", text=text)
+    return items
+
+
 def _item_title(item: dict) -> str:
     """A short title: the marker title, else the first line of the text that is not a quote; a whole file uses its description."""
     atom = item.get("atom")
@@ -738,6 +757,7 @@ def compile_project(project: str, root: Path | None = None, force: bool = False,
     wide = leveled_global(root, rules, global_load_override, builtin)
     items = apply_levels(select_items(everything, rules), load if load is not None else load_from_values(values), "project",
                          {i["id"] for i in wide if "id" in i}, builtin)
+    items = flow_advice(items)
     notes = list(dict.fromkeys(builtin["notes"]))
     text = render_project(key, items, str(folder / "rules"))
     digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))

@@ -61,7 +61,7 @@ def settings(values: dict, root: Path | None = None) -> dict:
 
 
 def master_on(values: dict, root: Path | None = None) -> bool:
-    """Whether flow.master is not off: its own id in the config, else the built-in table. Groups and layers never switch it."""
+    """Whether flow.master is always on: its own id in the config, else the built-in table. Groups and layers never switch it."""
     load = ((values.get("compile") or {}).get("load")) or {}
     level = (load.get("ids") or {}).get(MASTER)
     try:
@@ -69,8 +69,8 @@ def master_on(values: dict, root: Path | None = None) -> bool:
     except manifest.ManifestError:
         table = {"ids": {}, "locked": []}
     if level and MASTER not in table["locked"]:          # a choice for a not editable master is ignored
-        return level != "off"
-    return table["ids"].get(MASTER, "off") != "off"
+        return level == "always"
+    return table["ids"].get(MASTER, "off") == "always"
 
 
 # ---------- the two project files ----------
