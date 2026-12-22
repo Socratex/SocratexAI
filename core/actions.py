@@ -22,7 +22,7 @@ HOME = "SocratexAI"                              # the project whose repo folder
 INDEX_PATH = "state/actions-index.json"
 SELF = "sox"                                   # the skill that serves the registry is never an action itself
 SPECIAL = {"list": ("list", "ls", "actions", "lista", "pokaz akcje"),
-           "configure": ("configure", "config", "konfiguruj", "konfigurator")}
+           "configure": ("configure", "setup", "config", "konfiguruj", "konfigurator")}
 ID_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 EXIT = {"ok": 0, "special": 0, "unknown": 2, "ambiguous": 3, "disabled": 4}
 
