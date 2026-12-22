@@ -3,7 +3,7 @@ type: spec
 title: "Konfigurator: presety i trzy zakładki"
 description: GLOBAL, PRESET i PROJECT w jednym widoku; presety to własne preferencje użytkownika, projekt nadpisuje wybrany preset.
 updated: 2026-12-22
-status: draft
+status: accepted
 ---
 
 # Konfigurator: presety i trzy zakładki
