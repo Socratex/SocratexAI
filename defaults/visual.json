@@ -9,7 +9,7 @@
       "plugin_id": "lot-map@sox-local",
       "settings_key": "enabledPlugins[\"lot-map@sox-local\"]; pluginConfigs[\"lot-map@sox-local\"]",
       "stack_name": "lot-map",
-      "default": true,
+      "default": false,
       "description": "Live map of what Claude does (tool calls, agents, hooks), stacked above Flow in the side pane. Switching it off also drops its pluginConfigs entry (guardedHooks) and its place in the side-stack order.",
       "depends": [{"id": "side_stack", "why": "only needed to stack several panels in one pane"}],
       "install": ["sox pack install panel-stack --yes"]
@@ -43,7 +43,7 @@
       "kind": "plugin",
       "plugin_id": "side-stack@sox-local",
       "settings_key": "enabledPlugins[\"side-stack@sox-local\"]",
-      "default": true,
+      "default": false,
       "description": "Puts several side panels (Work map, Flow) into one pane. Needed only to stack panels; it is not needed for a single panel.",
       "depends": [],
       "install": ["sox pack install panel-stack --yes"]
