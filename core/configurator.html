@@ -163,8 +163,6 @@ tr[data-id]:hover .cost, tr[data-id]:hover .tag.glob, tr[data-id]:focus-within .
 .level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--line); color: var(--ink); }
 tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
 details > table.loose { margin-left: var(--indent-sub); display: block; overflow-x: auto; }
-.bare { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--sec); border-radius: 8px; margin-bottom: 6px; overflow-x: auto; }
-.bare tr:first-child td { border-top: 0; }
 </style>
 </head>
 <body>
@@ -669,13 +667,15 @@ function kindSub(parent, icon, title, summary, rows, rowFn) {
     h("table", { class: "rows" }, h("tbody", {}, rows.map(rowFn)))) : null;
 }
 
-// A sub-section smaller than this is not worth a fold: its rows show directly in the section (the data keeps the grouping).
+// A sub-section smaller than this, or the only one of its section, is not worth a fold: its rows show directly in the section.
 const FOLD_FROM = 2;
 function sectionBody(parent, ruleChildren, actions, hooks, options) {
   const folds = [], plain = { rule: [], check: [] };      // plain rows go first; one table per column shape, so they line up
   const loose = (shape, rows) => plain[shape].push(...rows);
+  const lone = ruleChildren.length + [actions, hooks, options].filter(x => x.length).length === 1;
+  const flat = size => lone || size < FOLD_FROM;
   for (const [child, part] of ruleChildren) {
-    if (child.id !== "flow.mode" && part.rules.length < FOLD_FROM) loose("rule", part.rules.map(ruleRow));
+    if (child.id !== "flow.mode" && flat(part.rules.length)) loose("rule", part.rules.map(ruleRow));
     else folds.push(ruleSub(child, part, parent));
   }
   for (const [icon, title, summary, rows, rowFn] of [
@@ -683,7 +683,7 @@ function sectionBody(parent, ruleChildren, actions, hooks, options) {
     ["\u{1FA9D}", "Hooks", "🪝 Switches hooks read live.", hooks, optionRow],
     ["\u{1F9E9}", "Options", "🧩 Profiles, extensions, packs.", options, optionRow]]) {
     if (!rows.length) continue;
-    if (rows.length < FOLD_FROM) loose("check", rows.map(rowFn)); else folds.push(kindSub(parent, icon, title, summary, rows, rowFn));
+    if (flat(rows.length)) loose("check", rows.map(rowFn)); else folds.push(kindSub(parent, icon, title, summary, rows, rowFn));
   }
   const tables = Object.values(plain).filter(rows => rows.length).map(rows => h("table", { class: "rows loose" }, h("tbody", {}, rows)));
   return [...tables, ...folds];
@@ -696,14 +696,6 @@ function featureSection(top, partOf) {
   if (!rules.length && !actions.length && !opts.length) return null;
   const hooks = opts.filter(r => r.kind === "hook");
   const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
-  // a section with a single sub-section is not drawn: its content stands alone, in the section's colour
-  if (!master && ruleChildren.length + [actions, hooks, opts.filter(r => r.kind !== "hook")].filter(x => x.length).length < FOLD_FROM) {
-    return sectionBody(top.title, ruleChildren, actions, hooks, opts.filter(r => r.kind !== "hook")).filter(Boolean).map(el => {
-      if (el.tagName !== "DETAILS") return h("div", { class: "bare", style: `--sec:${secColor(top.title)}` }, el);
-      el.className = "sec"; el.style.setProperty("--sec", secColor(top.title));
-      return el;
-    });
-  }
   return det(top.title, false,
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Switch turns the whole pipeline on or off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
       master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
@@ -932,10 +924,10 @@ function decorate() {
     row.classList.toggle("filtered", !hit);
     if (hit) shown++;
   }
-  for (const d of main.querySelectorAll("details, .bare")) {
+  for (const d of main.querySelectorAll("details")) {
     const has = !!d.querySelector("tbody tr:not(.filtered)");
     d.classList.toggle("filtered", on && !has);
-    if (on && has && d.tagName === "DETAILS") d.open = true;
+    if (on && has) d.open = true;
   }
   document.getElementById("no-match").hidden = !on || shown > 0;
 }
@@ -963,7 +955,7 @@ function render() {
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id) });
-  const secs = S.data.features.map(top => featureSection(top, partOf)).flat().filter(Boolean);
+  const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
   if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI (storage modes, machine-wide visual switches) is hidden in defaults mode
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
