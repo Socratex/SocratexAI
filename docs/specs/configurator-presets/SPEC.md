@@ -29,7 +29,8 @@ Każdy ustawia własne preferencje, niezależne od propozycji SocratexAI, i osob
 - **Wybór presetu:** pole `preset` (UUID) w `local/projects/<klucz>/project.json` (nie w repo projektu, bo to wybór osoby). Wybranie presetu z gwiazdką usuwa pole, projekt idzie wtedy za gwiazdką.
 - **`sox ext enable/disable` bez `--project`:** zapisuje preset z gwiazdką; przy gwiazdce na SocratexAI odmawia.
 - **Zapis presetu:** przelicza od razu wszystkie projekty, które go używają. Przed zapisem pokazuje ich listę.
-- **Ustawienia maszyny w GLOBAL:** ich domyślne w repo zmienia już tylko `sox configure --defaults`.
+- **„Save default global” (GLOBAL, tylko konfigurator otwarty w SocratexAI):** zapisuje poziomy reguł z zakładki (także niezapisane) jako domyślne w repo, czyli to, co ładuje się po pierwszym pobraniu. Nie rusza pliku maszyny. Apply działa jak dotąd. Bez wysyłania: commit i push robi właściciel. Nie trafiają do domyślnych: reguły wymagane, reguły bez wpisu w manifeście, Visual, paczki.
+- **Nagłówek strony:** „SETUP”; etykieta projektu obok zmienia się od razu po wyborze.
 
 ## 🖼️ Widok
 ```

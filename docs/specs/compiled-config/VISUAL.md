@@ -1,7 +1,7 @@
 ---
 type: spec
 title: Przełączniki wizualne (faza 7)
-description: Jak działa sekcja Visual (machine-wide) i sox visual: co przełącza, jakie klucze zmienia, jak wyłączyć lot-map zostawiając kropki Flow
+description: Jak działa sekcja Visual i sox visual: co przełącza, jakie klucze zmienia, jak wyłączyć lot-map zostawiając kropki Flow
 updated: 2026-12-19
 ---
 
@@ -12,7 +12,7 @@ Właściciel chce widzieć tylko wybrane elementy wizualne Claude (np. same krop
 
 ## Jak wyłączyć lot-map i zostawić kropki Flow
 1. `python3 "$SOCRATEX_HOME/core/sox" configure` (strona otwiera się w przeglądarce).
-2. Sekcja **Visual (machine-wide)**, odznacz „Work map (lot-map)”. „Flow with dots” zostaje zaznaczony.
+2. Sekcja **Visual**, odznacz „Work map (lot-map)”. „Flow with dots” zostaje zaznaczony.
 3. „Review changes”: strona pokazuje listę zmian (lot-map w `enabledPlugins` na false, wpis `pluginConfigs` lot-map znika, lot-map znika z kolejności side-stack).
 4. „Confirm and write”: powstaje backup, zapis jest atomowy.
 5. Zrestartuj aplikację.

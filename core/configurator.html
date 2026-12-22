@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SocratexAI configurator</title>
+<title>SETUP</title>
 <style>
 :root {
   color-scheme: light dark;
@@ -220,7 +220,7 @@ main.changed-only .ovr-count { display: none; }          /* every row shown is c
 <body>
 <header>
   <div class="bar">
-    <h1>SocratexAI configurator</h1>
+    <h1>SETUP</h1>
     <span id="project" class="chip project"></span>
     <span class="grow"></span>
     <button id="collapse" class="hbtn" type="button" aria-expanded="false" title="📂 Show or hide the header.">&#9660;</button>
@@ -1434,6 +1434,10 @@ async function assignPreset(id) {
     S.notice = { kind: "ok", text: `This project now uses the preset "${nameOf(id)}".` }; render();
   });
 }
+// the page holds the old project until the new one has arrived, so nothing on it can be used meanwhile
+function setLoading(on) {
+  for (const el of [document.getElementById("main"), document.getElementById("tabs"), document.getElementById("tabinfo"), document.querySelector("footer")]) el.inert = on;
+}
 // one configurator edits many projects: the whole page follows the selected one
 async function switchProject(key) {
   const pending = S.dirty || storageDirty() || visualDirty();
@@ -1441,10 +1445,30 @@ async function switchProject(key) {
   clearTimeout(previewTimer); previewSeq++; S.previewing = false;
   const before = S.project;
   S.project = key;
+  document.getElementById("project").replaceChildren(busyLabel(key));      // reading a project takes seconds: name it at once
+  setLoading(true);
   try {
     const data = await api("/api/state");
     S.storage = null; V.result = null; O.result = null; load(data); render(); queuePreview();
-  } catch (e) { S.project = before; S.serverErrors = [e.message, ...(e.details || [])]; renderBanners(); renderTabs(); }
+  } catch (e) { S.project = before; S.serverErrors = [e.message, ...(e.details || [])]; renderHeader(); renderBanners(); renderTabs(); }
+  setLoading(false);
+}
+// what a fresh install loads is the shipped default; Apply still writes this machine only
+async function saveDefaultGlobal() {
+  if (!await confirmDialog("Save as the default global config?", h("div", {},
+    h("p", {}, "📦 The rule levels on the GLOBAL tab, unsaved changes included, become what a new SocratexAI install loads."),
+    h("p", {}, "📝 Writes defaults/configurator.json (backup first). Commit and push it to share."),
+    h("p", {}, "💻 Visual switches and installed packs have no shipped default. This machine's settings are not written.")), "Save default")) return;
+  await presetCall(async () => {
+    const r = await api("/api/global/default", { global_load: S.gload, hash: S.data.manifest.hash });
+    const draft = S.gload, gloadDirty = S.gloadDirty, dirty = S.dirty;
+    await refresh();
+    S.gload = draft; S.gloadDirty = gloadDirty; S.dirty = dirty;                // what Apply would write is still pending
+    const failed = r.results.filter(x => !x.ok);
+    S.notice = { kind: failed.length ? "bad" : "ok", text: r.changed.length ? "Default global config saved." : "The shipped defaults already match.",
+      lines: [...r.repo_files.map(f => "📝 Changed in the repo, commit and push it: " + f), ...r.left_out.map(l => "⏭️ Not shipped: " + l), ...resultLines(r)] };
+    render(); queuePreview();
+  });
 }
 function presetSelect(current, label, pick) {
   const el = h("select", { "aria-label": label, title: usersTip(current || S.block.assigned), onchange: e => pick(e.target.value) },
@@ -1467,12 +1491,12 @@ function renderTabs() {
   for (const [id, global] of [["alloff-global", true], ["default-global", true], ["alloff-project", false], ["default-project", false]])
     document.getElementById(id).hidden = CHAIN() && (S.tab === "global") !== global;
   if (!CHAIN()) return;
+  const button = (text, disabled, title, onclick) => h("button", { type: "button", disabled, title, onclick }, text);
   const tab = (id, label, title) => h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === id), title, onclick: () => openTab(id) }, label);
   tabs.replaceChildren(tab("global", "🌐 GLOBAL", "🌐 Applies to this whole machine."), tab("preset", "👤 PRESET", usersTip(S.view)),
     tab("project", "📁 PROJECT", "📁 Settings of " + S.data.project.key + " only."));
   if (S.tab === "preset") {
     const fixed = S.view === "socratex", star = S.view === S.block.starred, users = usersOf(S.view).length;
-    const button = (text, disabled, title, onclick) => h("button", { type: "button", disabled, title, onclick }, text);
     info.replaceChildren(h("span", { title: usersTip(S.view) }, "Preset: ", presetSelect(S.view, "Preset shown", viewPreset)),
       button("+ new", false, "➕ A copy of the preset on screen.", newPreset),
       button("Rename", fixed, fixed ? "🔒 SocratexAI keeps its name." : "✏️ Only the name changes.", renamePreset),
@@ -1482,7 +1506,8 @@ function renderTabs() {
       fixed ? h("span", { class: "chip" }, S.block.socratex_editable ? "saving writes the repo defaults" : "view only here") : "");
   } else if (S.tab === "project") info.replaceChildren(projectSelect(), h("span", { title: usersTip(S.block.assigned) }, "overrides preset "),
     presetSelect(S.data.preset_error ? "" : S.block.assigned, "Preset of this project", assignPreset));
-  else info.replaceChildren(h("span", {}, "Machine-wide: applies to every project on this computer."));
+  else info.replaceChildren(h("span", {}, "Machine-wide: applies to every project on this computer."),
+    S.data.home ? button("Save default global", false, "📦 What a new SocratexAI install loads.\n📝 Changes the repo, not this machine.", saveDefaultGlobal) : "");
   for (const id of ["set"]) document.getElementById(id).disabled = readOnly();
 }
 
@@ -1577,8 +1602,8 @@ function visualRow(r) {
       r.state === "not-installed" ? h("div", { class: "errmsg" }, "Not installed. Install by hand: " + (r.install.length ? r.install.join("  ;  ") : "no command known")) : null,
       r.note && r.state !== "not-installed" ? h("div", { class: "sub" }, r.note) : null),
     h("td", { class: "tok" }, h("span", { class: "chip " + (r.state === "on" ? "ok" : r.state === "not-installed" ? "warn" : "") }, "now: " + STATE_LABEL[r.state]),
-      differs ? h("div", { class: "errmsg" }, r.mismatch ? "config differs from now" : "will change") : null,
-      r.mismatch && !differs ? h("div", { class: "errmsg" }, "config differs from now") : null));
+      differs ? h("div", { class: "errmsg" }, r.mismatch ? "changed" : "will change") : null,
+      r.mismatch && !differs ? h("div", { class: "errmsg" }, "changed") : null));
 }
 
 const FILE_ABOUT = {
@@ -1677,8 +1702,8 @@ function visualBody() {
 function visualSection() {
   const v = S.data.visual;
   const on = v.rows.filter(r => r.toggle && r.state === "on").length, all = v.rows.filter(r => r.toggle).length;
-  return det("Visual (machine-wide)", false, h("summary", {}, h("span", { class: "title" }, "👁️ Visual (machine-wide)"), h("span", { class: "grow" }),
-    h("span", { class: "chip onoff", title: "🔢 Switched on and off now." }, tick(), ` ${on}  ❌ ${all - on}`), visualMismatch() ? h("span", { class: "chip warn" }, "config differs from now") : null),
+  return det("Visual", false, h("summary", {}, h("span", { class: "title" }, "👁️ Visual"), h("span", { class: "grow" }),
+    h("span", { class: "chip onoff", title: "🔢 Switched on and off now." }, tick(), ` ${on}  ❌ ${all - on}`), visualMismatch() ? h("span", { class: "chip warn" }, "changed") : null),
     h("div", { id: "visual-body" }, visualBody()));
 }
 function renderVisual() { const box = document.getElementById("visual-body"); if (box) box.replaceChildren(...[visualBody()].flat()); renderFooter(); updateSave(); decorate(); }

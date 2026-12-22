@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import shutil
 import subprocess
 import sys
 import threading
@@ -263,3 +264,55 @@ def test_the_launch_project_decides_who_may_change_socratexai(home):
     with pytest.raises(configurator.ApiError) as caught:
         session.preset_save({"preset": "socratex", "set": {"action:alpha": False}, "reset": [], "hash": block["hashes"]["preset"]})
     assert caught.value.status == 403
+
+
+# ---------- "Save default global": what a fresh install loads ----------
+
+def ship(session, gload: dict) -> dict:
+    return session.global_default({"global_load": gload, "hash": manifest.file_hash(session.root)})
+
+
+def test_the_default_global_config_is_picked_up_by_a_fresh_install(home, tmp_path):
+    srv = serve(configurator.Session(home, home))
+    try:
+        state = call(srv, "/api/state")[1]
+        status, result = call(srv, "/api/global/default", {"global_load": {"ids": {"core.misc": "off", "safety.rules": "off"}},
+                                                           "hash": state["manifest"]["hash"]})
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    assert status == 200 and result["changed"] == ["core.misc"] and result["repo_files"] == [manifest.PATH]
+    assert len(result["left_out"]) == 1 and result["left_out"][0].startswith("safety.rules:")
+    assert manifest.light(home)["core.misc"]["default"] == "off" and all(r["ok"] for r in result["results"])
+    assert not (home / "local" / "overrides" / "config.json").exists()
+    fresh = tmp_path / "fresh"
+    shutil.copytree(home, fresh, ignore=shutil.ignore_patterns("local", "compiled", "state"))
+    levels = {i["id"]: compiler.level_of(i) for i in compiler.leveled_global(fresh) if "id" in i}
+    assert levels["core.misc"] == "off" and levels["safety.rules"] == "always"
+
+
+def test_an_unchanged_global_tab_writes_nothing(home):
+    before = manifest_text(home)
+    result = ship(configurator.Session(home, home), {})
+    assert result["changed"] == [] and result["repo_files"] == [] and manifest_text(home) == before
+
+
+def test_only_the_socratexai_launch_may_save_the_default_global_config(home):
+    other = make_project(home, "app")
+    before = manifest_text(home)
+    with pytest.raises(configurator.ApiError) as caught:
+        ship(configurator.Session(other, home), {"ids": {"core.misc": "off"}})
+    assert caught.value.status == 403 and manifest_text(home) == before
+    srv = serve(configurator.Session(home, home, defaults=True))
+    try:
+        assert call(srv, "/api/global/default", {"global_load": {}, "hash": ""})[0] == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_a_stale_page_cannot_save_the_default_global_config(home):
+    before = manifest_text(home)
+    with pytest.raises(configurator.ApiError) as caught:
+        configurator.Session(home, home).global_default({"global_load": {"ids": {"core.misc": "off"}}, "hash": "0" * 64})
+    assert caught.value.status == 409 and manifest_text(home) == before

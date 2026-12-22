@@ -49,7 +49,7 @@ PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/preset/new": "preset_n
                  "/api/preset/rename": "preset_rename", "/api/preset/star": "preset_star",
                  "/api/preset/from-project": "preset_from_project",
                  "/api/preset/assign": "preset_assign", "/api/preset/save": "preset_save", "/api/project/save": "project_save",
-                 "/api/global/save": "global_save"}
+                 "/api/global/save": "global_save", "/api/global/default": "global_default"}
 LAYER_LABELS = {"preference": "Preferences", "group": "Group", "project": "Project", "project-repo": "Project repo files",
                 "global": "Global"}
 
@@ -1006,6 +1006,40 @@ class Session:
             delivery.link(self.repo, Path(result["file"]), compiler.compiled_dir(self.root))
         return {"saved": str(path), "backup": backup, "compiled": {"changed": result["changed"], "chars": result["chars"]}}
 
+    def global_default(self, body: object) -> dict:
+        """Ship the GLOBAL tab, as sent, as what a fresh install loads: the levels of the machine-wide rules become manifest
+        defaults. The machine-wide file is never written. `left_out`: levels the manifest cannot ship."""
+        if not self.home:
+            raise ApiError(403, "the default global config can be changed only in a configurator opened in the SocratexAI project")
+        body = self._fields(body, "global_load", "hash")
+        self._unchanged({"preset": body.get("hash")}, presets.SOCRATEX, "preset")            # the manifest
+        gload = self._read_payload({"rules": {}, "global_load": body.get("global_load") or {}})[3]
+        known, entries, left_out = set(self._rule_entries()), {}, []
+        for row in self._items({k: {} for k in compiler.LOAD_KEYS}, gload):
+            if row["scope"] != "global" or not row["inline"] or row["level"] == row["default_level"]:
+                continue
+            if row.get("required"):
+                left_out.append(f"{row['id']}: a required rule ships switched on")
+            elif row["id"] not in known:
+                left_out.append(f"{row['id']}: no entry in {manifest.PATH}")
+            else:
+                entries[row["id"]] = {"default": row["level"]}
+        changed, results = self._write_defaults(entries)
+        return {"changed": changed, "left_out": left_out, "repo_files": [manifest.PATH] if changed else [], "results": results,
+                "downloads": []}
+
+    def _write_defaults(self, entries: dict) -> tuple[list[str], list[dict]]:
+        """Write shipped defaults (the path of `sox configure --defaults`) and recompile everything that may get them."""
+        if not entries:
+            return [], []
+        required = {a["id"] for a in rule_atoms.scan(self.root)[0] if a["required"]}
+        try:
+            changed = manifest.apply_defaults(self.root, entries, manifest.file_hash(self.root), required)["changed"]
+        except manifest.ManifestError as exc:
+            raise ApiError(409 if str(exc).startswith("conflict:") else 422, str(exc)) from exc
+        results = self._recompile(presets.project_keys(self.root)) + self._compile_global() if changed else []
+        return changed, results
+
     def _default_off(self) -> set[str]:
         wide = compiler.leveled_global(self.root)
         return compiler.default_off(wide, compiler.builtin_levels(self.root)["per_project"], self.root)
@@ -1077,16 +1111,7 @@ class Session:
         problems += [f"'{k}' is not held by {manifest.PATH}" for k in changes if ctx.manifest_id(k) is None]
         if problems:
             raise ApiError(422, "the choice is not valid; nothing was saved", problems)
-        results = []
-        if changes:
-            required = {a["id"] for a in rule_atoms.scan(self.root)[0] if a["required"]}
-            entries = {ctx.manifest_id(k): {"default": v} for k, v in changes.items()}
-            try:
-                written = manifest.apply_defaults(self.root, entries, manifest.file_hash(self.root), required)["changed"]
-            except manifest.ManifestError as exc:
-                raise ApiError(409 if str(exc).startswith("conflict:") else 422, str(exc)) from exc
-            if written:
-                results = self._recompile(presets.project_keys(self.root)) + self._compile_global()
+        results = self._write_defaults({ctx.manifest_id(k): {"default": v} for k, v in changes.items()})[1]
         return {"saved": manifest.PATH, "results": results, "downloads": self._downloads(list(changes)),
                 "block": self._block(presets.SOCRATEX)}
 

@@ -38,6 +38,8 @@ python3 "$SOCRATEX_HOME/core/sox" configure [--project <katalog>] [--no-open] [-
 Spec: `docs/specs/configurator-presets/SPEC.md`. Tabs GLOBAL, PRESET, PROJECT edit one layer each; `--defaults` mode has no tabs (two dividers, as before).
 
 - PRESET: selector, `+ new` (copy of the shown one), Rename, set as default (star), Delete (refused for SocratexAI, the starred and used presets). Bottom section "Preset info": projects using it, their override counts, new preset from a project. Lists only what a preset can set.
+- GLOBAL, only when opened in the SocratexAI project: "Save default global" (`/api/global/default`) ships the rule levels on the tab, unsaved ones included, as manifest defaults: what a fresh install loads. The machine file is not written. Required rules, rules without a manifest entry, Visual switches and packs are not shipped. Apply is unchanged.
+- The page heading is "SETUP". The pill beside it names the selected project at once; the page is inert until that project has loaded.
 - SocratexAI preset: the repo defaults. Editable only when the configurator was opened in the SocratexAI project; saving writes the manifest and flow defaults and recompiles everything (no "Set default" button). View only elsewhere.
 - PROJECT: "[project] overrides preset [preset]". The project selector switches the whole page (`X-Project` header holds the key; the server resolves the path). Also project files, local changes, project info.
 - Hovering a preset name lists the projects that use it.
@@ -73,7 +75,7 @@ Poniżej stary zapis całości (`/api/save`); strona go już nie używa.
 Serwer na kopii repo w katalogu tymczasowym, strona w wbudowanej przeglądarce: tryb ciemny i jasny czytelne, tabela code-style z checkboxami, odznaczenie reguły zmniejsza sumę (o koszt reguły), Save zapisuje config i kompiluje, banner z wynikiem i informacją o następnej sesji.
 
 ## Sekcja Visual (faza 7)
-Osobna sekcja „Visual (machine-wide)” (przełączniki wizualnych pluginów Claude, własny przepływ Review changes i Confirm and write): `VISUAL.md`.
+Osobna sekcja „Visual” (przełączniki wizualnych pluginów Claude, własny przepływ Review changes i Confirm and write): `VISUAL.md`.
 
 ## Feature tree
 
