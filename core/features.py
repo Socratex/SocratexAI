@@ -66,9 +66,9 @@ def _problems(data: dict) -> list[str]:
 KINDS = ("action", "profile", "extension", "pack", "hook")
 
 
-def feature_of(row_id: str, layer: str, data: dict, kind: str = "rule", category: str = "") -> str:
+def feature_of(row_id: str, layer: str, data: dict, kind: str = "rule", category: str = "", external: bool = False) -> str:
     """The sub-feature id of one row. `kind` is rule (also whole files), action, profile, extension, pack or hook; `layer` is the
-    config layer of a rule and `category` the catalog category of an extension."""
+    config layer of a rule, `category` the catalog category of an extension and `external` marks one that comes from outside the repo."""
     for entry in data["map"]:
         if entry.get("kind", "rule") != kind:
             continue
@@ -78,12 +78,14 @@ def feature_of(row_id: str, layer: str, data: dict, kind: str = "rule", category
             continue
         if "category" in entry and entry["category"] != category:
             continue
+        if entry.get("external") and not external:
+            continue
         return entry["to"]
     return next(c["id"] for t in data["features"] if t["id"] == data["fallback"] for c in t["children"])
 
 
 def tree(data: dict) -> list[dict]:
     """What the page needs to draw the branches: id, title, icon, summary and the sub-features in order."""
-    return [{"id": t["id"], "title": t["title"], "icon": t.get("icon", ""), "summary": t.get("summary", ""),
+    return [{"id": t["id"], "title": t["title"], "icon": t.get("icon", ""), "summary": t.get("summary", ""), "split": bool(t.get("split")),
              "children": [{"id": c["id"], "title": c["title"], "icon": c.get("icon", ""), "summary": c.get("summary", "")} for c in t["children"]]}
             for t in data["features"]]

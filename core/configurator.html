@@ -704,6 +704,13 @@ function sectionBody(parent, ruleChildren, actions, hooks, options) {
   return [...tables, ...folds];
 }
 
+// A split section keeps one sub-section per child; a child with a single row shows it directly, on top.
+function splitBody(parent, parts) {
+  const loose = parts.filter(([, p]) => p.opts.length < FOLD_FROM).flatMap(([, p]) => p.opts.map(optionRow));
+  const folds = parts.filter(([, p]) => p.opts.length >= FOLD_FROM).map(([c, p]) => kindSub(parent, c.icon || "", c.title, c.summary, p.opts, optionRow));
+  return [loose.length ? h("table", { class: "rows loose" }, h("tbody", {}, loose)) : null, ...folds];
+}
+
 // how many Flow steps are on; with Flow off, how many would run
 function flowCount(steps) {
   const on = steps.filter(r => levelOf(r) !== "off").length, off = flowIsOff();
@@ -721,7 +728,8 @@ function featureSection(top, partOf) {
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Switch turns the whole pipeline on or off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
       master ? flowCount(rules.filter(r => r !== master)) : null,
       master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
-    sectionBody(top.title, ruleChildren, actions, hooks, opts.filter(r => r.kind !== "hook")));
+    top.split ? splitBody(top.title, parts)
+      : sectionBody(top.title, ruleChildren, actions, hooks, opts.filter(r => r.kind !== "hook")));
 }
 
 function actionRow(x) {

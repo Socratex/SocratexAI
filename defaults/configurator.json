@@ -289,6 +289,99 @@
         ]
       },
       {
+        "id": "addons",
+        "icon": "🧩",
+        "title": "Add-ons",
+        "summary": "🧩 Outside tools and skills.\n📋 Grouped by kind.",
+        "split": true,
+        "children": [
+          {
+            "id": "addons.workflow",
+            "icon": "🔄",
+            "title": "Workflow",
+            "summary": "🔄 Ways of working."
+          },
+          {
+            "id": "addons.skills",
+            "icon": "📚",
+            "title": "Skill collections",
+            "summary": "📚 Skill packs and curated lists."
+          },
+          {
+            "id": "addons.spec",
+            "icon": "📝",
+            "title": "Specs",
+            "summary": "📝 Spec-driven development."
+          },
+          {
+            "id": "addons.review",
+            "icon": "🔍",
+            "title": "Code review",
+            "summary": "🔍 Review tools."
+          },
+          {
+            "id": "addons.agents",
+            "icon": "🤖",
+            "title": "Agents and harnesses",
+            "summary": "🤖 Subagents and agent harnesses."
+          },
+          {
+            "id": "addons.context",
+            "icon": "💰",
+            "title": "Context and cost",
+            "summary": "💰 Fewer tokens. Usage numbers."
+          },
+          {
+            "id": "addons.memory",
+            "icon": "🧬",
+            "title": "Memory and notes",
+            "summary": "🧬 Memory and note tools."
+          },
+          {
+            "id": "addons.code",
+            "icon": "💻",
+            "title": "Code tools",
+            "summary": "💻 Search and navigation in code."
+          },
+          {
+            "id": "addons.frontend",
+            "icon": "🎨",
+            "title": "Frontend",
+            "summary": "🎨 Web and UI."
+          },
+          {
+            "id": "addons.gamedev",
+            "icon": "🎮",
+            "title": "Game dev",
+            "summary": "🎮 Game projects."
+          },
+          {
+            "id": "addons.statusline",
+            "icon": "📊",
+            "title": "Status line and panels",
+            "summary": "📊 What is shown around the prompt."
+          },
+          {
+            "id": "addons.research",
+            "icon": "🔎",
+            "title": "Research",
+            "summary": "🔎 Docs lookup."
+          },
+          {
+            "id": "addons.security",
+            "icon": "🔒",
+            "title": "Security",
+            "summary": "🔒 Setup scanners."
+          },
+          {
+            "id": "addons.other",
+            "icon": "📦",
+            "title": "Other",
+            "summary": "📦 The rest."
+          }
+        ]
+      },
+      {
         "id": "business",
         "title": "Business context",
         "icon": "🏢",
@@ -557,6 +650,107 @@
         "kind": "pack",
         "id": "*",
         "to": "tools.integrations"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "workflow",
+        "to": "addons.workflow"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "skills",
+        "to": "addons.skills"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "list",
+        "to": "addons.skills"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "spec",
+        "to": "addons.spec"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "review",
+        "to": "addons.review"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "harness",
+        "to": "addons.agents"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "agents",
+        "to": "addons.agents"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "context",
+        "to": "addons.context"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "data",
+        "to": "addons.context"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "memory",
+        "to": "addons.memory"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "code",
+        "to": "addons.code"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "frontend",
+        "to": "addons.frontend"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "gamedev",
+        "to": "addons.gamedev"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "statusline",
+        "to": "addons.statusline"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "research",
+        "to": "addons.research"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "category": "security",
+        "to": "addons.security"
+      },
+      {
+        "kind": "extension",
+        "external": true,
+        "to": "addons.other"
       },
       {
         "kind": "extension",

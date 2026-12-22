@@ -285,7 +285,9 @@ class Session:
             if self.defaults:
                 rows = [self._default_row(r) for r in rows if r["kind"] != "pack"]
             for row in rows:
-                row["feature"] = features.feature_of(row["id"], "", tree, row["kind"], row.get("category", ""))
+                # an extension kept in the repo has no id or url as its source: everything else is an outside add-on
+                row["feature"] = features.feature_of(row["id"], "", tree, row["kind"], row.get("category", ""),
+                                                     external=row["kind"] == "extension" and bool(row.get("source")))
             return {"lists": lists, "rows": rows, "error": None}
         except (options.OptionsError, ext_errors(), compiler.CompileError, ValueError) as exc:     # ValueError: a broken defaults/hooks.json
             return {"lists": {}, "rows": [], "error": str(exc)}
