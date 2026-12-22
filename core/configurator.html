@@ -842,8 +842,8 @@ function packRow(r) {
   return h("tr", { "data-id": r.id, "data-changed": differsFromDefault(r, r.enabled === true) },
     h("td", { class: "check" }),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, r.title))),
-    h("td", { class: "tok" }, btn("install", "Plan install", r.can_install, "This pack has no install script."),
-      btn("remove", "Plan remove", r.can_remove, "This pack has no remove script.")),
+    h("td", { class: "tok" }, btn("install", "Install…", r.can_install, "This pack has no install script."),
+      btn("remove", "Remove…", r.can_remove, "This pack has no remove script.")),
     h("td", { class: "badges" }, optionTags(r), h("span", { class: "tag" }, state)));
 }
 async function packAction(r, action) {
