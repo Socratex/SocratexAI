@@ -2897,6 +2897,14 @@
       "description": "Garry Tan's skill stack. Roles. Review. Shipping workflow.",
       "default": false
     },
+    "extension.mstack": {
+      "kind": "extension",
+      "source": "modules/extensions/mstack.json",
+      "mode": "toggle",
+      "title": "mstack",
+      "description": "Skills that end in a script's verdict. Optional domain packs.",
+      "default": false
+    },
     "extension.tstack": {
       "kind": "extension",
       "source": "modules/extensions/tstack.json",
