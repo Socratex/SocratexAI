@@ -354,8 +354,20 @@ def _relaxed_rules(values: dict, prov: dict, base: Path) -> tuple[list[dict], li
     return relaxed, errors
 
 
-def resolve(project_root: Path | str | None = None, root: Path | None = None, preset: str | None = None) -> dict:
-    """Merge all present layers. Returns {values, provenance, sources, safety}: provenance maps each leaf key to its layer,
+def merge_layer(values: dict, prov: dict, data: dict, layer: str, file: str) -> None:
+    """Merge one config layer. A full `compile.actions.enabled` list replaces the action switches of the layers below it."""
+    section = data.get("compile")
+    acts = section.get("actions") if isinstance(section, dict) else None
+    if isinstance(acts, dict) and "enabled" in acts:
+        below = (values.get("compile") or {}).get("actions")
+        if isinstance(below, dict) and below.pop("switches", None) is not None:
+            _drop(prov, "compile.actions.switches")
+    _merge(values, prov, data, layer, file, "")
+
+
+def resolve(project_root: Path | str | None = None, root: Path | None = None, preset: str | None = None,
+            skip: tuple[str, ...] = ()) -> dict:
+    """Merge all present layers (`skip`: layer names left out, to see what the layers below them give). Returns {values, provenance, sources, safety}: provenance maps each leaf key to its layer,
     file and overridden values; safety lists the relaxed rules (rule, layer, file) and the error lines of ignored relaxations."""
     values: dict = {}
     prov: dict = {}
@@ -367,6 +379,8 @@ def resolve(project_root: Path | str | None = None, root: Path | None = None, pr
     project_file = next((l["path"] for l in all_layers if l["name"] == "project"), None)
     safety_errors: list[str] = []
     for layer in all_layers:
+        if layer["name"] in skip:
+            continue
         if not layer["exists"]:
             missing_adapter = layer["path"] if layer["name"] == "adapter" else missing_adapter
             continue
@@ -393,7 +407,7 @@ def resolve(project_root: Path | str | None = None, root: Path | None = None, pr
         _merge(values, prov, {"profiles": base_profiles}, "defaults", "defaults/configurator.json", "")
     for layer, data in loaded:
         sources.append({"layer": layer["name"], "file": str(layer["path"]), "sha256": file_hash(layer["path"])})
-        _merge(values, prov, data, layer["name"], str(layer["path"]), "")
+        merge_layer(values, prov, data, layer["name"], str(layer["path"]))
     notes = _enforce_locked(values, root)
     errors = validate(values, _schema(), "$")
     errors += _unknown_extensions(values, root)
@@ -460,6 +474,10 @@ def _enforce_locked(values: dict, root: Path | None) -> list[str]:
             if isinstance(flow, dict) and name in flow and flow[name] != defaults[name]:
                 flow[name] = defaults[name]
                 notes.append(f"ignored the choice for flow setting '{name}': it is not editable (defaults/configurator.json)")
+        if isinstance(flow, dict) and isinstance(flow.get("files"), dict):
+            for name in sorted(manifest.flow_locked(root)):
+                if name.startswith("files.") and flow["files"].pop(name[len("files."):], None) is not None:
+                    notes.append(f"ignored the choice for flow setting '{name}': it is not editable (defaults/configurator.json)")
     except manifest.ManifestError:
         pass                                               # a broken manifest is reported by the commands that read it whole
     return notes

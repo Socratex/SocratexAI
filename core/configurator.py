@@ -28,11 +28,13 @@ import features
 import flowcfg
 import hookswitch
 import knowledge
+import layerview
 import manifest
 import extensions
 import toolver
 import options
 import overridefile
+import presets
 import rownotes
 import rules as rule_atoms
 import visual
@@ -43,6 +45,8 @@ IDLE_TIMEOUT = 15 * 60            # seconds without any request
 HEARTBEAT_TIMEOUT = 150           # seconds without a ping once the page has pinged (hidden tabs throttle timers to ~1/min)
 SAVED_GRACE = 3                   # the server stops this long after a successful save (the page shows the result first)
 BYE_GRACE = 3                     # a page that said bye is gone unless a new request arrives (a reload) within this time
+PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/preset/new": "preset_new", "/api/preset/delete": "preset_delete",
+                 "/api/preset/assign": "preset_assign", "/api/preset/save": "preset_save", "/api/project/save": "project_save"}
 LAYER_LABELS = {"preference": "Preferences", "group": "Group", "project": "Project", "project-repo": "Project repo files",
                 "global": "Global"}
 
@@ -364,7 +368,7 @@ class Session:
                    "link": "linked" if delivery._ours(link, compiler.compiled_dir(self.root)) else
                    ("foreign file" if link.exists() or link.is_symlink() else "none")}
         acts = self._actions()
-        return {"visual": self.visual_state(), "info": {} if self.defaults else self.project_info(),
+        return {**({} if self.defaults else {"presets": self._block(self._assigned())}), "visual": self.visual_state(), "info": {} if self.defaults else self.project_info(),
                 "comments": {"items": {}, "prompt": ""} if self.defaults else self.comments_state(),
                 "overrides": {} if self.defaults else self.overrides_state(),
                 "local": [] if self.defaults else self.local_changes(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
@@ -710,7 +714,7 @@ class Session:
             else:
                 values = values if values is not None else compiler.config_values(self._argument(), self.root)
             out = {"error": None, "settings": flowcfg.settings(values, self.root), "master": flowcfg.master_on(values, self.root),
-                   "files": base["files"] if self.defaults else flowcfg.load_policy(self.data_dir, self.root),
+                   "files": base["files"] if self.defaults else flowcfg.load_policy(self.data_dir, self.root, values),
                    "channels": [] if self.defaults else flowcfg.load_channels(self.data_dir), **self._flow_lists(base)}
             if self.defaults:
                 out["entries"] = self._flow_entries()
@@ -796,6 +800,200 @@ class Session:
                 compiler._atomic_write(path, text)
                 written.append((path, old))
         return written
+
+    # ----- presets (docs/specs/configurator-presets/SPEC.md): the PRESET and PROJECT layers -----
+
+    def _assigned(self) -> str:
+        return presets.of_project(self.key, self.root)
+
+    def _preset_name(self, value: object, must_exist: bool = True) -> str:
+        """A preset name from the client: checked, and (by default) with a file behind it."""
+        if self.defaults:
+            raise ApiError(403, "this page edits the SocratexAI defaults; it has no presets")
+        try:
+            name = presets.check_name(value)
+            if must_exist and name != presets.DEFAULT and not presets.path(name, self.root).is_file():
+                raise ApiError(404, f"preset '{name}' does not exist")
+        except (core.ConfigError, OSError) as exc:
+            raise ApiError(422, str(exc)) from exc
+        return name
+
+    def _tracked(self, view: str) -> dict[str, Path]:
+        return {"preset": presets.path(view, self.root), "project": self.config_path, "project_json": self.project_json,
+                "flow_files": self.data_dir / flowcfg.FILES_NAME, "channels": self.data_dir / flowcfg.CHANNELS_NAME}
+
+    @staticmethod
+    def _digest(path: Path) -> str:
+        return core.file_hash(path) if path.is_file() else "absent"
+
+    def _unchanged(self, seen: object, view: str, *names: str) -> None:
+        """409 when a file is no longer what the page loaded."""
+        paths = self._tracked(view)
+        stale = [_label(str(paths[n]), self.base) for n in names if not isinstance(seen, dict) or seen.get(n) != self._digest(paths[n])]
+        if stale:
+            raise ApiError(409, "changed on disk since the page loaded; nothing was saved: " + ", ".join(stale), stale)
+
+    def _context(self) -> layerview.Context:
+        try:
+            return layerview.Context(self.repo, self.root, self.key)
+        except (compiler.CompileError, core.ConfigError, action_registry.ActionsError, ext_errors(), flowcfg.FlowCfgError,
+                manifest.ManifestError, ValueError) as exc:
+            raise ApiError(500, f"cannot read the project sources: {exc}") from exc
+
+    def _block(self, view: str) -> dict:
+        """What the PRESET and PROJECT tabs show for the preset `view`."""
+        ctx, assigned = self._context(), self._assigned()
+        try:
+            rows = layerview.items(ctx, view, assigned)
+        except (compiler.CompileError, core.ConfigError, action_registry.ActionsError, flowcfg.FlowCfgError, ValueError) as exc:
+            raise ApiError(500, f"cannot read the layers: {exc}") from exc
+        return {"view": view, "assigned": assigned,
+                "presets": [{"name": n, "users": presets.users(n, self.root)} for n in presets.list_presets(self.root)],
+                "projects": [k for k, _ in compiler.project_targets(self.root)
+                             if (knowledge.projects_dir(self.root) / k / "project.json").is_file()],
+                "items": rows, "hashes": {n: self._digest(p) for n, p in self._tracked(view).items()}}
+
+    @staticmethod
+    def _fields(body: object, *names: str) -> dict:
+        if not isinstance(body, dict) or set(body) - set(names):
+            raise ApiError(400, f"body must be {{{', '.join(names)}}}")
+        return body
+
+    def preset_view(self, body: object) -> dict:
+        return self._block(self._preset_name(self._fields(body, "preset").get("preset")))
+
+    def preset_new(self, body: object) -> dict:
+        body = self._fields(body, "name", "source")
+        source = self._preset_name(body.get("source", presets.DEFAULT))
+        name = self._preset_name(body.get("name"), must_exist=False)
+        try:
+            presets.create(name, source, self.root)
+        except (core.ConfigError, OSError) as exc:
+            raise ApiError(422, str(exc)) from exc
+        return self._block(name)
+
+    def preset_delete(self, body: object) -> dict:
+        value = self._fields(body, "preset").get("preset")
+        name = self._preset_name(value, must_exist=False)
+        try:
+            presets.delete(name, self.root)
+        except (core.ConfigError, OSError) as exc:
+            raise ApiError(409, str(exc)) from exc
+        return self._block(self._assigned())
+
+    def preset_assign(self, body: object) -> dict:
+        body = self._fields(body, "preset", "hash")
+        name = self._preset_name(body.get("preset"))
+        path = self.project_json
+        if not path.is_file():
+            raise ApiError(409, f"project '{self.key}' has no local/projects/{self.key}/project.json; run `sox project init` first")
+        self._unchanged({"project_json": body.get("hash")}, name, "project_json")
+        old = path.read_text(encoding="utf-8")
+        data = json.loads(old)
+        data.pop("preset", None)
+        if name != presets.DEFAULT:
+            data["preset"] = name
+        compiler._atomic_write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        try:
+            self._compile()
+        except (core.ConfigError, compiler.CompileError, OSError) as exc:
+            self._restore(path, old)
+            raise ApiError(422, "the project does not compile with that preset; nothing was changed", [str(exc)]) from exc
+        return self._block(name)
+
+    def _default_off(self) -> set[str]:
+        wide = compiler.leveled_global(self.root)
+        return compiler.default_off(wide, compiler.builtin_levels(self.root)["per_project"], self.root)
+
+    def _recompile(self, keys: list[str]) -> list[dict]:
+        """Compile every project of `keys`; a failure is reported and that project keeps its old text."""
+        targets, out = dict(compiler.project_targets(self.root)), []
+        for key in keys:
+            try:
+                argument = targets[key]
+                result = compiler.compile_project(argument, self.root)
+                repo = Path(argument)
+                if repo.is_dir() and delivery._ours(repo / delivery.LINK_NAME, compiler.compiled_dir(self.root)):
+                    delivery.link(repo, Path(result["file"]), compiler.compiled_dir(self.root))
+                out.append({"project": key, "ok": True, "error": None, "changed": result["changed"]})
+            except Exception as exc:                        # one broken project must not hide the result of the others
+                out.append({"project": key, "ok": False, "error": str(exc) or type(exc).__name__, "changed": False})
+        return out
+
+    def preset_save(self, body: object) -> dict:
+        """Write one preset file (`default` = local/overrides/config.json, its machine keys untouched) and recompile its users."""
+        body = self._fields(body, "preset", "set", "reset", "hash")
+        name = self._preset_name(body.get("preset"))
+        self._unchanged({"preset": body.get("hash")}, name, "preset")
+        ctx = self._context()
+        path = presets.path(name, self.root)
+        try:
+            changes, reset = layerview.check(ctx, body.get("set", {}), body.get("reset", []), preset=True)
+            old = path.read_text(encoding="utf-8") if path.is_file() else None
+            data = layerview.change(ctx, layerview.read_json(path), changes, reset,
+                                    ctx.values(ctx.resolved("socratex", name), False))
+        except layerview.Rejected as exc:
+            raise ApiError(422, "the choice is not valid; nothing was saved", exc.problems) from exc
+        except (compiler.CompileError, core.ConfigError, ValueError) as exc:
+            raise ApiError(409, str(exc)) from exc
+        text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        results = []
+        if changes or reset:
+            try:
+                off_before = self._default_off()
+                compiler._atomic_write(path, text)
+                off_changed = off_before != self._default_off()
+            except (compiler.CompileError, core.ConfigError) as exc:
+                self._restore(path, old)
+                raise ApiError(422, "the preset does not compile; the old file was restored", [str(exc)]) from exc
+            keys = presets.users(name, self.root)
+            if off_changed:                                 # every project part notes what `default` switches off
+                keys = [k for k, _ in compiler.project_targets(self.root)
+                        if (knowledge.projects_dir(self.root) / k / "project.json").is_file()]
+            results = self._recompile(keys)
+            if name == presets.DEFAULT:                     # folders without a project read _GLOBAL only
+                try:
+                    compiler.compile_global(self.root)
+                except compiler.CompileError as exc:
+                    results.append({"project": compiler.GLOBAL_KEY, "ok": False, "error": str(exc), "changed": False})
+        return {"saved": str(path), "results": results, "block": self._block(name)}
+
+    def project_save(self, body: object) -> dict:
+        """Write the project's own files only; everything is restored when the result does not compile."""
+        body = self._fields(body, "set", "reset", "hashes")
+        if self.defaults:
+            raise ApiError(403, "this page edits the SocratexAI defaults; it never writes a project config")
+        if not self.project_json.is_file():
+            raise ApiError(409, f"project '{self.key}' has no local/projects/{self.key}/project.json; run `sox project init` first")
+        assigned = self._assigned()
+        self._unchanged(body.get("hashes"), assigned, "project", "flow_files", "channels")
+        ctx = self._context()
+        try:
+            changes, reset = layerview.check(ctx, body.get("set", {}), body.get("reset", []), preset=False)
+            changes, reset, writes = layerview.project_files(ctx, changes, reset)
+            if changes or reset:
+                below = ctx.values(ctx.resolved("repo", assigned), False)
+                data = layerview.change(ctx, layerview.read_json(self.config_path), changes, reset, below)
+                writes[self.config_path] = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        except layerview.Rejected as exc:
+            raise ApiError(422, "the choice is not valid; nothing was saved", exc.problems) from exc
+        except (compiler.CompileError, core.ConfigError, ValueError) as exc:
+            raise ApiError(409, str(exc)) from exc
+        old = {p: (p.read_text(encoding="utf-8") if p.is_file() else None) for p in writes}
+        try:
+            for path, text in writes.items():
+                self._put(path, text)
+            result = compiler.compile_project(self._argument(), self.root)
+        except (core.ConfigError, compiler.CompileError, OSError) as exc:
+            for path, text in old.items():
+                self._restore(path, text)
+            raise ApiError(422, "the saved config did not compile; the old files were restored", [str(exc)]) from exc
+        link = None
+        target = self.repo / delivery.LINK_NAME
+        if delivery._ours(target, compiler.compiled_dir(self.root)):
+            link = delivery.link(self.repo, Path(result["file"]), compiler.compiled_dir(self.root))
+        return {"saved": [str(p) for p in writes], "link": link, "block": self._block(assigned),
+                "compiled": {"changed": result["changed"], "chars": result["chars"], "file": result["file"], "fits": result["fits"]}}
 
     # ----- preview and save -----
 
@@ -902,7 +1100,7 @@ class Session:
         if load is not None:
             data["compile"]["load"] = load
         if acts is not None:
-            data["compile"]["actions"] = {"enabled": list(dict.fromkeys(acts))}
+            data["compile"]["actions"] = {"enabled": list(dict.fromkeys(acts))}       # replaces the project's single switches
         flow_written = self._write_flow(flow, data) if flow is not None else []
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         wide_path = self.base / "local" / "overrides" / "config.json"
@@ -1144,6 +1342,8 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, self.server.session.storage_plan(body))
             elif url.path == "/api/storage/apply" and not self.server.session.defaults:
                 self._json(200, self.server.session.storage_apply(body))
+            elif url.path in PRESET_ROUTES and not self.server.session.defaults:
+                self._json(200, getattr(self.server.session, PRESET_ROUTES[url.path])(body))
             elif url.path == "/api/preview":
                 self._json(200, self.server.session.preview(body))
             elif url.path == "/api/visual/plan":

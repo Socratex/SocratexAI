@@ -741,7 +741,7 @@ def config_values(project: str | None, root: Path | None = None) -> dict:
         files.append(knowledge.projects_dir(root) / project / "config.json")
         for path in files:
             if path.is_file():
-                core._merge(values, {}, core.load_layer_file(path), "project", str(path), "")
+                core.merge_layer(values, {}, core.load_layer_file(path), "project", str(path))
         return values
     except core.ConfigError as exc:
         raise CompileError(f"config: {exc}") from exc

@@ -125,6 +125,13 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "switches": {
+              "title": "Single actions",
+              "description": "On or off per action, on top of the enabled list or the registry defaults. A later enabled list replaces them.",
+              "type": "object",
+              "additionalProperties": {"type": "boolean"},
+              "default": {}
+            },
             "enabled": {
               "title": "Enabled actions",
               "description": "Names of the skill actions switched on in this project (read by the `sox` skill). Not set at all: the registry defaults apply (core skills and the packs that are enabled by default); a list replaces them.",
@@ -159,6 +166,12 @@
           "enum": ["configured", "auto"],
           "default": "configured",
           "x-widget": "select"
+        },
+        "files": {
+          "title": "Pipeline files",
+          "description": "Per kind {where, path, commit}, over the SocratexAI defaults; the project's flow-files.json wins over it.",
+          "type": "object",
+          "additionalProperties": {"type": "object"}
         }
       }
     },

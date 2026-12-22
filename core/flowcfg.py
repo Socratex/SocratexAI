@@ -143,14 +143,20 @@ def validate_channels(data: dict, where: str = CHANNELS_NAME) -> list[str]:
     return errors
 
 
-def load_policy(data_dir: Path, root: Path | None = None) -> dict:
-    """{kind: {where, path, commit}} for every kind: the project's entries over the manifest defaults."""
+def load_policy(data_dir: Path, root: Path | None = None, values: dict | None = None) -> dict:
+    """{kind: {where, path, commit}} for every kind: the project's entries over `flow.files` of the config `values` (preset,
+    group) over the manifest defaults."""
     path = Path(data_dir) / FILES_NAME
     data = _read(path, FILES_SCHEMA) or {"files": {}}
     errors = validate_policy(data, str(path))
     if errors:
         raise FlowCfgError("; ".join(errors))
     out, base = {}, defaults(root)["files"]
+    chosen = ((values or {}).get("flow") or {}).get("files") or {}
+    errors = validate_policy({"files": chosen}, "flow.files")
+    if errors:
+        raise FlowCfgError("; ".join(errors))
+    base = {kind: {**entry, **(chosen.get(kind) or {})} for kind, entry in base.items()}
     for kind in KINDS:
         entry = (data.get("files") or {}).get(kind) or {}
         out[kind] = {key: entry.get(key, base[kind][key]) for key in ("where", "path", "commit")}
@@ -185,7 +191,13 @@ def resolve_path(kind: str, name: str, repo: Path, data_dir: Path, local_dir: Pa
         _date.fromisoformat(day)
     except ValueError as exc:
         raise FlowCfgError(f"date '{day}' must be a real date, YYYY-MM-DD") from exc
-    entry = load_policy(data_dir, root)[kind]
+    import core
+
+    try:
+        values = core.resolve(repo, root)["values"]
+    except core.ConfigError as exc:
+        raise FlowCfgError(str(exc)) from exc
+    entry = load_policy(data_dir, root, values)[kind]
     result = {"kind": kind, "where": entry["where"], "commit": entry["commit"], "path": None}
     if entry["where"] == "none":
         return result
@@ -223,7 +235,7 @@ def project_dirs(project: str, root: Path | None = None) -> tuple[str, Path, Pat
 def lines(values: dict, data_dir: Path, root: Path | None = None) -> list[str]:
     """Text lines for the compiled instructions: the settings the Flow steps refer to."""
     cfg = settings(values, root)
-    policy = load_policy(data_dir, root)
+    policy = load_policy(data_dir, root, values)
     out = ["Flow settings (project):", f"- small tasks: {cfg['small_tasks']} (skip: do directly; ask: ask once; run: full pipeline; lite: PLAN, implementation, automated tests)"]
     if cfg["doc_channels"] == "auto":
         out.append("- documentation channels: auto (find them yourself: skills, ticket tools, doc folders; say which you used)")

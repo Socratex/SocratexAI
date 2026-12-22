@@ -184,8 +184,15 @@ def enabled_ids(values: dict, index: dict, repo: Path | str | None = None, root:
             raise ActionsError(f"compile.actions.enabled: unknown action(s) {', '.join(unknown)} (see `sox actions list`)")
         chosen = list(dict.fromkeys(section["enabled"]))
         chosen = [i for i in chosen if acts[i]["editable"]] + [i for i, a in acts.items() if not a["editable"] and a["default"]]
+    # single switches on top of the list or the defaults (the configurator writes these; a reset removes one)
+    switches = section.get("switches") or {}
+    unknown = [i for i in switches if i not in acts]
+    if unknown:
+        raise ActionsError(f"compile.actions.switches: unknown action(s) {', '.join(unknown)} (see `sox actions list`)")
+    switches = {i: on for i, on in switches.items() if acts[i]["editable"]}
+    chosen = [i for i in chosen if switches.get(i, True)] + [i for i, on in switches.items() if on and i not in chosen]
     # an action bound to a project (`projects`) belongs to that project: an explicit list of general actions does not switch it off
-    chosen += [i for i, a in acts.items() if a["projects"] and a["default"] and i not in chosen]
+    chosen += [i for i, a in acts.items() if a["projects"] and a["default"] and i not in chosen and switches.get(i, True)]
     return [i for i in chosen if available_here(acts[i], repo, root)]
 
 
