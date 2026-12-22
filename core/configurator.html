@@ -865,7 +865,7 @@ const verdictRank = r => (VERDICT_ORDER.indexOf(r.verdict) + 1) || VERDICT_ORDER
 const byVerdict = (a, b) => verdictRank(a) - verdictRank(b) || String(a.title).localeCompare(String(b.title), "en", { sensitivity: "base" });
 function verdictTags(r) {
   const v = VERDICTS[r.verdict];
-  return v ? [h("span", { class: v[0], title: [v[2], ...(r.reason || [])].join("\n") }, v[1])] : [];
+  return v ? [h("span", { class: v[0], title: [v[2], "", ...(r.reason || [])].join("\n") }, v[1])] : [];
 }
 function optionTags(r) {
   const tips = [];
