@@ -455,7 +455,7 @@ function renderFooter() {
   const box = document.getElementById("stats");
   box.className = S.previewing ? "stale" : "";
   box.replaceChildren(
-    stat("features", `${f.on}/${f.total}`, "🔢 Switches on, of all you can change.\n🔒 Locked rows not counted."),
+    stat("features", `${f.on}/${f.total}`, "🔢 Switches on out of all you can change.\n🔒 Locked rows not counted."),
     stat("always on", String(f.always), "📌 Features with a rule in every session."),
     stat("on demand", String(f.demand), "📎 Features whose rules are read when needed."),
     stat("always loaded", ok ? `~${fmt(pv.total_tokens)} tok` : "?", "📌 Tokens in every session.\n🌐 Global plus project."));
@@ -580,7 +580,7 @@ function flowPanel() {
   if (!F) return null;
   if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
   const settings = h("table", {}, h("tbody", {},
-    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan, build, automated tests." }, "Small tasks"))),
+    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan and build and automated tests." }, "Small tasks"))),
       h("td", {}, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
   const channelsMode = h("table", {}, h("tbody", {}, h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
     h("td", {}, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
@@ -696,7 +696,7 @@ function sectionBody(parent, ruleChildren, actions, hooks, options) {
   for (const [icon, title, summary, rows, rowFn] of [
     ["\u26A1", "Skill actions", "⚡ Slash actions of the sox skill.\n💰 Enabled ones with a trigger cost tokens.", actions, actionRow],
     ["\u{1FA9D}", "Hooks", "🪝 Switches hooks read live.", hooks, optionRow],
-    ["\u{1F9E9}", "Options", "🧩 Profiles, extensions, packs.", options, optionRow]]) {
+    ["\u{1F9E9}", "Options", "🧩 Profiles. Extensions. Packs.", options, optionRow]]) {
     if (!rows.length) continue;
     if (flat(rows.length)) loose("check", rows.map(rowFn)); else folds.push(kindSub(parent, icon, title, summary, rows, rowFn));
   }
@@ -707,7 +707,7 @@ function sectionBody(parent, ruleChildren, actions, hooks, options) {
 // how many Flow steps are on; with Flow off, how many would run
 function flowCount(steps) {
   const on = steps.filter(r => levelOf(r) !== "off").length, off = flowIsOff();
-  return h("span", { class: "chip", title: off ? "⏸️ Flow is off.\n🔢 Steps that would run when switched on." : "✅ Steps switched on, of all." }, off ? "⏸️" : tick(), ` ${on}/${steps.length}`);
+  return h("span", { class: "chip", title: off ? "⏸️ Flow is off.\n🔢 Steps that would run when switched on." : "✅ Steps switched on out of all." }, off ? "⏸️" : tick(), ` ${on}/${steps.length}`);
 }
 
 function featureSection(top, partOf) {
