@@ -7,7 +7,7 @@ updated: 2026-12-19
 
 # jira-sync
 
-Pack, no install step (`sox pack run jira-sync <command>`, replaces the old `sox jira`). Default on this machine: enabled (nothing to link).
+Pack, no install step (`sox pack run jira-sync <command>`). Default on this machine: enabled (nothing to link).
 Tests: `packs/jira-sync/tests`.
 
 Three folders per scope: `actual/` (Jira now, written by pull), `desired/` (edit this), `base/` (Jira at last sync, used to tell your edits from Jira's).

@@ -8,7 +8,7 @@ updated: 2026-12-19
 # teams-sync
 
 Passive archive of everything Teams (teams-for-linux, debug port 9222) shows while it is open. Spec: `local/projects/SocratexAI/teams-sync/SPEC.md`.
-Stdlib only. Replaces the old TeamZ button tool (`~/Desktop/TeamZ`, left untouched).
+Stdlib only.
 
 ## Where the data is
 `local/teams/` (outside git, never in any `INDEX.json`, files 0600 / folders 0700):
