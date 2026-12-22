@@ -664,7 +664,7 @@ function kindSub(parent, icon, title, summary, rows, rowFn) {
 }
 
 // A sub-section smaller than this is not worth a fold: its rows show directly in the section (the data keeps the grouping).
-const FOLD_FROM = 3;
+const FOLD_FROM = 2;
 function sectionBody(parent, ruleChildren, actions, hooks, options) {
   const out = [];
   const loose = (shape, rows) => {                    // neighbours of one column shape share a table, so they line up
