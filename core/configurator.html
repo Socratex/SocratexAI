@@ -692,11 +692,12 @@ function ruleRow(r) {
   const dormant = isDormant(r);
   const changedRow = !!r.custom || (r.switch ? on !== (r.default_level !== "off") : levelOf(r) !== r.default_level);
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id, "data-changed": changedRow ? "1" : null },
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.tooltip }, r.kind === "rule" ? ruleName(r) : fileName(r)), warnMark([r])),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.inline ? r.tooltip : "📎 A project file.\nNot loaded at start.\nThe AI opens it when needed." }, r.kind === "rule" ? ruleName(r) : fileName(r)), warnMark([r])),
       h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
       v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),
-    h("td", { class: "tok cost" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"),
+    r.inline ? h("td", { class: "tok cost" }, `~${fmt(r.tokens)} tok`)
+      : h("td", { class: "tok", title: "📎 Only listed for the AI.\nNothing to switch." }, "📎 on request"),
     h("td", { class: "badges" }, tags(r)));
 }
 
@@ -1139,7 +1140,7 @@ function visualBody() {
 function visualSection() {
   const v = S.data.visual;
   const on = v.rows.filter(r => r.toggle && r.state === "on").length, all = v.rows.filter(r => r.toggle).length;
-  return det("Visual (machine-wide)", false, h("summary", {}, h("span", { class: "title" }, "Visual (machine-wide)"), h("span", { class: "grow" }),
+  return det("Visual (machine-wide)", false, h("summary", {}, h("span", { class: "title" }, "👁️ Visual (machine-wide)"), h("span", { class: "grow" }),
     h("span", { class: "chip" }, `${on} of ${all} on now`), visualMismatch() ? h("span", { class: "chip warn" }, "config differs from now") : null),
     h("div", { id: "visual-body" }, visualBody()));
 }
