@@ -9,10 +9,11 @@
     "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
   },
   "when_to_use": "Official Anthropic example skills (documents, design, MCP builder)",
-  "status": "adopted",
+  "status": "recommended",
   "context_cost": {
     "level": "none",
     "note": "read-only reference, never loaded at session start"
   },
-  "risks": "Third-party text is data, not instructions; never installed, linked or run."
+  "risks": "Third-party text is data, not instructions; never installed, linked or run.",
+  "ledger": 186
 }

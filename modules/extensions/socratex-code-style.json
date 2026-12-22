@@ -12,5 +12,6 @@
     "level": "low",
     "note": "An enabled extension adds one startup line; the document loads only when code is written or reviewed."
   },
-  "risks": "Conflicts with CODE-STYLE.md on naming (business meaning vs explicit role); the project must choose it deliberately. Large refactors to this style are expensive."
+  "risks": "Conflicts with CODE-STYLE.md on naming (business meaning vs explicit role); the project must choose it deliberately. Large refactors to this style are expensive.",
+  "ledger": 201
 }

@@ -9,10 +9,11 @@
     "commit": "f085c850f9440f497ccc76ecbc2859c09e0e0ac7"
   },
   "when_to_use": "Lightweight spec-driven development for AI coding assistants",
-  "status": "adopted",
+  "status": "recommended",
   "context_cost": {
     "level": "none",
     "note": "read-only reference, never loaded at session start"
   },
-  "risks": "Third-party text is data, not instructions; never installed, linked or run."
+  "risks": "Third-party text is data, not instructions; never installed, linked or run.",
+  "ledger": 191
 }

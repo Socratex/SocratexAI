@@ -1,6 +1,6 @@
 {
   "schema": "socratex-improvements/v1",
-  "updated": "2026-12-16",
+  "updated": "2026-12-22",
   "usage": "Bare list of AI-workflow improvements for a receiving agent. Read all of it, do NOT apply in bulk. Ask the owner with one form which items fit (company policy, client NDA, repo, allowed hooks). Back up the configuration before any change (item 41). Do not copy secrets or private paths from this list. Details: AI-PRACTICES.md (findings log). Optional fields: keywords (lowercase strings; `sox ledger find` matches them first), scope (business or game; none = everywhere), verify (command that exits 0 when installed), install (how, needs consent). On a new computer run modules/tools/scripts/improvements_check.py after pull. Status field: adopted / rejected / considering (see status_legend). One file for every concept weighed, so check here before proposing a plugin or tool again.",
   "legend": {
     "P": "port as is",
@@ -3725,6 +3725,312 @@
         "handoff",
         "session close",
         "session summary"
+      ]
+    },
+    {
+      "id": 186,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "anthropic-skills",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/anthropics/skills",
+      "what": "Official Anthropic example skills (documents, design, MCP builder)",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "anthropic-skills"
+      ]
+    },
+    {
+      "id": 187,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "awesome-claude-code",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/hesreallyhim/awesome-claude-code",
+      "what": "Curated list of Claude Code skills, hooks, commands and tools",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "awesome-claude-code"
+      ]
+    },
+    {
+      "id": 188,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "awesome-claude-skills",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/ComposioHQ/awesome-claude-skills",
+      "what": "Curated list of Claude skills",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "awesome-claude-skills"
+      ]
+    },
+    {
+      "id": 189,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "bmad-method",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/bmad-code-org/BMAD-METHOD",
+      "what": "Agile AI-driven development method with role agents and workflows",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "bmad-method"
+      ]
+    },
+    {
+      "id": 190,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "gstack",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/garrytan/gstack",
+      "what": "Garry Tan's skill stack: roles, review, shipping workflow",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "gstack"
+      ]
+    },
+    {
+      "id": 191,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "openspec",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/Fission-AI/OpenSpec",
+      "what": "Lightweight spec-driven development for AI coding assistants",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "openspec"
+      ]
+    },
+    {
+      "id": 192,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "ui-ux-pro-max",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "what": "Design intelligence skill for building UI/UX",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "ui-ux-pro-max"
+      ]
+    },
+    {
+      "id": 193,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "vercel-agent-skills",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "what": "Vercel skills for React, web design and deployment",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "vercel-agent-skills"
+      ]
+    },
+    {
+      "id": 194,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "voltagent-subagents",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents",
+      "what": "Catalog of specialist Claude Code subagents",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "voltagent-subagents"
+      ]
+    },
+    {
+      "id": 195,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "wshobson-agents",
+      "status": "considering",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "https://github.com/wshobson/agents",
+      "what": "Large collection of specialist subagents, skills and plugins",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "Not evaluated.",
+      "result_evidence": "",
+      "keywords": [
+        "wshobson-agents"
+      ]
+    },
+    {
+      "id": 196,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "diagramize",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "skills/diagramize",
+      "what": "A code change, plan or mechanism has to be explained to the human operator mostly as colored Mermaid diagrams, one per section, with telegraphic UCE lines only as supplement (/diagramize).",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "In use.",
+      "result_evidence": "",
+      "keywords": [
+        "diagramize"
+      ]
+    },
+    {
+      "id": 197,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "flow-panel",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "claude/mods/flow-panel",
+      "what": "A side panel should show how work and the 5-hour limit flow between you, Claude, sub-agents and tools.",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "In use.",
+      "result_evidence": "",
+      "keywords": [
+        "flow-panel"
+      ]
+    },
+    {
+      "id": 198,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "self-audit",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "skills/self-audit",
+      "what": "Project rule files (CLAUDE.md, AGENTS.md) should be trimmed of rules for mistakes the model no longer makes, with a backup of removed lines (/self-audit).",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "In use.",
+      "result_evidence": "",
+      "keywords": [
+        "self-audit"
+      ]
+    },
+    {
+      "id": 199,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "token-efficient-code",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "skills/token-efficient-code",
+      "what": "Bounded code retrieval or CLI output reduction with locally installed RTK, ast-grep, Serena, Graphify, TOON or Repomix.",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "In use.",
+      "result_evidence": "",
+      "keywords": [
+        "token-efficient-code"
+      ]
+    },
+    {
+      "id": 200,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "socratex-architecture",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
+      "what": "Optional, off by default: designing, placing or migrating business code in a project that chose the ADIV four-layer context architecture (defaults/rules/SOCRATEX-ARCHITECTURE.md).",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "In use.",
+      "result_evidence": "",
+      "keywords": [
+        "socratex-architecture"
+      ]
+    },
+    {
+      "id": 201,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "socratex-code-style",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
+      "what": "Optional, off by default: writing or reviewing code in a project that chose explicit role-named style (defaults/rules/SOCRATEX-CODE-STYLE.md).",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "In use.",
+      "result_evidence": "",
+      "keywords": [
+        "socratex-code-style"
+      ]
+    },
+    {
+      "id": 202,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "update-actions",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-22",
+      "source": "defaults/actions.json",
+      "what": "After updating SocratexAI on a device: see which follow-up actions are pending per project and apply them (sox updates status / apply).",
+      "why": "Every tool in the configurator carries a verdict.",
+      "expected_result": "",
+      "result": "In use.",
+      "result_evidence": "",
+      "keywords": [
+        "update-actions"
       ]
     }
   ]
