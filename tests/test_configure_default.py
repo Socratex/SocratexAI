@@ -245,6 +245,20 @@ def test_set_default_writes_the_choice_on_screen_after_a_plan(home):
         srv.server_close()
 
 
+def test_set_default_writes_a_flipped_padlock(home):
+    srv = serve(configurator.Session(home, home))
+    try:
+        assert call(srv, "/api/state")[1]["locks"]["alpha"] is True
+        body = {**SET, "actions": None, "editable": {"alpha": False, "nope": False}}
+        plan = call(srv, "/api/default/plan", body)[1]
+        assert plan["lines"] == ["alpha: locked"]
+        assert call(srv, "/api/default/apply", {**body, "plan_id": plan["id"]})[0] == 200
+        assert manifest.light(home)["alpha"]["editable"] is False
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_set_default_is_refused_outside_the_socratexai_project(home):
     srv = serve(configurator.Session(make_project(home, "app"), home))
     try:

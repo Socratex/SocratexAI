@@ -183,6 +183,9 @@ details > table.loose { margin-left: var(--indent-sub); display: block; overflow
 button.toolicon { cursor: pointer; }
 .toolicon.ok { color: #2e9e4f; }
 .toolicon.warn { color: #d99a00; }
+.padlock { border: 0; background: none; padding: 0 2px; cursor: pointer; font: inherit; opacity: .3; filter: grayscale(1); }
+.padlock:hover { opacity: .8; }
+.padlock.shut { opacity: 1; filter: none; }
 .toolerr { color: var(--bad, #b00); }
 .spin { display: inline-block; width: .8em; height: .8em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -.1em; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -319,10 +322,19 @@ const levelLocked = r => r.required || !r.inline || (r.editable === false && !DE
 // defaults mode: the `editable` flag of each entry is a draft of its own; Apply writes only the differences
 const editKey = x => x.entry || x.id;                    // an option's manifest id (an extension and an action may share a plain name)
 const editableNow = x => (S.editable && editKey(x) in S.editable) ? S.editable[editKey(x)] : x.editable !== false;
+// SocratexAI project: a padlock per row; Set default writes the ones that were flipped
+function padlock(x) {
+  const key = x.entry || (["extension", "profile", "hook"].includes(x.kind) ? `${x.kind}.${x.id}` : x.id);
+  if (!S.data.home || !(key in (S.data.locks || {})) || x.required) return null;
+  const may = key in (S.editable || {}) ? S.editable[key] : S.data.locks[key];
+  return h("button", { type: "button", class: "padlock" + (may ? "" : " shut"), "aria-pressed": String(!may), "aria-label": `Lock ${x.id} for projects`,
+    title: may ? "🔓 Projects may change this.\n🖱️ Click to lock.\n📌 Saved by Set default." : "🔒 Locked for projects.\n🖱️ Click to unlock.\n📌 Saved by Set default.",
+    onclick: e => { e.stopPropagation(); (S.editable ??= {})[key] = !may; render(); } }, may ? "\u{1F513}" : "\u{1F512}");
+}
 function editFlag(x) {
   return DEFAULTS() ? h("label", { class: "editflag", title: "🔒 Off: projects get no control for this entry and the server rejects a write." },
     h("input", { type: "checkbox", checked: editableNow(x), "aria-label": `Projects may change ${x.id}`,
-      onchange: e => { (S.editable ??= {})[editKey(x)] = e.target.checked; changed(); } }), " editable") : null;
+      onchange: e => { (S.editable ??= {})[editKey(x)] = e.target.checked; changed(); } }), " editable") : padlock(x);
 }
 function defaultsEntries() {
   const out = {};
@@ -449,7 +461,7 @@ function renderHeader() {
 }
 // the choice on screen, ticked tools included, becomes what a project gets when it chose nothing
 async function setDefault() {
-  const request = { ...body(), options: optionsRequest() };
+  const request = { ...body(), options: optionsRequest(), editable: S.editable || {} };
   try {
     const plan = await api("/api/default/plan", request);
     const text = h("div", {}, h("pre", { class: "mono", style: "white-space:pre-wrap;max-height:50vh;overflow:auto" },
@@ -612,7 +624,7 @@ function flowPanel() {
   if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
   const settings = h("table", {}, h("tbody", {},
     h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan and build and automated tests." }, "Small tasks"))),
-      h("td", {}, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
+      h("td", {}, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))), h("td", { class: "badges" }, padlock({ id: "flow-setting.small_tasks" })))));
   const channelsMode = h("table", {}, h("tbody", {}, h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
     h("td", {}, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
   const setWhere = (kind, v) => { const e = F.files[kind]; e.where = v; if (v === "local") e.path = X.defaults[kind]; };
@@ -867,7 +879,7 @@ function hookRow(r) {
     h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off",
       !locked && (r.origin === "project" && O.hooks[r.id] !== null) ? h("div", {}, h("button", { class: "linkish", title: "↩️ Drop the project switch.\n✅ Default applies again.",
         onclick: () => { O.hooks[r.id] = null; O.result = null; renderOptions(); } }, "default")) : null),
-    h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
+    h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : padlock(r)));
 }
 function variantPicker(r) {
   const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "🧩 Variant the profile's tools use.\n(none): the folder they run in.",
@@ -947,7 +959,7 @@ function optionRow(r) {
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), r.variants && r.variants.length ? variantPicker(r) : null, toolLine(r, on)),
     h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
       r.context && r.context !== "unknown" ? `cost: ${r.context}` : ""),
-    h("td", { class: "badges" }, optionTags(r)));
+    h("td", { class: "badges" }, optionTags(r), padlock(r)));
 }
 function packRow(r) {
   const state = r.enabled === null ? "state unknown" : r.enabled ? "installed" : "not installed";
