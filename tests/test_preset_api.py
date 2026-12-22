@@ -100,7 +100,7 @@ def test_block_lists_presets_users_and_every_chain_item(app, session):
     assert found["rule:project.project"]["presettable"] is False and found["rule:project.project"]["preset"] is None
     assert found["flow:channels"]["presettable"] is False
     assert found["action:explain"]["editable"] is False and found["action:spec"]["editable"] is True
-    assert set(block["hashes"]) == {"preset", "project", "project_json", "flow_files", "channels"}
+    assert set(block["hashes"]) == {"preset", "project", "project_json", "flow_files", "channels", "machine"}
 
 
 def test_values_say_where_they_come_from(app, session):
@@ -340,3 +340,33 @@ def test_the_endpoints_answer_over_http_and_refuse_defaults_mode(app):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ---------- what the page needs besides the layers ----------
+
+def test_a_missing_assigned_preset_does_not_break_the_page(app, session):
+    base, _repo = app
+    (base / "defaults" / "configurator.json").unlink()      # the reduced fixture manifest has no feature tree
+    named_preset(base, "work")
+    use_preset(base, "work")
+    preset_file(base, "work").unlink()
+    state = session.state()
+    assert "work" in state["preset_error"]
+    assert state["presets"]["view"] == "default" and state["presets"]["assigned"] == "default"
+    with pytest.raises(compiler.CompileError):
+        compiler.compile_project(str(session.repo), base)      # compiling stays strict
+    session.preset_assign({"preset": "default", "hash": state["presets"]["hashes"]["project_json"]})
+    assert "preset_error" not in session.state()
+
+
+def test_global_save_writes_machine_levels_only(app, session):
+    base, _repo = app
+    machine = base / "local" / "overrides" / "config.json"
+    levels = {"layers": {}, "groups": {}, "ids": {"safety.rules": "always"}}
+    block = session.preset_view({"preset": "default"})
+    session.global_save({"global_load": levels, "hash": block["hashes"]["machine"]})
+    assert read(machine)["compile"] == {"global_load": levels}
+    assert not config_of(base).exists()
+    with pytest.raises(configurator.ApiError) as error:        # the file changed since that hash
+        session.global_save({"global_load": levels, "hash": block["hashes"]["machine"]})
+    assert error.value.status == 409

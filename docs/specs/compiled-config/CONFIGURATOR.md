@@ -2,7 +2,7 @@
 type: spec
 title: Konfigurator HTML (faza 5)
 description: Jak działa sox configure, co zapisuje, jak liczy tokeny i czym się zabezpiecza
-updated: 2026-12-19
+updated: 2026-12-22
 ---
 
 # Konfigurator HTML (faza 5)
@@ -34,7 +34,20 @@ python3 "$SOCRATEX_HOME/core/sox" configure [--project <katalog>] [--no-open] [-
 - Wiersz i grupa pokazują tokeny z samego tekstu reguł (bez nagłówków składanych przez kompilator), stąd drobna różnica do sumy.
 - Wskaźnik limitu hooka jest informacyjny: od fazy 3a część projektowa idzie przez `CLAUDE.local.md` bez limitu.
 
+## Tabs
+Spec: `docs/specs/configurator-presets/SPEC.md`. Tabs GLOBAL, PRESET: <name>, PROJECT edit one layer each; `--defaults` mode has no tabs (two dividers, as before).
+
+- PRESET: preset selector, `+ new` (copy of the shown one), Delete (refused for `default` and used presets), "used by N projects" (tooltip lists them). Lists only what a preset can set.
+- PROJECT: "overrides preset <name>" selector (writes `preset` in `project.json` at once). Also project files, local changes, project info.
+- Set in the open layer: purple bar, reset button, count in the section header. Inherited: grey, the tooltip names the source. "show: only changed" lists what this layer sets.
+- Apply writes the open tab only: GLOBAL `compile.global_load` (`/api/global/save`), PRESET the preset file (`/api/preset/save`; the dialog lists the projects to recompile, the banner shows each result), PROJECT the project's own files (`/api/project/save`). The server keeps running.
+- Only changed keys are written; reset removes the key. A file changed on disk since load gives a conflict and nothing is written (Cancel reloads).
+- Unsaved changes: switching tab or preset asks first.
+- Assigned preset file missing: the page opens with a banner and shows `default`; compiling that project still fails until another preset is picked.
+
 ## Zapis
+Poniżej stary zapis całości (`/api/save`); strona go już nie używa.
+
 - Plik: warstwa project-private projektu, czyli `config.json` w katalogu danych projektu (storage `local`: `local/projects/<klucz>/`, storage `repo`: `<repo>/.socratex-ai/`). Ścieżkę wylicza serwer, klient jej nie podaje.
 - Zapisuje `compile.rules` (mode, groups, ids; grupa trafia do `groups` tylko gdy wszystkie jej reguły są wybrane) i `compile.actions.enabled` tylko gdy właściciel zmienił akcje. Pozostałe klucze pliku zostają.
 - Kolejność: walidacja schematem, próba kompilacji (dry run), zapis atomowy, ponowna walidacja pliku, kompilacja. Błąd po zapisie przywraca stary plik.
@@ -61,7 +74,7 @@ Osobna sekcja „Visual (machine-wide)” (przełączniki wizualnych pluginów C
 
 ## Feature tree
 
-The page groups rules by what they do (communication, thinking, code, workflow, agents, memory, safety, tools, business, project), not by where they live. The grouping is data: the `tree` of `defaults/configurator.json` (`core/features.py` validates and resolves it). A row goes to the first `map` entry whose `id` glob (and optional `layer`) matches; no match means the `other` branch, and `tests/test_features.py` fails when a rule shipped in the repo is unsorted. The sections are listed under two plain dividers (open by default, a click folds the group), GLOBAL and PROJECT (name): a section may appear under both, an element under one. GLOBAL holds only what has to apply to the whole machine (machine-wide rules, installed packs, locked hooks, visual switches); what a project config stores (actions, extensions, profiles, hook switches, project rules) is under PROJECT. A machine-wide rule whose manifest entry says `per_project` is listed under PROJECT as an on/off switch: its text stays in _GLOBAL (folders without a project keep it), and switching it off writes `compile.load.ids.<id>: off` in the project config, which adds a "do not apply here" note to the project part. Codex's AGENTS.md is not filtered. A machine-wide rule also carries a "global" badge. A branch's load level is written per rule id, each scope in its own config layer.
+The page groups rules by what they do (communication, thinking, code, workflow, agents, memory, safety, tools, business, project), not by where they live. The grouping is data: the `tree` of `defaults/configurator.json` (`core/features.py` validates and resolves it). A row goes to the first `map` entry whose `id` glob (and optional `layer`) matches; no match means the `other` branch, and `tests/test_features.py` fails when a rule shipped in the repo is unsorted. The page has three tabs (see Tabs below); a section may appear under GLOBAL and under the other two, an element under one side. GLOBAL holds only what has to apply to the whole machine (machine-wide rules, installed packs, locked hooks, visual switches); what a preset or a project config stores (actions, extensions, profiles, hook switches, project rules, Flow settings) is under PRESET and PROJECT. A machine-wide rule whose manifest entry says `per_project` is listed there as an on/off switch: its text stays in _GLOBAL (folders without a project keep it), and switching it off writes `compile.load.ids.<id>: off` in that layer, which adds a "do not apply here" note to the project part. Codex's AGENTS.md is not filtered. A machine-wide rule also carries a "global" badge. A branch's load level is written per rule id, each scope in its own config layer.
 
 ## Options section
 

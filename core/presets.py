@@ -8,6 +8,8 @@ Stdlib only."""
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import json
 import re
 from pathlib import Path
@@ -16,6 +18,7 @@ import core
 import knowledge
 
 DEFAULT = "default"
+_FALLBACK = contextvars.ContextVar("preset_fallback", default=False)
 MACHINE_KEYS = ("adapter", "profile", "safety", "startup", "visual")     # `profile`: the old name of `adapter`
 MACHINE_COMPILE_KEYS = ("global_load",)
 _BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -49,7 +52,21 @@ def of_project(key: str | None, root: Path | None = None) -> str:
     """The preset named in local/projects/<key>/project.json, `default` without one."""
     data = knowledge._quiet_project(knowledge.projects_dir(root) / key / "project.json") if key else None  # noqa: SLF001
     name = (data or {}).get("preset")
-    return DEFAULT if name is None else name
+    if name is None:
+        return DEFAULT
+    if _FALLBACK.get() and isinstance(name, str) and name != DEFAULT and not (presets_dir(root) / f"{name}.json").is_file():
+        return DEFAULT
+    return name
+
+
+@contextlib.contextmanager
+def fallback():
+    """Inside, a project that names a missing preset reads as `default`. For pages that must still open; compiling stays strict."""
+    token = _FALLBACK.set(True)
+    try:
+        yield
+    finally:
+        _FALLBACK.reset(token)
 
 
 def list_presets(root: Path | None = None) -> list[str]:

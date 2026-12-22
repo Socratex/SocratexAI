@@ -46,7 +46,8 @@ HEARTBEAT_TIMEOUT = 150           # seconds without a ping once the page has pin
 SAVED_GRACE = 3                   # the server stops this long after a successful save (the page shows the result first)
 BYE_GRACE = 3                     # a page that said bye is gone unless a new request arrives (a reload) within this time
 PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/preset/new": "preset_new", "/api/preset/delete": "preset_delete",
-                 "/api/preset/assign": "preset_assign", "/api/preset/save": "preset_save", "/api/project/save": "project_save"}
+                 "/api/preset/assign": "preset_assign", "/api/preset/save": "preset_save", "/api/project/save": "project_save",
+                 "/api/global/save": "global_save"}
 LAYER_LABELS = {"preference": "Preferences", "group": "Group", "project": "Project", "project-repo": "Project repo files",
                 "global": "Global"}
 
@@ -348,7 +349,23 @@ class Session:
         return {"size_gb": self._size_gb(), "files": files, "places": [{"name": n, "path": p if n == "Project folder" else _label(p, self.base)} for n, p in places if p],
                 "git": (self.repo / ".git").exists(), "group": data.get("group") or ""}
 
+    def _missing_preset(self) -> str:
+        """The assigned preset's name when its file is gone, else ""."""
+        name = "" if self.defaults else str(self._assigned())
+        if name in ("", presets.DEFAULT) or (presets.presets_dir(self.root) / f"{name}.json").is_file():
+            return ""
+        return name
+
     def state(self) -> dict:
+        missing = self._missing_preset()
+        with presets.fallback():
+            state = self._state()
+        if missing:
+            state["preset_error"] = (f"Preset '{missing}' of this project is missing (local/presets/{missing}.json); "
+                                     f"the page shows `default`. Pick another preset in the PROJECT tab.")
+        return state
+
+    def _state(self) -> dict:
         try:
             values = compiler.config_values(self._argument(), self.root)
             if self.defaults:                      # no project choice: every row shows its manifest default
@@ -820,7 +837,8 @@ class Session:
 
     def _tracked(self, view: str) -> dict[str, Path]:
         return {"preset": presets.path(view, self.root), "project": self.config_path, "project_json": self.project_json,
-                "flow_files": self.data_dir / flowcfg.FILES_NAME, "channels": self.data_dir / flowcfg.CHANNELS_NAME}
+                "flow_files": self.data_dir / flowcfg.FILES_NAME, "channels": self.data_dir / flowcfg.CHANNELS_NAME,
+                "machine": presets.path(presets.DEFAULT, self.root)}
 
     @staticmethod
     def _digest(path: Path) -> str:
@@ -842,13 +860,14 @@ class Session:
 
     def _block(self, view: str) -> dict:
         """What the PRESET and PROJECT tabs show for the preset `view`."""
-        ctx, assigned = self._context(), self._assigned()
-        try:
-            rows = layerview.items(ctx, view, assigned)
-        except (compiler.CompileError, core.ConfigError, action_registry.ActionsError, flowcfg.FlowCfgError, ValueError) as exc:
-            raise ApiError(500, f"cannot read the layers: {exc}") from exc
-        return {"view": view, "assigned": assigned,
-                "presets": [{"name": n, "users": presets.users(n, self.root)} for n in presets.list_presets(self.root)],
+        listed = [{"name": n, "users": presets.users(n, self.root)} for n in presets.list_presets(self.root)]
+        with presets.fallback():
+            ctx, assigned = self._context(), self._assigned()
+            try:
+                rows = layerview.items(ctx, view, assigned)
+            except (compiler.CompileError, core.ConfigError, action_registry.ActionsError, flowcfg.FlowCfgError, ValueError) as exc:
+                raise ApiError(500, f"cannot read the layers: {exc}") from exc
+        return {"view": view, "assigned": assigned, "presets": listed,
                 "projects": [k for k, _ in compiler.project_targets(self.root)
                              if (knowledge.projects_dir(self.root) / k / "project.json").is_file()],
                 "items": rows, "hashes": {n: self._digest(p) for n, p in self._tracked(view).items()}}
@@ -900,6 +919,38 @@ class Session:
             self._restore(path, old)
             raise ApiError(422, "the project does not compile with that preset; nothing was changed", [str(exc)]) from exc
         return self._block(name)
+
+    def _downloads(self, keys: list[str]) -> list[str]:
+        """Downloads after a save that touched the extension or profile switches; a failure never hides the saved result."""
+        if not any(k.startswith(("ext:", "profile:")) for k in keys):
+            return []
+        try:
+            with presets.fallback():
+                return self._download_enabled()
+        except Exception as exc:
+            return [f"Download check failed: {exc}"]
+
+    def global_save(self, body: object) -> dict:
+        """Write compile.global_load of the machine-wide file only; no project config is touched."""
+        body = self._fields(body, "global_load", "hash")
+        self._unchanged({"machine": body.get("hash")}, presets.DEFAULT, "machine")
+        gload = self._read_payload({"rules": {}, "global_load": body.get("global_load") or {}})[3]
+        path = presets.path(presets.DEFAULT, self.root)
+        old = path.read_text(encoding="utf-8") if path.is_file() else None
+        text = self._machine_wide_text(path, old, gload)
+        backup = None
+        if text != old:
+            backup = str(visual._backup())
+            compiler._atomic_write(path, text)
+        try:
+            result = compiler.compile_project(self._argument(), self.root)
+        except (core.ConfigError, compiler.CompileError) as exc:
+            self._restore(path, old)
+            raise ApiError(422, "the saved config did not compile; the old file was restored", [str(exc)]) from exc
+        target = self.repo / delivery.LINK_NAME
+        if delivery._ours(target, compiler.compiled_dir(self.root)):
+            delivery.link(self.repo, Path(result["file"]), compiler.compiled_dir(self.root))
+        return {"saved": str(path), "backup": backup, "compiled": {"changed": result["changed"], "chars": result["chars"]}}
 
     def _default_off(self) -> set[str]:
         wide = compiler.leveled_global(self.root)
@@ -956,7 +1007,7 @@ class Session:
                     compiler.compile_global(self.root)
                 except compiler.CompileError as exc:
                     results.append({"project": compiler.GLOBAL_KEY, "ok": False, "error": str(exc), "changed": False})
-        return {"saved": str(path), "results": results, "block": self._block(name)}
+        return {"saved": str(path), "results": results, "downloads": self._downloads([*changes, *reset]), "block": self._block(name)}
 
     def project_save(self, body: object) -> dict:
         """Write the project's own files only; everything is restored when the result does not compile."""
@@ -970,6 +1021,7 @@ class Session:
         ctx = self._context()
         try:
             changes, reset = layerview.check(ctx, body.get("set", {}), body.get("reset", []), preset=False)
+            asked = [*changes, *reset]
             changes, reset, writes = layerview.project_files(ctx, changes, reset)
             if changes or reset:
                 below = ctx.values(ctx.resolved("repo", assigned), False)
@@ -992,7 +1044,7 @@ class Session:
         target = self.repo / delivery.LINK_NAME
         if delivery._ours(target, compiler.compiled_dir(self.root)):
             link = delivery.link(self.repo, Path(result["file"]), compiler.compiled_dir(self.root))
-        return {"saved": [str(p) for p in writes], "link": link, "block": self._block(assigned),
+        return {"saved": [str(p) for p in writes], "link": link, "downloads": self._downloads(asked), "block": self._block(assigned),
                 "compiled": {"changed": result["changed"], "chars": result["chars"], "file": result["file"], "fits": result["fits"]}}
 
     # ----- preview and save -----
@@ -1059,6 +1111,10 @@ class Session:
 
     def preview(self, body: object) -> dict:
         """Sizes of the compiled result for a choice that is not saved. Errors are returned, not raised (the page shows them)."""
+        with presets.fallback():
+            return self._preview(body)
+
+    def _preview(self, body: object) -> dict:
         choice, acts, load, gload = self._read_payload(body)
         try:
             result = compiler.compile_project(self._argument(), self.root, choice=choice, dry_run=True, actions=acts, load=load,

@@ -123,6 +123,7 @@ tr.err td { box-shadow: inset 3px 0 0 var(--bad); }
 .feature-note { color: var(--muted); font-size: 13px; margin: 2px 2px 8px; }
 .errmsg { color: var(--bad); font-size: 12.5px; margin-top: 2px; }
 /* a small green check instead of the loud native box */
+input[type=radio] { margin: 0; }
 input[type=checkbox] { appearance: none; width: 13px; height: 13px; margin: 0; vertical-align: middle; display: inline-grid; place-content: center; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
 input[type=checkbox]:checked { border-color: transparent; }
 input[type=checkbox]:checked::after { content: "\2713"; color: var(--ok); font-size: 14px; font-weight: 700; line-height: 1; }
@@ -203,6 +204,19 @@ tr:hover .rowbtn, tr:focus-within .rowbtn { visibility: visible; }
 .info-mark { cursor: help; }
 .comment-text { white-space: pre-wrap; margin: 2px 0 10px; }
 dialog textarea { width: 100%; box-sizing: border-box; font: inherit; }
+/* layer tabs: GLOBAL, PRESET, PROJECT */
+.tabs { display: flex; gap: 2px; max-width: 1100px; margin: 6px auto 0; flex-wrap: wrap; }
+.tabs button { border-radius: 8px 8px 0 0; font-weight: 600; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tabinfo { display: flex; flex-wrap: wrap; gap: 4px var(--gap); align-items: center; max-width: 1100px; margin: 6px auto 0; font-size: 12.5px; }
+.tabinfo .count { cursor: help; text-decoration: underline dotted; }
+.tabs[hidden], .tabinfo[hidden] { display: none; }
+tr.inh td:not(.check) { color: var(--muted); }
+tr.inh td .id { font-weight: 500; }
+tr.inh input[type=checkbox], tr.inh .level-toggle, tr.inh select.level { opacity: .65; }
+.chip.ovr-count { background: #8a4fd6; color: #fff; }
+.rowbtn.reset { visibility: visible; filter: none; opacity: 1; color: #8a4fd6; font-weight: 700; }
+.filters fieldset { display: inline-flex; gap: var(--gap); border: 0; margin: 0; padding: 0; }
 </style>
 </head>
 <body>
@@ -213,10 +227,14 @@ dialog textarea { width: 100%; box-sizing: border-box; font: inherit; }
     <span class="grow"></span>
     <button id="collapse" class="hbtn" type="button" aria-expanded="false" title="📂 Show or hide the header.">&#9660;</button>
   </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Layer being edited" hidden></nav>
+  <div class="tabinfo" id="tabinfo" hidden></div>
   <div class="filters">
     <input id="search" type="search" placeholder="Search…" aria-label="Search rows" title="🔎 Shows only matching rows.
 ⌨️ Esc clears.">
-    <label title="🟣 Only rows that differ from the SocratexAI default."><input id="only-changed" type="checkbox"> only changed</label>
+    <fieldset id="show" title="🟣 Only rows that differ from the SocratexAI default.">show:
+      <label><input type="radio" name="show" id="show-all" checked> all</label>
+      <label><input type="radio" name="show" id="only-changed"> only changed</label></fieldset>
     <span id="no-match" class="note" hidden>Nothing matches.</span>
   </div>
   <div class="head-body" id="head-body" hidden>
@@ -237,9 +255,9 @@ dialog textarea { width: 100%; box-sizing: border-box; font: inherit; }
         <button id="set" type="button" aria-haspopup="true" aria-expanded="false">Set&hellip; &#9652;</button>
         <div id="set-list" class="menu" role="menu" hidden>
           <button id="alloff-global" type="button" role="menuitem" title="🚫 Every global rule off.&#10;⚠️ Hits every project.&#10;🔒 Required rows stay.">All off (global)</button>
-          <button id="alloff-project" type="button" role="menuitem" title="🚫 Every rule of this project off.&#10;🔒 Required rows stay.">All off (project)</button>
+          <button id="alloff-project" type="button" role="menuitem" title="🚫 Every rule off in this tab's layer.&#10;🔒 Required rows stay.">All off (this layer)</button>
           <button id="default-global" type="button" role="menuitem" title="↩️ Global rules back to default levels.&#10;⚠️ Hits every project.">Default (global)</button>
-          <button id="default-project" type="button" role="menuitem" title="↩️ Rules of this project back to default levels.">Default (project)</button>
+          <button id="default-project" type="button" role="menuitem" title="↩️ Drops this layer's rule levels.&#10;✅ They are inherited again.">Reset rule levels (this layer)</button>
         </div>
       </div>
     </div>
@@ -249,8 +267,9 @@ dialog textarea { width: 100%; box-sizing: border-box; font: inherit; }
 "use strict";
 
 const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, previewing: false,
-            notice: null, saveResult: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
-            gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false };
+            notice: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
+            gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false,
+            tab: "project", view: "default", block: null, chain: new Map(), draft: { set: {}, reset: new Set() }, saving: false };
 const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "❌ Not loaded." };
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
@@ -309,9 +328,82 @@ function load(data) {
   S.gload = { layers: { ...data.global_load.layers }, groups: { ...data.global_load.groups }, ids: { ...data.global_load.ids } };
   S.gloadDirty = false;
   loadVisual(); loadOptions();
-  S.flowDraft = JSON.parse(JSON.stringify(data.flow)); S.flowDirty = false; S.flowParts = new Set();
-  S.optDefault = {}; S.flowDefault = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
+  S.flowDraft = copy(data.flow); S.flowDirty = false; S.flowParts = new Set();
+  S.optDefault = {}; S.flowDefault = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = []; S.serverRowErrors = {};
+  S.draft = { set: {}, reset: new Set() };
+  if (CHAIN()) { setBlock(data.presets); sync(); }
   S.base = snapshot();
+}
+
+// ---------- layers: the PRESET and PROJECT tabs ----------
+// A tab shows one layer of the chain SocratexAI -> preset -> group -> project. The draft holds what Apply will write in that layer:
+// `set` values and `reset` keys. The rows are drawn from the same model as before (S.load, S.actions, O, S.flowDraft), which sync()
+// fills with the values of the layer on screen; collect() reads the user's edits back from it. GLOBAL keeps its own draft (S.gload).
+const copy = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const CHAIN = () => !DEFAULTS();
+const layerTab = () => CHAIN() && S.tab !== "global";
+const layerName = () => S.tab === "preset" ? "preset" : "project";
+const layerOf = it => it[layerName()];                       // null: the preset tab cannot set this item
+const inheritedOf = it => layerName() === "preset" ? it.socratex : it.project.inherited;
+const draftSize = () => Object.keys(S.draft.set).length + S.draft.reset.size;
+const effective = it => it.key in S.draft.set ? S.draft.set[it.key] : S.draft.reset.has(it.key) ? inheritedOf(it) : layerOf(it).value;
+const isOwn = key => { const it = S.chain.get(key); return !!it && !!layerOf(it) && (key in S.draft.set || (!S.draft.reset.has(key) && layerOf(it).own)); };
+function setBlock(block) { S.block = block; S.view = block.view; S.chain = new Map(block.items.map(i => [i.key, i])); }
+function splitKey(key) { const at = key.indexOf(":"); return [key.slice(0, at), key.slice(at + 1)]; }
+
+function sync() {
+  if (!CHAIN()) return;
+  const d = S.data;
+  S.load = { layers: { ...d.load.layers }, groups: { ...d.load.groups }, ids: { ...d.load.ids } };
+  S.actions = new Set(d.actions.enabled);
+  loadOptionValues();
+  S.flowDraft = copy(d.flow);
+  for (const it of S.chain.values()) {
+    const [kind, name] = splitKey(it.key), here = it.editable && layerOf(it) ? effective(it) : it.editable ? it.project.value : undefined;
+    if (here === undefined) continue;                        // a locked item keeps what the page loaded
+    if (kind === "rule") S.load.ids[name] = here;
+    else if (kind === "action") here ? S.actions.add(name) : S.actions.delete(name);
+    else if (kind === "ext" || kind === "profile") { const d = O.draft[kind === "ext" ? "extensions" : "profiles"]; if (d) here ? d.enabled.add(name) : d.enabled.delete(name); }
+    else if (kind === "hook") { if (name in O.hooks) O.hooks[name] = here; }
+    else if (kind === "variant") { if (name in O.variants) O.variants[name] = here; }
+    else if (kind === "flow" && S.flowDraft && !S.flowDraft.error) {
+      if (name.startsWith("files.")) S.flowDraft.files[name.slice(6)] = copy(here);
+      else if (name === "channels") S.flowDraft.channels = copy(here);
+      else S.flowDraft.settings[name] = here;
+    }
+  }
+}
+function modelValue(key) {
+  const [kind, name] = splitKey(key);
+  if (kind === "rule") return S.load.ids[name];
+  if (kind === "action") return S.actions.has(name);
+  if (kind === "ext" || kind === "profile") return O.draft[kind === "ext" ? "extensions" : "profiles"]?.enabled.has(name);
+  if (kind === "hook") return O.hooks[name];
+  if (kind === "variant") return O.variants[name];
+  if (kind !== "flow" || !S.flowDraft || S.flowDraft.error) return undefined;
+  return name.startsWith("files.") ? S.flowDraft.files[name.slice(6)] : name === "channels" ? S.flowDraft.channels : S.flowDraft.settings[name];
+}
+function edit(it, value) {
+  S.draft.reset.delete(it.key);
+  if (same(value, layerOf(it).value)) delete S.draft.set[it.key]; else S.draft.set[it.key] = copy(value);
+}
+function collect() {                                          // true when the model holds an edit the draft does not have yet
+  let found = false;
+  for (const it of S.chain.values()) {
+    if (!it.editable || !layerOf(it) || it.key.startsWith("level-") || it.key === "rules-choice") continue;
+    const now = modelValue(it.key);
+    if (now === undefined || same(now, effective(it))) continue;
+    edit(it, now); found = true;
+  }
+  return found;
+}
+function resetKeys(keys) {
+  for (const key of keys) {
+    delete S.draft.set[key];
+    if (S.chain.get(key)?.[layerName()]?.own) S.draft.reset.add(key);
+  }
+  sync(); changed();
 }
 
 // ---------- load levels ----------
@@ -349,12 +441,14 @@ const warnMark = rows => {
     title: bad.map(r => "⚠️ " + why(r)).join("\n") + "\n💡 Turn it back on." }, "⚠️") : null;
 };
 // the red box: what is off, why it matters, one button that turns it back on
+// only rules the open tab can write: an edit of another layer would be lost without a word
+const writable = r => !CHAIN() || (S.tab === "global" ? r.scope === "global" : r.scope !== "global" && (S.tab === "project" || !!S.chain.get("rule:" + r.id)?.presettable));
 function coreBox(done) {
-  const bad = S.data.items.filter(isWeakened);
+  const bad = S.data.items.filter(r => isWeakened(r) && writable(r));
   if (!bad.length) return null;
   const box = h("div", { class: "banner bad corewarn", role: "alert" }, h("b", {}, "⚠️ Recommended: turn these back on"),
     h("ul", {}, bad.map(r => h("li", {}, `${ruleName(r)} - ${why(r)}`))),
-    S.finished ? null : h("button", { type: "button", onclick: () => { setLevelIds(bad, "always"); render(); done && done(box); } }, "Turn back on"));
+    h("button", { type: "button", onclick: () => { setLevelIds(bad, "always"); render(); done && done(box); } }, "Turn back on"));
   return box;
 }
 function defaultsEntries() {
@@ -412,21 +506,30 @@ function problems() {
 const payload = () => ({ mode: "all", groups: [], ids: [] });   // what is in is decided by load levels only
 // only the parts the user touched are sent, so an untouched file is never created or rewritten
 const flowBody = () => {
+  const d = S.flowDraft;
+  if (CHAIN()) return d && !d.error ? { small_tasks: d.settings.small_tasks, doc_channels: d.settings.doc_channels, files: d.files } : null;
   if (!S.flowDirty) return null;
-  const d = S.flowDraft, out = {};
+  const out = {};
   if (S.flowParts.has("settings")) { out.small_tasks = d.settings.small_tasks; out.doc_channels = d.settings.doc_channels; }
   if (S.flowParts.has("files")) out.files = d.files;
   if (S.flowParts.has("channels")) out.channels = d.channels;
   return out;
 };
-const body = () => ({ flow: flowBody(), rules: payload(), load: S.loadDirty ? S.load : null, global_load: S.gloadDirty ? S.gload : null, actions: S.actionsDirty ? [...S.actions].sort() : null });
+// the choice on screen, for the preview and "Set default"
+const body = () => CHAIN() ? { flow: flowBody(), rules: payload(), load: S.load, global_load: S.gload, actions: [...S.actions].sort() }
+  : { flow: flowBody(), rules: payload(), load: S.loadDirty ? S.load : null, global_load: S.gloadDirty ? S.gload : null, actions: S.actionsDirty ? [...S.actions].sort() : null };
 
 function changed() {
-  S.dirty = true; S.saveResult = null; S.serverErrors = [];
+  if (layerTab()) { collect(); sync(); S.dirty = draftSize() > 0; }
+  else S.dirty = true;
+  S.serverErrors = []; S.notice = null;
+  queuePreview();
+  render();
+}
+function queuePreview() {
   clearTimeout(previewTimer);
   S.previewing = true;
   previewTimer = setTimeout(refreshPreview, 200);
-  render();
 }
 let previewSeq = 0;                  // an answer for a draft that was changed or cancelled since is dropped
 async function refreshPreview() {
@@ -439,7 +542,6 @@ async function refreshPreview() {
   S.previewing = false; renderHeader(); renderBanners();
   updateSave();
 }
-const canSave = () => S.dirty && !problems().length && S.preview && S.preview.ok && !S.previewing;
 
 // ---------- change summary (saved state vs now) ----------
 function snapshot() {
@@ -465,6 +567,7 @@ function changeSummary() {
     h("tbody", {}, row("always: global (tokens)", o.global_tokens, n.global_tokens), row("always: project (tokens)", o.project_tokens, n.project_tokens),
       row("always: total (tokens)", o.total_tokens, n.total_tokens), row("on demand (tokens)", o.on_demand_tokens, n.on_demand_tokens),
       row("project part (chars)", o.project_chars, n.project_chars))) : null;
+  if (layerTab()) return table;                              // a layer lists its draft keys instead
   return h("div", {}, table, lines.length ? h("ul", { class: "changes" }, lines.map(l => h("li", {}, l))) : h("p", {}, "No rule, level or action differs from the saved state."));
 }
 
@@ -478,7 +581,7 @@ function renderHeader() {
   document.getElementById("meta").replaceChildren(h("table", { class: "kv" }, h("tbody", {}, kv.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, String(v)))))));
   renderFooter(); updateSave();
   const asDefault = document.getElementById("set-default");
-  asDefault.hidden = !S.data.home; asDefault.disabled = !!S.finished;
+  asDefault.hidden = !S.data.home;
 }
 // the choice on screen, ticked tools included, becomes what a project gets when it chose nothing
 async function setDefault() {
@@ -490,7 +593,7 @@ async function setDefault() {
       h("div", { class: "sub" }, "File: " + plan.file));
     if (!await confirmDialog("Set these as the SocratexAI defaults?", text, "Set default") || !plan.lines.length) return;
     const res = await api("/api/default/apply", { ...request, plan_id: plan.id });
-    if (!S.dirty && !optionsDirty()) { load(await api("/api/state")); render(); }
+    if (!S.dirty) { await refresh(); render(); }
     S.notice = { kind: "ok", text: res.message };
   } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; }
   renderBanners();
@@ -523,15 +626,24 @@ function renderFooter() {
     stat("on demand", String(f.demand), "📎 Features whose rules are read when needed."),
     stat("always loaded", ok ? `~${fmt(pv.total_tokens)} tok` : "?", "📌 Tokens in every session.\n🌐 Global plus project."));
 }
-// Cancel: back to what was loaded. No server call, so it works after the server has stopped too.
-function discard() {
-  clearTimeout(previewTimer); previewSeq++; S.previewing = false; S.serverRowErrors = {}; S.saveResult = null;
-  S.storage = null;
-  load(S.data); render();
+// load the files again, keeping the preset on screen and the unwritten visual switches
+async function refresh() {
+  const view = S.view, visual = { ...V.choice };
+  load(await api("/api/state"));
+  if (CHAIN() && view !== S.view && S.block.presets.some(p => p.name === view)) { setBlock(await api("/api/preset/view", { preset: view })); sync(); S.base = snapshot(); }
+  for (const id of Object.keys(V.choice)) if (id in visual) V.choice[id] = visual[id];
+}
+// Cancel: back to what is on disk
+async function discard() {
+  clearTimeout(previewTimer); previewSeq++; S.previewing = false;
+  S.storage = null; V.choice = {};
+  try { await refresh(); } catch (e) { S.serverErrors = [e.message]; renderBanners(); return; }
+  render(); queuePreview();
 }
 // Footer buttons. Both only change the draft; nothing is written until Save.
 function allOff(wide) { setLevelIds(S.data.items.filter(r => r.inline && (r.scope === "global") === wide), "off"); }
 function toDefaults(wide) {
+  if (!wide && layerTab()) return resetKeys([...S.chain.keys()].filter(k => /^(rule|level-group|level-layer):/.test(k) && isOwn(k)));
   const L = wide ? S.gload : S.load;
   if (!["layers", "groups", "ids"].some(k => Object.keys(L[k]).length)) return;
   const empty = { layers: {}, groups: {}, ids: {} };
@@ -539,13 +651,11 @@ function toDefaults(wide) {
   changed();
 }
 function saveBlocker() {
-  if (S.finished) return "Saved. The server has stopped; run /sox configure to edit again.";
-  if ((commentCount() || storageDirty()) && !S.dirty && !optionsDirty()) return "";     // nothing else to save, so nothing is lost
-  if (visualDirty()) return "Visual switches have changes that are not written yet: use Review changes in Visual first (saving stops the server and would lose them), or Discard changes.";
-  if (S.previewing) return "Checking the compiler...";
-  if (O.applying) return "Writing the options...";
-  if (!S.dirty && optionsDirty()) return "";                        // only ticked tools: no compile to check
+  if ((commentCount() || storageDirty()) && !S.dirty) return "";     // nothing else to save, so nothing is lost
+  if (S.saving) return "Saving...";
   if (!S.dirty) return "✅ Nothing to save.\n📋 No changes since the last load or save.";
+  if (CHAIN() && S.tab === "preset") return "";                      // the preview is of this project; the server checks a preset
+  if (S.previewing) return "Checking the compiler...";
   const probs = problems();
   if (probs.length) return "Fix first: " + probs.map(x => x.text).join(" ");
   if (!S.preview || !S.preview.ok) return "The compiler rejects this choice: " + ((S.preview && S.preview.errors) || []).join(" ");
@@ -554,8 +664,7 @@ function saveBlocker() {
 function updateSave() {
   const btn = document.getElementById("save"), why = saveBlocker();
   btn.disabled = !!why; btn.title = why;
-  const wrap = btn.parentElement; wrap.title = why;
-  document.getElementById("reload").disabled = !!S.finished;
+  btn.parentElement.title = why;
 }
 function confirmDialog(title, text, okLabel) {
   return new Promise(resolve => {
@@ -574,22 +683,17 @@ function renderBanners() {
   const items = [];
   const list = (kind, title, lines) => items.push(h("div", { class: "banner " + kind, role: kind === "bad" ? "alert" : "status" }, h("b", {}, title),
     lines.length ? h("ul", {}, lines.map(l => h("li", {}, l))) : null));
+  if (S.data.preset_error) list("bad", S.data.preset_error, []);
   const core = coreBox();
   if (core) items.push(core);
   const panel = S.data.options.error || O.error;
   if (panel) items.push(h("div", { class: "banner bad", role: "alert", style: "white-space:pre-wrap" }, panel));
   if (O.result && !S.notice) items.push(h("div", { class: "banner ok", role: "status" }, h("b", {}, O.result.message), h("ul", {}, O.result.lines.map(l => h("li", {}, l)))));
-  if (S.saveResult) {
-    const r = S.saveResult;
-    list("ok", r.message, [`Config written: ${r.saved}`, `Compiled: ${fmt(r.compiled.chars)} chars (${r.compiled.changed ? "updated" : "unchanged"})`,
-      r.link ? r.link.message : "No CLAUDE.local.md link in this project, so none was touched.",
-      ...(r.backup ? [`Backup of the agent config: ${r.backup}`] : []), ...(r.downloads || []), "The configurator server stops now. Run /sox configure to edit again."]);
-  }
   if (S.serverErrors.length) list("bad", "Not saved", S.serverErrors);
   const probs = problems();
   if (probs.length) list("bad", "Fix these before saving", probs.map(p => p.text));
   if (S.preview && !S.preview.ok) list("bad", "The compiler rejects this choice", S.preview.errors);
-  if (S.notice) list(S.notice.kind, S.notice.text, []);
+  if (S.notice) list(S.notice.kind, S.notice.text, S.notice.lines || []);
   box.replaceChildren(...items);
     document.querySelectorAll("tr[data-id]").forEach(tr => {
     const msgs = [...probs.filter(p => p.id === tr.dataset.id).map(p => p.text), ...(S.serverRowErrors?.[tr.dataset.id] || [])];
@@ -599,10 +703,6 @@ function renderBanners() {
 }
 
 // Default / Custom: does this rule work by the SocratexAI defaults, or did this project change it (and where)?
-// Custom for a setting that this project's config changed (same badge as a changed rule)
-function configBadge(what) {
-  return h("span", { class: "tag custom", title: `🛠️ Custom.\n📋 ${what} by this project.\n📍 ${S.data.project.config_path}` }, "Custom");
-}
 function originBadge(r) {
   if (!r.custom) return null;                          // the normal case carries no label
   const c = r.custom;
@@ -680,7 +780,10 @@ function flowPanel() {
     h("td", {}, h("input", { type: "text", value: c.ref, size: 36, "aria-label": "Channel reference (skill name, folder or command)", onchange: ev => flowEdit("channels", () => { c.ref = ev.target.value.trim(); }) })),
     h("td", {}, flowSelect(X.channel_modes, c.mode, "Channel mode", v => flowEdit("channels", () => { c.mode = v; }))),
     h("td", {}, h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.splice(i, 1); }) }, "Remove"))));
-  const channels = h("div", {}, h("div", { class: "kind-title" }, `Documentation channels (${X.channels_name})`), channelsMode,
+  const channelsTitle = h("div", { class: "kind-title" }, `Documentation channels (${X.channels_name})`,
+    CHAIN() && S.tab === "project" && isOwn("flow:channels") ? h("button", { type: "button", class: "rowbtn reset", "aria-label": "Reset documentation channels",
+      title: "↺ Drop this project's list.", onclick: () => resetKeys(["flow:channels"]) }, "↺") : null);
+  const channels = CHAIN() && S.tab === "preset" ? h("div", {}, h("div", { class: "kind-title" }, "Documentation channels"), channelsMode) : h("div", {}, channelsTitle, channelsMode,
     F.settings.doc_channels === "auto" ? h("div", { class: "note" }, "auto: the agent looks for them itself.") : h("div", {},
       h("table", {}, h("thead", {}, h("tr", {}, ["name", "kind", "reference", "mode", ""].map(t => h("th", {}, t)))), h("tbody", {}, chRows)),
       h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.push({ name: "", kind: "folder", ref: "", mode: "read" }); }) }, "Add channel")));
@@ -755,7 +858,7 @@ function ruleSub(child, part, parent) {
     rules.length ? h("span", { class: "pair" }, warnMark(rules), child.id.startsWith("flow.") ? flowCount(rules) : null,
       featureLevel(rules, `Load level of everything in ${child.title}`, true)) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
-    child.id === "flow.mode" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
+    child.id === "flow.mode" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
 }
 function kindSub(parent, icon, title, summary, rows, rowFn) {
   if (!rows.length) return null;
@@ -811,8 +914,9 @@ function flowCount(steps) {
 function featureSection(top, partOf) {
   const parts = top.children.map(c => [c, partOf(c.id)]);
   const rules = parts.flatMap(([, p]) => p.rules), actions = parts.flatMap(([, p]) => p.actions), opts = parts.flatMap(([, p]) => p.opts);
-  const ruleChildren = parts.filter(([c, p]) => p.rules.length || c.id === "flow.mode");
-  if (!rules.length && !actions.length && !opts.length) return null;
+  const flowSettings = top.id === "flow" && SCOPE !== "global:";   // Flow settings belong to the preset and the project
+  const ruleChildren = parts.filter(([c, p]) => p.rules.length || (c.id === "flow.mode" && flowSettings));
+  if (!rules.length && !actions.length && !opts.length && !flowSettings) return null;
   const hooks = opts.filter(r => r.kind === "hook");
   const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
   return det(top.title, false,
@@ -834,21 +938,14 @@ function actionRow(x) {
 }
 
 // ---------- options: profiles, extensions, packs ----------
-const O = { draft: null, busy: false, error: null, result: null, packBusy: "", applying: "", tools: {} };
-function loadOptions() {
+const O = { draft: null, error: null, result: null, packBusy: "", tools: {} };
+function loadOptions() { loadOptionValues(); O.error = null; }
+function loadOptionValues() {
   const o = S.data.options;
   O.draft = {};
   for (const key of ["extensions", "profiles"]) if (o.lists[key]) O.draft[key] = { mode: o.lists[key].mode, enabled: new Set(o.lists[key].enabled) };
   O.hooks = {}; O.variants = {};
   for (const r of o.rows) { if (r.kind === "hook" && r.control === "switch") O.hooks[r.id] = r.enabled; if (r.kind === "profile" && r.variants.length) O.variants[r.id] = r.variant; }
-  O.error = null;
-}
-function optionsDirty() {
-  const o = S.data.options;
-  return ["extensions", "profiles"].some(k => o.lists[k] && (O.draft[k].mode !== o.lists[k].mode ||
-    [...O.draft[k].enabled].sort().join() !== [...o.lists[k].enabled].sort().join())) ||
-    o.rows.some(r => (r.kind === "hook" && r.control === "switch" && (O.hooks[r.id] === null ? r.origin === "project" : O.hooks[r.id] !== r.enabled)) ||
-                     (r.kind === "profile" && r.variants.length && O.variants[r.id] !== r.variant));
 }
 function optionsRequest() {
   const out = {};
@@ -893,7 +990,6 @@ function optionTags(r) {
   if (r.kind === "hook") {
     out.push(h("span", { class: "tag", title: "⚡ Claude Code event this hook reacts to." }, r.event));
     if (!r.wired) out.push(h("span", { class: "tag", title: "⚠️ `sox install` does not add this hook.\n✍️ Add it by hand to use it." }, "not wired"));
-    if (r.origin === "project") out.push(configBadge("This switch is set"));
   }
   return out.concat(tips);
 }
@@ -906,16 +1002,14 @@ function hookRow(r) {
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title)),
       r.owner_info && r.owner_info.length ? h("div", { class: "sub" }, h("b", {}, "owner info"), r.owner_info.map(l => h("div", {}, l))) : null),
-    h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off",
-      !locked && (r.origin === "project" && O.hooks[r.id] !== null) ? h("div", {}, h("button", { class: "linkish", title: "↩️ Drop the project switch.\n✅ Default applies again.",
-        onclick: () => { O.hooks[r.id] = null; O.result = null; renderOptions(); } }, "default")) : null),
+    h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off"),
     h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
 }
 function variantPicker(r) {
   const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "🧩 Variant the profile's tools use.\n(none): the folder they run in.",
     onchange: e => { O.variants[r.id] = e.target.value; O.result = null; renderOptions(); } },
     ["", ...r.variants].map(v => h("option", { value: v, selected: v === O.variants[r.id] }, v || "(none)")));
-  return h("div", { class: "sub" }, "Variant: ", pick, r.variant_origin === "project" ? configBadge("The variant is set") : null);
+  return h("div", { class: "sub" }, "Variant: ", pick);
 }
 // defaults mode: one row per extension, profile or hook with the default a project gets and the `editable` flag of its entry
 // version of an outside tool and its update check; only for a tool that is switched on
@@ -1012,38 +1106,17 @@ async function packAction(r, action) {
     if (plan.ok && await confirmDialog(`${action} ${r.id}?`, body, `Confirm ${action}`)) {
       O.packBusy = r.id; renderOptions();
       const res = await api("/api/pack/apply", { name: r.id, action, plan_id: plan.id });
-      S.data.options = res.state; loadOptions(); O.result = { message: res.message, lines: res.lines };
+      S.data.options = res.state; loadOptions(); sync(); O.result = { message: res.message, lines: res.lines };
     } else if (!plan.ok) O.error = `The plan for ${action} ${r.id} failed:\n` + plan.lines.join("\n");
   } catch (e) { O.error = [e.message, ...(e.details || [])].join(" "); }
   O.packBusy = ""; renderOptions();
 }
-// writes the ticked profiles and tools; a switched-on tool is downloaded by the same request. True when written
-async function reviewOptions() {
-  let written = false;
-  O.busy = true; O.error = null; renderOptions();
-  try {
-    const plan = await api("/api/options/plan", optionsRequest());
-    const ok = await confirmDialog("Write the project config?", h("div", {}, h("pre", { class: "mono", style: "white-space:pre-wrap" }, plan.lines.join("\n")),
-      h("div", { class: "sub" }, "File: " + plan.file)), "Write");
-    if (ok) {
-      const request = { ...optionsRequest(), plan_id: plan.id };
-      const downloads = markDownloads(r => r.control === "toggle" && optionOn(r));
-      O.applying = downloads.length ? "Downloading\u2026" : "Writing\u2026"; renderOptions();
-      const main = document.getElementById("save"); main.disabled = true; main.replaceChildren(busyLabel(O.applying));
-      try {
-        const res = await api("/api/options/apply", request);
-        S.data.options = res.state; loadOptions(); O.result = { message: res.message, lines: res.lines };
-        S.notice = { kind: "ok", text: [res.message, ...res.lines].join(" ") };
-        written = true;
-      } finally { O.applying = ""; main.textContent = "Apply"; for (const r of downloads) delete O.tools[r.id]; }
-    }
-  } catch (e) { O.error = [e.message, ...(e.details || [])].join(" "); }
-  O.busy = false; renderOptions(); renderBanners();
-  return written;
-}
 // rows that provide one and the same function (same name stem): only one of them can be on
 const rivals = r => r.control === "toggle" && r.group ? S.data.options.rows.filter(x => x !== r && x.control === "toggle" && x.group === r.group) : [];
-function renderOptions() { render(); }
+// an option tick is an edit of the layer on screen; other redraws (tool checks, packs) change no value
+function renderOptions() {
+  if (layerTab() && collect()) changed(); else render();
+}
 
 const differsFromDefault = (r, on) => typeof r.default === "boolean" && !!on !== r.default ? "1" : null;
 
@@ -1156,10 +1229,10 @@ function rowButtons(main) {
       const info = notes.get(key), kind = key.split(":")[0];
       place(h("td", { class: "notes-cell" },
         info ? h("span", { class: "info-mark", tabIndex: 0, title: "ℹ️ " + info.join("\n") }, "ℹ️") : null,
-        DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : over ? " has rule" : ""), disabled: !!S.finished, "aria-label": "Comment on " + key,
+        DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : over ? " has rule" : ""), "aria-label": "Comment on " + key,
           title: [mine[key] ? "📝 " + mine[key].text : "", over ? (over.mode === "replace" ? "🔁 Replaced here: " : "➕ Added here: ") + over.text : ""]
             .filter(Boolean).join("\n") || "📝 Add a note.\n🤖 A request or a rule of this project.", onclick: () => commentDialog(key, rowLabel(row)) }, "📝"),
-        FILE_KINDS.includes(kind) ? h("button", { type: "button", class: "rowbtn", disabled: !!S.finished, "aria-label": "Open file of " + key,
+        FILE_KINDS.includes(kind) ? h("button", { type: "button", class: "rowbtn", "aria-label": "Open file of " + key,
           title: "📂 Open the file.", onclick: () => openRowFile(key) }, "📂") : h("span", { class: "rowbtn blank" })));
     }
   }
@@ -1169,9 +1242,55 @@ function rowButtons(main) {
   }
 }
 
+// the item keys a drawn row stands for; the first is the row's own
+function rowKeys(tr) {
+  const [kind, rest] = splitKey(tr.dataset.key || ":");
+  if (kind === "rule" || kind === "file") {
+    const r = S.data.items.find(i => i.id === tr.dataset.id && `${i.kind}:${i.scope}/${i.id}` === tr.dataset.key);
+    return !r || r.scope === "global" ? [] : ["rule:" + r.id, "level-group:" + r.group, "level-layer:" + r.layer];
+  }
+  if (kind === "extension") return ["ext:" + rest];
+  if (kind === "profile") return ["profile:" + rest, "variant:" + rest];
+  if (kind === "hook" || kind === "action") return [kind + ":" + rest];
+  if (kind === "flow") return rest === "small-tasks" ? ["flow:small_tasks"] : rest === "doc-channels" ? ["flow:doc_channels"]
+    : ["flow:files." + rest.slice("file/".length)];
+  return [];
+}
+function sourceName(it) {
+  if (layerName() === "preset") return "SocratexAI default";
+  return { socratex: "SocratexAI default", preset: "preset " + S.block.assigned, group: "the group", repo: "the project's repository config" }[it.project.from];
+}
+// purple bar and reset for what this layer sets, grey for what it inherits, a count on every section
+function layerMarks(main) {
+  for (const el of main.querySelectorAll(".ovr-count")) el.remove();
+  if (!layerTab()) return;
+  for (const tr of main.querySelectorAll("tr[data-key]")) {
+    const keys = rowKeys(tr).filter(k => S.chain.has(k));
+    const first = keys.length && S.chain.get(keys[0]);
+    if (!first || !layerOf(first)) continue;
+    const own = keys.filter(isOwn), inherited = !own.length;
+    tr.classList.toggle("ovr", !inherited);
+    tr.classList.toggle("inh", inherited);
+    if (inherited) tr.removeAttribute("data-changed"); else tr.setAttribute("data-changed", "1");
+    const name = tr.querySelector(".id") || tr.querySelector("td.name") || tr.querySelector("td");
+    name.dataset.tip ??= name.title;
+    name.title = [name.dataset.tip || "ℹ️ " + name.textContent, inherited ? "↩️ Inherited from: " + sourceName(first) + "." : "🟣 Set in this layer."].join("\n");
+    if (!first.editable) for (const c of tr.querySelectorAll("input, select, .seg")) { c.disabled = true; c.title = "🔒 Not editable."; }
+    const cell = tr.querySelector(".notes-cell");
+    if (cell) cell.prepend(own.length && first.editable ? h("button", { type: "button", class: "rowbtn reset", "aria-label": "Reset " + keys[0],
+      title: "↺ Back to the inherited value." + (own.some(k => k.startsWith("level-")) ? "\n⚠️ Set for a whole group: resets it too." : ""),
+      onclick: () => resetKeys(own) }, "↺") : h("span", { class: "rowbtn blank" }));
+  }
+  for (const d of main.querySelectorAll("details")) {
+    const n = d.querySelectorAll("tr.ovr").length, summary = d.querySelector(":scope > summary");
+    if (n && summary) summary.append(h("span", { class: "chip ovr-count", title: "🟣 Set in this layer." }, "✎ " + n));
+  }
+}
+
 function decorate() {
   const main = document.getElementById("main"), q = FILTER.text, on = filtering();
   rowButtons(main);
+  layerMarks(main);
   for (const t of main.querySelectorAll(".level-toggle")) {
     const row = t.closest("tr"), box = t.closest("summary") ? t.closest("details") : null;
     if (row || box) t.classList.toggle("quiet", box ? !box.querySelector("tr[data-changed]") : !row.hasAttribute("data-changed"));
@@ -1213,7 +1332,7 @@ function setFilter(text, onlyChanged) {
 function initFilters() {
   const search = document.getElementById("search"), only = document.getElementById("only-changed");
   const apply = () => setFilter(search.value, only.checked);
-  search.oninput = apply; only.onchange = apply;
+  search.oninput = apply; only.onchange = apply; document.getElementById("show-all").onchange = apply;
   search.addEventListener("keydown", e => { if (e.key === "Escape") { search.value = ""; apply(); } });
   const size = () => {
     const root = document.documentElement.style, first = document.querySelector("main > details > summary");
@@ -1224,17 +1343,110 @@ function initFilters() {
   size();
 }
 
+// ---------- tabs ----------
+const TAB_NAME = { global: "GLOBAL", preset: "PRESET", project: "PROJECT" };
+const usersOf = name => S.block.presets.find(p => p.name === name)?.users || [];
+const usersTip = name => usersOf(name).length ? "👥 Used by:\n" + usersOf(name).map(k => "• " + k).join("\n") : "👥 No project uses it.";
+function dropDraft() {
+  S.draft = { set: {}, reset: new Set() }; S.dirty = false; S.serverErrors = [];
+  S.gload = copy({ layers: S.data.global_load.layers, groups: S.data.global_load.groups, ids: S.data.global_load.ids }); S.gloadDirty = false;
+  sync(); S.base = snapshot();
+}
+// unsaved changes of one tab or preset are never dropped without a yes
+async function leave() {
+  if (!S.dirty) return true;
+  if (!await confirmDialog("Discard unsaved changes?", `The ${TAB_NAME[S.tab]} tab has changes that are not saved.`, "Discard")) return false;
+  dropDraft(); render();
+  return true;
+}
+function redrawLayer() {
+  sync(); S.base = snapshot(); render();
+  queuePreview();
+}
+async function openTab(tab) {
+  if (tab === S.tab || !await leave()) return;
+  S.tab = tab; S.notice = null;
+  redrawLayer();
+}
+// every call that changes what the page shows goes through here: errors land in the banner
+async function presetCall(work) {
+  try { await work(); } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; renderBanners(); renderTabs(); }
+}
+async function viewPreset(name) {
+  if (!await leave()) return renderTabs();                     // puts the selector back
+  await presetCall(async () => { setBlock(await api("/api/preset/view", { preset: name })); S.notice = null; redrawLayer(); });
+}
+function askName(title) {
+  return new Promise(resolve => {
+    const input = h("input", { type: "text", maxLength: 60, "aria-label": "Preset name" });
+    const dlg = h("dialog", {}, h("form", { method: "dialog", onsubmit: e => { e.preventDefault(); dlg.close("yes"); } }, h("h2", {}, title), h("p", {}, input),
+      h("div", { class: "actions-row" }, h("button", { type: "button", onclick: () => dlg.close("no") }, "Cancel"), h("button", { type: "submit", class: "primary" }, "Create"))));
+    dlg.addEventListener("close", () => { resolve(dlg.returnValue === "yes" ? input.value.trim() : ""); dlg.remove(); });
+    document.body.append(dlg); dlg.showModal(); input.focus();
+  });
+}
+async function newPreset() {
+  if (!await leave()) return;
+  const name = await askName(`New preset, a copy of "${S.view}"`);
+  if (!name) return;
+  await presetCall(async () => { setBlock(await api("/api/preset/new", { name, source: S.view })); S.notice = { kind: "ok", text: `Preset "${name}" created.` }; redrawLayer(); });
+}
+async function deletePreset() {
+  const name = S.view;
+  if (!await leave() || !await confirmDialog(`Delete preset "${name}"?`, `The file local/presets/${name}.json is removed.`, "Delete")) return;
+  await presetCall(async () => { setBlock(await api("/api/preset/delete", { preset: name })); S.notice = { kind: "ok", text: `Preset "${name}" deleted.` }; redrawLayer(); });
+}
+async function assignPreset(name) {
+  if (!await leave()) return renderTabs();
+  await presetCall(async () => {
+    await api("/api/preset/assign", { preset: name, hash: S.block.hashes.project_json });
+    S.view = name; await refresh();
+    S.notice = { kind: "ok", text: `This project now uses the preset "${name}".` }; render();
+  });
+}
+function presetSelect(current, label, pick) {
+  const el = h("select", { "aria-label": label, onchange: e => pick(e.target.value) }, S.block.presets.map(p => h("option", { value: p.name }, p.name)));
+  if (!current) el.prepend(h("option", { value: "", disabled: true }, "(missing)"));
+  el.value = current; return el;
+}
+function renderTabs() {
+  const tabs = document.getElementById("tabs"), info = document.getElementById("tabinfo");
+  tabs.hidden = info.hidden = !CHAIN();
+  document.getElementById("show").title = !CHAIN() || S.tab === "global" ? "🟣 Only rows that differ from the SocratexAI default."
+    : S.tab === "preset" ? "🟣 Only what this preset changes." : "🟣 Only what this project changes.";
+  for (const [id, global] of [["alloff-global", true], ["default-global", true], ["alloff-project", false], ["default-project", false]])
+    document.getElementById(id).hidden = CHAIN() && (S.tab === "global") !== global;
+  if (!CHAIN()) return;
+  const tab = (id, label, title) => h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === id), title, onclick: () => openTab(id) }, label);
+  tabs.replaceChildren(tab("global", "🌐 GLOBAL", "🌐 Applies to this whole machine."), tab("preset", "👤 PRESET: " + S.view, usersTip(S.view)),
+    tab("project", "📁 PROJECT", "📁 Settings of " + S.data.project.key + " only."));
+  const users = usersOf(S.view).length;
+  if (S.tab === "preset") info.replaceChildren(h("span", {}, "Preset: ", presetSelect(S.view, "Preset shown", viewPreset)),
+    h("button", { type: "button", title: "➕ A copy of the preset on screen.", onclick: newPreset }, "+ new"),
+    h("button", { type: "button", disabled: S.view === "default" || users > 0,
+      title: S.view === "default" ? "🔒 default cannot be deleted." : users ? "🔒 In use.\n" + usersTip(S.view) : "🗑️ Delete this preset.", onclick: deletePreset }, "Delete"),
+    h("span", { class: "count", tabIndex: 0, title: usersTip(S.view) }, `used by ${users} project${users === 1 ? "" : "s"}`));
+  else if (S.tab === "project") info.replaceChildren(h("span", {}, `${S.data.project.key} overrides preset `, presetSelect(S.data.preset_error ? "" : S.block.assigned, "Preset of this project", assignPreset)),
+    h("span", { class: "count", tabIndex: 0, title: usersTip(S.block.assigned) }, "who else uses it"));
+  else info.replaceChildren(h("span", {}, "Machine-wide: applies to every project on this computer."));
+}
+
 function render() {
   const main = document.getElementById("main");
+  const tab = CHAIN() ? S.tab : "";
+  // the preset tab lists only what a preset can set
+  const offered = key => tab !== "preset" || !!S.chain.get(key)?.presettable;
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
-  // two dividers, open until folded. A section may show under both, an element under one: GLOBAL only what has to apply
-  // to the whole machine (machine-wide rules, installed packs, locked hooks); what a project config stores is PROJECT
+  // A section may show under GLOBAL and under the layer tabs, an element under one side: GLOBAL only what has to apply to the
+  // whole machine (machine-wide rules, installed packs, locked hooks); the rest is what a preset or a project config stores
   const half = machine => id => {
     const p = partOf(id);
-    return { rules: p.rules.filter(r => (r.scope === "global") === machine), actions: machine ? [] : p.actions,
-             opts: p.opts.filter(r => (r.kind === "pack" || r.control === "locked") === machine) };
+    return { rules: p.rules.filter(r => (r.scope === "global") === machine && (machine || offered("rule:" + r.id))),
+             actions: machine ? [] : p.actions.filter(x => offered("action:" + x.id)),
+             opts: p.opts.filter(r => (r.kind === "pack" || r.control === "locked") === machine
+               && (machine || offered((r.kind === "extension" ? "ext:" : r.kind + ":") + r.id))) };
   };
   const sections = machine => {
     SCOPE = machine ? "global:" : "";
@@ -1242,17 +1454,21 @@ function render() {
     SCOPE = "";
     return out;
   };
-  const global = sections(true).map(([, s]) => s), local = sections(false);
-  const last = local.find(([id]) => id === "project");               // the project's own things close the list
-  const ownSecs = [...local.filter(x => x !== last), ...(last ? [last] : [])].map(([, s]) => s);
-  if (!DEFAULTS()) {                                                   // project-only UI is hidden in defaults mode
-    if (last) last[1].append(storageBlock(), localBlock());
-    global.push(visualSection());
-    ownSecs.push(infoSection());
-  }
+  const global = () => [...sections(true).map(([, s]) => s), ...(DEFAULTS() ? [] : [visualSection()])];
+  const chain = () => {
+    const local = sections(false);
+    const last = local.find(([id]) => id === "project");               // the project's own things close the list
+    const out = [...local.filter(x => x !== last), ...(last ? [last] : [])].map(([, s]) => s);
+    if (tab === "project") {
+      if (last) last[1].append(storageBlock(), localBlock());
+      out.push(infoSection());
+    }
+    return out;
+  };
   const group = (title, secs) => secs.length ? [scopeHead(title, secs), ...secs] : [];
-  const secs = [...group("GLOBAL", global), ...group(DEFAULTS() ? "PROJECT" : `PROJECT (${S.data.project.key})`, ownSecs)];
+  const secs = DEFAULTS() ? [...group("GLOBAL", global()), ...group("PROJECT", chain())] : tab === "global" ? global() : chain();
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
+  renderTabs();
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
   updateSave();
@@ -1420,28 +1636,63 @@ async function saveDefaults() {
   const btn = document.getElementById("save"); btn.disabled = true; btn.textContent = "Saving...";
   try {
     const r = await api("/api/defaults/apply", { entries: defaultsEntries(), hash: S.data.manifest.hash });
-    load(await api("/api/state"));
+    await refresh();
     S.notice = { kind: "ok", text: `${r.message} Changed: ${r.changed.length ? r.changed.join(", ") : "nothing"}.${r.backup ? " Backup: " + r.backup : ""}` };
   } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; }
   btn.textContent = "Apply"; render();
 }
+const asText = v => v === true ? "on" : v === false ? "off" : typeof v === "string" ? v || "(none)" : JSON.stringify(v);
+function draftLines() {
+  const from = it => layerName() === "preset" ? it.socratex : it.project.inherited;
+  return [...Object.entries(S.draft.set).map(([k, v]) => `${k}: ${asText(effectiveBefore(k))} \u2192 ${asText(v)}`),
+          ...[...S.draft.reset].map(k => `${k}: reset to inherited (${asText(from(S.chain.get(k)))})`)];
+}
+const effectiveBefore = key => layerOf(S.chain.get(key)).value;
+const listing = lines => h("ul", { class: "changes" }, lines.map(l => h("li", {}, l)));
+// `default` also decides what every project part notes as switched off
+function affectedProjects() {
+  const wide = [...Object.keys(S.draft.set), ...S.draft.reset].some(k => S.chain.get(k)?.per_project);
+  return S.view === "default" && wide ? S.block.projects : usersOf(S.view);
+}
+// writes the layer of the open tab and nothing else; false when the owner backs out
+async function writeLayer() {
+  const set = S.draft.set, reset = [...S.draft.reset], seen = S.block.hashes;
+  if (S.tab === "global") {
+    if (!await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), changeSummary()), "Save and compile")) return null;
+    const r = await api("/api/global/save", { global_load: S.gload, hash: seen.machine });
+    return { kind: "ok", text: "Saved and compiled. The change applies from the next session.", lines: r.backup ? ["Backup of the agent config: " + r.backup] : [] };
+  }
+  if (S.tab === "preset") {
+    const affected = affectedProjects();
+    if (!await confirmDialog(`Save preset "${S.view}"?`, h("div", {}, listing(draftLines()),
+      h("b", {}, affected.length ? `Recompiles ${affected.length} project(s):` : "No project uses it; nothing is recompiled."), listing(affected)), "Save preset")) return null;
+    const r = await api("/api/preset/save", { preset: S.view, set, reset, hash: seen.preset });
+    const failed = r.results.filter(x => !x.ok);
+    return { kind: failed.length ? "bad" : "ok", text: failed.length ? "Preset saved. Some projects did not compile and keep their old text." : "Preset saved.",
+      lines: [...r.results.map(x => `${x.ok ? "✅" : "❌"} ${x.project}: ${x.ok ? (x.changed ? "updated" : "unchanged") : x.error}`), ...r.downloads] };
+  }
+  if (!await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), listing(draftLines()), changeSummary()), "Save and compile")) return null;
+  const r = await api("/api/project/save", { set, reset, hashes: { project: seen.project, flow_files: seen.flow_files, channels: seen.channels } });
+  return { kind: "ok", text: "Saved and compiled. The change applies from the next session.",
+    lines: [...r.saved.map(f => "Written: " + f), `Compiled: ${fmt(r.compiled.chars)} chars (${r.compiled.changed ? "updated" : "unchanged"})`,
+            r.link ? r.link.message : "No CLAUDE.local.md link in this project, so none was touched.", ...r.downloads] };
+}
 async function save() {
-  if (DEFAULTS()) return saveDefaults();
-  const downloads = markDownloads(r => r.enabled);
-  if (downloads.length) render();
+  const downloads = S.tab === "project" ? markDownloads(r => r.control === "toggle" && optionOn(r)) : [];
+  S.saving = true; S.serverErrors = []; S.serverRowErrors = {};
   const btn = document.getElementById("save"); btn.disabled = true;
-  btn.replaceChildren(busyLabel(downloads.length ? "Downloading\u2026" : "Saving\u2026"));
   try {
-    const r = await api("/api/save", body());
-    S.saveResult = r; S.dirty = false; S.flowDirty = false; S.flowParts = new Set(); S.preview = r.preview; S.serverErrors = []; S.serverRowErrors = {}; S.base = snapshot();
-    S.finished = true; clearInterval(S.pinger);                          // the server stops a moment after a save
+    const notice = await writeLayer();
+    if (notice) {
+      btn.replaceChildren(busyLabel("Loading\u2026"));
+      S.saving = false; await refresh(); S.notice = notice; render();
+    }
   } catch (e) {
-    S.saveResult = null; S.serverErrors = [e.message, ...(e.details || [])];
-    S.serverRowErrors = {};
+    S.serverErrors = [e.message, ...(e.details || []).filter(d => !e.message.includes(d)), ...(e.status === 409 ? ["Press Cancel to load the current files."] : [])];
     for (const line of e.details || []) for (const i of S.data.items) if (i.kind === "rule" && line.includes(`'${i.id}'`)) (S.serverRowErrors[i.id] ??= []).push(line);
   }
   for (const r of downloads) delete O.tools[r.id];
-  btn.textContent = "Apply"; renderHeader(); renderBanners();
+  S.saving = false; btn.textContent = "Apply"; updateSave(); renderBanners();
 }
 
 async function start() {
@@ -1454,11 +1705,9 @@ async function start() {
   initFilters();
   document.getElementById("save").onclick = async () => {
     if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only the default of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
-    if (commentCount() && !await reviewComments(S.dirty || optionsDirty() || storageDirty())) return;
+    if (commentCount() && !await reviewComments(S.dirty || storageDirty())) return;
     if (storageDirty() && !await moveStorage()) return;              // before the save, so the config lands in the new place
-    if (optionsDirty() && !await reviewOptions()) return;             // tools first: saving the rest stops the server
-    if (!S.dirty) return;
-    if (await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), changeSummary()), "Save and compile")) save();
+    if (S.dirty) await save();
   };
   document.getElementById("set-default").onclick = setDefault;
   const menu = document.getElementById("set-list"), setBtn = document.getElementById("set");
@@ -1479,7 +1728,7 @@ async function start() {
   };
   S.pinger = setInterval(() => api("/api/ping", {}).catch(() => {}), 5000);
   window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye", new Blob(["{}"], { type: "application/json" })));
-  window.addEventListener("beforeunload", e => { if (S.dirty || optionsDirty() || visualDirty()) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", e => { if (S.dirty || visualDirty()) { e.preventDefault(); e.returnValue = ""; } });
 }
 start();
 </script>
