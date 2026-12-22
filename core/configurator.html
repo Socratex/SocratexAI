@@ -163,6 +163,8 @@ tr[data-id]:hover .cost, tr[data-id]:hover .tag.glob, tr[data-id]:focus-within .
 .level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--line); color: var(--ink); }
 tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
 details > table.loose { margin-left: var(--indent-sub); display: block; overflow-x: auto; }
+.bare { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--sec); border-radius: 8px; margin-bottom: 6px; overflow-x: auto; }
+.bare tr:first-child td { border-top: 0; }
 </style>
 </head>
 <body>
@@ -217,10 +219,14 @@ let previewTimer = 0;
 const OPEN = new Map();           // details key -> open; survives re-rendering
 const PALETTE = ["#2457d6", "#17803d", "#8a4fd6", "#c2650a", "#0e8a8a", "#c2306b", "#a38100"];
 const SEC_COLOR = new Map();
+function secColor(key) {
+  if (!SEC_COLOR.has(key)) SEC_COLOR.set(key, PALETTE[SEC_COLOR.size % PALETTE.length]);
+  return SEC_COLOR.get(key);
+}
 function det(key, openByDefault, ...kids) {
   const open = OPEN.has(key) ? OPEN.get(key) : openByDefault;
   const top = !key.includes("/");
-  if (top && !SEC_COLOR.has(key)) SEC_COLOR.set(key, PALETTE[SEC_COLOR.size % PALETTE.length]);
+  if (top) secColor(key);
   return h("details", { class: top ? "sec" : null, style: top ? `--sec:${SEC_COLOR.get(key)}` : null, open, ontoggle: e => { if (e.target.isConnected && !filtering()) OPEN.set(key, e.target.open); } }, ...kids);
 }
 
@@ -692,6 +698,14 @@ function featureSection(top, partOf) {
   if (!rules.length && !actions.length && !opts.length) return null;
   const hooks = opts.filter(r => r.kind === "hook");
   const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
+  // a section with a single sub-section is not drawn: its content stands alone, in the section's colour
+  if (!master && ruleChildren.length + [actions, hooks, opts.filter(r => r.kind !== "hook")].filter(x => x.length).length < FOLD_FROM) {
+    return sectionBody(top.title, ruleChildren, actions, hooks, opts.filter(r => r.kind !== "hook")).filter(Boolean).map(el => {
+      if (el.tagName !== "DETAILS") return h("div", { class: "bare", style: `--sec:${secColor(top.title)}` }, el);
+      el.className = "sec"; el.style.setProperty("--sec", secColor(top.title));
+      return el;
+    });
+  }
   return det(top.title, false,
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Switch turns the whole pipeline on or off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
       master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
@@ -908,7 +922,7 @@ function decorate() {
   main.classList.toggle("filtering", on);
   const matches = el => !!el && el.textContent.toLowerCase().includes(q);
   let shown = 0;
-  for (const row of main.querySelectorAll("details tbody tr")) {
+  for (const row of main.querySelectorAll("tbody tr")) {
     if (row.closest(".banner")) continue;
     let hit = !on;
     if (on) {
@@ -920,10 +934,10 @@ function decorate() {
     row.classList.toggle("filtered", !hit);
     if (hit) shown++;
   }
-  for (const d of main.querySelectorAll("details")) {
+  for (const d of main.querySelectorAll("details, .bare")) {
     const has = !!d.querySelector("tbody tr:not(.filtered)");
     d.classList.toggle("filtered", on && !has);
-    if (on && has) d.open = true;
+    if (on && has && d.tagName === "DETAILS") d.open = true;
   }
   document.getElementById("no-match").hidden = !on || shown > 0;
 }
@@ -951,7 +965,7 @@ function render() {
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id) });
-  const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
+  const secs = S.data.features.map(top => featureSection(top, partOf)).flat().filter(Boolean);
   if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI (storage modes, machine-wide visual switches) is hidden in defaults mode
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
