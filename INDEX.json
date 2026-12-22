@@ -210,7 +210,7 @@
     },
     {
       "path": "docs/specs/configure-default/SPEC.md",
-      "what": "One JSON manifest describes the whole configurator page and the install step; configure-default edits its defaults; configure renders it and compiles the owner's choices."
+      "what": "One JSON manifest describes the whole configurator page and the install step; Set default in the configurator edits its defaults; configure renders it and compiles the owner's choices."
     },
     {
       "path": "docs/specs/flow-pipeline/SPEC.md",
@@ -405,12 +405,6 @@
       "path": "skills/business-code-review",
       "for": "claude+codex",
       "what": "Read-only review of one pull request or branch diff, security first, performance second. Use on \"CR\", \"code review\", \"review this PR\" with a link, number or branch. Draft findings by severity, never posted."
-    },
-    {
-      "name": "configure-default",
-      "path": "skills/configure-default",
-      "for": "claude+codex",
-      "what": "Edit the SocratexAI defaults (rule levels, editable flags, action defaults) in defaults/configurator.json through the configurator page. Only in the SocratexAI project."
     },
     {
       "name": "diagramize",
@@ -766,7 +760,7 @@
     },
     {
       "path": "tests/test_configure_default.py",
-      "what": "`sox configure --defaults` and the `configure-default` action (core/configurator.py, core/actions.py, core/manifest.py)."
+      "what": "`sox configure --defaults` and Set default (core/configurator.py, core/actions.py, core/manifest.py)."
     },
     {
       "path": "tests/test_core.py",

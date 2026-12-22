@@ -195,6 +195,7 @@ class Session:
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
                 "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
+                "home": not self.defaults and action_registry.is_home(self.repo, self.root),
                 "manifest": {"path": manifest.PATH, "hash": manifest.file_hash(self.root)},
                 "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
 
@@ -216,6 +217,80 @@ class Session:
             raise ApiError(409 if str(exc).startswith("conflict:") else 422, str(exc)) from exc
         return {**result, "hash": manifest.file_hash(self.root),
                 "message": "Defaults written to defaults/configurator.json. Nothing was recompiled: a project gets a changed default at its next compile."}
+
+    # ----- "Set default": the choice on screen becomes the SocratexAI default (only in the SocratexAI project) -----
+
+    def _default_changes(self, body: object) -> tuple[dict, list[str], list[str]]:
+        """(changes for manifest.apply_defaults, one line per change, notes). Compared with the manifest, only differences are kept."""
+        if self.defaults or not action_registry.is_home(self.repo, self.root):
+            raise ApiError(403, "defaults can be set only from the SocratexAI project")
+        _choice, acts, load, gload = self._read_payload(body)
+        flow = self._flow_payload(body) or {}
+        entries, locked = manifest.light(self.root), manifest.locked_ids(self.root)
+        changes, lines, notes = {}, [], []
+
+        def put(ident: str, new: object, old: object) -> None:
+            if ident in entries and ident not in locked and new != old:
+                changes[ident] = {"default": new}
+                shown = (lambda v: "on" if v is True else "off" if v is False else json.dumps(v) if isinstance(v, dict) else str(v))
+                lines.append(f"{ident}: {shown(old)} -> {shown(new)}")
+
+        blank = {k: {} for k in compiler.LOAD_KEYS}
+        values = compiler.config_values(self._argument(), self.root)    # a part the page did not touch is the saved one
+        load = load if load is not None else {**blank, **compiler.load_from_values(values)}
+        gload = gload if gload is not None else compiler.global_load(self.root)
+        for item in self._items(load, gload):
+            if item.get("required") or not item.get("inline", True) or "id" not in item:
+                continue
+            chosen = gload if item["scope"] == "global" else load
+            level = chosen["ids"].get(item["id"])
+            if not level and item["id"] != "flow.master":          # the master is switched by its own id only
+                level = chosen["groups"].get(item.get("group", "")) or chosen["layers"].get(item.get("layer", ""))
+            put(item["id"], level or item["default_level"], item["default_level"])
+        index = action_registry.build(self.root)
+        acts = acts if acts is not None else action_registry.enabled_ids(values, index, self.repo, self.root)
+        for ident, entry in index["actions"].items():
+            if action_registry.available_here(entry, self.repo, self.root):
+                put(ident, ident in acts, entry["default"])
+        wanted = body.get("options") if isinstance(body.get("options"), dict) else {}
+        kinds = extensions.load_manifests(self.root)
+        for key, kind in (("extensions", "extension"), ("profiles", "profile")):
+            enabled = (wanted.get(key) or {}).get("enabled")
+            if enabled is None:
+                continue
+            for name, old in manifest.option_defaults(kind, self.root).items():
+                if kind == "extension" and name in enabled and kinds.get(name, {}).get("kind") == "ref":
+                    notes.append(f"{name}: a reference pack is never on by default")
+                    continue
+                put(manifest.entry_id(kind, name), name in enabled, old)
+        hooks = wanted.get("hooks") or {}
+        for name, old in manifest.option_defaults("hook", self.root).items():
+            if isinstance(hooks.get(name), bool):
+                put(manifest.entry_id("hook", name), hooks[name], old)
+        base, now = manifest.flow_defaults(self.root), self.flow_state()
+        for name in ("small_tasks", "doc_channels"):
+            put(manifest.entry_id("flow-setting", name), flow.get(name, now["settings"][name]), base[name])
+        for kind, value in (flow.get("files") or now["files"]).items():
+            put(manifest.entry_id("flow-setting", manifest.FLOW_FILES + kind), value, base["files"].get(kind))
+        return changes, lines, notes
+
+    def default_plan(self, body: object) -> dict:
+        changes, lines, notes = self._default_changes(body)
+        digest = hashlib.sha256((manifest.file_hash(self.root) + json.dumps(changes, sort_keys=True)).encode()).hexdigest()
+        return {"id": digest, "lines": lines, "notes": notes, "file": manifest.PATH}
+
+    def default_apply(self, body: object) -> dict:
+        plan = self.default_plan(body)
+        if body.get("plan_id") != plan["id"]:
+            raise ApiError(409, "the plan is out of date: review the changes again")
+        changes = self._default_changes(body)[0]
+        if not changes:
+            return {"message": "Nothing to change in the defaults.", "lines": []}
+        try:
+            manifest.apply_defaults(self.root, changes, manifest.file_hash(self.root))
+        except manifest.ManifestError as exc:
+            raise ApiError(422, str(exc)) from exc
+        return {"message": f"Defaults written to {manifest.PATH}. Commit that file to share them.", "lines": plan["lines"]}
 
     # ----- visual switches (machine-wide, phase 7) -----
 
@@ -886,6 +961,10 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, self.server.session.options_plan(body))
             elif url.path == "/api/options/apply":
                 self._json(200, self.server.session.options_apply(body))
+            elif url.path == "/api/default/plan":
+                self._json(200, self.server.session.default_plan(body))
+            elif url.path == "/api/default/apply":
+                self._json(200, self.server.session.default_apply(body))
             elif url.path == "/api/tool/check":
                 self._json(200, self.server.session.tool_check(body))
             elif url.path == "/api/tool/update":

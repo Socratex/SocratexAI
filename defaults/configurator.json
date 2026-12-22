@@ -2658,29 +2658,6 @@
       ],
       "default": false
     },
-    "configure-default": {
-      "kind": "action",
-      "source": "skills/configure-default/SKILL.md",
-      "aliases": {
-        "en": [
-          "configure default",
-          "configure defaults"
-        ],
-        "pl": [
-          "konfiguruj domyslne",
-          "domyslne ustawienia"
-        ]
-      },
-      "synonyms": [
-        "edit defaults",
-        "change defaults",
-        "zmien domyslne"
-      ],
-      "projects": [
-        "SocratexAI"
-      ],
-      "summary": "Edit the SocratexAI defaults through the configurator page. Only in the SocratexAI project."
-    },
     "extension.advisor-tool": {
       "kind": "extension",
       "source": "modules/extensions/advisor-tool.json",

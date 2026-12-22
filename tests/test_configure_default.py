@@ -1,4 +1,4 @@
-"""`sox configure --defaults` and the `configure-default` action (core/configurator.py, core/actions.py, core/manifest.py).
+"""`sox configure --defaults` and "Set default" (core/configurator.py, core/actions.py, core/manifest.py).
 
 Temp layouts only. The home project of a temp layout is the one whose repo folder is the layout root."""
 
@@ -34,14 +34,14 @@ def skill(base: Path, name: str) -> None:
 def home(root):
     """A layout whose SocratexAI project is the layout root itself, with a synced manifest, one open and one bound action."""
     write(root / "defaults" / "RULES.md", RULES)
-    for name in ("alpha", "configure-default"):
+    for name in ("alpha", "beta"):
         skill(root, name)
     write(root / "local" / "projects" / "SocratexAI" / "project.json", {"schema_version": 1, "name": "SocratexAI", "path": str(root)})
     write(root / "local" / "projects" / "SocratexAI" / "PROJECT.md", "# SocratexAI\nFACT\n")
     write(root / manifest.PATH, manifest.dumps({"schema": manifest.SCHEMA, "tree": TREE, "entries": {
         "alpha": {"kind": "action", "source": "skills/alpha/SKILL.md", "aliases": {"en": ["alpha"], "pl": []}},
-        "configure-default": {"kind": "action", "source": "skills/configure-default/SKILL.md", "projects": ["SocratexAI"],
-                              "aliases": {"en": ["configure default"], "pl": []}}}}))
+        "beta": {"kind": "action", "source": "skills/beta/SKILL.md", "projects": ["SocratexAI"],
+                 "aliases": {"en": ["beta"], "pl": []}}}}))
     manifest.sync(root)
     return root
 
@@ -93,25 +93,10 @@ def test_the_command_exits_non_zero_and_serves_nothing_elsewhere(home):
     assert run.returncode != 0 and "Configurator for" not in run.stdout and "SocratexAI project" in run.stderr
 
 
-def test_the_action_exists_only_in_the_socratexai_project(home):
-    other = make_project(home, "app")
-    index = actions.build(home)
-    assert index["actions"]["configure-default"]["projects"] == ["SocratexAI"]
-    assert "configure-default" in actions.enabled_ids({}, index, home, home)
-    assert "configure-default" not in actions.enabled_ids({}, index, other, home)
-    assert "configure-default" not in "\n".join(actions.format_list(index, actions.enabled_ids({}, index, other, home)))
-    for repo, code in ((home, 0), (other, 4)):
-        run = subprocess.run([sys.executable, str(SOX), "actions", "resolve", "configure-default", "--project", str(repo), "--root", str(home)],
-                             capture_output=True, text=True, timeout=30)
-        assert run.returncode == code, run.stderr
-
-
 def test_a_copy_of_the_repo_is_not_the_socratexai_project(home, tmp_path):
     copy = tmp_path / "copy"
     copy.mkdir()
     assert not actions.is_home(copy, home) and actions.is_home(home, home)
-    entry = actions.build(home)["actions"]["configure-default"]
-    assert not actions.available_here(entry, copy, home)
 
 
 # ---------- state ----------
@@ -121,7 +106,7 @@ def test_the_state_is_the_defaults_without_project_choices(defaults_server):
     assert status == 200 and state["mode"] == "defaults" and state["manifest"]["hash"]
     assert state["load"] == {"layers": {}, "groups": {}, "ids": {}}
     assert {i["id"] for i in state["items"] if i["kind"] == "rule"} <= set(manifest.load(REPO)["entries"]) | {"core.misc", "routing.core", "safety.rules"}
-    assert "configure-default" in {a["id"] for a in state["actions"]["all"]}
+    assert "beta" in {a["id"] for a in state["actions"]["all"]}
     page = Path(configurator.PAGE).read_text(encoding="utf-8")
     assert "Editing SocratexAI defaults, not a project" in page
 
@@ -234,6 +219,37 @@ def test_the_defaults_page_may_still_edit_a_not_editable_entry(home):
     try:
         status, _ = apply(srv, {"core.misc": {"editable": True}})
         assert status == 200 and "editable" not in json.loads(manifest_text(home))["entries"]["core.misc"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+# ---------- "Set default" on the project page ----------
+
+SET = {"rules": {"mode": "all", "groups": [], "ids": []}, "actions": ["beta"]}
+
+
+def test_set_default_writes_the_choice_on_screen_after_a_plan(home):
+    srv = serve(configurator.Session(home, home))
+    try:
+        assert call(srv, "/api/state")[1]["home"] is True
+        status, plan = call(srv, "/api/default/plan", SET)
+        assert status == 200 and "alpha: on -> off" in plan["lines"]
+        assert call(srv, "/api/default/apply", SET)[0] == 409                      # no plan id: nothing written
+        status, done = call(srv, "/api/default/apply", {**SET, "plan_id": plan["id"]})
+        assert status == 200 and "alpha: on -> off" in done["lines"]
+        assert manifest.light(home)["alpha"]["default"] is False
+        assert call(srv, "/api/default/plan", SET)[1]["lines"] == []
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_set_default_is_refused_outside_the_socratexai_project(home):
+    srv = serve(configurator.Session(make_project(home, "app"), home))
+    try:
+        assert call(srv, "/api/state")[1]["home"] is False
+        assert call(srv, "/api/default/plan", SET)[0] == 403
     finally:
         srv.shutdown()
         srv.server_close()

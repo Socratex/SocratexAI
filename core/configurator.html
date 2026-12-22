@@ -211,6 +211,7 @@ button.toolicon { cursor: pointer; }
   <div class="foot">
     <div class="left">
       <button id="save" class="primary" type="button" disabled>Apply</button>
+      <button id="set-default" type="button" hidden title="📌 Set default.&#10;🌍 For projects that chose nothing.&#10;👀 Shows the changes first.">Set default</button>
       <button id="reload" type="button">Cancel</button>
     </div>
     <div id="stats" aria-live="polite"></div>
@@ -443,6 +444,23 @@ function renderHeader() {
               ["registered", p.registered ? "yes" : "no (sox project init)"]];
   document.getElementById("meta").replaceChildren(h("table", { class: "kv" }, h("tbody", {}, kv.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, String(v)))))));
   renderFooter(); updateSave();
+  const asDefault = document.getElementById("set-default");
+  asDefault.hidden = !S.data.home; asDefault.disabled = !!S.finished;
+}
+// the choice on screen, ticked tools included, becomes what a project gets when it chose nothing
+async function setDefault() {
+  const request = { ...body(), options: optionsRequest() };
+  try {
+    const plan = await api("/api/default/plan", request);
+    const text = h("div", {}, h("pre", { class: "mono", style: "white-space:pre-wrap;max-height:50vh;overflow:auto" },
+      [...plan.lines, ...plan.notes.map(n => "skipped - " + n)].join("\n") || "Nothing differs from the defaults."),
+      h("div", { class: "sub" }, "File: " + plan.file));
+    if (!await confirmDialog("Set these as the SocratexAI defaults?", text, "Set default") || !plan.lines.length) return;
+    const res = await api("/api/default/apply", { ...request, plan_id: plan.id });
+    if (!S.dirty && !optionsDirty()) { load(await api("/api/state")); render(); }
+    S.notice = { kind: "ok", text: res.message };
+  } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; }
+  renderBanners();
 }
 // switches: every on/off item on the page (rules by load level, actions, options, visual switches). always on / on demand: sub-features by their highest level.
 const isDormant = r => (r.requires || []).includes(FLOW_MASTER) && flowIsOff();       // configured, but its feature is switched off
@@ -1208,6 +1226,7 @@ async function start() {
     if (!S.dirty) return;
     if (await confirmDialog("Save and compile?", changeSummary(), "Save and compile")) save();
   };
+  document.getElementById("set-default").onclick = setDefault;
   const menu = document.getElementById("set-list"), setBtn = document.getElementById("set");
   const openMenu = open => { menu.hidden = !open; setBtn.setAttribute("aria-expanded", String(open)); };
   setBtn.onclick = e => { e.stopPropagation(); openMenu(menu.hidden); };
