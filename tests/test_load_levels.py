@@ -60,10 +60,11 @@ def test_required_rules_stay_always_when_their_group_or_layer_is_switched_off(ap
     assert levels["safety.rules"] == "always" and levels["routing.core"] == "always" and levels["core.misc"] == "always"
 
 
-def test_required_rule_by_id_below_always_is_an_error(app):
+def test_required_rule_can_be_lowered_by_its_own_id(app):
     items = compiler.global_sources(app[0])
-    with pytest.raises(compiler.CompileError, match="required rule 'safety.rules' cannot be below always"):
-        compiler.apply_levels(items, {"ids": {"safety.rules": "on-demand"}}, "global")
+    out = compiler.apply_levels(items, {"ids": {"safety.rules": "off"}}, "global")
+    levels = {i["id"]: i["level"] for i in out if "id" in i}
+    assert levels["safety.rules"] == "off" and levels["routing.core"] == "always"
 
 
 @pytest.mark.parametrize("load, message", [

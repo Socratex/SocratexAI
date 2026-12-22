@@ -196,7 +196,6 @@ class Session:
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
                 "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
                 "home": not self.defaults and action_registry.is_home(self.repo, self.root),
-                "locks": self._locks(),
                 "manifest": {"path": manifest.PATH, "hash": manifest.file_hash(self.root)},
                 "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
 
@@ -220,12 +219,6 @@ class Session:
                 "message": "Defaults written to defaults/configurator.json. Nothing was recompiled: a project gets a changed default at its next compile."}
 
     # ----- "Set default": the choice on screen becomes the SocratexAI default (only in the SocratexAI project) -----
-
-    def _locks(self) -> dict[str, bool]:
-        """{entry id: projects may change it}, for the padlocks of the SocratexAI project; empty everywhere else."""
-        if self.defaults or not action_registry.is_home(self.repo, self.root):
-            return {}
-        return {ident: entry.get("editable") is not False for ident, entry in manifest.light(self.root).items()}
 
     def _default_changes(self, body: object) -> tuple[dict, list[str], list[str]]:
         """(changes for manifest.apply_defaults, one line per change, notes). Compared with the manifest, only differences are kept."""
@@ -279,12 +272,6 @@ class Session:
             put(manifest.entry_id("flow-setting", name), flow.get(name, now["settings"][name]), base[name])
         for kind, value in (flow.get("files") or now["files"]).items():
             put(manifest.entry_id("flow-setting", manifest.FLOW_FILES + kind), value, base["files"].get(kind))
-        wanted_locks = body.get("editable") if isinstance(body.get("editable"), dict) else {}
-        for ident, may in wanted_locks.items():
-            now_may = entries.get(ident, {}).get("editable") is not False
-            if ident in entries and isinstance(may, bool) and may != now_may:
-                changes.setdefault(ident, {})["editable"] = may
-                lines.append(f"{ident}: {'unlocked' if may else 'locked'}")
         return changes, lines, notes
 
     def default_plan(self, body: object) -> dict:

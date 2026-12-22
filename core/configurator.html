@@ -183,9 +183,8 @@ details > table.loose { margin-left: var(--indent-sub); display: block; overflow
 button.toolicon { cursor: pointer; }
 .toolicon.ok { color: #2e9e4f; }
 .toolicon.warn { color: #d99a00; }
-.padlock { border: 0; background: none; padding: 0 2px; cursor: pointer; font: inherit; opacity: .3; filter: grayscale(1); }
-.padlock:hover { opacity: .8; }
-.padlock.shut { opacity: 1; filter: none; }
+.warnmark { cursor: help; }
+.corewarn { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .toolerr { color: var(--bad, #b00); }
 .spin { display: inline-block; width: .8em; height: .8em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -.1em; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -295,7 +294,7 @@ function load(data) {
   S.gloadDirty = false;
   loadVisual(); loadOptions();
   S.flowDraft = JSON.parse(JSON.stringify(data.flow)); S.flowDirty = false; S.flowParts = new Set();
-  S.editable = {}; S.optDefault = {}; S.flowDefault = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
+  S.optDefault = {}; S.flowDefault = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = [];
   S.base = snapshot();
 }
 
@@ -303,7 +302,7 @@ function load(data) {
 // Same precedence as the compiler: ids, groups, layers, then the built-in default. Required and machine-wide rules are fixed.
 const levelOf = r => levelWith(r, new Set());          // one argument: it is also used as an array callback
 function levelWith(r, seen) {
-  if (r.required) return "always";
+  if (r.required) return (r.scope === "global" ? S.gload : S.load).ids[r.id] ?? "always";   // only its own id moves a core rule
   const L = r.scope === "global" ? S.gload : S.load;
   const own = r.id === "flow.master" ? (L.ids[r.id] ?? r.default_level)       // the master is switched by its own id only
     : L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
@@ -318,23 +317,28 @@ function levelWith(r, seen) {
   return own;
 }
 const DEFAULTS = () => !!S.data && S.data.mode === "defaults";       // `sox configure --defaults`: edits the SocratexAI defaults, not a project
-const levelLocked = r => r.required || !r.inline || (r.editable === false && !DEFAULTS());   // a row that is not editable has no control
-// defaults mode: the `editable` flag of each entry is a draft of its own; Apply writes only the differences
-const editKey = x => x.entry || x.id;                    // an option's manifest id (an extension and an action may share a plain name)
-const editableNow = x => (S.editable && editKey(x) in S.editable) ? S.editable[editKey(x)] : x.editable !== false;
-// SocratexAI project: a padlock per row; Set default writes the ones that were flipped
-function padlock(x) {
-  const key = x.entry || (["extension", "profile", "hook"].includes(x.kind) ? `${x.kind}.${x.id}` : x.id);
-  if (!S.data.home || !(key in (S.data.locks || {})) || x.required) return null;
-  const may = key in (S.editable || {}) ? S.editable[key] : S.data.locks[key];
-  return h("button", { type: "button", class: "padlock" + (may ? "" : " shut"), "aria-pressed": String(!may), "aria-label": `Lock ${x.id} for projects`,
-    title: may ? "🔓 Projects may change this.\n🖱️ Click to lock.\n📌 Saved by Set default." : "🔒 Locked for projects.\n🖱️ Click to unlock.\n📌 Saved by Set default.",
-    onclick: e => { e.stopPropagation(); (S.editable ??= {})[key] = !may; render(); } }, may ? "\u{1F513}" : "\u{1F512}");
-}
-function editFlag(x) {
-  return DEFAULTS() ? h("label", { class: "editflag", title: "🔒 Off: projects get no control for this entry and the server rejects a write." },
-    h("input", { type: "checkbox", checked: editableNow(x), "aria-label": `Projects may change ${x.id}`,
-      onchange: e => { (S.editable ??= {})[editKey(x)] = e.target.checked; changed(); } }), " editable") : padlock(x);
+const levelLocked = r => !r.inline || (r.editable === false && !DEFAULTS());   // a row that is not editable has no control
+// core rules may be switched off, with a warning that says what is lost
+const WHY = {
+  "routing.core": "Without it expensive model tiers can run unasked.",
+  "safety.rules": "Without it no rule against destructive git, reading secrets or touching others' work.",
+  "safety.config-changes": "Without it agent settings can change with no backup and no yes.",
+};
+const why = r => WHY[r.id] || "Core rule. Meant to stay on.";
+const isWeakened = r => r.required && r.inline && levelOf(r) !== "always";
+const warnMark = rows => {
+  const bad = rows.filter(isWeakened);
+  return bad.length ? h("span", { class: "warnmark", role: "img", "aria-label": "A core rule is switched off",
+    title: bad.map(r => "⚠️ " + why(r)).join("\n") + "\n💡 Turn it back on." }, "⚠️") : null;
+};
+// the red box: what is off, why it matters, one button that turns it back on
+function coreBox(done) {
+  const bad = S.data.items.filter(isWeakened);
+  if (!bad.length) return null;
+  const box = h("div", { class: "banner bad corewarn", role: "alert" }, h("b", {}, "⚠️ Recommended: turn these back on"),
+    h("ul", {}, bad.map(r => h("li", {}, `${ruleName(r)} - ${why(r)}`))),
+    S.finished ? null : h("button", { type: "button", onclick: () => { setLevelIds(bad, "always"); render(); done && done(box); } }, "Turn back on"));
+  return box;
 }
 function defaultsEntries() {
   const out = {};
@@ -347,11 +351,6 @@ function defaultsEntries() {
   for (const x of S.data.actions.all) if (S.actions.has(x.id) !== x.default) ent(x.id).default = S.actions.has(x.id);
   for (const r of S.data.options.rows) if (r.entry && r.entry in S.optDefault && S.optDefault[r.entry] !== r.enabled) ent(r.entry).default = S.optDefault[r.entry];
   for (const e of Object.values(S.data.flow.entries || {})) if (e.id in S.flowDefault && JSON.stringify(S.flowDefault[e.id]) !== JSON.stringify(e.default)) ent(e.id).default = S.flowDefault[e.id];
-  for (const [id, v] of Object.entries(S.editable || {})) {
-    const row = S.data.items.find(i => i.id === id) || S.data.actions.all.find(i => i.id === id) || S.data.options.rows.find(i => i.entry === id) ||
-      Object.values(S.data.flow.entries || {}).find(e => e.id === id);
-    if (row && (row.editable !== false) !== v) ent(id).editable = v;
-  }
   return out;
 }
 function setLevel(rows, scopeKey, name, level) {
@@ -461,7 +460,7 @@ function renderHeader() {
 }
 // the choice on screen, ticked tools included, becomes what a project gets when it chose nothing
 async function setDefault() {
-  const request = { ...body(), options: optionsRequest(), editable: S.editable || {} };
+  const request = { ...body(), options: optionsRequest() };
   try {
     const plan = await api("/api/default/plan", request);
     const text = h("div", {}, h("pre", { class: "mono", style: "white-space:pre-wrap;max-height:50vh;overflow:auto" },
@@ -546,6 +545,8 @@ function renderBanners() {
   const items = [];
   const list = (kind, title, lines) => items.push(h("div", { class: "banner " + kind, role: kind === "bad" ? "alert" : "status" }, h("b", {}, title),
     lines.length ? h("ul", {}, lines.map(l => h("li", {}, l))) : null));
+  const core = coreBox();
+  if (core) items.push(core);
   if (S.saveResult) {
     const r = S.saveResult;
     list("ok", r.message, [`Config written: ${r.saved}`, `Compiled: ${fmt(r.compiled.chars)} chars (${r.compiled.changed ? "updated" : "unchanged"})`,
@@ -579,7 +580,6 @@ function originBadge(r) {
 function tags(r) {
   const out = [];
   if (r.scope === "global") out.push(h("span", { class: "tag glob", title: "🌐 Global.\n📍 Applies to every project on this machine." }, "\u{1F310} global"));
-  if (r.required) out.push(h("span", { class: "tag req", title: "🔒 Required.\n🚫 Cannot be turned off." }, "required"));
   if (r.kind === "rule" && r.scope === "project" && (r.custom || r.id.startsWith("flow."))) out.push(originBadge(r));
   if (FLOW_FILE_STEPS.has(r.id) && levelOf(r) === "off" && S.data.items.some(i => i.id === "flow.master" && levelOf(i) !== "off"))
     out.push(h("span", { class: "tag warn", title: "📄 This step writes a file.\n💬 While off, nothing is saved.\n🧠 Next step reads the chat." }, "in session only"));
@@ -624,7 +624,7 @@ function flowPanel() {
   if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
   const settings = h("table", {}, h("tbody", {},
     h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan and build and automated tests." }, "Small tasks"))),
-      h("td", {}, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))), h("td", { class: "badges" }, padlock({ id: "flow-setting.small_tasks" })))));
+      h("td", {}, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
   const channelsMode = h("table", {}, h("tbody", {}, h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
     h("td", {}, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
   const setWhere = (kind, v) => { const e = F.files[kind]; e.where = v; if (v === "local") e.path = X.defaults[kind]; };
@@ -662,13 +662,13 @@ function flowDefaultsPanel() {
   const put = (name, v) => { S.flowDefault[E[name].id] = v; changed(); };
   const sel = (values, current, label, pick) => { const el = h("select", { class: "level", "aria-label": label, onchange: e => pick(e.target.value) }, values.map(v => h("option", { value: v }, v))); el.value = current; return el; };
   const simple = (name, values) => h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, E[name].title)),
-    h("td", {}, sel(values, cur(name), E[name].title, v => put(name, v))), h("td", { class: "badges" }, editFlag(E[name])));
+    h("td", {}, sel(values, cur(name), E[name].title, v => put(name, v))));
   const fileRows = X.kinds.map(kind => {
     const name = "files." + kind, e = cur(name), part = (key, v) => put(name, { ...cur(name), [key]: v });
     return h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, kind)),
       h("td", {}, sel(X.where, e.where, `Where ${kind} is written`, v => part("where", v))),
       h("td", {}, h("input", { type: "text", value: e.path, size: 34, "aria-label": `Default path of ${kind}`, onchange: ev => part("path", ev.target.value.trim() || e.path) })),
-      h("td", {}, sel(X.commit, e.commit, `Commit policy of ${kind}`, v => part("commit", v))), h("td", { class: "badges" }, editFlag(E[name])));
+      h("td", {}, sel(X.commit, e.commit, `Commit policy of ${kind}`, v => part("commit", v))));
   });
   return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings (defaults)"),
     h("table", {}, h("tbody", {}, simple("small_tasks", X.small_tasks), simple("doc_channels", X.doc_channels))),
@@ -680,12 +680,12 @@ function ruleRow(r) {
   const dormant = isDormant(r);
   const changedRow = !!r.custom || (r.switch ? on !== (r.default_level !== "off") : levelOf(r) !== r.default_level);
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id, "data-changed": changedRow ? "1" : null },
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.tooltip }, r.kind === "rule" ? ruleName(r) : fileName(r))),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.tooltip }, r.kind === "rule" ? ruleName(r) : fileName(r)), warnMark([r])),
       h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
       v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),
     h("td", { class: "tok cost" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"),
-    h("td", { class: "badges" }, tags(r), editFlag(r)));
+    h("td", { class: "badges" }, tags(r)));
 }
 
 // A feature node mixes machine-wide and project rows, so its level is written per rule id (each scope in its own layer).
@@ -719,7 +719,7 @@ function masterSwitch(r) {
 function ruleSub(child, part, parent) {
   const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
   return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
-    rules.length ? h("span", { class: "pair" }, child.id.startsWith("flow.") ? flowCount(rules) : null,
+    rules.length ? h("span", { class: "pair" }, warnMark(rules), child.id.startsWith("flow.") ? flowCount(rules) : null,
       featureLevel(rules, `Load level of everything in ${child.title}`, true)) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
     child.id === "flow.mode" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
@@ -778,7 +778,7 @@ function featureSection(top, partOf) {
   const hooks = opts.filter(r => r.kind === "hook");
   const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
   return det(top.title, false,
-    h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Always. On demand. Off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
+    h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Always. On demand. Off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), warnMark(rules), h("span", { class: "grow" }),
       master ? flowCount(rules.filter(r => r !== master)) : null,
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
       master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
@@ -792,7 +792,7 @@ function actionRow(x) {
       title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
       disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, "/sox " + x.id)), h("div", { class: "errmsg" })),
-    h("td", { class: DEFAULTS() ? "tok" : "tok cost" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger", editFlag(x)));
+    h("td", { class: DEFAULTS() ? "tok" : "tok cost" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger"));
 }
 
 function actionsSummary() {
@@ -879,7 +879,7 @@ function hookRow(r) {
     h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off",
       !locked && (r.origin === "project" && O.hooks[r.id] !== null) ? h("div", {}, h("button", { class: "linkish", title: "↩️ Drop the project switch.\n✅ Default applies again.",
         onclick: () => { O.hooks[r.id] = null; O.result = null; renderOptions(); } }, "default")) : null),
-    h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : padlock(r)));
+    h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
 }
 function variantPicker(r) {
   const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "🧩 Variant the profile's tools use.\n(none): the folder they run in.",
@@ -944,7 +944,7 @@ function defaultOptionRow(r) {
   return h("tr", { class: (hard ? "locked " : "") + (on ? "" : "off"), "data-id": r.entry },
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id" + (r.kind === "hook" ? " mono" : ""), title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), toolLine(r, on)),
-    h("td", { class: "badges" }, verdictTags(r), hard ? h("span", { class: "tag req", title: r.locked }, "owner only") : editFlag(r)));
+    h("td", { class: "badges" }, verdictTags(r), hard ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
 }
 function optionRow(r) {
   if (DEFAULTS()) return defaultOptionRow(r);
@@ -959,7 +959,7 @@ function optionRow(r) {
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), r.variants && r.variants.length ? variantPicker(r) : null, toolLine(r, on)),
     h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
       r.context && r.context !== "unknown" ? `cost: ${r.context}` : ""),
-    h("td", { class: "badges" }, optionTags(r), padlock(r)));
+    h("td", { class: "badges" }, optionTags(r)));
 }
 function packRow(r) {
   const state = r.enabled === null ? "state unknown" : r.enabled ? "installed" : "not installed";
@@ -1233,10 +1233,10 @@ async function start() {
   render();
   initFilters();
   document.getElementById("save").onclick = async () => {
-    if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only default and editable of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
+    if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only the default of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
     if (optionsDirty() && !await reviewOptions()) return;             // tools first: saving the rest stops the server
     if (!S.dirty) return;
-    if (await confirmDialog("Save and compile?", changeSummary(), "Save and compile")) save();
+    if (await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), changeSummary()), "Save and compile")) save();
   };
   document.getElementById("set-default").onclick = setDefault;
   const menu = document.getElementById("set-list"), setBtn = document.getElementById("set");

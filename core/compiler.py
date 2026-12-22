@@ -364,9 +364,6 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
     for item in out:
         if "id" in item and item["source"] in sizes:
             item["small_project"] = sizes[item["source"]] <= PROJECT_ALWAYS_MAX
-    for item in out:
-        if "id" in item and item.get("required") and load["ids"].get(item["id"], "always") != "always":
-            problems.append(f"load.ids: required rule '{item['id']}' cannot be below always")
     if problems:
         raise CompileError("compile.load: " + "; ".join(problems))
     for item in out:
@@ -382,7 +379,8 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
         else:
             level = load["ids"].get(item["id"]) or load["groups"].get(item.get("group", "")) or load["layers"].get(item.get("layer", "global")) \
                 or builtin["ids"].get(item["id"]) or default_level(item, scope)
-        item["level"] = "always" if item.get("required") else level
+        # a required rule is moved only by its own id (the page warns), never by a group or a layer
+        item["level"] = load["ids"].get(item["id"], "always") if item.get("required") else level
         item["when"] = item.get("when") or builtin["when"].get(item["id"]) or _WHEN_BY_FILE.get(Path(item["source"]).name, "")
         item["default_level"] = builtin["ids"].get(item["id"]) or default_level(item, scope)
     _switch_off_dependents(out)
