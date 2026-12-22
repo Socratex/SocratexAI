@@ -45,6 +45,7 @@ button { font: inherit; border: 1px solid var(--line); background: var(--panel);
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 /* Narrow screens: a box grows with its content and only the page scrolls sideways. */
+#no-match { max-width: 1100px; margin: 12px auto 0; padding: 0 8px; }
 main { max-width: 1100px; min-width: min-content; margin: 8px auto 90px; padding: 0 8px; }
 .banner { border: 1px solid var(--line); border-left-width: 4px; background: var(--panel); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
 .banner.defaults { border-left-color: #c0392b; background: #c0392b; color: #fff; font-weight: 600; }
@@ -234,12 +235,12 @@ main.changed-only .ovr-count { display: none; }          /* every row shown is c
     <fieldset id="show" title="🟣 Only rows that differ from the SocratexAI default.">show:
       <label><input type="radio" name="show" id="show-all" checked> all</label>
       <label><input type="radio" name="show" id="only-changed"> changed</label></fieldset>
-    <span id="no-match" class="note" hidden>Nothing matches.</span>
   </div>
   <div class="head-body" id="head-body" hidden>
     <div id="meta"></div>
   </div>
 </header>
+<p id="no-match" class="note" hidden>Nothing matches.</p>
 <main id="main"><p>Loading...</p></main>
 <footer>
   <div class="foot">
