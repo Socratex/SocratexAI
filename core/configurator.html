@@ -527,11 +527,11 @@ function flowSelect(values, current, label, onpick) {
 function flowEdit(part, fn) { fn(); S.flowDirty = true; S.flowParts.add(part); changed(); }
 // the project's local folder: the config file sits in it when the storage is local; else only the name is known
 const localDir = () => { const p = S.data.project; return p.storage === "local" ? p.config_path.replace(/\/[^/]*$/, "") : `(${p.key} local folder)`; };
-// header control of the commit column: set every file's policy at once
-function commitAll(F, X) {
-  return h("select", { class: "level", "aria-label": "Set commit policy of all files", title: "✅ Set all files at once.\n(Each file can still differ.)",
-    onchange: e => { const v = e.target.value; if (v) flowEdit("files", () => { for (const k of X.kinds) F.files[k].commit = v; }); } },
-    h("option", { value: "" }, "all\u2026"), X.commit.map(v => h("option", { value: v }, v)));
+// header control of a column: set that value for every file at once
+function setAll(X, label, values, apply) {
+  return h("select", { class: "level", "aria-label": label, title: "✅ Set all files at once.\n(Each file can still differ.)",
+    onchange: e => { const v = e.target.value; if (v) flowEdit("files", () => { for (const k of X.kinds) apply(k, v); }); } },
+    h("option", { value: "" }, "all\u2026"), values.map(v => h("option", { value: v }, v)));
 }
 function flowPanel() {
   const F = S.flowDraft, X = S.data.flow;
@@ -539,13 +539,14 @@ function flowPanel() {
   if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
   const settings = h("table", {}, h("tbody", {},
     h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan, build, automated tests." }, "Small tasks"))),
-      h("td", { class: "lvl" }, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
+      h("td", {}, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
   const channelsMode = h("table", {}, h("tbody", {}, h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
-    h("td", { class: "lvl" }, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
+    h("td", {}, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
+  const setWhere = (kind, v) => { const e = F.files[kind]; e.where = v; if (v === "local") e.path = X.defaults[kind]; };
   const fileRows = X.kinds.map(kind => {
     const e = F.files[kind];
     return h("tr", {}, h("td", {}, h("span", { class: "id" }, kind)),
-      h("td", {}, flowSelect(X.where, e.where, `Where ${kind} is written`, v => flowEdit("files", () => { e.where = v; if (v === "local") e.path = X.defaults[kind]; })),
+      h("td", {}, flowSelect(X.where, e.where, `Where ${kind} is written`, v => flowEdit("files", () => setWhere(kind, v))),
         e.where === "none" ? h("span", { class: "tag warn", title: "📄 File not written.\n🧠 Next step reads the chat." }, "in session only") : null),
       e.where === "local" ? h("td", { class: "autopath mono", title: `📁 Automatic path, not editable.\n📍 ${localDir()}/${e.path}` }, `(${S.data.project.key} local folder)`)
       : e.where === "none" ? h("td", { class: "autopath", title: "📄 File not written." }, "not written")
@@ -554,7 +555,8 @@ function flowPanel() {
       h("td", {}, flowSelect(X.commit, e.commit, `Commit policy of ${kind}`, v => flowEdit("files", () => { e.commit = v; }))));
   });
   const files = h("div", {}, h("div", { class: "kind-title" }, `Pipeline files (${X.files_name} in the project data folder)`),
-    h("table", {}, h("thead", {}, h("tr", {}, ["kind", "where", "path"].map(t => h("th", {}, t)), h("th", {}, "commit ", commitAll(F, X)))), h("tbody", {}, fileRows)));
+    h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "kind"), h("th", {}, "where ", setAll(X, "Set where all files are written", X.where, setWhere)), h("th", {}, "path"),
+      h("th", {}, "commit ", setAll(X, "Set commit policy of all files", X.commit, (k, v) => { F.files[k].commit = v; })))), h("tbody", {}, fileRows)));
   const chRows = F.channels.map((c, i) => h("tr", {},
     h("td", {}, h("input", { type: "text", value: c.name, size: 14, "aria-label": "Channel name", onchange: ev => flowEdit("channels", () => { c.name = ev.target.value.trim(); }) })),
     h("td", {}, flowSelect(X.channel_kinds, c.kind, "Channel kind", v => flowEdit("channels", () => { c.kind = v; }))),
@@ -575,7 +577,7 @@ function flowDefaultsPanel() {
   const put = (name, v) => { S.flowDefault[E[name].id] = v; changed(); };
   const sel = (values, current, label, pick) => { const el = h("select", { class: "level", "aria-label": label, onchange: e => pick(e.target.value) }, values.map(v => h("option", { value: v }, v))); el.value = current; return el; };
   const simple = (name, values) => h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, E[name].title)),
-    h("td", { class: "lvl" }, sel(values, cur(name), E[name].title, v => put(name, v))), h("td", { class: "badges" }, editFlag(E[name])));
+    h("td", {}, sel(values, cur(name), E[name].title, v => put(name, v))), h("td", { class: "badges" }, editFlag(E[name])));
   const fileRows = X.kinds.map(kind => {
     const name = "files." + kind, e = cur(name), part = (key, v) => put(name, { ...cur(name), [key]: v });
     return h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, kind)),
