@@ -162,6 +162,7 @@ tr[data-id]:hover .cost, tr[data-id]:hover .tag.glob, tr[data-id]:focus-within .
 @media (hover: none) { tr[data-id] .cost, tr[data-id] .tag.glob { visibility: visible; } }
 .level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--line); color: var(--ink); }
 tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
+details > table.loose { margin-left: var(--indent-sub); display: block; overflow-x: auto; }
 </style>
 </head>
 <body>
@@ -662,6 +663,28 @@ function kindSub(parent, icon, title, summary, rows, rowFn) {
     h("table", { class: "rows" }, h("tbody", {}, rows.map(rowFn)))) : null;
 }
 
+// A sub-section smaller than this is not worth a fold: its rows show directly in the section (the data keeps the grouping).
+const FOLD_FROM = 3;
+function sectionBody(parent, ruleChildren, actions, hooks, options) {
+  const out = [];
+  const loose = (shape, rows) => {                    // neighbours of one column shape share a table, so they line up
+    const last = out[out.length - 1];
+    if (last && last.shape === shape) last.rows.push(...rows); else out.push({ shape, rows });
+  };
+  for (const [child, part] of ruleChildren) {
+    if (child.id !== "flow.mode" && part.rules.length < FOLD_FROM) loose("rule", part.rules.map(ruleRow));
+    else out.push(ruleSub(child, part, parent));
+  }
+  for (const [icon, title, summary, rows, rowFn] of [
+    ["\u26A1", "Skill actions", "⚡ Slash actions of the sox skill.\n💰 Enabled ones with a trigger cost tokens.", actions, actionRow],
+    ["\u{1FA9D}", "Hooks", "🪝 Switches hooks read live.", hooks, optionRow],
+    ["\u{1F9E9}", "Options", "🧩 Profiles, extensions, packs.", options, optionRow]]) {
+    if (!rows.length) continue;
+    if (rows.length < FOLD_FROM) loose("check", rows.map(rowFn)); else out.push(kindSub(parent, icon, title, summary, rows, rowFn));
+  }
+  return out.map(x => x && x.shape ? h("table", { class: "rows loose" }, h("tbody", {}, x.rows)) : x);
+}
+
 function featureSection(top, partOf) {
   const parts = top.children.map(c => [c, partOf(c.id)]);
   const rules = parts.flatMap(([, p]) => p.rules), actions = parts.flatMap(([, p]) => p.actions), opts = parts.flatMap(([, p]) => p.opts);
@@ -672,10 +695,7 @@ function featureSection(top, partOf) {
   return det(top.title, false,
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Switch turns the whole pipeline on or off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
       master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
-    ruleChildren.map(([c, p]) => ruleSub(c, p, top.title)),
-    kindSub(top.title, "\u26A1", "Skill actions", "⚡ Slash actions of the sox skill.\n💰 Enabled ones with a trigger cost tokens.", actions, actionRow),
-    kindSub(top.title, "\u{1FA9D}", "Hooks", "🪝 Switches hooks read live.", hooks, optionRow),
-    kindSub(top.title, "\u{1F9E9}", "Options", "🧩 Profiles, extensions, packs.", opts.filter(r => r.kind !== "hook"), optionRow));
+    sectionBody(top.title, ruleChildren, actions, hooks, opts.filter(r => r.kind !== "hook")));
 }
 
 function actionRow(x) {
