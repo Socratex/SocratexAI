@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "see-edge",
-  "what": "Screenshot the owner's open Microsoft Edge tab and look at it",
+  "what": "Take a screenshot of your open Microsoft Edge tab and look at it",
   "when": "Owner explicitly asks to look at Edge (see edge, look at my browser)",
   "default": "enabled",
   "skills": [

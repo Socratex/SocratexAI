@@ -266,23 +266,31 @@ def option_texts(root: Path | None = None) -> dict[str, dict]:
 # ---------- sync ----------
 
 def derive_summary(text: str) -> str:
-    """First content line of a rule text (heading and markdown marks dropped), at most 170 chars. Only `sync` and rows
-    that have no entry (owner-private sources) use it; a row with an entry shows the entry's own text."""
-    for line in text.splitlines():
+    """The frontmatter description, else the first content line (heading and markdown marks dropped), at most 170 chars;
+    empty for JSON. Only `sync` and rows that have no entry (owner-private sources) use it."""
+    lines = text.strip().splitlines()
+    if lines and lines[0].startswith(("{", "[{")):
+        return ""
+    if lines and lines[0] == "---" and "---" in lines[1:]:
+        end = lines.index("---", 1)
+        front = [line.partition(":")[2].strip() for line in lines[1:end] if line.startswith("description:")]
+        lines = front[:1] + lines[end + 1:]
+    for line in lines:
         line = line.strip().lstrip("-*> ").strip()
         if line and not line.startswith("#") and not line.startswith("|---"):
             line = line.replace("**", "").replace("`", "")
+            line = line[:-1] + "." if line.endswith(":") else line
             return line if len(line) <= 170 else line[:167].rstrip() + "..."
     return ""
 
 
 def derive_texts(kind: str, title: str, text: str, source: str = "") -> dict:
     """The automatic {title, description, tooltip} of a rule (kind `rule`) or a whole-file block (kind `file`)."""
-    description = derive_summary(text)
+    description = derive_summary(text) or title
     if kind == "rule":
         tooltip = "\U0001F4DC " + (description or source)
     else:
-        tooltip = "\U0001F4C4 " + (title[:1].upper() + title[1:] if title else "File") + ". Loaded as one block, not split into rules."
+        tooltip = "\U0001F4C4 " + (title[:1].upper() + title[1:] if title else "File") + "."
     return {"title": title, "description": description, "tooltip": tooltip}
 
 

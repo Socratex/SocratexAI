@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "subsession",
-  "what": "Create a new empty sub-session (no fork) with a given name and minimal context around the title",
+  "what": "Open a new empty session with a name you give",
   "when": "Owner types /subsession <name> and wants an empty named side session",
   "default": "disabled",
   "skills": [

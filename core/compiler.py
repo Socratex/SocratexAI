@@ -36,7 +36,7 @@ CHARS_PER_TOKEN = 4               # rough estimate; real tokenizers differ by la
 
 # (path relative to the SocratexAI root, why). The order is the reading order.
 GLOBAL_FILES = [
-    ("core/INIT.md", "initializer: where the flow table, config and rule documents are"),
+    ("core/INIT.md", "task start: what to read and which steps to follow"),
     ("defaults/RULES.md", "core rules"),
     ("defaults/STYLE.md", "reply style"),
     ("defaults/DIRECTIVES.json", "which rule document applies to what you do"),

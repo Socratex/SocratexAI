@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "gpt-share-read",
-  "what": "Read a public ChatGPT share link (chatgpt.com/share/...) or a saved HTML of it into Markdown or JSON; also search local ChatGPT exports (gpt/gpt_conversation_archive.py)",
+  "what": "Turn a shared ChatGPT link or saved page into Markdown or JSON, and search your ChatGPT exports",
   "when": "Owner pastes a chatgpt.com/share link or asks to search an exported ChatGPT archive",
   "default": "disabled",
   "skills": [

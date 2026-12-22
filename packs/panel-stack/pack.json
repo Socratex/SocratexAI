@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "panel-stack",
-  "what": "Optional desktop side panel: Work map (lot-map) and Flow stacked in one pane via side-stack (pinned upstream builds, local marketplace sox-local, claude plugin install)",
+  "what": "Show the Work map and Flow panels together in one side pane",
   "when": "Owner wants the Work map and Flow in one side pane, or installs the progress pack (progress rows need the pane)",
   "default": "enabled"
 }

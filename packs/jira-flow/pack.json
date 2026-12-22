@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "jira-flow",
-  "what": "Seven-phase collaboration flow for ticketed Jira work (ticket and dependencies, PLAN, alignment, implementation, review, checks, PR and deployment plan)",
+  "what": "Work on a Jira ticket in seven fixed phases, from reading it to the pull request and deploy plan",
   "when": "Owner pastes a Jira ticket link or starts a new ticketed task and wants the standard ticket flow",
   "default": "disabled",
   "skills": [

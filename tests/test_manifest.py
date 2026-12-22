@@ -233,3 +233,12 @@ def test_a_rule_without_an_entry_keeps_its_marker_attributes(app):
     text = "<!-- rule: local.note required requires=a.b title=Mine -->\nbody\n"
     rule = rule_atoms.parse_text(text, rule_atoms.manifest_facts(base))["rules"][0]
     assert (rule["required"], rule["requires"], rule["title"]) == (True, ["a.b"], "Mine")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("---\ntype: init\ndescription: Entry point.\n---\n\n# Title\nBody", "Entry point."),
+    ("---\ntype: project\n---\n\n# Title\nFirst line:", "First line."),
+    ('{\n  "a": 1\n}', ""),
+])
+def test_automatic_text_skips_frontmatter_and_json(text, expected):
+    assert manifest.derive_summary(text) == expected

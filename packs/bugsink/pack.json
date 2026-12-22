@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "bugsink",
-  "what": "Read and triage errors in a Bugsink (Sentry-compatible) tracker via REST API or UI; read-only by default",
+  "what": "Read and sort errors from the Bugsink (Sentry-like) tracker; changes nothing by default",
   "when": "Owner asks to check, list, triage or analyse Bugsink or Sentry-DSN errors, or to find events behind a request_id",
   "default": "enabled",
   "skills": [

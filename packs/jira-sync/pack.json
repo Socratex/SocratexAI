@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "jira-sync",
-  "what": "Local Jira mirror: pull what IS, edit what SHOULD BE, diff, push. Stdlib only; the owner runs push --apply, the agent never writes to Jira",
+  "what": "Keep a local copy of Jira: pull, edit, compare. Only you send changes back, the agent never writes to Jira",
   "when": "Jira state must be compared with or changed from local files (end of work, bulk edits); not for reading one ticket",
   "default": "enabled"
 }

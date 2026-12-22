@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "jira-batch",
-  "what": "Create or edit many Jira issues in one go (parent task plus subtasks, or bulk edit) through the Atlassian MCP from a table or proposal file",
+  "what": "Create or edit many Jira tickets at once from a table or file",
   "when": "Owner hands over a list of tickets to create or update (batch Jira, subtasks)",
   "default": "enabled",
   "skills": [

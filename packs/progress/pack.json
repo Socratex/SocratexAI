@@ -1,7 +1,7 @@
 {
   "schema": "socratex-pack/v1",
   "name": "progress",
-  "what": "Task progress bar: skill plus progress.py (single writer of the state files the task-bar mod draws above the chat)",
+  "what": "Progress bar for the running task, drawn above the chat",
   "when": "Owner asks for a progress bar (/progress), or a medium or big task should show visible steps",
   "default": "disabled",
   "skills": [
