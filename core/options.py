@@ -184,7 +184,7 @@ def _with_entries(rows: list[dict], root: Path | None) -> list[dict]:
     except manifest.ManifestError:
         return rows
     for row in rows:
-        if row["kind"] not in manifest.OPTION_KINDS:
+        if row["kind"] not in manifest.OPTION_KINDS + ("pack",):
             continue
         ident = manifest.entry_id(row["kind"], row["id"])
         own = texts.get(ident, {})

@@ -827,8 +827,11 @@ function ruleName(r) {
   return last[0].toUpperCase() + last.slice(1);
 }
 const fileName = r => r.source.split(/[\\/]/).pop();
-// A whole-file row says what the file is for; the file name stays in its tooltip.
-const fileTitle = r => r.title ? r.title[0].toUpperCase() + r.title.slice(1) : fileName(r);
+// A whole-file row shows a short name; the file name stays in its tooltip.
+const FILE_NAMES = { "(config) extensions": "Enabled extensions", "profile.md": "Owner profile", "INDEX.json": "Project map",
+  "project.json": "Project settings", "PROJECT.md": "Project facts", "DOMAIN.md": "Business reasons",
+  "DEVIATIONS.md": "Project deviations", "AGENTS.md": "Repo rules", "GROUP.md": "Group facts" };
+const fileTitle = r => FILE_NAMES[fileName(r)] || (r.title ? r.title[0].toUpperCase() + r.title.slice(1) : fileName(r));
 const FLOW_MASTER = "flow.master";
 const flowIsOff = () => { const m = S.data.items.find(i => i.id === FLOW_MASTER); return !!m && levelOf(m) === "off"; };
 const FLOW_FILE_STEPS = new Set(["flow.intention-file", "flow.spec-file", "flow.plan-file", "flow.summary-file"]);

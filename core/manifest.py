@@ -259,8 +259,8 @@ def flow_locked(root: Path | None = None) -> set[str]:
 
 
 def option_texts(root: Path | None = None) -> dict[str, dict]:
-    """{entry id: {title, description}} of the option entries (what the page shows)."""
-    return {i: {k: e[k] for k in TEXT_KEYS if k in e} for i, e in light(root).items() if e.get("kind") in OPTION_KINDS}
+    """{entry id: {title, description}} of the option and pack entries (what the page shows)."""
+    return {i: {k: e[k] for k in TEXT_KEYS if k in e} for i, e in light(root).items() if e.get("kind") in OPTION_KINDS + ("pack",)}
 
 
 # ---------- sync ----------

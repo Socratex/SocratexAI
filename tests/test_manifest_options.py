@@ -18,6 +18,7 @@ import core  # noqa: E402
 import flowcfg  # noqa: E402
 import hookswitch  # noqa: E402
 import manifest  # noqa: E402
+import options  # noqa: E402
 from test_compiler import root, write  # noqa: E402,F401
 from test_configure_default import home  # noqa: E402,F401
 from test_extensions import manifest as ext_file  # noqa: E402
@@ -154,3 +155,10 @@ def test_the_defaults_page_shows_options_and_flow_and_edits_them(home):
         with pytest.raises(configurator.ApiError) as err:
             session.defaults_apply({"hash": manifest.file_hash(home), "entries": bad})
         assert err.value.status == 422
+
+
+def test_a_pack_row_shows_the_title_and_text_of_its_entry(monkeypatch):
+    monkeypatch.setattr(manifest, "option_texts", lambda root=None: {"pack.alpha": {"title": "Alpha", "description": "Does alpha."}})
+    monkeypatch.setattr(manifest, "light", lambda root=None: {})
+    row = options._with_entries([{"kind": "pack", "id": "alpha", "title": "alpha", "summary": "raw"}], None)[0]
+    assert (row["title"], row["summary"]) == ("Alpha", "Does alpha.")
