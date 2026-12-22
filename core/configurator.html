@@ -879,7 +879,8 @@ function hookRow(r) {
     onchange: e => { O.hooks[r.id] = e.target.checked; O.result = null; renderOptions(); } });
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id, "data-changed": r.origin === "project" ? "1" : null },
     h("td", { class: "check" }, box),
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title))),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title)),
+      r.owner_info && r.owner_info.length ? h("div", { class: "sub" }, h("b", {}, "owner info"), r.owner_info.map(l => h("div", {}, l))) : null),
     h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off",
       !locked && (r.origin === "project" && O.hooks[r.id] !== null) ? h("div", {}, h("button", { class: "linkish", title: "↩️ Drop the project switch.\n✅ Default applies again.",
         onclick: () => { O.hooks[r.id] = null; O.result = null; renderOptions(); } }, "default")) : null),
@@ -1073,11 +1074,11 @@ function initFilters() {
 
 function render() {
   const main = document.getElementById("main");
-  const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
+  const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
   const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
-  if (!DEFAULTS()) { secs.push(visualSection()); }      // project-only UI (machine-wide visual switches) is hidden in defaults mode
+  if (!DEFAULTS()) { secs.push(visualSection(), infoSection()); }      // project-only UI (machine-wide visual switches, project facts) is hidden in defaults mode
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
@@ -1113,10 +1114,31 @@ function visualRow(r) {
       r.mismatch && !differs ? h("div", { class: "errmsg" }, "config differs from now") : null));
 }
 
+// read-only: what SocratexAI found and loads in this project, and where it keeps things
+function infoSection() {
+  const i = S.data.info, p = S.data.project;
+  const count = (scope, level) => S.data.items.filter(r => r.kind === "rule" && r.scope === scope && levelOf(r) === level).length;
+  const table = (key, icon, title, rows) => subBlock("Project info/" + key, icon, title, "", null, h("table", { class: "rows" }, h("tbody", {}, rows)));
+  const line = (name, value, tip) => h("tr", {}, h("td", { class: "name", title: tip || "" }, name), h("td", { class: "mono" }, value));
+  return det("Project info", false, h("summary", { title: "ℹ️ Read only.\nNothing to switch." }, h("span", { class: "title" }, "ℹ️ Project info"), h("span", { class: "grow" }),
+      h("span", { class: "chip" }, p.key)),
+    table("loaded", "📌", "Loaded", [["global", "All projects"], ["project", "This project"]].map(([scope, name]) =>
+      line(name, `${count(scope, "always")} rules at start, ${count(scope, "on-demand")} on request, ${count(scope, "off")} off`))),
+    table("files", "🔎", "Detected files", i.files.map(f => line((f.found ? "✅ " : "❌ ") + f.file.split("/").pop(), h("span", { title: "📄 " + f.why + "." }, f.file),
+      f.found ? "✅ Found." : "❌ Not found.\nSkipped."))),
+    table("places", "📍", "Places", [
+      ...i.places.map(x => line(x.name, x.path)),
+      line("Storage", p.storage, "local: in the SocratexAI folder.\nrepo: inside the project."),
+      line("CLAUDE.local.md link", p.link, "📎 Without it the session start hook loads the compiled text."),
+      line("Git repository", i.git ? "yes" : "no"),
+      i.group ? line("Group", i.group) : null,
+      ...(S.data.visual.error ? [] : S.data.visual.rows.filter(r => !r.toggle).map(r => line(r.title, r.value != null ? String(r.value) : "not set", r.description)))]));
+}
+
 function visualBody() {
   const v = S.data.visual;
   if (v.error) return h("div", { class: "banner bad" }, "Visual: " + v.error);
-  const out = [h("table", {}, h("tbody", {}, v.rows.map(visualRow)))];
+  const out = [h("table", {}, h("tbody", {}, v.rows.filter(r => r.toggle).map(visualRow)))];
   if (V.error) out.push(h("div", { class: "banner bad", role: "alert" }, V.error));
   if (V.result) out.push(h("div", { class: "banner ok", role: "status" }, h("b", {}, V.result.message),
     h("ul", {}, V.result.lines.map(l => h("li", {}, l))), V.result.backup ? h("div", { class: "sub" }, "Backup: " + V.result.backup) : null));

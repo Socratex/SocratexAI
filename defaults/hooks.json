@@ -6,12 +6,14 @@
       "name": "guard",
       "switch": false,
       "summary": "Blocks destructive git, secret-file reads, whole-file dumps and edits of protected config.",
+      "owner_info": ["✍️ Only the owner changes it, by hand.", "📖 How: defaults/rules/SAFETY.md.", "📖 One session off: top of claude/hooks/guard.py."],
       "locked": "Safety layer: it cannot be switched off from a page or by an agent. Only the owner changes it by hand."
     },
     {
       "name": "logguard",
       "switch": false,
       "summary": "Stops raw log dumps from entering the context.",
+      "owner_info": ["✍️ Only the owner changes it, by hand.", "📖 One session off: top of claude/hooks/logguard.py."],
       "locked": "Safety layer: it cannot be switched off from a page or by an agent. Only the owner changes it by hand."
     },
     {

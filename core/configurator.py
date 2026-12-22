@@ -171,6 +171,19 @@ class Session:
         header = len(action_registry.trigger_lines(with_trigger, index)[0]) if with_trigger else 0
         return {"all": rows, "enabled": enabled, "explicit": "enabled" in section, "header_chars": header}
 
+    def project_info(self) -> dict:
+        """Read-only facts about this project: the files SocratexAI looked for and the places it writes to."""
+        context = knowledge.build_context(self._argument(), self.root)
+        data = context.get("project") or {}
+        compiled = compiler.compiled_dir(self.root)
+        files = [{"file": _label(str(r["file"]), self.base), "why": r["why"], "found": bool(r["exists"])}
+                 for r in context["rows"] if r["layer"] != "socratex"]
+        places = [["Project folder", str(self.repo)], ["Project data", str(data.get("knowledge_dir") or "")],
+                  ["Project config", str(self.config_path)], ["Compiled: this project", str(compiled / self.key / "CLAUDE.md")],
+                  ["Compiled: all projects", str(compiled / "_GLOBAL" / "CLAUDE.md")]]
+        return {"files": files, "places": [{"name": n, "path": p if n == "Project folder" else _label(p, self.base)} for n, p in places if p],
+                "git": (self.repo / ".git").exists(), "group": data.get("group") or ""}
+
     def state(self) -> dict:
         try:
             values = compiler.config_values(self._argument(), self.root)
@@ -191,7 +204,7 @@ class Session:
                    "link": "linked" if delivery._ours(link, compiler.compiled_dir(self.root)) else
                    ("foreign file" if link.exists() or link.is_symlink() else "none")}
         acts = self._actions()
-        return {"visual": self.visual_state(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
+        return {"visual": self.visual_state(), "info": {} if self.defaults else self.project_info(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
                 "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",

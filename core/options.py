@@ -157,7 +157,7 @@ def rows(state: dict, root: Path | None = None) -> list[dict]:
         name = meta["name"]
         default = hookswitch.default_of(name, root)
         out.append({"kind": "hook", "id": name, "title": name, "summary": meta["summary"], "event": wiring.get(name, {}).get("event", ""), "wired": bool(wiring.get(name, {}).get("wired")),
-                    "source": "SocratexAI", "group": name, "control": "switch" if meta["switch"] else "locked", "locked": meta.get("locked", ""),
+                    "source": "SocratexAI", "group": name, "control": "switch" if meta["switch"] else "locked", "locked": meta.get("locked", ""), "owner_info": meta.get("owner_info", []),
                     "enabled": hooks["values"].get(name, default) is not False if meta["switch"] else True,
                     "origin": "project" if name in hooks["set"] else "default", "category": "hook"})
     defaults_on = set(ext.default_enabled(root))
