@@ -209,6 +209,10 @@
       "what": "Jak działa sekcja Visual (machine-wide) i sox visual: co przełącza, jakie klucze zmienia, jak wyłączyć lot-map zostawiając kropki Flow"
     },
     {
+      "path": "docs/specs/configurator-presets/SPEC.md",
+      "what": "Konfigurator: zakładki GLOBAL, PRESET i PROJECT; presety to własne preferencje użytkownika, projekt nadpisuje wybrany preset (status: draft)."
+    },
+    {
       "path": "docs/specs/configure-default/SPEC.md",
       "what": "One JSON manifest describes the whole configurator page and the install step; Set default in the configurator edits its defaults; configure renders it and compiles the owner's choices."
     },
