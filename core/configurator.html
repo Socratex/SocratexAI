@@ -149,6 +149,8 @@ summary .title { min-width: var(--title-w); }
 summary .grow { flex: 0 0 0; }
 details details > summary .title { min-width: calc(var(--title-w) - var(--indent-sub) - var(--bar-sub)); }
 .tag.ok { color: var(--ok); border-color: var(--ok); }
+.tag.bad { color: var(--bad); border-color: var(--bad); }
+.tag.info { color: var(--accent, #2457d6); border-color: currentColor; }
 .tag.custom { color: #fff; background: #8a4fd6; border-color: #8a4fd6; font-weight: 600; }
 .tag.warn { background: #fff3cd; color: #7a5b00; border-color: #e0c36a; }
 /* search and "only changed" */
@@ -801,9 +803,13 @@ function modeSelect(key, label) {
 // the owner's verdict on a tool, as the tool index (docs/IMPROVEMENTS.json) records it
 const VERDICTS = {
   adopted: ["tag ok", "approved", "✅ Approved in the tool index."],
-  considering: ["tag warn", "considering", "🤔 Still being considered."],
-  rejected: ["tag req", "rejected", "⚠️ Rejected in the tool index.\n👎 Not recommended."],
+  considering: ["tag info", "considering", "🤔 Still being considered."],
+  rejected: ["tag bad", "rejected", "⚠️ Rejected in the tool index.\n👎 Not recommended."],
 };
+// approved first, then considering, rejected, no verdict; by name inside each
+const VERDICT_ORDER = Object.keys(VERDICTS);
+const verdictRank = r => (VERDICT_ORDER.indexOf(r.verdict) + 1) || VERDICT_ORDER.length + 1;
+const byVerdict = (a, b) => verdictRank(a) - verdictRank(b) || String(a.title).localeCompare(String(b.title), "en", { sensitivity: "base" });
 function verdictTags(r) {
   const v = VERDICTS[r.verdict];
   return v ? [h("span", { class: v[0], title: v[2] }, v[1])] : [];
@@ -1002,7 +1008,7 @@ function render() {
   const main = document.getElementById("main");
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
-                          opts: S.data.options.rows.filter(r => r.feature === id) });
+                          opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
   const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
   if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI (storage modes, machine-wide visual switches) is hidden in defaults mode
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
