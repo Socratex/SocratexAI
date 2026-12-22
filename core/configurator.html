@@ -16,7 +16,7 @@
   --shade-rows: rgba(0,0,0,.05);   /* extra darkening of the rules table (stacks on the sub-category) */
   --gap: clamp(4px, 1.6vw, 12px);  /* the one horizontal space between columns and controls */
   --cell-y: 4px;             /* every row and setting adds this much above and below */
-  --title-w: clamp(0px, 100vw - 330px, 14em);  /* section titles: their controls line up under each other, closer on narrow screens */
+  --title-w: clamp(0px, var(--view-w, 100vw) - var(--rest, 300px), 14em);  /* section titles: their controls line up under each other; they move left only after the free space on the right is gone */
   --bar-sub: 3px;            /* coloured left bar of a sub-category (colour = its category) */
 }
 @media (prefers-color-scheme: dark) {
@@ -1326,6 +1326,14 @@ function initFilters() {
     const root = document.documentElement.style, first = document.querySelector("main > details > summary");
     root.setProperty("--head-h", document.querySelector("header").offsetHeight + "px");
     if (first) root.setProperty("--sec-h", first.offsetHeight + "px");
+    let rest = 0;                                                             // width the widest section row needs beside its title
+    for (const row of document.querySelectorAll("main > details > summary")) {
+      const title = row.querySelector(":scope > .title"), box = row.getBoundingClientRect();
+      if (!title || !box.width) continue;
+      const end = Math.max(...[...row.children].map(c => c.getBoundingClientRect().right));
+      rest = Math.max(rest, end + scrollX - title.getBoundingClientRect().width + box.left + scrollX);
+    }
+    if (rest) root.setProperty("--rest", Math.ceil(rest) + 8 + "px");
     root.setProperty("--view-w", document.documentElement.clientWidth + "px");  // the header stays one screen wide when the page is wider
   };
   const watch = new ResizeObserver(size);
