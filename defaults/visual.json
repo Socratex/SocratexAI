@@ -4,7 +4,7 @@
   "elements": [
     {
       "id": "lot_map",
-      "title": "Work map (lot-map)",
+      "title": "🗺️ Work map (lot-map)",
       "kind": "plugin",
       "plugin_id": "lot-map@sox-local",
       "settings_key": "enabledPlugins[\"lot-map@sox-local\"]; pluginConfigs[\"lot-map@sox-local\"]",
@@ -16,7 +16,7 @@
     },
     {
       "id": "flow_panel",
-      "title": "Flow with dots (flow-panel)",
+      "title": "📊 Flow with dots (flow-panel)",
       "kind": "mod",
       "mod_dir": "claude/mods/flow-panel",
       "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/flow-panel)",
@@ -28,7 +28,7 @@
     },
     {
       "id": "usage_band",
-      "title": "Limits bar (usage-band)",
+      "title": "📏 Limits bar (usage-band)",
       "kind": "plugin",
       "plugin_id": "usage-band@cc-usage-band",
       "settings_key": "enabledPlugins[\"usage-band@cc-usage-band\"]",
@@ -39,7 +39,7 @@
     },
     {
       "id": "side_stack",
-      "title": "Panel stack (side-stack)",
+      "title": "🗂️ Panel stack (side-stack)",
       "kind": "plugin",
       "plugin_id": "side-stack@sox-local",
       "settings_key": "enabledPlugins[\"side-stack@sox-local\"]",
@@ -50,7 +50,7 @@
     },
     {
       "id": "task_bar",
-      "title": "Task list bar (task-bar)",
+      "title": "⏳ Task list bar (task-bar)",
       "kind": "mod",
       "mod_dir": "claude/mods/task-bar",
       "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/task-bar)",
@@ -61,7 +61,7 @@
     },
     {
       "id": "tui",
-      "title": "Terminal UI mode (tui)",
+      "title": "🖥️ Terminal UI mode (tui)",
       "kind": "setting",
       "setting_key": "tui",
       "settings_key": "tui",

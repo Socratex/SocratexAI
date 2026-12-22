@@ -819,19 +819,29 @@ function tags(r) {
   return out;
 }
 
+// Every row name starts with one emoji; a row whose data has none (owner-private source) gets the icon of its kind.
+const EMOJI_PREFIX = /^(?:\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)\s*/u;
+const bare = name => String(name).replace(EMOJI_PREFIX, "");
+const iconed = (name, icon) => EMOJI_PREFIX.test(name) ? String(name) : `${icon} ${name}`;
+const KIND_ICONS = { hook: "🪝", extension: "🧩", profile: "🎭", pack: "📦" };
+const FLOW_KIND_ICONS = { intention: "🎯", summary: "🏁", "task-intention": "📌", spec: "📝", plan: "🗺️" };
+const optionName = r => iconed(r.title, KIND_ICONS[r.kind] || "🧩");
+
 // A rule without a heading gets its first sentence as title: then the readable name is the last part of its id.
 function ruleName(r) {
-  const t = r.title.replace(/\s*\(.*$/, "").replace(/`/g, "").replace(/^\d+[a-z]?\.\s+/, "").trim();   // no step numbers: only the name
-  if (t.split(/\s+/).length <= 6 && t.length <= 50 && !/[.,:]$/.test(t)) return t;
+  const icon = (r.title.match(EMOJI_PREFIX) || ["📜"])[0].trim();
+  const t = bare(r.title).replace(/\s*\(.*$/, "").replace(/`/g, "").replace(/^\d+[a-z]?\.\s+/, "").trim();   // no step numbers: only the name
+  if (t && t.split(/\s+/).length <= 5 && t.length <= 47 && !/[.,:]$/.test(t)) return `${icon} ${t}`;
   const last = r.id.split(".").pop().replace(/[-_]/g, " ");
-  return last[0].toUpperCase() + last.slice(1);
+  return `${icon} ${last[0].toUpperCase() + last.slice(1)}`;
 }
 const fileName = r => r.source.split(/[\\/]/).pop();
 // A whole-file row shows a short name; the file name stays in its tooltip.
-const FILE_NAMES = { "(config) extensions": "Enabled extensions", "profile.md": "Owner profile", "INDEX.json": "Project map",
-  "project.json": "Project settings", "PROJECT.md": "Project facts", "DOMAIN.md": "Business reasons",
-  "DEVIATIONS.md": "Project deviations", "AGENTS.md": "Repo rules", "GROUP.md": "Group facts" };
-const fileTitle = r => FILE_NAMES[fileName(r)] || (r.title ? r.title[0].toUpperCase() + r.title.slice(1) : fileName(r));
+const FILE_NAMES = { "(config) extensions": "🧩 Enabled extensions", "profile.md": "👤 Owner profile", "INDEX.json": "🗺️ Project map",
+  "project.json": "⚙️ Project settings", "PROJECT.md": "📁 Project facts", "DOMAIN.md": "🏢 Business reasons",
+  "DEVIATIONS.md": "🔀 Project deviations", "AGENTS.md": "📜 Repo rules", "GROUP.md": "🏢 Group facts" };
+const capital = name => name && name[0].toUpperCase() + name.slice(1);
+const fileTitle = r => FILE_NAMES[fileName(r)] || iconed(capital(r.title || fileName(r)), "📄");
 const FLOW_MASTER = "flow.master";
 const flowIsOff = () => { const m = S.data.items.find(i => i.id === FLOW_MASTER); return !!m && levelOf(m) === "off"; };
 const FLOW_FILE_STEPS = new Set(["flow.intention-file", "flow.spec-file", "flow.plan-file", "flow.summary-file"]);
@@ -855,14 +865,14 @@ function flowPanel() {
   if (!F) return null;
   if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
   const settings = h("table", {}, h("tbody", {},
-    h("tr", { "data-key": "flow:small-tasks" }, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan and build and automated tests." }, "Small tasks"))),
+    h("tr", { "data-key": "flow:small-tasks" }, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan and build and automated tests." }, "⏭️ Small tasks"))),
       h("td", {}, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
-  const channelsMode = h("table", {}, h("tbody", {}, h("tr", { "data-key": "flow:doc-channels" }, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
+  const channelsMode = h("table", {}, h("tbody", {}, h("tr", { "data-key": "flow:doc-channels" }, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "🔎 Source")),
     h("td", {}, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
   const setWhere = (kind, v) => { const e = F.files[kind]; e.where = v; if (v === "local") e.path = X.defaults[kind]; };
   const fileRows = X.kinds.map(kind => {
     const e = F.files[kind];
-    return h("tr", { "data-key": "flow:file/" + kind }, h("td", {}, h("span", { class: "id" }, kind)),
+    return h("tr", { "data-key": "flow:file/" + kind }, h("td", {}, h("span", { class: "id" }, iconed(kind, FLOW_KIND_ICONS[kind] || "📄"))),
       h("td", {}, flowSelect(X.where, e.where, `Where ${kind} is written`, v => flowEdit("files", () => setWhere(kind, v))),
         e.where === "none" ? h("span", { class: "tag warn", title: "📄 File not written.\n🧠 Next step reads the chat." }, "in session only") : null),
       e.where === "local" ? h("td", { class: "autopath mono", title: `📁 Automatic path, not editable.\n📍 ${localDir()}/${e.path}` }, `(${S.data.project.key} local folder)`)
@@ -871,7 +881,7 @@ function flowPanel() {
         title: "📁 Relative path.\n🔤 {date} {name} {kind} get filled in.\n↩️ Default: " + X.defaults[kind], onchange: ev => flowEdit("files", () => { e.path = ev.target.value.trim() || X.defaults[kind]; }) })),
       h("td", {}, flowSelect(X.commit, e.commit, `Commit policy of ${kind}`, v => flowEdit("files", () => { e.commit = v; }))));
   });
-  const files = h("div", {}, h("div", { class: "kind-title" }, `Pipeline files (${X.files_name} in the project data folder)`),
+  const files = h("div", {}, h("div", { class: "kind-title" }, `🗂️ Pipeline files (${X.files_name} in the project data folder)`),
     h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "kind"), h("th", {}, "where ", setAll(X, "Set where all files are written", X.where, setWhere)), h("th", {}, "path"),
       h("th", {}, "commit ", setAll(X, "Set commit policy of all files", X.commit, (k, v) => { F.files[k].commit = v; })))), h("tbody", {}, fileRows)));
   const chRows = F.channels.map((c, i) => h("tr", {},
@@ -880,14 +890,14 @@ function flowPanel() {
     h("td", {}, h("input", { type: "text", value: c.ref, size: 36, "aria-label": "Channel reference (skill name, folder or command)", onchange: ev => flowEdit("channels", () => { c.ref = ev.target.value.trim(); }) })),
     h("td", {}, flowSelect(X.channel_modes, c.mode, "Channel mode", v => flowEdit("channels", () => { c.mode = v; }))),
     h("td", {}, h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.splice(i, 1); }) }, "Remove"))));
-  const channelsTitle = h("div", { class: "kind-title" }, `Documentation channels (${X.channels_name})`,
+  const channelsTitle = h("div", { class: "kind-title" }, `📚 Documentation channels (${X.channels_name})`,
     CHAIN() && S.tab === "project" && isOwn("flow:channels") ? h("button", { type: "button", class: "rowbtn reset", "aria-label": "Reset documentation channels",
       title: "↺ Drop this project's list.", onclick: () => resetKeys(["flow:channels"]) }, "↺") : null);
-  const channels = CHAIN() && S.tab === "preset" ? h("div", {}, h("div", { class: "kind-title" }, "Documentation channels"), channelsMode) : h("div", {}, channelsTitle, channelsMode,
+  const channels = CHAIN() && S.tab === "preset" ? h("div", {}, h("div", { class: "kind-title" }, "📚 Documentation channels"), channelsMode) : h("div", {}, channelsTitle, channelsMode,
     F.settings.doc_channels === "auto" ? h("div", { class: "note" }, "auto: the agent looks for them itself.") : h("div", {},
       h("table", {}, h("thead", {}, h("tr", {}, ["name", "kind", "reference", "mode", ""].map(t => h("th", {}, t)))), h("tbody", {}, chRows)),
       h("button", { type: "button", onclick: () => flowEdit("channels", () => { F.channels.push({ name: "", kind: "folder", ref: "", mode: "read" }); }) }, "Add channel")));
-  return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings"), settings, files, channels);
+  return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "⚙️ Flow settings"), settings, files, channels);
 }
 // defaults mode: the flow-setting entries (small tasks, documentation channels, where each pipeline file goes)
 function flowDefaultsPanel() {
@@ -900,14 +910,14 @@ function flowDefaultsPanel() {
     h("td", {}, sel(values, cur(name), E[name].title, v => put(name, v))));
   const fileRows = X.kinds.map(kind => {
     const name = "files." + kind, e = cur(name), part = (key, v) => put(name, { ...cur(name), [key]: v });
-    return h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, kind)),
+    return h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 " + E[name].description }, iconed(kind, FLOW_KIND_ICONS[kind] || "📄"))),
       h("td", {}, sel(X.where, e.where, `Where ${kind} is written`, v => part("where", v))),
       h("td", {}, h("input", { type: "text", value: e.path, size: 34, "aria-label": `Default path of ${kind}`, onchange: ev => part("path", ev.target.value.trim() || e.path) })),
       h("td", {}, sel(X.commit, e.commit, `Commit policy of ${kind}`, v => part("commit", v))));
   });
-  return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "Flow settings (defaults)"),
+  return h("div", { class: "flow-panel" }, h("div", { class: "kind-title" }, "⚙️ Flow settings (defaults)"),
     h("table", {}, h("tbody", {}, simple("small_tasks", X.small_tasks), simple("doc_channels", X.doc_channels))),
-    h("div", { class: "kind-title" }, "Pipeline files"),
+    h("div", { class: "kind-title" }, "🗂️ Pipeline files"),
     h("table", {}, h("thead", {}, h("tr", {}, ["kind", "where", "path", "commit", ""].map(t => h("th", {}, t)))), h("tbody", {}, fileRows)));
 }
 function ruleRow(r) {
@@ -1033,7 +1043,7 @@ function actionRow(x) {
     h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
       title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
       disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, "/sox " + x.id)), h("div", { class: "errmsg" })),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, x.title || "⚡ /sox " + x.id)), h("div", { class: "errmsg" })),
     h("td", { class: DEFAULTS() ? "tok" : "tok cost" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger"));
 }
 
@@ -1076,7 +1086,7 @@ const VERDICTS = {
 // approved first, then considering, rejected, no verdict; by name inside each
 const VERDICT_ORDER = Object.keys(VERDICTS);
 const verdictRank = r => (VERDICT_ORDER.indexOf(r.verdict) + 1) || VERDICT_ORDER.length + 1;
-const byVerdict = (a, b) => verdictRank(a) - verdictRank(b) || String(a.title).localeCompare(String(b.title), "en", { sensitivity: "base" });
+const byVerdict = (a, b) => verdictRank(a) - verdictRank(b) || bare(a.title).localeCompare(bare(b.title), "en", { sensitivity: "base" });
 function verdictTags(r) {
   const v = VERDICTS[r.verdict];
   return v ? [h("span", { class: v[0], title: [v[2], "", ...(r.reason || [])].join("\n") }, v[1])] : [];
@@ -1100,7 +1110,7 @@ function hookRow(r) {
     onchange: e => { O.hooks[r.id] = e.target.checked; O.result = null; renderOptions(); } });
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-key": "hook:" + r.id, "data-id": r.id, "data-changed": r.origin === "project" ? "1" : null },
     h("td", { class: "check" }, box),
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title)),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, optionName(r))),
       r.owner_info && r.owner_info.length ? h("div", { class: "sub" }, h("b", {}, "owner info"), r.owner_info.map(l => h("div", {}, l))) : null),
     h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off"),
     h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
@@ -1169,7 +1179,7 @@ function defaultOptionRow(r) {
     onchange: e => { S.optDefault[r.entry] = e.target.checked; changed(); } });
   return h("tr", { class: (hard ? "locked " : "") + (on ? "" : "off"), "data-key": r.kind + ":" + r.id, "data-id": r.entry },
     h("td", { class: "check" }, box),
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id" + (r.kind === "hook" ? " mono" : ""), title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), toolLine(r, on)),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id" + (r.kind === "hook" ? " mono" : ""), title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, optionName(r))), toolLine(r, on)),
     h("td", { class: "badges" }, verdictTags(r), hard ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
 }
 function optionRow(r) {
@@ -1182,7 +1192,7 @@ function optionRow(r) {
     onchange: e => setOption(r, e.target.checked) });
   return h("tr", { class: on ? "" : "off", "data-key": r.kind + ":" + r.id, "data-id": r.id, "data-changed": differsFromDefault(r, on) },
     h("td", { class: "check" }, box),
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), r.variants && r.variants.length ? variantPicker(r) : null, toolLine(r, on)),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, optionName(r))), r.variants && r.variants.length ? variantPicker(r) : null, toolLine(r, on)),
     h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
       r.context && r.context !== "unknown" ? `cost: ${r.context}` : ""),
     h("td", { class: "badges" }, optionTags(r)));
@@ -1193,7 +1203,7 @@ function packRow(r) {
     onclick: () => packAction(r, action) }, label);
   return h("tr", { "data-key": "pack:" + r.id, "data-id": r.id, "data-on": r.enabled === true ? "1" : null, "data-changed": differsFromDefault(r, r.enabled === true) },
     h("td", { class: "check" }),
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, r.title))),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, optionName(r)))),
     h("td", { class: "tok" }, btn("install", "Install…", r.can_install, "This pack has no install script."),
       btn("remove", "Remove…", r.can_remove, "This pack has no remove script.")),
     h("td", { class: "badges" }, optionTags(r), h("span", { class: "tag" }, state)));
@@ -1681,7 +1691,7 @@ function render() {
     return out;
   };
   const group = (title, secs) => secs.length ? [scopeHead(title, secs), ...secs] : [];
-  const secs = DEFAULTS() ? [...group("GLOBAL", global()), ...group("PROJECT", chain())] : tab === "global" ? global() : chain();
+  const secs = DEFAULTS() ? [...group("🌐 GLOBAL", global()), ...group("📁 PROJECT", chain())] : tab === "global" ? global() : chain();
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   renderTabs();
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
@@ -1692,7 +1702,7 @@ function render() {
 
 // a divider folds the sections under it (up to the next one); they stay siblings, so the sticky headers keep working
 function scopeHead(title, secs) {
-  const key = "scope:" + title.split(" ")[0];
+  const key = "scope:" + bare(title).split(" ")[0];
   const button = h("button", { type: "button", "aria-expanded": String(OPEN.get(key) !== false), onclick: () => {
     if (filtering()) return;                                     // a search shows every match
     OPEN.set(key, OPEN.get(key) === false);
@@ -1722,7 +1732,7 @@ function visualRow(r) {
   const differs = r.toggle && (r.state === "on" || r.state === "off") && (r.state === "on") !== !!want;
   return h("tr", { class: (r.toggle ? "" : "locked ") + (want === false ? "off" : ""), "data-key": "visual:" + r.id, "data-id": r.id, "data-changed": r.toggle ? differsFromDefault(r, want) : null },
     h("td", { class: "check" }, r.toggle ? box : null),
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🎛️ " + r.description + "\n" + r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "") }, r.title), h("span", { class: "tag" }, r.kind), deps),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🎛️ " + r.description + "\n" + r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "") }, iconed(r.title, "🎛️")), h("span", { class: "tag" }, r.kind), deps),
       r.state === "not-installed" ? h("div", { class: "errmsg" }, "Not installed. Install by hand: " + (r.install.length ? r.install.join("  ;  ") : "no command known")) : null,
       r.note && r.state !== "not-installed" ? h("div", { class: "sub" }, r.note) : null),
     h("td", { class: "tok" }, h("span", { class: "chip " + (r.state === "on" ? "ok" : r.state === "not-installed" ? "warn" : "") }, "now: " + STATE_LABEL[r.state]),
@@ -1751,14 +1761,14 @@ function storageBlock() {
     h("option", { value: "local" }, "local (in SocratexAI, this machine only)"), h("option", { value: "repo" }, "repo (inside the project, goes to git)"));
   pick.value = S.storage || p.storage;
   return subBlock("Project/storage", "📍", "Project files", "Where config and notes of this project live.", null,
-    h("table", { class: "rows" }, h("tbody", {}, h("tr", {}, h("td", { class: "name" }, "Storage"), h("td", {}, pick),
+    h("table", { class: "rows" }, h("tbody", {}, h("tr", {}, h("td", { class: "name" }, "📦 Storage"), h("td", {}, pick),
       h("td", { class: "tok" }, "moved on Apply")))));
 }
 function localBlock() {
   const shown = new Set(S.data.items.filter(i => i.kind === "rule").map(i => i.note_target || i.id));
   const orphans = Object.entries(S.data.overrides || {}).filter(([id]) => !shown.has(id))
     .map(([id, o]) => ({ name: "override: " + id, detail: o.text, key: "" }));
-  const rows = [...S.data.local, ...orphans].map(c => h("tr", {}, h("td", { class: "name" }, c.name), h("td", {}, c.detail),
+  const rows = [...S.data.local, ...orphans].map(c => h("tr", {}, h("td", { class: "name" }, iconed(c.name, "🔀")), h("td", {}, c.detail),
     h("td", {}, c.key ? h("button", { type: "button", title: "📂 Open the file.", "aria-label": "Open " + c.name, onclick: () => openRowFile(c.key) }, "📂") : null)));
   return subBlock("Project/changes", "🔀", "Other local changes", "Changes that are not a switch or a note.", null,
     rows.length ? h("table", { class: "rows" }, h("tbody", {}, rows)) : h("div", { class: "note" }, "None."));
@@ -1784,19 +1794,19 @@ function infoSection() {
   const line = (name, value, tip) => h("tr", {}, h("td", { class: "name", title: tip || "" }, name), h("td", { class: "mono" }, value));
   return det("Project info", false, h("summary", { title: "ℹ️ Read only.\nNothing to switch." }, h("span", { class: "title" }, "ℹ️ Project info"), h("span", { class: "grow" }),
       h("span", { class: "chip" }, p.key)),
-    table("loaded", "📌", "Loaded", [["global", "All projects"], ["project", "This project"]].map(([scope, name]) =>
+    table("loaded", "📌", "Loaded", [["global", "🌐 All projects"], ["project", "📁 This project"]].map(([scope, name]) =>
       line(name, `${count(scope, "always")} rules at start, ${count(scope, "on-demand")} on request, ${count(scope, "off")} off`))),
     table("files", "🔎", "Detected files", i.files.map(f => {
       const name = f.file.split("/").pop(), tip = "📄 " + (FILE_ABOUT[name] || f.why + ".") + (f.found ? "\n✅ Found." : "\n❌ Not found. Skipped.");
       return line((f.found ? "✅ " : "❌ ") + name, h("span", { title: tip }, f.file), tip);
     })),
     table("places", "📍", "Places", [
-      ...i.places.map(x => line(x.name, x.path)),
-      line("Project size", i.size_gb == null ? "counting\u2026" : i.size_gb.toFixed(2) + " GB", "📦 Everything in the project folder.\n📏 Smallest shown: 0.01 GB."),
-      line("CLAUDE.local.md link", p.link, "📎 Without it the session start hook loads the compiled text."),
-      line("Git repository", i.git ? "yes" : "no"),
-      i.group ? line("Group", i.group) : null,
-      ...(S.data.visual.error ? [] : S.data.visual.rows.filter(r => !r.toggle).map(r => line(r.title, r.value != null ? String(r.value) : "not set", r.description)))]));
+      ...i.places.map(x => line(iconed(x.name, "📍"), x.path)),
+      line("📏 Project size", i.size_gb == null ? "counting\u2026" : i.size_gb.toFixed(2) + " GB", "📦 Everything in the project folder.\n📏 Smallest shown: 0.01 GB."),
+      line("🔗 CLAUDE.local.md link", p.link, "📎 Without it the session start hook loads the compiled text."),
+      line("🌿 Git repository", i.git ? "yes" : "no"),
+      i.group ? line("🏢 Group", i.group) : null,
+      ...(S.data.visual.error ? [] : S.data.visual.rows.filter(r => !r.toggle).map(r => line(iconed(r.title, "🎛️"), r.value != null ? String(r.value) : "not set", r.description)))]));
 }
 
 function visualBody() {

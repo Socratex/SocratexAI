@@ -206,6 +206,7 @@ class Session:
             return {"error": str(exc), "all": [], "enabled": [], "explicit": False}
         section = ((values.get("compile") or {}).get("actions")) or {}
         rows, tree = [], features.load(self.root)
+        texts = manifest.action_entries(self.root)
         if self.defaults:                          # the defaults page shows what a project without a choice gets
             enabled, section = [i for i, a in index["actions"].items() if a["default"]], {}
         for ident, entry in index["actions"].items():
@@ -215,7 +216,7 @@ class Session:
             line = lines[1] if len(lines) > 1 else ""
             learned = rownotes.learnings(self.base / entry["file"])
             notes = [f"📚 {len(learned)} logged corrections.", *("• " + _short(t) for t in learned[-3:])] if learned else []
-            rows.append({"notes": notes, "id": ident, "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
+            rows.append({"notes": notes, "id": ident, "title": texts.get(ident, {}).get("title", ""), "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
                          "trigger": entry["trigger"], "editable": entry["editable"], "chars": len(line) + 1 if line else 0,
                          "tokens": compiler.tokens(len(line) + 1) if line else 0,
                          "feature": features.feature_of(ident, "", tree, "action")})

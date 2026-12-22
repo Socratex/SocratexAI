@@ -1086,7 +1086,7 @@
     "core.intro": {
       "kind": "rule",
       "source": "defaults/RULES.md",
-      "title": "Core rules",
+      "title": "📜 Core rules",
       "description": "Rules every Claude and Codex session loads in every project. Your own settings in local/profile.md win over them.",
       "tooltip": "📜 Rules every Claude and Codex session loads in every project. Your own settings in local/profile.md win over them."
     },
@@ -1160,7 +1160,7 @@
     "style.intro": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
-      "title": "Reply style",
+      "title": "🎨 Reply style",
       "description": "Claude, Codex and subagents use it in every project, unless you ask for a full analysis.",
       "tooltip": "📜 Claude, Codex and subagents use it in every project, unless you ask for a full analysis.",
       "per_project": true
@@ -1291,7 +1291,7 @@
     "docs.intro": {
       "kind": "rule",
       "source": "defaults/rules/DOCS.md",
-      "title": "Docs purpose",
+      "title": "📚 Docs purpose",
       "description": "Do not copy into docs what code and git already record. Copies go stale.",
       "tooltip": "📜 Do not copy into docs what code and git already record. Copies go stale."
     },
@@ -1319,35 +1319,35 @@
     "easy-questions.intro": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
-      "title": "Easy questions",
+      "title": "❓ Easy questions",
       "description": "Fewest words, fewest questions, and a default for everything else.",
       "tooltip": "📜 Fewest words, fewest questions, and a default for everything else."
     },
     "easy-questions.sort-every-open-point": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
-      "title": "Sorting open points",
+      "title": "🗂️ Sorting open points",
       "description": "Ask when work is blocked or a wrong guess is costly. Otherwise state your default.",
       "tooltip": "📜 Ask when work is blocked or a wrong guess is costly. Otherwise state your default."
     },
     "easy-questions.message-shape": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
-      "title": "Message shape",
+      "title": "✉️ Message shape",
       "description": "Plain words, short sentences, one idea per line.",
       "tooltip": "📜 Plain words, short sentences, one idea per line."
     },
     "easy-questions.per-person": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
-      "title": "Per person",
+      "title": "👤 Per person",
       "description": "Each person gets only their own blocking questions.",
       "tooltip": "📜 Each person gets only their own blocking questions."
     },
     "easy-questions.reporting-back-to-the": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
-      "title": "Owner report",
+      "title": "📣 Owner report",
       "description": "List questions apart from assumed defaults and say where to change a default.",
       "tooltip": "📜 List questions apart from assumed defaults and say where to change a default."
     },
@@ -1355,7 +1355,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "Flow pipeline",
+      "title": "🧭 Flow pipeline",
       "description": "When on, every non-trivial task goes through the steps below in order.",
       "tooltip": "📜 When on, every non-trivial task goes through the steps below in order.",
       "switch": true
@@ -1364,7 +1364,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "1. Documentation inject",
+      "title": "📚 1. Documentation inject",
       "description": "Read the documentation sources set for the project. If none are set, say so and go on.",
       "tooltip": "📜 Read the documentation sources set for the project. If none are set, say so and go on.",
       "switch": true,
@@ -1376,7 +1376,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "2. Translator",
+      "title": "🔤 2. Translator",
       "description": "Rewrite your words with correct terms and the real goal, adding nothing.",
       "tooltip": "📜 Rewrite your words with correct terms and the real goal, adding nothing.",
       "switch": true,
@@ -1388,7 +1388,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "3. Pre-intention survey",
+      "title": "❓ 3. Pre-intention survey",
       "description": "Look in the repo and ledger first, then ask only what is still unknown.",
       "tooltip": "📜 Look in the repo and ledger first, then ask only what is still unknown.",
       "switch": true,
@@ -1400,7 +1400,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "4. Intention file",
+      "title": "🎯 4. Intention file",
       "description": "An INTENTION file: the problem, the wanted result, your answers and what is left out.",
       "tooltip": "📜 An INTENTION file: the problem, the wanted result, your answers and what is left out.",
       "switch": true,
@@ -1412,7 +1412,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "5. Task split",
+      "title": "✂️ 5. Task split",
       "description": "One task is one change that can be built and reviewed alone.",
       "tooltip": "📜 One task is one change that can be built and reviewed alone.",
       "switch": true,
@@ -1424,7 +1424,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "6a. Borrow first",
+      "title": "🧩 6a. Borrow first",
       "description": "Look for a library, framework feature, known pattern or project tool first.",
       "tooltip": "📜 Look for a library, framework feature, known pattern or project tool first.",
       "switch": true,
@@ -1436,7 +1436,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "6b. ROI check",
+      "title": "📈 6b. ROI check",
       "description": "Do a small extra step now if adding it later would be expensive (return on effort).",
       "tooltip": "📜 Do a small extra step now if adding it later would be expensive (return on effort).",
       "switch": true,
@@ -1448,7 +1448,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "6c. Nearby refactor",
+      "title": "🧹 6c. Nearby refactor",
       "description": "Fix small safe problems next to the change. List bigger ones as separate tasks.",
       "tooltip": "📜 Fix small safe problems next to the change. List bigger ones as separate tasks.",
       "switch": true,
@@ -1460,7 +1460,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "6d. Tool improvements",
+      "title": "🛠️ 6d. Tool improvements",
       "description": "List tools or scripts worth improving, with cost. You pick which.",
       "tooltip": "📜 List tools or scripts worth improving, with cost. You pick which.",
       "switch": true,
@@ -1472,7 +1472,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "6e. Performance traps",
+      "title": "🐢 6e. Performance traps",
       "description": "Find the usual causes of slowness in this area, such as one query per item.",
       "tooltip": "📜 Find the usual causes of slowness in this area, such as one query per item.",
       "switch": true,
@@ -1484,7 +1484,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "6f. Production safety",
+      "title": "🛡️ 6f. Production safety",
       "description": "For risky commands, plan a test run, a backup and your yes first.",
       "tooltip": "📜 For risky commands, plan a test run, a backup and your yes first.",
       "switch": true,
@@ -1496,7 +1496,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "7. Pre-spec survey",
+      "title": "❓ 7. Pre-spec survey",
       "description": "Show a SPEC draft and ask again about every part you do not accept.",
       "tooltip": "📜 Show a SPEC draft and ask again about every part you do not accept.",
       "switch": true,
@@ -1508,7 +1508,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "8. Spec file",
+      "title": "📝 8. Spec file",
       "description": "A SPEC file: goal, what is left out, decisions, acceptance criteria and phases.",
       "tooltip": "📜 A SPEC file: goal, what is left out, decisions, acceptance criteria and phases.",
       "switch": true,
@@ -1520,7 +1520,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "9. Pre-plan survey",
+      "title": "❓ 9. Pre-plan survey",
       "description": "Only where the spec leaves a real choice.",
       "tooltip": "📜 Only where the spec leaves a real choice.",
       "switch": true,
@@ -1532,7 +1532,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "10. Plan file",
+      "title": "🗺️ 10. Plan file",
       "description": "A PLAN file from the accepted spec, with the tests of each phase listed first.",
       "tooltip": "📜 A PLAN file from the accepted spec, with the tests of each phase listed first.",
       "switch": true,
@@ -1544,7 +1544,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "11. Swarm check",
+      "title": "🐝 11. Swarm check",
       "description": "Plan steps that do not share files go to separate agents at the same time.",
       "tooltip": "📜 Plan steps that do not share files go to separate agents at the same time.",
       "switch": true,
@@ -1556,7 +1556,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "12. Implementation",
+      "title": "🔨 12. Implementation",
       "description": "Tests first, checks pass, then one commit per phase.",
       "tooltip": "📜 Tests first, checks pass, then one commit per phase.",
       "switch": true,
@@ -1568,7 +1568,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "13. Automated tests",
+      "title": "🧪 13. Automated tests",
       "description": "Run them in parallel and fix failures before going on.",
       "tooltip": "📜 Run them in parallel and fix failures before going on.",
       "switch": true,
@@ -1580,7 +1580,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "14. Manual tests",
+      "title": "👆 14. Manual tests",
       "description": "The agent tries it, then gives you a list of what to click and expect.",
       "tooltip": "📜 The agent tries it, then gives you a list of what to click and expect.",
       "switch": true,
@@ -1592,7 +1592,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "15a. Security review",
+      "title": "🔐 15a. Security review",
       "description": "Check logins, secrets, payments, user input and public endpoints in business projects.",
       "tooltip": "📜 Check logins, secrets, payments, user input and public endpoints in business projects.",
       "switch": true,
@@ -1604,7 +1604,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "15b. Performance review",
+      "title": "⚡ 15b. Performance review",
       "description": "Check the change for the slow spots named in the spec and heavy work per item.",
       "tooltip": "📜 Check the change for the slow spots named in the spec and heavy work per item.",
       "switch": true,
@@ -1616,7 +1616,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "15c. Architecture review",
+      "title": "🏛️ 15c. Architecture review",
       "description": "List every place where the change breaks the project's architecture rules.",
       "tooltip": "📜 List every place where the change breaks the project's architecture rules.",
       "switch": true,
@@ -1628,7 +1628,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "15d. Style review",
+      "title": "✍️ 15d. Style review",
       "description": "List every place where the change breaks the project's style and naming rules.",
       "tooltip": "📜 List every place where the change breaks the project's style and naming rules.",
       "switch": true,
@@ -1640,7 +1640,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "16. Acceptance tests",
+      "title": "🤝 16. Acceptance tests",
       "description": "Write and run tests straight from the SPEC, apart from the unit tests.",
       "tooltip": "📜 Write and run tests straight from the SPEC, apart from the unit tests.",
       "switch": true,
@@ -1652,7 +1652,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "17. Criteria check",
+      "title": "✅ 17. Criteria check",
       "description": "Note the evidence next to each one. No evidence means not done.",
       "tooltip": "📜 Note the evidence next to each one. No evidence means not done.",
       "switch": true,
@@ -1664,7 +1664,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "18. Final review",
+      "title": "🔍 18. Final review",
       "description": "A separate reviewer reads the whole change, then the feature is used like a user would.",
       "tooltip": "📜 A separate reviewer reads the whole change, then the feature is used like a user would.",
       "switch": true,
@@ -1676,7 +1676,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "19. Documentation update",
+      "title": "📚 19. Documentation update",
       "description": "Change only what changed in behaviour, contracts or decisions.",
       "tooltip": "📜 Change only what changed in behaviour, contracts or decisions.",
       "switch": true,
@@ -1688,7 +1688,7 @@
       "kind": "rule",
       "source": "defaults/rules/FLOW-PIPELINE.md",
       "default": "on-demand",
-      "title": "20. Summary file",
+      "title": "🏁 20. Summary file",
       "description": "A SUMMARY file: what was asked, how it was done and where the proof is.",
       "tooltip": "📜 A SUMMARY file: what was asked, how it was done and where the proof is.",
       "switch": true,
@@ -1699,7 +1699,7 @@
     "flows.intro": {
       "kind": "rule",
       "source": "defaults/rules/FLOWS.md",
-      "title": "Task flows",
+      "title": "🔀 Task flows",
       "description": "Pick the flow that fits the task and follow only that one.",
       "tooltip": "📜 Pick the flow that fits the task and follow only that one."
     },
@@ -1776,7 +1776,7 @@
     "routing.intro": {
       "kind": "rule",
       "source": "defaults/rules/ROUTING.md",
-      "title": "Routing source",
+      "title": "🤖 Routing source",
       "description": "defaults/ROUTING.json says which model does which work. A project can override it.",
       "tooltip": "📜 defaults/ROUTING.json says which model does which work. A project can override it."
     },
@@ -1857,7 +1857,7 @@
     "socratex-architecture.intro": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "Socratex architecture",
+      "title": "🏛️ Socratex architecture",
       "description": "Apply only to projects that switched on the socratex-architecture extension.",
       "tooltip": "📜 Apply only to projects that switched on the socratex-architecture extension."
     },
@@ -1948,7 +1948,7 @@
     "socratex-code-style.intro": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "Socratex code style",
+      "title": "✍️ Socratex code style",
       "description": "Apply only to projects that switched on the socratex-code-style extension.",
       "tooltip": "📜 Apply only to projects that switched on the socratex-code-style extension."
     },
@@ -2018,7 +2018,7 @@
     "socratex-naming.intro": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
-      "title": "Socratex naming",
+      "title": "🏷️ Socratex naming",
       "description": "Come with SocratexCodeStyle and apply only when it is on.",
       "tooltip": "📜 Come with SocratexCodeStyle and apply only when it is on."
     },
@@ -2060,7 +2060,7 @@
     "task-gating.intro": {
       "kind": "rule",
       "source": "defaults/rules/TASK-GATING.md",
-      "title": "Task gating",
+      "title": "🚦 Task gating",
       "description": "Local, clear and undoable change: do it without asking.",
       "tooltip": "📜 Local, clear and undoable change: do it without asking."
     },
@@ -2088,7 +2088,7 @@
     "tests.intro": {
       "kind": "rule",
       "source": "defaults/rules/TESTS.md",
-      "title": "Test value",
+      "title": "🧪 Test value",
       "description": "A test must protect a process or rule. A copy of the code only costs time.",
       "tooltip": "📜 A test must protect a process or rule. A copy of the code only costs time."
     },
@@ -2123,84 +2123,84 @@
     "workflow-details.intro": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Workflow details",
+      "title": "🔎 Workflow details",
       "description": "Read when you actually do the thing a core rule describes.",
       "tooltip": "📜 Read when you actually do the thing a core rule describes."
     },
     "workflow-details.named-solutions-ledger": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Solutions ledger",
+      "title": "📒 Solutions ledger",
       "description": "When you ask to try a named tool or plugin, write it down with the verdict.",
       "tooltip": "📜 When you ask to try a named tool or plugin, write it down with the verdict."
     },
     "workflow-details.self-improvement-loop": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Self-improvement loop",
+      "title": "🔁 Self-improvement loop",
       "description": "Stuck, repeating a workaround or missing a feature: search the ledger first.",
       "tooltip": "📜 Stuck, repeating a workaround or missing a feature: search the ledger first."
     },
     "workflow-details.reference-packs": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Reference packs",
+      "title": "📦 Reference packs",
       "description": "They are updated only when you ask.",
       "tooltip": "📜 They are updated only when you ask."
     },
     "workflow-details.doing-the-work": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Repeated fixes",
+      "title": "🛠️ Repeated fixes",
       "description": "Write a small script and run it automatically, so nobody has to remember.",
       "tooltip": "📜 Write a small script and run it automatically, so nobody has to remember."
     },
     "workflow-details.context-economy": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Context cost",
+      "title": "💰 Context cost",
       "description": "Every tool result is re-read on each turn.",
       "tooltip": "📜 Every tool result is re-read on each turn."
     },
     "workflow-details.env-files": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Env files",
+      "title": "🔒 Env files",
       "description": "A script shows which variables exist without showing their values.",
       "tooltip": "📜 A script shows which variables exist without showing their values."
     },
     "workflow-details.finishing": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "After commit",
+      "title": "🏁 After commit",
       "description": "Score the risk of the commit and log the result once.",
       "tooltip": "📜 Score the risk of the commit and log the result once."
     },
     "workflow-details.expertise-synergy": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Expertise synergy",
+      "title": "🤝 Expertise synergy",
       "description": "You set priorities. The agent points out options and risks.",
       "tooltip": "📜 You set priorities. The agent points out options and risks."
     },
     "workflow-details.full-text-of-shortened": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Problem first",
+      "title": "🎯 Problem first",
       "description": "Restate what hurts before accepting a proposed solution.",
       "tooltip": "📜 Restate what hurts before accepting a proposed solution."
     },
     "workflow-details.session-overhead-trim": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
-      "title": "Session overhead trim",
+      "title": "🧹 Session overhead trim",
       "description": "A record of plugins and servers switched off to make sessions start cheaper.",
       "tooltip": "📜 A record of plugins and servers switched off to make sessions start cheaper."
     },
     "claude.intro": {
       "kind": "rule",
       "source": "claude/CLAUDE.md",
-      "title": "Claude rules",
+      "title": "🤖 Claude rules",
       "description": "Added on top of the shared rules.",
       "tooltip": "📜 Added on top of the shared rules."
     },
@@ -2253,32 +2253,35 @@
       "source": "core/INIT.md",
       "default": "on-demand",
       "when": "starting a task and unsure what to read or which steps to follow",
-      "title": "Task start",
+      "title": "🚀 Task start",
       "description": "How an agent starts a task: files to read, task type, required steps.",
       "tooltip": "📄 How an agent starts a task: files to read, task type, required steps."
     },
     "global.directives": {
       "kind": "rule",
       "source": "defaults/DIRECTIVES.json",
-      "title": "Rule map",
+      "title": "🗺️ Rule map",
       "description": "A table that names the rule document for each kind of work.",
       "tooltip": "📄 A table that names the rule document for each kind of work."
     },
     "profile.manual-steps-for-the": {
       "kind": "rule",
       "source": "local/profile.md",
+      "title": "✋ Manual steps",
       "default": "on-demand",
       "when": "the owner has to run or change something by hand (give a fenced bash snippet)"
     },
     "profile.work-router": {
       "kind": "rule",
       "source": "local/profile.md",
+      "title": "🧭 Work router",
       "default": "on-demand",
       "when": "looking for per-project preferences, domain notes or the router layout under SocratexAI/local"
     },
     "business-code-review": {
       "kind": "action",
       "source": "skills/business-code-review/SKILL.md",
+      "title": "🔍 /sox business-code-review",
       "summary": "Review a pull request or branch without changing it. Checks security first, then speed.",
       "aliases": {
         "en": [
@@ -2302,6 +2305,7 @@
     "diagramize": {
       "kind": "action",
       "source": "skills/diagramize/SKILL.md",
+      "title": "📊 /sox diagramize",
       "summary": "Explain a change with colored diagrams.",
       "aliases": {
         "en": [
@@ -2321,6 +2325,7 @@
     "explain": {
       "kind": "action",
       "source": "skills/explain/SKILL.md",
+      "title": "💡 /sox explain",
       "summary": "Explain a change in plain words, with diagrams.",
       "aliases": {
         "en": [
@@ -2341,6 +2346,7 @@
     "flow": {
       "kind": "action",
       "source": "skills/flow/SKILL.md",
+      "title": "🧭 /sox flow",
       "summary": "Take a task through fixed steps from goal to summary. You choose which steps run.",
       "aliases": {
         "en": [
@@ -2366,6 +2372,7 @@
     "memory-review": {
       "kind": "action",
       "source": "skills/memory-review/SKILL.md",
+      "title": "🧬 /sox memory-review",
       "summary": "Clean up memory, scripts, skills and rules once a month.",
       "aliases": {
         "en": [
@@ -2386,6 +2393,7 @@
     "skill-reflect": {
       "kind": "action",
       "source": "skills/skill-reflect/SKILL.md",
+      "title": "🔁 /sox skill-reflect",
       "summary": "Turn logged skill mistakes into small fixes you approve.",
       "aliases": {
         "en": [
@@ -2405,6 +2413,7 @@
     "spec": {
       "kind": "action",
       "source": "skills/spec/SKILL.md",
+      "title": "📝 /sox spec",
       "summary": "Interview you before big work and write SPEC.md.",
       "aliases": {
         "en": [
@@ -2427,6 +2436,7 @@
     "token-efficient-code": {
       "kind": "action",
       "source": "skills/token-efficient-code/SKILL.md",
+      "title": "💰 /sox token-efficient-code",
       "summary": "Read code using fewer tokens by picking a cheaper tool.",
       "aliases": {
         "en": [
@@ -2447,6 +2457,7 @@
     "usage-optimize": {
       "kind": "action",
       "source": "claude/skills/usage-optimize/SKILL.md",
+      "title": "📈 /sox usage-optimize",
       "summary": "Show where tokens and money go and how to save.",
       "aliases": {
         "en": [
@@ -2469,6 +2480,7 @@
     "chat-handoff": {
       "kind": "action",
       "source": "packs/account-switch/skills/chat-handoff/SKILL.md",
+      "title": "📤 /sox chat-handoff",
       "summary": "Save a list of open chats to move them to another account.",
       "aliases": {
         "en": [
@@ -2487,6 +2499,7 @@
     "chat-import": {
       "kind": "action",
       "source": "packs/account-switch/skills/chat-import/SKILL.md",
+      "title": "📥 /sox chat-import",
       "summary": "Load chats exported from another account.",
       "aliases": {
         "en": [
@@ -2504,6 +2517,7 @@
     "bugsink": {
       "kind": "action",
       "source": "packs/bugsink/skills/bugsink/SKILL.md",
+      "title": "🐞 /sox bugsink",
       "summary": "Read and sort errors from the Bugsink error tracker.",
       "aliases": {
         "en": [
@@ -2524,6 +2538,7 @@
     "gpt-share-read": {
       "kind": "action",
       "source": "packs/gpt-share-read/skills/gpt-share-read/SKILL.md",
+      "title": "💬 /sox gpt-share-read",
       "summary": "Turn a shared ChatGPT link into Markdown or JSON.",
       "aliases": {
         "en": [
@@ -2544,6 +2559,7 @@
     "jira-batch": {
       "kind": "action",
       "source": "packs/jira-batch/skills/jira-batch/SKILL.md",
+      "title": "🎫 /sox jira-batch",
       "summary": "Create or edit many Jira tickets at once.",
       "aliases": {
         "en": [
@@ -2567,6 +2583,7 @@
     "jira-flow": {
       "kind": "action",
       "source": "packs/jira-flow/skills/jira-flow/SKILL.md",
+      "title": "🎫 /sox jira-flow",
       "summary": "Work on a Jira ticket in fixed phases, from plan to pull request.",
       "aliases": {
         "en": [
@@ -2586,6 +2603,7 @@
     "progress": {
       "kind": "action",
       "source": "packs/progress/skills/progress/SKILL.md",
+      "title": "⏳ /sox progress",
       "summary": "Show a progress bar for the task above the chat.",
       "aliases": {
         "en": [
@@ -2605,6 +2623,7 @@
     "see-edge": {
       "kind": "action",
       "source": "packs/see-edge/skills/see-edge/SKILL.md",
+      "title": "👀 /sox see-edge",
       "summary": "Take a screenshot of your open Edge tab and look at it.",
       "aliases": {
         "en": [
@@ -2625,6 +2644,7 @@
     "status-map": {
       "kind": "action",
       "source": "packs/status-map/skills/status-map/SKILL.md",
+      "title": "🗺️ /sox status-map",
       "summary": "Draw a tree of what is done, open and blocked (STATUS-MAP.html).",
       "aliases": {
         "en": [
@@ -2644,6 +2664,7 @@
     "subsession": {
       "kind": "action",
       "source": "packs/subsession/skills/subsession/SKILL.md",
+      "title": "🆕 /sox subsession",
       "summary": "Open a new empty session with a name you give.",
       "aliases": {
         "en": [
@@ -2660,6 +2681,7 @@
     "jira-sync": {
       "kind": "action",
       "source": "packs/jira-sync/README.md",
+      "title": "🎫 /sox jira-sync",
       "summary": "Edit a local copy of Jira and compare it. Only you send changes back.",
       "aliases": {
         "en": [
@@ -2685,7 +2707,7 @@
       "kind": "extension",
       "source": "modules/extensions/advisor-tool.json",
       "mode": "toggle",
-      "title": "advisor-tool",
+      "title": "🧑‍⚖️ advisor-tool",
       "description": "At key moments the main model asks a stronger one for advice. Built in: `claude --advisor opus`.",
       "default": false
     },
@@ -2693,7 +2715,7 @@
       "kind": "extension",
       "source": "modules/extensions/agentshield.json",
       "mode": "toggle",
-      "title": "agentshield",
+      "title": "🛡️ agentshield",
       "description": "Scans your agent setup for secrets, wide permissions and risky hooks or MCP servers. Business projects only.",
       "default": false
     },
@@ -2701,7 +2723,7 @@
       "kind": "extension",
       "source": "modules/extensions/anthropic-code-review.json",
       "mode": "toggle",
-      "title": "anthropic-code-review",
+      "title": "🔍 anthropic-code-review",
       "description": "Anthropic's official code review plugin.",
       "default": false
     },
@@ -2709,7 +2731,7 @@
       "kind": "extension",
       "source": "modules/extensions/anthropic-skills.json",
       "mode": "toggle",
-      "title": "anthropic-skills",
+      "title": "📚 anthropic-skills",
       "description": "Anthropic's example skills for documents, design and building MCP servers. To read, not loaded.",
       "default": false
     },
@@ -2717,7 +2739,7 @@
       "kind": "extension",
       "source": "modules/extensions/ast-grep.json",
       "mode": "toggle",
-      "title": "ast-grep",
+      "title": "🌳 ast-grep",
       "description": "Searches code by its syntax shape, for example every call of one pattern. Not on by default.",
       "default": false
     },
@@ -2725,7 +2747,7 @@
       "kind": "extension",
       "source": "modules/extensions/awesome-claude-code.json",
       "mode": "toggle",
-      "title": "awesome-claude-code",
+      "title": "📋 awesome-claude-code",
       "description": "A list of Claude Code add-ons to browse.",
       "default": false
     },
@@ -2733,7 +2755,7 @@
       "kind": "extension",
       "source": "modules/extensions/awesome-claude-skills.json",
       "mode": "toggle",
-      "title": "awesome-claude-skills",
+      "title": "📋 awesome-claude-skills",
       "description": "A list of Claude skills to browse.",
       "default": false
     },
@@ -2741,7 +2763,7 @@
       "kind": "extension",
       "source": "modules/extensions/bmad-method.json",
       "mode": "toggle",
-      "title": "bmad-method",
+      "title": "👥 bmad-method",
       "description": "A development method where agents play team roles. To read, not loaded.",
       "default": false
     },
@@ -2749,7 +2771,7 @@
       "kind": "extension",
       "source": "modules/extensions/caveman.json",
       "mode": "toggle",
-      "title": "caveman",
+      "title": "🪨 caveman",
       "description": "Makes the model answer in clipped fragments to use fewer tokens.",
       "default": false
     },
@@ -2757,7 +2779,7 @@
       "kind": "extension",
       "source": "modules/extensions/cc-usage-band.json",
       "mode": "toggle",
-      "title": "cc-usage-band",
+      "title": "📊 cc-usage-band",
       "description": "Shows usage limits, context size and cache hits in a line above the prompt.",
       "default": false
     },
@@ -2765,7 +2787,7 @@
       "kind": "extension",
       "source": "modules/extensions/claude-code-setup.json",
       "mode": "toggle",
-      "title": "claude-code-setup",
+      "title": "⚙️ claude-code-setup",
       "description": "Anthropic plugin that suggests automations for your project.",
       "default": false
     },
@@ -2773,7 +2795,7 @@
       "kind": "extension",
       "source": "modules/extensions/claude-mem.json",
       "mode": "toggle",
-      "title": "claude-mem",
+      "title": "🧬 claude-mem",
       "description": "Saves memory between sessions, compressed by a model in the background.",
       "default": false
     },
@@ -2781,7 +2803,7 @@
       "kind": "extension",
       "source": "modules/extensions/cli-anything.json",
       "mode": "toggle",
-      "title": "cli-anything",
+      "title": "⌨️ cli-anything",
       "description": "Builds a command line tool for a codebase so an agent can drive it.",
       "default": false
     },
@@ -2789,7 +2811,7 @@
       "kind": "extension",
       "source": "modules/extensions/code-review-graph.json",
       "mode": "toggle",
-      "title": "code-review-graph",
+      "title": "🔍 code-review-graph",
       "description": "Draws a graph of a change for review. You start it by hand. Supports C#.",
       "default": false
     },
@@ -2797,7 +2819,7 @@
       "kind": "extension",
       "source": "modules/extensions/codelayers.json",
       "mode": "toggle",
-      "title": "codelayers",
+      "title": "🧊 codelayers",
       "description": "Shows in 3D what a pull request affects.",
       "default": false
     },
@@ -2805,7 +2827,7 @@
       "kind": "extension",
       "source": "modules/extensions/codex.json",
       "mode": "toggle",
-      "title": "codex",
+      "title": "🤖 codex",
       "description": "Asks OpenAI Codex for a second opinion on a change or hands it routine work.",
       "default": false
     },
@@ -2813,7 +2835,7 @@
       "kind": "extension",
       "source": "modules/extensions/context7.json",
       "mode": "toggle",
-      "title": "context7",
+      "title": "📖 context7",
       "description": "Looks up library documentation. Not installed.",
       "default": false
     },
@@ -2821,7 +2843,7 @@
       "kind": "extension",
       "source": "modules/extensions/coplaydev-unity-mcp.json",
       "mode": "toggle",
-      "title": "coplaydev-unity-mcp",
+      "title": "🎮 coplaydev-unity-mcp",
       "description": "Second way to control Unity. Not set up, because the official one does the same.",
       "default": false
     },
@@ -2829,7 +2851,7 @@
       "kind": "extension",
       "source": "modules/extensions/diagramize.json",
       "mode": "toggle",
-      "title": "diagramize",
+      "title": "📊 diagramize",
       "description": "Explains a change with colored diagrams and short notes (/diagramize).",
       "default": false
     },
@@ -2837,7 +2859,7 @@
       "kind": "extension",
       "source": "modules/extensions/ecc.json",
       "mode": "toggle",
-      "title": "ecc",
+      "title": "🧰 ecc",
       "description": "A large set of agent tooling. To read for ideas, not loaded.",
       "default": false
     },
@@ -2845,7 +2867,7 @@
       "kind": "extension",
       "source": "modules/extensions/elephant-goldfish.json",
       "mode": "toggle",
-      "title": "elephant-goldfish",
+      "title": "🐘 elephant-goldfish",
       "description": "One main session keeps the whole picture while fresh agents do the work.",
       "default": false
     },
@@ -2853,7 +2875,7 @@
       "kind": "extension",
       "source": "modules/extensions/explain.json",
       "mode": "toggle",
-      "title": "explain",
+      "title": "💡 explain",
       "description": "Explains a change in plain business words with diagrams (/explain).",
       "default": false
     },
@@ -2861,7 +2883,7 @@
       "kind": "extension",
       "source": "modules/extensions/flow-panel.json",
       "mode": "toggle",
-      "title": "flow-panel",
+      "title": "📊 flow-panel",
       "description": "Side panel showing work moving between you and agents, and your 5-hour limit.",
       "default": false
     },
@@ -2869,7 +2891,7 @@
       "kind": "extension",
       "source": "modules/extensions/game-studios.json",
       "mode": "toggle",
-      "title": "game-studios",
+      "title": "🎮 game-studios",
       "description": "Agents and skills arranged as a game studio team. To read, not loaded.",
       "default": false
     },
@@ -2877,7 +2899,7 @@
       "kind": "extension",
       "source": "modules/extensions/graphify.json",
       "mode": "toggle",
-      "title": "graphify",
+      "title": "🕸️ graphify",
       "description": "Builds a map of a large codebase to show what depends on what.",
       "default": false
     },
@@ -2885,7 +2907,7 @@
       "kind": "extension",
       "source": "modules/extensions/grill-me.json",
       "mode": "toggle",
-      "title": "grill-me",
+      "title": "❓ grill-me",
       "description": "Questions you about your plan, one question at a time.",
       "default": false
     },
@@ -2893,7 +2915,7 @@
       "kind": "extension",
       "source": "modules/extensions/gstack.json",
       "mode": "toggle",
-      "title": "gstack",
+      "title": "📚 gstack",
       "description": "Garry Tan's skills for roles, review and releasing. To read, not loaded.",
       "default": false
     },
@@ -2901,7 +2923,7 @@
       "kind": "extension",
       "source": "modules/extensions/mstack.json",
       "mode": "toggle",
-      "title": "mstack",
+      "title": "📚 mstack",
       "description": "Skills whose result is decided by a script. To read, not loaded.",
       "default": false
     },
@@ -2909,7 +2931,7 @@
       "kind": "extension",
       "source": "modules/extensions/tstack.json",
       "mode": "toggle",
-      "title": "tstack",
+      "title": "📚 tstack",
       "description": "Theo's skills for pull requests and agent work. To read, not loaded.",
       "default": false
     },
@@ -2917,7 +2939,7 @@
       "kind": "extension",
       "source": "modules/extensions/headroom.json",
       "mode": "toggle",
-      "title": "headroom",
+      "title": "💰 headroom",
       "description": "Wraps Claude in a proxy that claims to use about 20% fewer tokens.",
       "default": false
     },
@@ -2925,7 +2947,7 @@
       "kind": "extension",
       "source": "modules/extensions/lot-map.json",
       "mode": "toggle",
-      "title": "lot-map",
+      "title": "🗺️ lot-map",
       "description": "Side pane with a live map of tool calls, agents, skills and hooks.",
       "default": false
     },
@@ -2933,7 +2955,7 @@
       "kind": "extension",
       "source": "modules/extensions/memory-review.json",
       "mode": "toggle",
-      "title": "memory-review",
+      "title": "🧬 memory-review",
       "description": "Monthly clean-up of memory, scripts, skills and rules (/memory-review).",
       "default": false
     },
@@ -2941,7 +2963,7 @@
       "kind": "extension",
       "source": "modules/extensions/ndepend.json",
       "mode": "toggle",
-      "title": "ndepend",
+      "title": "🗺️ ndepend",
       "description": "Paid Visual Studio add-in that shows code and changes as a map.",
       "default": false
     },
@@ -2949,7 +2971,7 @@
       "kind": "extension",
       "source": "modules/extensions/obsidian.json",
       "mode": "toggle",
-      "title": "obsidian",
+      "title": "🗒️ obsidian",
       "description": "Links related notes in local/ so you can browse them in Obsidian.",
       "default": false
     },
@@ -2957,7 +2979,7 @@
       "kind": "extension",
       "source": "modules/extensions/obsidian-skills.json",
       "mode": "toggle",
-      "title": "obsidian-skills",
+      "title": "🗒️ obsidian-skills",
       "description": "Skills for working with Obsidian note folders. Listed, not set up.",
       "default": false
     },
@@ -2965,7 +2987,7 @@
       "kind": "extension",
       "source": "modules/extensions/ollama.json",
       "mode": "toggle",
-      "title": "ollama",
+      "title": "🦙 ollama",
       "description": "Runs models on your own computer. Used only by the Nexus voice assistant.",
       "default": false
     },
@@ -2973,7 +2995,7 @@
       "kind": "extension",
       "source": "modules/extensions/openspec.json",
       "mode": "toggle",
-      "title": "openspec",
+      "title": "📝 openspec",
       "description": "A light way to write a spec before coding. To read, not loaded.",
       "default": false
     },
@@ -2981,7 +3003,7 @@
       "kind": "extension",
       "source": "modules/extensions/ponytail.json",
       "mode": "toggle",
-      "title": "ponytail",
+      "title": "🐴 ponytail",
       "description": "Makes the agent consider a cheaper solution before writing code.",
       "default": false
     },
@@ -2989,7 +3011,7 @@
       "kind": "extension",
       "source": "modules/extensions/prompt-analytics.json",
       "mode": "toggle",
-      "title": "prompt-analytics",
+      "title": "📈 prompt-analytics",
       "description": "Shows token use and cost from your Claude Code logs.",
       "default": false
     },
@@ -2997,7 +3019,7 @@
       "kind": "extension",
       "source": "modules/extensions/pstack.json",
       "mode": "toggle",
-      "title": "pstack",
+      "title": "📚 pstack",
       "description": "Skills that put care before speed. To read for ideas, not loaded.",
       "default": false
     },
@@ -3005,7 +3027,7 @@
       "kind": "extension",
       "source": "modules/extensions/qa-guide.json",
       "mode": "toggle",
-      "title": "qa-guide",
+      "title": "🙋 qa-guide",
       "description": "Side pane that explains why Claude asks a question and what each answer leads to.",
       "default": false
     },
@@ -3013,7 +3035,7 @@
       "kind": "extension",
       "source": "modules/extensions/repomix.json",
       "mode": "toggle",
-      "title": "repomix",
+      "title": "📦 repomix",
       "description": "Packs many files into one to hand them to another tool. Not on by default.",
       "default": false
     },
@@ -3021,7 +3043,7 @@
       "kind": "extension",
       "source": "modules/extensions/rtk.json",
       "mode": "toggle",
-      "title": "rtk",
+      "title": "✂️ rtk",
       "description": "Shortens long git, search and build output. Not on by default.",
       "default": false
     },
@@ -3029,7 +3051,7 @@
       "kind": "extension",
       "source": "modules/extensions/serena.json",
       "mode": "toggle",
-      "title": "serena",
+      "title": "🧭 serena",
       "description": "Finds and edits code by function or class name, when text search is not enough.",
       "default": false
     },
@@ -3037,7 +3059,7 @@
       "kind": "extension",
       "source": "modules/extensions/skill-creator.json",
       "mode": "toggle",
-      "title": "skill-creator",
+      "title": "🪄 skill-creator",
       "description": "Anthropic's tool to create and test a skill.",
       "default": false
     },
@@ -3045,7 +3067,7 @@
       "kind": "extension",
       "source": "modules/extensions/skill-reflect.json",
       "mode": "toggle",
-      "title": "skill-reflect",
+      "title": "🔁 skill-reflect",
       "description": "Turns logged skill mistakes into small fixes you approve (/skill-reflect).",
       "default": false
     },
@@ -3053,7 +3075,7 @@
       "kind": "extension",
       "source": "modules/extensions/socratex-architecture.json",
       "mode": "toggle",
-      "title": "socratex-architecture",
+      "title": "🏛️ socratex-architecture",
       "description": "Four-layer architecture rules for business code. Off by default.",
       "default": false
     },
@@ -3061,7 +3083,7 @@
       "kind": "extension",
       "source": "modules/extensions/socratex-code-style.json",
       "mode": "toggle",
-      "title": "socratex-code-style",
+      "title": "✍️ socratex-code-style",
       "description": "Code style where every class name says its job. Off by default.",
       "default": false
     },
@@ -3069,7 +3091,7 @@
       "kind": "extension",
       "source": "modules/extensions/spec.json",
       "mode": "toggle",
-      "title": "spec",
+      "title": "📝 spec",
       "description": "Interviews you before big or risky work and writes SPEC.md.",
       "default": true
     },
@@ -3077,7 +3099,7 @@
       "kind": "extension",
       "source": "modules/extensions/spec-kit.json",
       "mode": "toggle",
-      "title": "spec-kit",
+      "title": "📝 spec-kit",
       "description": "GitHub's toolkit for writing a spec before coding. To read, not loaded.",
       "default": false
     },
@@ -3085,7 +3107,7 @@
       "kind": "extension",
       "source": "modules/extensions/superpowers.json",
       "mode": "toggle",
-      "title": "superpowers",
+      "title": "🦸 superpowers",
       "description": "Skills for a coding process: ideas, plan, tests first, review. To read, not loaded.",
       "default": false
     },
@@ -3093,7 +3115,7 @@
       "kind": "extension",
       "source": "modules/extensions/task-observer.json",
       "mode": "toggle",
-      "title": "task-observer",
+      "title": "👀 task-observer",
       "description": "Notes how skills could be better while you work.",
       "default": false
     },
@@ -3101,7 +3123,7 @@
       "kind": "extension",
       "source": "modules/extensions/token-efficient-code.json",
       "mode": "toggle",
-      "title": "token-efficient-code",
+      "title": "💰 token-efficient-code",
       "description": "Reads less code and output, using tools installed on your computer.",
       "default": true
     },
@@ -3109,7 +3131,7 @@
       "kind": "extension",
       "source": "modules/extensions/toon.json",
       "mode": "toggle",
-      "title": "toon",
+      "title": "🗜️ toon",
       "description": "Sends lists of similar records in a shorter format. Not on by default.",
       "default": false
     },
@@ -3117,7 +3139,7 @@
       "kind": "extension",
       "source": "modules/extensions/ui-ux-pro-max.json",
       "mode": "toggle",
-      "title": "ui-ux-pro-max",
+      "title": "🎨 ui-ux-pro-max",
       "description": "A design skill for screens and interfaces. To read, not loaded.",
       "default": false
     },
@@ -3125,7 +3147,7 @@
       "kind": "extension",
       "source": "modules/extensions/usage-optimize.json",
       "mode": "toggle",
-      "title": "usage-optimize",
+      "title": "💰 usage-optimize",
       "description": "Shows what Claude Code work costs and how to stay within limits (/usage-optimize).",
       "default": false
     },
@@ -3133,7 +3155,7 @@
       "kind": "extension",
       "source": "modules/extensions/vercel-agent-skills.json",
       "mode": "toggle",
-      "title": "vercel-agent-skills",
+      "title": "🌐 vercel-agent-skills",
       "description": "Vercel's skills for React, web design and deployment. To read, not loaded.",
       "default": false
     },
@@ -3141,7 +3163,7 @@
       "kind": "extension",
       "source": "modules/extensions/voltagent-subagents.json",
       "mode": "toggle",
-      "title": "voltagent-subagents",
+      "title": "👥 voltagent-subagents",
       "description": "A catalog of specialist subagents. To read, not loaded.",
       "default": false
     },
@@ -3149,7 +3171,7 @@
       "kind": "extension",
       "source": "modules/extensions/wshobson-agents.json",
       "mode": "toggle",
-      "title": "wshobson-agents",
+      "title": "👥 wshobson-agents",
       "description": "Many specialist subagents, skills and plugins. To read, not loaded.",
       "default": false
     },
@@ -3157,7 +3179,7 @@
       "kind": "profile",
       "source": "modules/profiles/advisor",
       "mode": "toggle",
-      "title": "advisor",
+      "title": "🧑‍⚖️ advisor",
       "description": "A helper that predicts what you would decide, from your written principles. Optional.",
       "default": false
     },
@@ -3165,7 +3187,7 @@
       "kind": "profile",
       "source": "modules/profiles/gamedev",
       "mode": "toggle",
-      "title": "gamedev",
+      "title": "🎮 gamedev",
       "description": "Rules for game projects: engine, save files, world generation. Optional.",
       "default": false
     },
@@ -3173,7 +3195,7 @@
       "kind": "hook",
       "source": "defaults/hooks.json",
       "mode": "switch",
-      "title": "guard",
+      "title": "🛡️ guard",
       "description": "Blocks destructive git, reading secrets, dumping whole files and editing protected config.",
       "default": true,
       "editable": false,
@@ -3188,7 +3210,7 @@
       "kind": "hook",
       "source": "defaults/hooks.json",
       "mode": "switch",
-      "title": "logguard",
+      "title": "🪵 logguard",
       "description": "Stops whole log files from being loaded into the context.",
       "default": true,
       "editable": false,
@@ -3203,7 +3225,7 @@
       "kind": "hook",
       "source": "defaults/hooks.json",
       "mode": "switch",
-      "title": "session_compiled",
+      "title": "🔄 session_compiled",
       "description": "Rebuilds changed rules when a session starts. Off: the old build stays in use.",
       "default": true,
       "install": {
@@ -3216,7 +3238,7 @@
       "kind": "hook",
       "source": "defaults/hooks.json",
       "mode": "switch",
-      "title": "uce_check",
+      "title": "🎨 uce_check",
       "description": "Checks that a reply follows the short style and asks for one rewrite. Add it to settings by hand.",
       "default": true,
       "install": {
@@ -3228,7 +3250,7 @@
       "kind": "flow-setting",
       "source": "(config) flow",
       "mode": "choice",
-      "title": "Small tasks",
+      "title": "⏭️ Small tasks",
       "description": "What to do with a small task: skip the steps, ask you, run them all or a short version.",
       "default": "skip"
     },
@@ -3236,7 +3258,7 @@
       "kind": "flow-setting",
       "source": "(config) flow",
       "mode": "choice",
-      "title": "Documentation channels",
+      "title": "📚 Documentation channels",
       "description": "Where docs are read and written: your own list, or the agent finds them.",
       "default": "configured"
     },
@@ -3244,7 +3266,7 @@
       "kind": "flow-setting",
       "source": "(config) flow",
       "mode": "choice",
-      "title": "Intention file",
+      "title": "🎯 Intention file",
       "description": "Where to save the file with the goal of the work.",
       "default": {
         "where": "repo",
@@ -3256,7 +3278,7 @@
       "kind": "flow-setting",
       "source": "(config) flow",
       "mode": "choice",
-      "title": "Summary file",
+      "title": "🏁 Summary file",
       "description": "Where to save the file that reports how it was done.",
       "default": {
         "where": "repo",
@@ -3268,7 +3290,7 @@
       "kind": "flow-setting",
       "source": "(config) flow",
       "mode": "choice",
-      "title": "Task intention file",
+      "title": "📌 Task intention file",
       "description": "Where to save the goal file of one task.",
       "default": {
         "where": "repo",
@@ -3280,7 +3302,7 @@
       "kind": "flow-setting",
       "source": "(config) flow",
       "mode": "choice",
-      "title": "Spec file",
+      "title": "📝 Spec file",
       "description": "Where to save the spec file.",
       "default": {
         "where": "repo",
@@ -3292,7 +3314,7 @@
       "kind": "flow-setting",
       "source": "(config) flow",
       "mode": "choice",
-      "title": "Plan file",
+      "title": "🗺️ Plan file",
       "description": "Where to save the plan file.",
       "default": {
         "where": "repo",
@@ -3303,7 +3325,7 @@
     "plugin.codex": {
       "kind": "plugin",
       "source": "claude/settings.json",
-      "title": "codex",
+      "title": "🤖 codex",
       "description": "Lets Claude Code call OpenAI Codex.",
       "install": {
         "pref": "codex_plugin",
@@ -3323,7 +3345,7 @@
     "plugin.flow-panel": {
       "kind": "plugin",
       "source": "claude/mods/flow-panel",
-      "title": "flow-panel",
+      "title": "📊 flow-panel",
       "description": "Side panel showing work moving between you and agents.",
       "install": {
         "pref": "flow_panel",
@@ -3334,7 +3356,7 @@
     "plugin.lot-map": {
       "kind": "plugin",
       "source": "modules/extensions",
-      "title": "lot-map",
+      "title": "🗺️ lot-map",
       "description": "Side pane with a live map of tool calls and agents (/lot-map).",
       "install": {
         "pref": "panel_stack",
@@ -3355,7 +3377,7 @@
     "plugin.usage-band": {
       "kind": "plugin",
       "source": "modules/extensions",
-      "title": "usage-band",
+      "title": "📊 usage-band",
       "description": "Line above the prompt with limits, context size and cache hits.",
       "install": {
         "suggest": [
@@ -3367,7 +3389,7 @@
     "pack.account-switch": {
       "kind": "pack",
       "source": "packs/account-switch/pack.json",
-      "title": "Account switch",
+      "title": "👤 Account switch",
       "description": "Move Claude chats to another account: save the list of active chats, then import exported ones into the sidebar.",
       "install": {
         "changes_config": true,
@@ -3384,7 +3406,7 @@
     "pack.bugsink": {
       "kind": "pack",
       "source": "packs/bugsink/pack.json",
-      "title": "Bugsink errors",
+      "title": "🐞 Bugsink errors",
       "description": "Read and sort errors from the Bugsink (Sentry-like) tracker; changes nothing by default.",
       "install": {
         "changes_config": true,
@@ -3400,7 +3422,7 @@
     "pack.gpt-share-read": {
       "kind": "pack",
       "source": "packs/gpt-share-read/pack.json",
-      "title": "ChatGPT links",
+      "title": "💬 ChatGPT links",
       "description": "Turn a shared ChatGPT link or saved page into Markdown or JSON, and search your ChatGPT exports.",
       "install": {
         "changes_config": true,
@@ -3417,7 +3439,7 @@
     "pack.jira-batch": {
       "kind": "pack",
       "source": "packs/jira-batch/pack.json",
-      "title": "Jira batch",
+      "title": "🎫 Jira batch",
       "description": "Create or edit many Jira tickets at once from a table or file.",
       "install": {
         "changes_config": true,
@@ -3433,7 +3455,7 @@
     "pack.jira-flow": {
       "kind": "pack",
       "source": "packs/jira-flow/pack.json",
-      "title": "Jira flow",
+      "title": "🎫 Jira flow",
       "description": "Work on a Jira ticket in seven fixed phases, from reading it to the pull request and deploy plan.",
       "install": {
         "changes_config": true,
@@ -3449,7 +3471,7 @@
     "pack.jira-sync": {
       "kind": "pack",
       "source": "packs/jira-sync/pack.json",
-      "title": "Jira sync",
+      "title": "🎫 Jira sync",
       "description": "Keep a local copy of Jira: pull, edit, compare. Only you send changes back, the agent never writes to Jira.",
       "install": {
         "changes_config": false,
@@ -3464,7 +3486,7 @@
     "pack.panel-stack": {
       "kind": "pack",
       "source": "packs/panel-stack/pack.json",
-      "title": "Panel stack",
+      "title": "🗂️ Panel stack",
       "description": "Show the Work map and Flow panels together in one side pane.",
       "install": {
         "changes_config": true,
@@ -3483,7 +3505,7 @@
     "pack.progress": {
       "kind": "pack",
       "source": "packs/progress/pack.json",
-      "title": "Progress bar",
+      "title": "⏳ Progress bar",
       "description": "Progress bar for the running task, drawn above the chat.",
       "install": {
         "changes_config": true,
@@ -3500,7 +3522,7 @@
     "pack.see-edge": {
       "kind": "pack",
       "source": "packs/see-edge/pack.json",
-      "title": "See Edge",
+      "title": "👀 See Edge",
       "description": "Take a screenshot of your open Microsoft Edge tab and look at it.",
       "install": {
         "changes_config": true,
@@ -3516,7 +3538,7 @@
     "pack.status-map": {
       "kind": "pack",
       "source": "packs/status-map/pack.json",
-      "title": "Status map",
+      "title": "🗺️ Status map",
       "description": "Tree of phases and tasks in one HTML page: done, open, blocked and by whom, ready to start.",
       "install": {
         "changes_config": true,
@@ -3532,7 +3554,7 @@
     "pack.subsession": {
       "kind": "pack",
       "source": "packs/subsession/pack.json",
-      "title": "Subsession",
+      "title": "🆕 Subsession",
       "description": "Open a new empty session with a name you give.",
       "install": {
         "changes_config": true,
@@ -3548,7 +3570,7 @@
     "pack.teams-sync": {
       "kind": "pack",
       "source": "packs/teams-sync/pack.json",
-      "title": "Teams sync",
+      "title": "💬 Teams sync",
       "description": "Save your Teams chats and meeting transcripts into local/teams, so the agent can search them.",
       "install": {
         "changes_config": true,
@@ -3568,7 +3590,7 @@
       "kind": "extension",
       "source": "modules/extensions/self-audit.json",
       "mode": "toggle",
-      "title": "self-audit",
+      "title": "🧹 self-audit",
       "description": "Removes rules for mistakes the model no longer makes, keeping a backup (/self-audit).",
       "default": true
     },
@@ -3576,13 +3598,14 @@
       "kind": "extension",
       "source": "modules/extensions/update-actions.json",
       "mode": "toggle",
-      "title": "update-actions",
+      "title": "🔄 update-actions",
       "description": "After a SocratexAI update, shows and runs what each project still needs.",
       "default": true
     },
     "self-audit": {
       "kind": "action",
       "source": "skills/self-audit/SKILL.md",
+      "title": "🧹 /sox self-audit",
       "summary": "Remove outdated project rules, keeping a backup.",
       "aliases": {
         "en": [

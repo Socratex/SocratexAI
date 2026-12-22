@@ -4,6 +4,7 @@ Temp layouts only (the layout of test_compiler.py); the shipped manifest is only
 
 from __future__ import annotations
 
+import re
 import json
 import sys
 from pathlib import Path
@@ -242,3 +243,22 @@ def test_a_rule_without_an_entry_keeps_its_marker_attributes(app):
 ])
 def test_automatic_text_skips_frontmatter_and_json(text, expected):
     assert manifest.derive_summary(text) == expected
+
+
+ONE_EMOJI = r"[\U0001F000-\U0001FAFF\u2139\u2300-\u27BF\u2B00-\u2BFF]\uFE0F?"
+PREFIXED = re.compile(rf"{ONE_EMOJI}(?:\u200D{ONE_EMOJI})* (?!{ONE_EMOJI})\S")
+
+
+def test_every_name_of_the_page_starts_with_one_emoji():
+    data = json.loads((REPO / manifest.PATH).read_text(encoding="utf-8"))
+    visual = json.loads((REPO / "defaults" / "visual.json").read_text(encoding="utf-8"))
+    names = {i: e.get("title", "") for i, e in data["entries"].items()}
+    names.update({"visual." + e["id"]: e["title"] for e in visual["elements"]})
+    assert [i for i, title in names.items() if not PREFIXED.match(title)] == []
+    nodes, bad = list(data["tree"]["features"]), []
+    while nodes:
+        node = nodes.pop()
+        nodes += node.get("children", [])
+        if not PREFIXED.match(f"{node.get('icon', '')} {node['title']}"):
+            bad.append(node["id"])
+    assert bad == []
