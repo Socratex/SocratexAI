@@ -54,6 +54,10 @@ main { max-width: 1100px; margin: 8px auto 90px; padding: 0 8px; }
 .field p { margin: 4px 0 8px; color: var(--muted); }
 select { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
 h2.scope { font-size: 12px; letter-spacing: .08em; color: var(--muted); margin: 14px 0 8px; padding: 0 2px 4px; border-bottom: 1px solid var(--line); }
+h2.scope button { display: flex; gap: 6px; width: 100%; border: 0; border-radius: 0; background: transparent; padding: 0; color: inherit; font-weight: inherit; letter-spacing: inherit; }
+h2.scope button::before { content: "\25BE"; width: 10px; }
+h2.scope button[aria-expanded="false"]::before { content: "\25B8"; }
+.folded { display: none !important; }
 details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; }
 details.sec { --sec: var(--line); border-color: var(--sec); border-width: 1px 1px 1px 5px; }
 /* level 2: sub-category */
@@ -1189,6 +1193,8 @@ function decorate() {
     let any = false;
     for (let d = head.nextElementSibling; d && !d.matches("h2.scope"); d = d.nextElementSibling) any = any || !d.classList.contains("filtered");
     head.classList.toggle("filtered", !any);
+    const folded = !on && head.querySelector("button").getAttribute("aria-expanded") === "false";
+    for (let d = head.nextElementSibling; d && !d.matches("h2.scope"); d = d.nextElementSibling) d.classList.toggle("folded", folded);
   }
   document.getElementById("no-match").hidden = !on || shown > 0;
 }
@@ -1216,7 +1222,7 @@ function render() {
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
-  // two plain dividers (not foldable): a section sits with the scope most of its rules have; no rules means machine-wide
+  // two dividers, open until folded: a section sits with the scope most of its rules have; no rules means machine-wide
   const own = t => {
     const rules = t.children.flatMap(c => partOf(c.id).rules);
     return t.id === "project" || rules.filter(r => r.scope === "project").length * 2 > rules.length;
@@ -1230,13 +1236,25 @@ function render() {
     global.push(visualSection());
     ownSecs.push(infoSection());
   }
-  const group = (title, secs) => secs.length ? [h("h2", { class: "scope" }, title), ...secs] : [];
+  const group = (title, secs) => secs.length ? [scopeHead(title, secs), ...secs] : [];
   const secs = [...group("GLOBAL", global), ...group(DEFAULTS() ? "PROJECT" : `PROJECT (${S.data.project.key})`, ownSecs)];
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
   updateSave();
   decorate();
+}
+
+// a divider folds the sections under it (up to the next one); they stay siblings, so the sticky headers keep working
+function scopeHead(title, secs) {
+  const key = "scope:" + title.split(" ")[0];
+  const button = h("button", { type: "button", "aria-expanded": String(OPEN.get(key) !== false), onclick: () => {
+    if (filtering()) return;                                     // a search shows every match
+    OPEN.set(key, OPEN.get(key) === false);
+    button.setAttribute("aria-expanded", String(OPEN.get(key)));
+    decorate();
+  } }, title);
+  return h("h2", { class: "scope" }, button);
 }
 
 // ---------- visual switches (machine-wide) ----------
