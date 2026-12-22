@@ -22,6 +22,9 @@
     "group": {
       "type": "string"
     },
+    "preset": {
+      "type": "string"
+    },
     "path": {
       "type": "string"
     },

@@ -4,7 +4,8 @@
 Layers, low to high (the later layer wins):
     defaults         defaults/preferences/*/*.json (index of documents per kind of work), then defaults/config.json
     adapter          defaults/adapters/<name>.json, <name> = the last `adapter` value set by any other layer
-    local            local/overrides/config.json
+    local            local/overrides/config.json (the preset `default`)
+    preset           local/presets/<name>.json when project.json names one; `local` then keeps its machine keys only (core/presets.py)
     group            local/groups/<group>/config.json, <group> = `group` in local/projects/<key>/project.json
     project          <project>/.socratex/config.json
     project-private  <project data dir>/config.json: local/projects/<key> (storage local) or <repo>/STORAGE_DIR (storage repo);
@@ -59,13 +60,24 @@ def _read_json(path: Path) -> object:
         raise ConfigError(f"{path}: cannot read JSON: {exc}") from exc
 
 
-def _config_layers(project_root: Path | str | None, base: Path) -> list[dict]:
-    found = [("defaults", base / "defaults" / "config.json"), ("local", base / "local" / "overrides" / "config.json")]
-    if project_root:
-        import knowledge
+def _config_layers(project_root: Path | str | None, base: Path, preset: str | None = None) -> list[dict]:
+    """`preset` names the preset of a project that has no repo folder; with a folder its project.json decides."""
+    import knowledge
+    import presets
 
+    found = [("defaults", base / "defaults" / "config.json"), ("local", base / "local" / "overrides" / "config.json")]
+    project = key = None
+    if project_root:
         project = Path(project_root).resolve()
         key = knowledge.project_key(project, base)
+        preset = preset if preset is not None else presets.of_project(key, base)
+    named = preset is not None and preset != presets.DEFAULT
+    if named:
+        file = presets.path(preset, base)
+        if not file.is_file():
+            raise ConfigError(f"{file}: preset '{preset}' does not exist (the `preset` field of the project.json names it)")
+        found.append(("preset", file))
+    if project:
         group = knowledge.project_group(key, base)
         for name in knowledge.group_chain(group, base):   # bases first, the project's own group last
             found.append(("group", knowledge.group_config_path(name, base)))
@@ -73,7 +85,8 @@ def _config_layers(project_root: Path | str | None, base: Path) -> list[dict]:
         found.append(("project-private", knowledge.data_dir_quiet(key, base, project) / "config.json"))
     repo = Path(project_root).resolve() if project_root else None
     # in_repo: the file travels with the project repo (storage repo), so it is not an owner layer and may not relax safety rules
-    return [{"name": n, "path": p, "exists": p.is_file(), "kind": "config", "in_repo": n == "project-private" and repo is not None and p.is_relative_to(repo)}
+    return [{"name": n, "path": p, "exists": p.is_file(), "kind": "config", "in_repo": n == "project-private" and repo is not None and p.is_relative_to(repo),
+             "machine_only": named and n == "local"}
             for n, p in found]
 
 
@@ -96,11 +109,11 @@ def _read_layer_json(path: Path) -> object:
     return _legacy_adapter_key(_read_json(path), path)
 
 
-def _adapter_choice(project_root: Path | str | None, root: Path | None) -> tuple[str | None, str | None]:
+def _adapter_choice(project_root: Path | str | None, root: Path | None, preset: str | None = None) -> tuple[str | None, str | None]:
     """Return (adapter name, name of the layer that set it): the last `adapter` string of a present config layer."""
     name = chosen_by = None
-    for layer in _config_layers(project_root, Path(root) if root else ROOT):
-        if not layer["exists"]:
+    for layer in _config_layers(project_root, Path(root) if root else ROOT, preset):
+        if not layer["exists"] or layer["name"] == "preset":      # a preset cannot choose the adapter
             continue
         data = _read_layer_json(layer["path"])
         if isinstance(data, dict) and "adapter" in data:
@@ -112,18 +125,18 @@ def _adapter_choice(project_root: Path | str | None, root: Path | None) -> tuple
     return name, chosen_by
 
 
-def selected_adapter(project_root: Path | str | None = None, root: Path | None = None) -> str | None:
+def selected_adapter(project_root: Path | str | None = None, root: Path | None = None, preset: str | None = None) -> str | None:
     """Return the adapter name: the last `adapter` string set by a present config layer (a $delete clears it)."""
-    return _adapter_choice(project_root, root)[0]
+    return _adapter_choice(project_root, root, preset)[0]
 
 
-def layers(project_root: Path | str | None = None, root: Path | None = None) -> list[dict]:
+def layers(project_root: Path | str | None = None, root: Path | None = None, preset: str | None = None) -> list[dict]:
     """Return the ordered layers (low to high) as {name, path, exists, kind}; kind is config, adapter or preferences."""
     base = Path(root) if root else ROOT
-    configs = _config_layers(project_root, base)
+    configs = _config_layers(project_root, base, preset)
     prefs = [{"name": "defaults", "path": p, "exists": True, "kind": "preferences"}
              for p in sorted((base / "defaults" / "preferences").glob("*/*.json"))]
-    adapter = selected_adapter(project_root, root)
+    adapter = selected_adapter(project_root, root, preset)
     middle = []
     if adapter:
         path = base / "defaults" / "adapters" / f"{adapter}.json"
@@ -341,7 +354,7 @@ def _relaxed_rules(values: dict, prov: dict, base: Path) -> tuple[list[dict], li
     return relaxed, errors
 
 
-def resolve(project_root: Path | str | None = None, root: Path | None = None) -> dict:
+def resolve(project_root: Path | str | None = None, root: Path | None = None, preset: str | None = None) -> dict:
     """Merge all present layers. Returns {values, provenance, sources, safety}: provenance maps each leaf key to its layer,
     file and overridden values; safety lists the relaxed rules (rule, layer, file) and the error lines of ignored relaxations."""
     values: dict = {}
@@ -349,15 +362,22 @@ def resolve(project_root: Path | str | None = None, root: Path | None = None) ->
     sources = []
     loaded = []
     missing_adapter = None
-    all_layers = layers(project_root, root)
-    chosen_by = _adapter_choice(project_root, root)[1]
+    all_layers = layers(project_root, root, **({"preset": preset} if preset else {}))
+    chosen_by = _adapter_choice(project_root, root, preset)[1]
     project_file = next((l["path"] for l in all_layers if l["name"] == "project"), None)
     safety_errors: list[str] = []
     for layer in all_layers:
         if not layer["exists"]:
             missing_adapter = layer["path"] if layer["name"] == "adapter" else missing_adapter
             continue
-        data = _LOADERS[layer["kind"]](layer["path"])
+        if layer["name"] == "preset":
+            import presets
+            data = presets.load(layer["path"])
+        else:
+            data = _LOADERS[layer["kind"]](layer["path"])
+        if layer.get("machine_only"):
+            import presets
+            data = presets.machine_part(data)
         problem = _drop_project_relaxations(layer, data, chosen_by, project_file)
         if problem:
             safety_errors.append(problem)

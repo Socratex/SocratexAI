@@ -411,20 +411,50 @@ def _switch_off_dependents(items: list[dict]) -> None:
                 item["level"], changed = "off", True
 
 
-def switched_off(wide: list[dict], load: dict, soft: set[str]) -> list[dict]:
-    """The project's note on machine-wide rules it switched off (manifest `per_project`). Their text stays in the shared
-    _GLOBAL part, so folders without a project keep them; the project part tells the agent not to apply them here."""
+def _off_ids(wide: list[dict], load: dict, soft: set[str]) -> set[str]:
+    """The machine-wide `per_project` rules that `load` switches off, with the rules that need one of them."""
     names = {i for i in soft if (load.get("ids") or {}).get(i) == "off"}
     mine = [i for i in wide if i.get("id") in soft]
     while more := {i["id"] for i in mine if i["id"] not in names and set((i.get("atom") or {}).get("requires") or []) & names}:
         names |= more                                # a rule that needs a switched-off one goes with it
-    off = [i for i in mine if i["id"] in names]
-    if not off:
+    return {i["id"] for i in mine if i["id"] in names}
+
+
+def _rule_note(name: str, why: str, head: str, wide: list[dict], ids: set[str]) -> list[dict]:
+    """A `(config) <name>` item listing the rules `ids` of the machine-wide part (none: no item)."""
+    listed = [i for i in wide if i.get("id") in ids]
+    if not listed:
         return []
-    lines = ["Do not apply these machine-wide rules (compiled/_GLOBAL) in this project:"]
-    lines += [f"- {i['id']}: {_item_title(i)}" for i in off]
-    return [{"file": "(config) switched off", "source": "(config) switched off", "why": "machine-wide rules switched off here",
-             "layer": "project", "text": "\n".join(lines), "inline": True, "level": "always"}]
+    lines = [head] + [f"- {i['id']}: {_item_title(i)}" for i in listed]
+    return [{"file": f"(config) {name}", "source": f"(config) {name}", "why": why, "layer": "project", "text": "\n".join(lines),
+             "inline": True, "level": "always"}]
+
+
+def switched_off(wide: list[dict], load: dict, soft: set[str]) -> list[dict]:
+    """The project's note on machine-wide rules it switched off (manifest `per_project`). Their text stays in the shared
+    _GLOBAL part, so folders without a project keep them; the project part tells the agent not to apply them here."""
+    return _rule_note("switched off", "machine-wide rules switched off here",
+                      "Do not apply these machine-wide rules (compiled/_GLOBAL) in this project:", wide, _off_ids(wide, load, soft))
+
+
+def default_off(wide: list[dict], soft: set[str], root: Path | None = None) -> set[str]:
+    """The rules the preset `default` switches off; it also applies to folders without a registered project."""
+    return _off_ids(wide, load_from_values(config_values(None, root)), soft)
+
+
+def switched_off_note(wide: list[dict], soft: set[str], root: Path | None = None) -> list[dict]:
+    """The note of _GLOBAL on the rules switched off by the preset `default`."""
+    return _rule_note("switched off", "machine-wide rules switched off by the default preset",
+                      "Do not apply these machine-wide rules unless the project instructions say to apply them again:",
+                      wide, default_off(wide, soft, root))
+
+
+def switched_on(wide: list[dict], load: dict, soft: set[str], root: Path | None = None) -> list[dict]:
+    """The project's note on rules that _GLOBAL says not to apply and that this project (or its preset) does not switch off."""
+    again = default_off(wide, soft, root) - _off_ids(wide, load, soft)
+    return _rule_note("switched on", "machine-wide rules switched on again here",
+                      "Apply these machine-wide rules again in this project (compiled/_GLOBAL switches them off by default):",
+                      wide, {i["id"] for i in wide if i.get("id") in again and i["level"] != "off"})
 
 
 FLOW_ADVICE = ("# 🧭 Flow (on demand)\n"
@@ -685,6 +715,7 @@ def compile_global(root: Path | None = None, force: bool = False, rules: set[str
         check_rules(rules, root, everything)
     folder = compiled_dir(root) / GLOBAL_KEY
     items = leveled_global(root, rules)
+    items += switched_off_note(items, builtin_levels(root)["per_project"], root)
     text = render_global(items, str(folder / "rules"))
     manifest = {"version": VERSION, "kind": "global", "hash": sources_hash("global", items), "chars": len(text),
                 "sources": [{"file": i["file"], "sha256": _sha(i["text"]), "level": level_of(i)} for i in items],
@@ -704,8 +735,8 @@ def config_values(project: str | None, root: Path | None = None) -> dict:
         repo, _ = knowledge._split_project_arg(project)
         if repo is not None or not project:
             return core.resolve(repo, root)["values"]
-        values = core.resolve(None, root)["values"]
         data = knowledge._quiet_project(knowledge.projects_dir(root) / project / "project.json") or {}
+        values = core.resolve(None, root, preset=data.get("preset"))["values"]
         files = [knowledge.group_config_path(g, base) for g in knowledge.group_chain(data.get("group"), base)]
         files.append(knowledge.projects_dir(root) / project / "config.json")
         for path in files:
@@ -780,15 +811,16 @@ def compile_project(project: str, root: Path | None = None, force: bool = False,
     wide = leveled_global(root, rules, global_load_override, builtin)
     chosen = load if load is not None else load_from_values(values)
     items = apply_levels(select_items(everything, rules), chosen, "project", {i["id"] for i in wide if "id" in i}, builtin)
-    off = switched_off(wide, chosen, builtin["per_project"])
-    items = flow_advice(items) + off
+    notes_on_wide = switched_off(wide, chosen, builtin["per_project"]) + switched_on(wide, chosen, builtin["per_project"], root)
+    items = flow_advice(items) + notes_on_wide
     notes = list(dict.fromkeys(builtin["notes"]))
     text = render_project(key, items, str(folder / "rules"))
     digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))
-    if off:                                          # the digest repeats core blocks, so it needs the note up front
-        digest = (off[0]["text"] + "\n\n" + digest)[:LIMIT]
+    if notes_on_wide:                                # the digest repeats core blocks, so it needs the notes up front
+        digest = "\n\n".join([i["text"] for i in notes_on_wide] + [digest])[:LIMIT]
     if dry_run:
-        glob_text = render_global(wide, str(compiled_dir(root) / GLOBAL_KEY / "rules"))
+        glob_text = render_global(wide + switched_off_note(wide, builtin["per_project"], root),
+                                  str(compiled_dir(root) / GLOBAL_KEY / "rules"))
         return {"key": key, "dir": str(folder), "changed": False, "dry_run": True, "chars": len(text), "digest_chars": len(digest),
                 "global_chars": len(glob_text), "fits": len(text) <= LIMIT, "mode": selected_by,
                 "rules": sorted(i["rule"] for i in items if "rule" in i and level_of(i) != "off"),
@@ -837,7 +869,8 @@ def measure_project(key: str, argument: str, root: Path | None = None) -> dict:
     listed = sum(len(_read(Path(r["file"])) or "") for r in result["rows"] if r["exists"])
     listing = len("\n".join(knowledge.format_context(result)))
     wide = leveled_global(root)
-    glob = render_global(wide, str(compiled_dir(root) / GLOBAL_KEY / "rules"))
+    glob = render_global(wide + switched_off_note(wide, builtin_levels(root)["per_project"], root),
+                         str(compiled_dir(root) / GLOBAL_KEY / "rules"))
     pkey, items = project_sources(argument, root)
     items = apply_levels(items, load_from_values(config_values(argument, root)), "project", {i["id"] for i in wide if "id" in i},
                          builtin_levels(root))
