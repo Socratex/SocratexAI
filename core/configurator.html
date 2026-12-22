@@ -163,6 +163,7 @@ tr[data-id]:hover .cost, tr[data-id]:hover .tag.glob, tr[data-id]:focus-within .
 .level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--line); color: var(--ink); }
 tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
 details > table.loose { margin-left: var(--indent-sub); display: block; overflow-x: auto; }
+.pair { display: inline-flex; align-items: center; gap: var(--gap); }
 </style>
 </head>
 <body>
@@ -210,10 +211,10 @@ details > table.loose { margin-left: var(--indent-sub); display: block; overflow
 const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, previewing: false,
             notice: null, saveResult: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false };
-const LEVEL_TIP = { "always": "📌 In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "📎 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "🚫 Not loaded." };
+const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "🚫 Not loaded." };
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
-const LEVEL_ICON = { "always": "📌", "on-demand": "📎", "off": "🚫" };   // short face of a level; the name is in the tooltip
+const LEVEL_ICON = { "always": "✅", "on-demand": "💤", "off": "🚫" };   // short face of a level; the name is in the tooltip
 let previewTimer = 0;
 const OPEN = new Map();           // details key -> open; survives re-rendering
 const PALETTE = ["#2457d6", "#17803d", "#8a4fd6", "#c2650a", "#0e8a8a", "#c2306b", "#a38100"];
@@ -660,7 +661,8 @@ function masterSwitch(r) {
 function ruleSub(child, part, parent) {
   const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
   return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
-    rules.length ? featureLevel(rules, `Load level of everything in ${child.title}`, true) : null,
+    rules.length ? h("span", { class: "pair" }, child.id.startsWith("flow.") ? flowCount(rules) : null,
+      featureLevel(rules, `Load level of everything in ${child.title}`, true)) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
     child.id === "flow.mode" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
 }
@@ -694,7 +696,7 @@ function sectionBody(parent, ruleChildren, actions, hooks, options) {
 // how many Flow steps are on; with Flow off, how many would run
 function flowCount(steps) {
   const on = steps.filter(r => levelOf(r) !== "off").length, off = flowIsOff();
-  return h("span", { class: "chip", title: off ? "💤 Flow is off.\n🔢 Steps that would run when switched on." : "✅ Steps switched on, of all." }, `${off ? "💤" : "✅"} ${on}/${steps.length}`);
+  return h("span", { class: "chip", title: off ? "⏸️ Flow is off.\n🔢 Steps that would run when switched on." : "✅ Steps switched on, of all." }, `${off ? "⏸️" : "✅"} ${on}/${steps.length}`);
 }
 
 function featureSection(top, partOf) {
