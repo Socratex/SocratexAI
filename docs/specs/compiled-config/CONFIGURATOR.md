@@ -17,7 +17,7 @@ python3 "$SOCRATEX_HOME/core/sox" configure [--project <katalog>] [--no-open] [-
 
 ## Co pokazuje
 - Sekcje rozwijane: Global (tylko koszt, wspólne dla wszystkich projektów), potem warstwy projektu (preferencje, grupa, pliki repo, projekt), na końcu akcje skilli.
-- Wewnątrz warstwy podsekcje to grupy reguł (prefiks id: code-style, commits, plan-com, ...). Każdy wiersz: checkbox, id, tytuł, źródło, koszt w tokenach.
+- Wewnątrz warstwy podsekcje to grupy reguł (prefiks id: code-style, commits, work, ...). Każdy wiersz: checkbox, id, tytuł, źródło, koszt w tokenach.
 - Pola pochodzą ze schematu `compile` w `core/config.schema.json` (tytuły, opisy, enum trybu) i z indeksu reguł; nic nie jest wpisane ręcznie.
 - Reguły `required` i `shared` są zaznaczone i zablokowane, pliki bez markerów też (cały plik, bez wyboru).
 - Tryb `all` blokuje wiersze; zmiana trybu zachowuje obecny zestaw (all -> include zaczyna od wszystkiego, include <-> exclude odwraca zbiór).

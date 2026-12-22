@@ -128,7 +128,7 @@ L8. Prawdziwy `claude -p`: model w projekcie z indeksem `on-demand` potrafi dotr
 - Ryzyko: sztywny stub w globalnym CLAUDE.md może pominąć regułę potrzebną w projekcie bez compiled. Łagodzenie: fallback z decyzji 7.
 - Ryzyko: po usunięciu skilli rośnie zależność od jakości tabeli aliasów. Łagodzenie: komunikat z listą akcji i test aliasów.
 - Ryzyko: kolizja ze starym specem `project-storage-mode` (config w repo vs compiled poza). Rozwiązanie: tryb storage dotyczy tylko źródła; compiled zawsze poza repo.
-- Założenie: grupy (np. plan-com) zostają warstwą źródeł; kompilator dziedziczy przez `extends` jak dziś.
+- Założenie: grupy (np. work) zostają warstwą źródeł; kompilator dziedziczy przez `extends` jak dziś.
 - Konfiguracja projektu to źródło: w trybie `local` wymaga backupu (`sox backup`), compiled nie.
 - Ryzyko fazy 2: zgubienie reguły przy rozbiciu źródeł lub zmiana jej sensu. Łagodzenie: test odtwarzający dzisiejszą treść (R4) i przegląd `reviewer` względem specu.
 - Ryzyko: reguły zależą od siebie kontekstowo (np. styl odpowiedzi odwołuje się do profilu). Łagodzenie: pole zależności i walidacja indeksu (R2).

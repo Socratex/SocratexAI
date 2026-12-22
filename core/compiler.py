@@ -965,12 +965,12 @@ def compare_snapshot(folder: Path, root: Path | None = None) -> list[str]:
 
 # Example trimmed choices for the measurement report: (project key, what the choice is, choice). The same id lists work
 # as `sox compile --project <p> --rules-mode include --group ... --rule ...`.
-_PLAN_COM_CORE = ["plan-com.git", "plan-com.no-hallucination", "plan-com.prs-and-jira", "plan-com.task-workflow"]
+_WORK_CORE = ["work.git", "work.no-hallucination", "work.prs-and-jira", "work.task-workflow"]
 _STYLE_CORE = ["code-style.code-as-contract", "code-style.comments", "code-style.quality-rules"]
 EXAMPLES = [
     ("Mule", "project knowledge only", {"mode": "include", "groups": ["project"], "ids": []}),
     ("Mule", "project knowledge and deviations, 3 code-style rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _STYLE_CORE}),
-    ("Mule", "also 4 plan-com rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _PLAN_COM_CORE + _STYLE_CORE}),
+    ("Mule", "also 4 work rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _WORK_CORE + _STYLE_CORE}),
     ("Stork", "project knowledge only", {"mode": "include", "groups": ["project"], "ids": []}),
     ("Stork", "project knowledge and deviations, 3 code-style rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _STYLE_CORE}),
 ]

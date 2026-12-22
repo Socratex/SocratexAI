@@ -80,7 +80,7 @@
             },
             "groups": {
               "title": "Rule groups",
-              "description": "Group names (the id prefix, for example code-style, plan-com).",
+              "description": "Group names (the id prefix, for example code-style, work).",
               "type": "array",
               "items": {"type": "string"},
               "default": [],

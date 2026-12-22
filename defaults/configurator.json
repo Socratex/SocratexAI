@@ -858,7 +858,7 @@
         "to": "thinking.epistemics"
       },
       {
-        "id": "plan-com.no-hallucination",
+        "id": "work.no-hallucination",
         "to": "thinking.epistemics"
       },
       {
@@ -912,7 +912,7 @@
         "to": "code.stacks"
       },
       {
-        "id": "plan-com.codebase-conventions-*",
+        "id": "work.codebase-conventions-*",
         "to": "code.stacks"
       },
       {
@@ -952,15 +952,15 @@
         "to": "workflow.core"
       },
       {
-        "id": "plan-com.task-workflow",
+        "id": "work.task-workflow",
         "to": "workflow.core"
       },
       {
-        "id": "plan-com.superplan",
+        "id": "work.superplan",
         "to": "workflow.core"
       },
       {
-        "id": "plan-com.per-project-steps",
+        "id": "work.per-project-steps",
         "to": "workflow.core"
       },
       {
@@ -976,11 +976,11 @@
         "to": "workflow.git"
       },
       {
-        "id": "plan-com.git",
+        "id": "work.git",
         "to": "workflow.git"
       },
       {
-        "id": "plan-com.prs-and-jira",
+        "id": "work.prs-and-jira",
         "to": "workflow.git"
       },
       {
@@ -1033,7 +1033,7 @@
         "to": "memory.learning"
       },
       {
-        "id": "plan-com.working-memory",
+        "id": "work.working-memory",
         "to": "memory.working"
       },
       {
@@ -1053,15 +1053,15 @@
         "to": "tools.use"
       },
       {
-        "id": "plan-com.local-ai-tools",
+        "id": "work.local-ai-tools",
         "to": "tools.use"
       },
       {
-        "id": "plan-com.consult-gpt",
+        "id": "work.consult-gpt",
         "to": "tools.use"
       },
       {
-        "id": "plan-com.*",
+        "id": "work.*",
         "to": "business.groups"
       },
       {
