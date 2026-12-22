@@ -672,23 +672,21 @@ function kindSub(parent, icon, title, summary, rows, rowFn) {
 // A sub-section smaller than this is not worth a fold: its rows show directly in the section (the data keeps the grouping).
 const FOLD_FROM = 2;
 function sectionBody(parent, ruleChildren, actions, hooks, options) {
-  const out = [];
-  const loose = (shape, rows) => {                    // neighbours of one column shape share a table, so they line up
-    const last = out[out.length - 1];
-    if (last && last.shape === shape) last.rows.push(...rows); else out.push({ shape, rows });
-  };
+  const folds = [], plain = { rule: [], check: [] };      // plain rows go first; one table per column shape, so they line up
+  const loose = (shape, rows) => plain[shape].push(...rows);
   for (const [child, part] of ruleChildren) {
     if (child.id !== "flow.mode" && part.rules.length < FOLD_FROM) loose("rule", part.rules.map(ruleRow));
-    else out.push(ruleSub(child, part, parent));
+    else folds.push(ruleSub(child, part, parent));
   }
   for (const [icon, title, summary, rows, rowFn] of [
     ["\u26A1", "Skill actions", "⚡ Slash actions of the sox skill.\n💰 Enabled ones with a trigger cost tokens.", actions, actionRow],
     ["\u{1FA9D}", "Hooks", "🪝 Switches hooks read live.", hooks, optionRow],
     ["\u{1F9E9}", "Options", "🧩 Profiles, extensions, packs.", options, optionRow]]) {
     if (!rows.length) continue;
-    if (rows.length < FOLD_FROM) loose("check", rows.map(rowFn)); else out.push(kindSub(parent, icon, title, summary, rows, rowFn));
+    if (rows.length < FOLD_FROM) loose("check", rows.map(rowFn)); else folds.push(kindSub(parent, icon, title, summary, rows, rowFn));
   }
-  return out.map(x => x && x.shape ? h("table", { class: "rows loose" }, h("tbody", {}, x.rows)) : x);
+  const tables = Object.values(plain).filter(rows => rows.length).map(rows => h("table", { class: "rows loose" }, h("tbody", {}, rows)));
+  return [...tables, ...folds];
 }
 
 function featureSection(top, partOf) {
