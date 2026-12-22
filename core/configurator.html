@@ -187,6 +187,14 @@ button.toolicon { cursor: pointer; }
 .toolerr { color: var(--bad, #b00); }
 .spin { display: inline-block; width: .8em; height: .8em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -.1em; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.notes-cell { white-space: nowrap; text-align: left; }
+.rowbtn { display: inline-block; width: 30px; padding: 2px 0; margin-left: 4px; font-size: 13px; line-height: 1.3; text-align: center; filter: grayscale(1); opacity: .7; }
+.rowbtn.blank { border: 1px solid transparent; }
+.rowbtn:hover:not(:disabled), .rowbtn:focus-visible { filter: none; opacity: 1; }
+.rowbtn.comment.has { filter: none; opacity: 1; background: #ffe9a8; border-color: #c99a00; }
+.info-mark { cursor: help; }
+.comment-text { white-space: pre-wrap; margin: 2px 0 10px; }
+dialog textarea { width: 100%; box-sizing: border-box; font: inherit; }
 </style>
 </head>
 <body>
@@ -521,6 +529,7 @@ function toDefaults(wide) {
 }
 function saveBlocker() {
   if (S.finished) return "Saved. The server has stopped; run /sox configure to edit again.";
+  if (commentCount() && !S.dirty && !optionsDirty()) return "";     // only comments: nothing gets saved or lost
   if (visualDirty()) return "Visual switches have changes that are not written yet: use Review changes in Visual first (saving stops the server and would lose them), or Discard changes.";
   if (S.previewing) return "Checking the compiler...";
   if (O.applying) return "Writing the options...";
@@ -635,14 +644,14 @@ function flowPanel() {
   if (!F) return null;
   if (X.error) return h("div", { class: "banner bad" }, "Flow settings cannot be read: " + X.error);
   const settings = h("table", {}, h("tbody", {},
-    h("tr", {}, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan and build and automated tests." }, "Small tasks"))),
+    h("tr", { "data-key": "flow:small-tasks" }, h("td", {}, h("div", {}, h("span", { class: "id", title: "⏭️ skip: just do it.\n❓ ask: ask once.\n🚀 run: full pipeline.\n🪶 lite: plan and build and automated tests." }, "Small tasks"))),
       h("td", {}, flowSelect(X.small_tasks, F.settings.small_tasks, "Small tasks", v => flowEdit("settings", () => { F.settings.small_tasks = v; }))))));
-  const channelsMode = h("table", {}, h("tbody", {}, h("tr", {}, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
+  const channelsMode = h("table", {}, h("tbody", {}, h("tr", { "data-key": "flow:doc-channels" }, h("td", {}, h("span", { class: "id", title: "📋 configured: list below (file " + X.channels_name + ").\n🔎 auto: agent finds them itself." }, "Source")),
     h("td", {}, flowSelect(X.doc_channels, F.settings.doc_channels, "Documentation channels", v => flowEdit("settings", () => { F.settings.doc_channels = v; }))))));
   const setWhere = (kind, v) => { const e = F.files[kind]; e.where = v; if (v === "local") e.path = X.defaults[kind]; };
   const fileRows = X.kinds.map(kind => {
     const e = F.files[kind];
-    return h("tr", {}, h("td", {}, h("span", { class: "id" }, kind)),
+    return h("tr", { "data-key": "flow:file/" + kind }, h("td", {}, h("span", { class: "id" }, kind)),
       h("td", {}, flowSelect(X.where, e.where, `Where ${kind} is written`, v => flowEdit("files", () => setWhere(kind, v))),
         e.where === "none" ? h("span", { class: "tag warn", title: "📄 File not written.\n🧠 Next step reads the chat." }, "in session only") : null),
       e.where === "local" ? h("td", { class: "autopath mono", title: `📁 Automatic path, not editable.\n📍 ${localDir()}/${e.path}` }, `(${S.data.project.key} local folder)`)
@@ -691,7 +700,7 @@ function ruleRow(r) {
   const locked = levelLocked(r), on = isIn(r);
   const dormant = isDormant(r);
   const changedRow = !!r.custom || (r.switch ? on !== (r.default_level !== "off") : levelOf(r) !== r.default_level);
-  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id, "data-changed": changedRow ? "1" : null },
+  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-key": r.kind + ":" + r.scope + "/" + r.id, "data-id": r.id, "data-changed": changedRow ? "1" : null },
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.inline ? r.tooltip : "📎 A project file.\nNot loaded at start.\nThe AI opens it when needed." }, r.kind === "rule" ? ruleName(r) : fileName(r)), warnMark([r])),
       h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
@@ -800,7 +809,7 @@ function featureSection(top, partOf) {
 }
 
 function actionRow(x) {
-  return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-id": x.id, "data-changed": S.actions.has(x.id) !== !!x.default ? "1" : null },
+  return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-key": "action:" + x.id, "data-id": x.id, "data-changed": S.actions.has(x.id) !== !!x.default ? "1" : null },
     h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
       title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
       disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
@@ -877,7 +886,7 @@ function hookRow(r) {
   const box = h("input", { type: "checkbox", checked: on, disabled: locked, "aria-label": `${on ? "On" : "Off"}: hook ${r.id}`,
     title: locked ? r.locked : "🪝 Hook reads this switch live.\n📄 No settings file changes.",
     onchange: e => { O.hooks[r.id] = e.target.checked; O.result = null; renderOptions(); } });
-  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id, "data-changed": r.origin === "project" ? "1" : null },
+  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-key": "hook:" + r.id, "data-id": r.id, "data-changed": r.origin === "project" ? "1" : null },
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title)),
       r.owner_info && r.owner_info.length ? h("div", { class: "sub" }, h("b", {}, "owner info"), r.owner_info.map(l => h("div", {}, l))) : null),
@@ -946,7 +955,7 @@ function defaultOptionRow(r) {
   const box = h("input", { type: "checkbox", checked: on, disabled: hard, "aria-label": `Default for ${r.kind} ${r.id}`,
     title: hard ? r.locked : "📋 The value a project gets when it chose nothing.",
     onchange: e => { S.optDefault[r.entry] = e.target.checked; changed(); } });
-  return h("tr", { class: (hard ? "locked " : "") + (on ? "" : "off"), "data-id": r.entry },
+  return h("tr", { class: (hard ? "locked " : "") + (on ? "" : "off"), "data-key": r.kind + ":" + r.id, "data-id": r.entry },
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id" + (r.kind === "hook" ? " mono" : ""), title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), toolLine(r, on)),
     h("td", { class: "badges" }, verdictTags(r), hard ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
@@ -959,7 +968,7 @@ function optionRow(r) {
   const box = h("input", { type: "checkbox", checked: on, "aria-label": `${on ? "Enabled" : "Disabled"}: ${r.id}`,
     title: r.ext_kind === "note" ? "📝 Note only.\n✅ Records your choice.\n📦 Nothing to install." : "",
     onchange: e => setOption(r, e.target.checked) });
-  return h("tr", { class: on ? "" : "off", "data-id": r.id, "data-changed": differsFromDefault(r, on) },
+  return h("tr", { class: on ? "" : "off", "data-key": r.kind + ":" + r.id, "data-id": r.id, "data-changed": differsFromDefault(r, on) },
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), r.variants && r.variants.length ? variantPicker(r) : null, toolLine(r, on)),
     h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
@@ -970,7 +979,7 @@ function packRow(r) {
   const state = r.enabled === null ? "state unknown" : r.enabled ? "installed" : "not installed";
   const btn = (action, label, ok, why) => h("button", { type: "button", disabled: !ok || !!O.packBusy, title: ok ? "" : why,
     onclick: () => packAction(r, action) }, label);
-  return h("tr", { "data-id": r.id, "data-on": r.enabled === true ? "1" : null, "data-changed": differsFromDefault(r, r.enabled === true) },
+  return h("tr", { "data-key": "pack:" + r.id, "data-id": r.id, "data-on": r.enabled === true ? "1" : null, "data-changed": differsFromDefault(r, r.enabled === true) },
     h("td", { class: "check" }),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, r.title))),
     h("td", { class: "tok" }, btn("install", "Install…", r.can_install, "This pack has no install script."),
@@ -1025,8 +1034,101 @@ const differsFromDefault = (r, on) => typeof r.default === "boolean" && !!on !==
 // ---------- search, "only changed" and calm colours (works on the drawn page) ----------
 const FILTER = { text: "", changed: false };
 const filtering = () => !!FILTER.text || FILTER.changed;
+// ---------- row buttons: open the file, leave a comment, see local notes ----------
+const FILE_KINDS = ["rule", "file", "action", "hook", "extension", "profile", "pack"];
+const comments = () => (S.data && S.data.comments ? S.data.comments.items : {});
+const commentCount = () => Object.keys(comments()).length;
+function rowNotes() {
+  const map = new Map();
+  for (const r of S.data.items) if (r.notes && r.notes.length) map.set(`${r.kind}:${r.scope}/${r.id}`, r.notes);
+  for (const a of S.data.actions.all || []) if (a.notes && a.notes.length) map.set("action:" + a.id, a.notes);
+  return map;
+}
+function rowLabel(row) {
+  const path = [];
+  for (let d = row.closest("details"); d; d = d.parentElement.closest("details")) {
+    const t = d.querySelector(":scope > summary .title");
+    if (t) path.unshift(t.textContent.trim());
+  }
+  const name = row.querySelector(".id") || row.querySelector("td:not(.check)");
+  return [...path, name ? name.textContent.trim() : row.dataset.key].join(" \u203a ");
+}
+async function openRowFile(key) {
+  try { await api("/api/open", { key }); } catch (e) { S.serverErrors = [e.message]; renderBanners(); }
+}
+function commentDialog(key, label) {
+  const old = comments()[key];
+  const area = h("textarea", { rows: 6, maxLength: 4000, "aria-label": "Comment", placeholder: "What should the AI do with this entry?" });
+  area.value = old ? old.text : "";
+  const save = async text => {
+    try { S.data.comments = await api("/api/comment", { key, label, text }); dlg.close(); decorate(); renderFooter(); updateSave(); }
+    catch (e) { error.textContent = e.message; }
+  };
+  const error = h("div", { class: "errmsg", role: "alert" });
+  const dlg = h("dialog", { class: "wide" }, h("h2", {}, "📝 " + label), h("div", { class: "dbody" }, area, error), h("div", { class: "actions-row" },
+    old ? h("button", { type: "button", onclick: () => save("") }, "Delete") : null,
+    h("button", { type: "button", onclick: () => dlg.close() }, "Cancel"),
+    h("button", { type: "button", class: "primary", onclick: () => save(area.value) }, "Save comment")));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg); dlg.showModal(); area.focus();
+}
+// the list Apply shows first; false when the owner backs out
+function reviewComments(moreToApply) {
+  return new Promise(resolve => {
+    let go = false;
+    const note = h("div", { class: "sub", role: "status" });
+    const list = h("ol", {}, Object.entries(comments()).map(([key, c]) =>
+      h("li", {}, h("b", {}, c.label || key), h("div", { class: "sub mono" }, c.file || "configurator switch"), h("div", { class: "comment-text" }, c.text))));
+    const copy = async () => {
+      try { await navigator.clipboard.writeText(S.data.comments.prompt); note.textContent = "✅ Prompt copied."; }
+      catch (e) { note.textContent = "Copy failed. Select the text below."; note.after(h("textarea", { rows: 8, readOnly: true, value: S.data.comments.prompt })); }
+    };
+    const task = async () => {
+      try {
+        const r = await api("/api/task", {});
+        S.data.comments = r.comments; S.notice = { kind: "ok", text: "Task saved: " + r.file };
+        go = true; dlg.close(); decorate(); renderFooter(); updateSave(); renderBanners();
+      } catch (e) { note.textContent = e.message; }
+    };
+    const dlg = h("dialog", { class: "wide" }, h("h2", {}, "📝 Comments to apply"), h("div", { class: "dbody" }, list, note), h("div", { class: "actions-row" },
+      h("button", { type: "button", onclick: () => dlg.close() }, "Cancel"),
+      h("button", { type: "button", onclick: copy }, "Copy as prompt"),
+      h("button", { type: "button", class: "primary", onclick: task }, "Save as task"),
+      moreToApply ? h("button", { type: "button", onclick: () => { go = true; dlg.close(); } }, "Keep and continue") : null));
+    dlg.addEventListener("close", () => { resolve(go); dlg.remove(); });
+    document.body.append(dlg); dlg.showModal();
+  });
+}
+function rowButtons(main) {
+  for (const el of main.querySelectorAll(".notes-cell, .notes-count")) el.remove();
+  const notes = rowNotes(), mine = comments();
+  for (const table of main.querySelectorAll("table")) {
+    if (!table.querySelector("tr[data-key]")) continue;
+    for (const row of table.querySelectorAll("tr")) {
+      if (row.parentElement.tagName === "THEAD") { row.append(h("th", { class: "notes-cell" })); continue; }
+      const key = row.dataset.key;
+      row.classList.toggle("commented", !!(key && mine[key]));
+      const anchor = row.querySelector(":scope > td.lvl") || row.querySelector(":scope > td.name");   // null: a flow table, buttons go last
+      const place = cell => anchor ? anchor.after(cell) : row.append(cell);
+      if (!key) { place(h("td", { class: "notes-cell" })); continue; }
+      const info = notes.get(key), kind = key.split(":")[0];
+      place(h("td", { class: "notes-cell" },
+        info ? h("span", { class: "info-mark", tabIndex: 0, title: "ℹ️ " + info.join("\n") }, "ℹ️") : null,
+        FILE_KINDS.includes(kind) ? h("button", { type: "button", class: "rowbtn", disabled: !!S.finished, "aria-label": "Open file of " + key,
+          title: "📂 Open the file.", onclick: () => openRowFile(key) }, "📂") : h("span", { class: "rowbtn blank" }),
+        DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : ""), disabled: !!S.finished, "aria-label": "Comment on " + key,
+          title: mine[key] ? "📝 " + mine[key].text : "📝 Add a comment.\n🤖 A request for the AI.", onclick: () => commentDialog(key, rowLabel(row)) }, "📝")));
+    }
+  }
+  for (const d of main.querySelectorAll("details")) {
+    const n = d.querySelectorAll("tr.commented").length, summary = d.querySelector(":scope > summary");
+    if (n && summary) summary.append(h("span", { class: "chip notes-count", title: "📝 Comments inside." }, "📝 " + n));
+  }
+}
+
 function decorate() {
   const main = document.getElementById("main"), q = FILTER.text, on = filtering();
+  rowButtons(main);
   for (const t of main.querySelectorAll(".level-toggle")) {
     const row = t.closest("tr"), box = t.closest("summary") ? t.closest("details") : null;
     if (row || box) t.classList.toggle("quiet", box ? !box.querySelector("tr[data-changed]") : !row.hasAttribute("data-changed"));
@@ -1038,7 +1140,7 @@ function decorate() {
     if (row.closest(".banner")) continue;
     let hit = !on;
     if (on) {
-      const tips = [...row.querySelectorAll("[title]")].map(e => e.title).join(" ");
+      const tips = [...row.querySelectorAll("td:not(.notes-cell) [title]")].map(e => e.title).join(" ");
       let inTitle = false;                      // a matching section title keeps all its rows
       for (let d = row.closest("details"); d && !inTitle; d = d.parentElement.closest("details")) inTitle = !!q && matches(d.querySelector(":scope > summary .title"));
       hit = (!q || inTitle || `${row.dataset.id || ""} ${row.textContent} ${tips}`.toLowerCase().includes(q)) && (!FILTER.changed || row.hasAttribute("data-changed"));
@@ -1077,8 +1179,10 @@ function render() {
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
-  const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
-  if (!DEFAULTS()) { secs.push(visualSection(), infoSection()); }      // project-only UI (machine-wide visual switches, project facts) is hidden in defaults mode
+  const sections = tops => tops.map(top => featureSection(top, partOf)).filter(Boolean);
+  const last = DEFAULTS() ? [] : S.data.features.filter(t => t.id === "project");     // the project's own things sit at the bottom
+  const secs = sections(S.data.features.filter(t => !last.includes(t)));
+  if (!DEFAULTS()) { secs.push(visualSection(), ...sections(last), infoSection()); }      // project-only UI (machine-wide visual switches, project facts) is hidden in defaults mode
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
@@ -1104,7 +1208,7 @@ function visualRow(r) {
   const deps = (r.depends || []).map(d => h("span", { class: "tag", title: d.why }, "see " + d.id));
   const want = r.toggle ? V.choice[r.id] : null;
   const differs = r.toggle && (r.state === "on" || r.state === "off") && (r.state === "on") !== !!want;
-  return h("tr", { class: (r.toggle ? "" : "locked ") + (want === false ? "off" : ""), "data-id": r.id, "data-changed": r.toggle ? differsFromDefault(r, want) : null },
+  return h("tr", { class: (r.toggle ? "" : "locked ") + (want === false ? "off" : ""), "data-key": "visual:" + r.id, "data-id": r.id, "data-changed": r.toggle ? differsFromDefault(r, want) : null },
     h("td", { class: "check" }, r.toggle ? box : null),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🎛️ " + r.description + "\n" + r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "") }, r.title), h("span", { class: "tag" }, r.kind), deps),
       r.state === "not-installed" ? h("div", { class: "errmsg" }, "Not installed. Install by hand: " + (r.install.length ? r.install.join("  ;  ") : "no command known")) : null,
@@ -1113,6 +1217,19 @@ function visualRow(r) {
       differs ? h("div", { class: "errmsg" }, r.mismatch ? "config differs from now" : "will change") : null,
       r.mismatch && !differs ? h("div", { class: "errmsg" }, "config differs from now") : null));
 }
+
+const FILE_ABOUT = {
+  "CODE-STYLE.md": "Code style rules. How code should look.",
+  "COMMITS.md": "Commit rules. Message format. When to commit and push.",
+  "FLOW-PIPELINE.md": "Steps of the Flow pipeline. From plan to closing a task.",
+  "profile.md": "Owner profile. Language. Facts about you and this machine.",
+  "AGENTS.md": "Instructions for Codex and other agents.",
+  "INDEX.json": "Map of the project. Where documents and tools are.",
+  "project.json": "Registration of the project in SocratexAI. Storage place.",
+  "PROJECT.md": "Facts about the project. Stack. Commands. Careful zones.",
+  "DOMAIN.md": "Business reasons. Domain terms.",
+  "DEVIATIONS.md": "Where this project differs from the shared standards.",
+};
 
 // read-only: what SocratexAI found and loads in this project, and where it keeps things
 function infoSection() {
@@ -1124,10 +1241,13 @@ function infoSection() {
       h("span", { class: "chip" }, p.key)),
     table("loaded", "📌", "Loaded", [["global", "All projects"], ["project", "This project"]].map(([scope, name]) =>
       line(name, `${count(scope, "always")} rules at start, ${count(scope, "on-demand")} on request, ${count(scope, "off")} off`))),
-    table("files", "🔎", "Detected files", i.files.map(f => line((f.found ? "✅ " : "❌ ") + f.file.split("/").pop(), h("span", { title: "📄 " + f.why + "." }, f.file),
-      f.found ? "✅ Found." : "❌ Not found.\nSkipped."))),
+    table("files", "🔎", "Detected files", i.files.map(f => {
+      const name = f.file.split("/").pop(), tip = "📄 " + (FILE_ABOUT[name] || f.why + ".") + (f.found ? "\n✅ Found." : "\n❌ Not found. Skipped.");
+      return line((f.found ? "✅ " : "❌ ") + name, h("span", { title: tip }, f.file), tip);
+    })),
     table("places", "📍", "Places", [
       ...i.places.map(x => line(x.name, x.path)),
+      line("Project size", i.size_gb.toFixed(2) + " GB", "📦 Everything in the project folder.\n📏 Smallest shown: 0.01 GB."),
       line("Storage", p.storage, "local: in the SocratexAI folder.\nrepo: inside the project."),
       line("CLAUDE.local.md link", p.link, "📎 Without it the session start hook loads the compiled text."),
       line("Git repository", i.git ? "yes" : "no"),
@@ -1221,6 +1341,7 @@ async function start() {
   initFilters();
   document.getElementById("save").onclick = async () => {
     if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only the default of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
+    if (commentCount() && !await reviewComments(S.dirty || optionsDirty())) return;
     if (optionsDirty() && !await reviewOptions()) return;             // tools first: saving the rest stops the server
     if (!S.dirty) return;
     if (await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), changeSummary()), "Save and compile")) save();

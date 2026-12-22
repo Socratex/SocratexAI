@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -31,6 +32,7 @@ import manifest
 import extensions
 import toolver
 import options
+import rownotes
 import rules as rule_atoms
 import visual
 
@@ -69,6 +71,7 @@ class Session:
             self.key = knowledge.project_key(self.repo, self.root) or self.repo.name
         except core.ConfigError as exc:
             raise ApiError(400, str(exc)) from exc
+        self._size: float | None = None
 
     # ----- locations -----
 
@@ -127,6 +130,8 @@ class Session:
                 row["feature"] = features.feature_of(row["overrides"] if row.get("replaces_feature") else row["id"],
                                                      row["replaces_feature"]["layer"] if row.get("replaces_feature") else row["layer"], tree)
                 row.pop("replaces_feature", None)
+                if row.get("custom"):
+                    row["notes"] = _override_notes(row, mine)
                 out.append(row)
         return out
 
@@ -163,13 +168,66 @@ class Session:
                 continue                           # an action limited to other projects is not shown here
             lines = action_registry.trigger_lines([ident], index)
             line = lines[1] if len(lines) > 1 else ""
-            rows.append({"id": ident, "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
+            learned = rownotes.learnings(self.base / entry["file"])
+            notes = [f"📚 {len(learned)} logged corrections.", *("• " + _short(t) for t in learned[-3:])] if learned else []
+            rows.append({"notes": notes, "id": ident, "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
                          "trigger": entry["trigger"], "editable": entry["editable"], "chars": len(line) + 1 if line else 0,
                          "tokens": compiler.tokens(len(line) + 1) if line else 0,
                          "feature": features.feature_of(ident, "", tree, "action")})
         with_trigger = [i for i, a in index["actions"].items() if a["trigger"]][:1]
         header = len(action_registry.trigger_lines(with_trigger, index)[0]) if with_trigger else 0
         return {"all": rows, "enabled": enabled, "explicit": "enabled" in section, "header_chars": header}
+
+    def _size_gb(self) -> float:
+        """Size of the project folder in GB, never below 0.01; counted once per session."""
+        if self._size is None:
+            total, todo = 0, [str(self.repo)]
+            while todo:
+                try:
+                    with os.scandir(todo.pop()) as entries:
+                        for entry in entries:
+                            if entry.is_dir(follow_symlinks=False) and not getattr(os.path, "isjunction", lambda _: False)(entry.path):
+                                todo.append(entry.path)
+                            elif entry.is_file(follow_symlinks=False):
+                                total += entry.stat(follow_symlinks=False).st_size
+                except OSError:
+                    continue
+            self._size = max(round(total / 1024 ** 3, 2), 0.01)
+        return self._size
+
+    # ----- row helpers: the file behind a row and the owner's comments -----
+
+    def _row_file(self, key: object) -> Path | None:
+        if not isinstance(key, str) or ":" not in key:
+            raise ApiError(400, "body needs a row key")
+        items = self._items() if key.startswith(("rule:", "file:")) else []
+        return rownotes.file_of(key, self.base, items, self.root)
+
+    def open_row(self, body: object) -> dict:
+        path = self._row_file(body.get("key") if isinstance(body, dict) else None)
+        if path is None:
+            raise ApiError(404, "this row has no file")
+        return {"opened": rownotes.open_file(path), "file": _label(str(path), self.base)}
+
+    def comment(self, body: object) -> dict:
+        if not isinstance(body, dict) or not isinstance(body.get("text"), str) or not isinstance(body.get("label"), str) \
+                or len(body["text"]) > rownotes.MAX_TEXT or len(body["label"]) > 300:
+            raise ApiError(400, f"body must be {{key, label, text}} with at most {rownotes.MAX_TEXT} characters of text")
+        path = self._row_file(body.get("key"))
+        rownotes.set_comment(self.base, self.key, body["key"], body["text"], body["label"],
+                             _label(str(path), self.base) if path else "")
+        return self.comments_state()
+
+    def comments_state(self) -> dict:
+        comments = rownotes.load(self.base, self.key)
+        return {"items": comments, "prompt": rownotes.prompt(comments, self.key, self.repo) if comments else ""}
+
+    def save_task(self) -> dict:
+        try:
+            path = rownotes.save_task(self.base, self.key, self.repo)
+        except ValueError as exc:
+            raise ApiError(400, str(exc)) from exc
+        return {"file": _label(str(path), self.base), "comments": self.comments_state()}
 
     def project_info(self) -> dict:
         """Read-only facts about this project: the files SocratexAI looked for and the places it writes to."""
@@ -181,7 +239,7 @@ class Session:
         places = [["Project folder", str(self.repo)], ["Project data", str(data.get("knowledge_dir") or "")],
                   ["Project config", str(self.config_path)], ["Compiled: this project", str(compiled / self.key / "CLAUDE.md")],
                   ["Compiled: all projects", str(compiled / "_GLOBAL" / "CLAUDE.md")]]
-        return {"files": files, "places": [{"name": n, "path": p if n == "Project folder" else _label(p, self.base)} for n, p in places if p],
+        return {"size_gb": self._size_gb(), "files": files, "places": [{"name": n, "path": p if n == "Project folder" else _label(p, self.base)} for n, p in places if p],
                 "git": (self.repo / ".git").exists(), "group": data.get("group") or ""}
 
     def state(self) -> dict:
@@ -204,7 +262,8 @@ class Session:
                    "link": "linked" if delivery._ours(link, compiler.compiled_dir(self.root)) else
                    ("foreign file" if link.exists() or link.is_symlink() else "none")}
         acts = self._actions()
-        return {"visual": self.visual_state(), "info": {} if self.defaults else self.project_info(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
+        return {"visual": self.visual_state(), "info": {} if self.defaults else self.project_info(),
+                "comments": {"items": {}, "prompt": ""} if self.defaults else self.comments_state(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
                 "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
@@ -816,6 +875,23 @@ def _custom(item: dict, base: Path) -> dict | None:
     return None
 
 
+def _short(text: str, limit: int = 110) -> str:
+    line = " ".join(text.split())
+    return line if len(line) <= limit else line[:limit - 1].rstrip() + "\u2026"
+
+
+def _override_notes(row: dict, mine: list[dict]) -> list[str]:
+    """Short summary of the local text that replaces or extends a rule."""
+    custom = row["custom"]
+    if custom["mode"] == "appended":
+        head, texts = "➕ Extra instructions added here.", [i["text"] for i in mine if i.get("overrides") == row["id"] and i.get("text")]
+    else:
+        head = "🔁 Replaces the shared rule." if custom["mode"] == "replace" else "➕ Extends the shared rule."
+        texts = [i["text"] for i in mine if i.get("rule") == row["id"] and i.get("text")]
+    lines = [l.strip() for t in texts for l in t.splitlines() if l.strip() and not l.lstrip().startswith(("#", "<!--"))]
+    return [head, "📄 " + custom["where"], *("• " + _short(l.lstrip("-* ")) for l in lines[:3])]
+
+
 def _label(source: str, base: Path) -> str:
     if source.startswith("("):
         return source
@@ -964,6 +1040,12 @@ class _Handler(BaseHTTPRequestHandler):
             self.server.guard.touch(ping=url.path == "/api/ping")
             if url.path == "/api/ping":
                 self._json(200, {"ok": True})
+            elif url.path == "/api/open":
+                self._json(200, self.server.session.open_row(body))
+            elif url.path == "/api/comment" and not self.server.session.defaults:
+                self._json(200, self.server.session.comment(body))
+            elif url.path == "/api/task" and not self.server.session.defaults:
+                self._json(200, self.server.session.save_task())
             elif url.path == "/api/preview":
                 self._json(200, self.server.session.preview(body))
             elif url.path == "/api/visual/plan":
