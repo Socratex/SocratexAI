@@ -144,6 +144,24 @@ details details > summary .title { min-width: calc(var(--title-w) - var(--indent
 .tag.default { color: var(--muted); }
 .tag.custom { color: #fff; background: #8a4fd6; border-color: #8a4fd6; font-weight: 600; }
 .tag.warn { background: #fff3cd; color: #7a5b00; border-color: #e0c36a; }
+/* search and "only changed" */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap); max-width: 1100px; margin: 6px auto 0; font-size: 12.5px; }
+.filters input[type=search] { font: inherit; flex: 1 1 10em; min-width: 0; max-width: 24em; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.filters label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.filters .note { padding: 0; }
+.filtered { display: none !important; }
+main.filtering .flow-panel :is(.kind-title, .note, button) { display: none; }
+/* section headers stay on screen while their rows scroll (no scroll box around them: only wide tables scroll) */
+details details { overflow: visible; }
+details details > table { display: block; overflow-x: auto; }
+details[open] > summary { position: sticky; top: var(--head-h, 0px); z-index: 3; background: var(--panel); border-radius: 6px; }
+details details[open] > summary { top: calc(var(--head-h, 0px) + var(--sec-h, 30px)); z-index: 2; border-radius: 0; background: linear-gradient(var(--shade-sub), var(--shade-sub)), var(--panel); }
+/* calm rows: cost and "global" show on demand; colour only marks what differs from the default */
+tr[data-id] .cost, tr[data-id] .tag.glob { visibility: hidden; }
+tr[data-id]:hover .cost, tr[data-id]:hover .tag.glob, tr[data-id]:focus-within .cost, tr[data-id]:focus-within .tag.glob { visibility: visible; }
+@media (hover: none) { tr[data-id] .cost, tr[data-id] .tag.glob { visibility: visible; } }
+.level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--line); color: var(--ink); }
+tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
 </style>
 </head>
 <body>
@@ -153,6 +171,12 @@ details details > summary .title { min-width: calc(var(--title-w) - var(--indent
     <span id="project" class="chip project"></span>
     <span class="grow"></span>
     <button id="collapse" class="hbtn" type="button" aria-expanded="false" title="📂 Show or hide the header.">&#9660;</button>
+  </div>
+  <div class="filters">
+    <input id="search" type="search" placeholder="Search…" aria-label="Search rows" title="🔎 Shows only matching rows.
+⌨️ Esc clears.">
+    <label title="🟣 Only rows that differ from the SocratexAI default."><input id="only-changed" type="checkbox"> only changed</label>
+    <span id="no-match" class="note" hidden>Nothing matches.</span>
   </div>
   <div class="head-body" id="head-body" hidden>
     <div id="meta"></div>
@@ -196,7 +220,7 @@ function det(key, openByDefault, ...kids) {
   const open = OPEN.has(key) ? OPEN.get(key) : openByDefault;
   const top = !key.includes("/");
   if (top && !SEC_COLOR.has(key)) SEC_COLOR.set(key, PALETTE[SEC_COLOR.size % PALETTE.length]);
-  return h("details", { class: top ? "sec" : null, style: top ? `--sec:${SEC_COLOR.get(key)}` : null, open, ontoggle: e => { if (e.target.isConnected) OPEN.set(key, e.target.open); } }, ...kids);
+  return h("details", { class: top ? "sec" : null, style: top ? `--sec:${SEC_COLOR.get(key)}` : null, open, ontoggle: e => { if (e.target.isConnected && !filtering()) OPEN.set(key, e.target.open); } }, ...kids);
 }
 
 function h(tag, attrs, ...kids) {
@@ -592,12 +616,13 @@ function flowDefaultsPanel() {
 function ruleRow(r) {
   const locked = levelLocked(r), on = isIn(r);
   const dormant = isDormant(r);
-  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id },
+  const changedRow = !!r.custom || (r.switch ? on !== (r.default_level !== "off") : levelOf(r) !== r.default_level);
+  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-id": r.id, "data-changed": changedRow ? "1" : null },
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.tooltip }, r.kind === "rule" ? ruleName(r) : fileName(r))),
       h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
       v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),
-    h("td", { class: "tok" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"),
+    h("td", { class: "tok cost" }, r.inline ? `~${fmt(r.tokens)} tok` : "reference"),
     h("td", { class: "badges" }, tags(r), editFlag(r)));
 }
 
@@ -654,12 +679,12 @@ function featureSection(top, partOf) {
 }
 
 function actionRow(x) {
-  return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-id": x.id },
+  return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-id": x.id, "data-changed": S.actions.has(x.id) !== !!x.default ? "1" : null },
     h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
       title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
       disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "⚡ " + x.summary + (x.source ? "\n📍 " + x.source : "") }, "/sox " + x.id)), h("div", { class: "errmsg" })),
-    h("td", { class: "tok" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger", editFlag(x)));
+    h("td", { class: DEFAULTS() ? "tok" : "tok cost" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger", editFlag(x)));
 }
 
 function actionsSummary() {
@@ -726,7 +751,7 @@ function hookRow(r) {
   const box = h("input", { type: "checkbox", checked: on, disabled: locked, "aria-label": `${on ? "On" : "Off"}: hook ${r.id}`,
     title: locked ? r.locked : "🪝 Hook reads this switch live.\n📄 No settings file changes.",
     onchange: e => { O.hooks[r.id] = e.target.checked; O.result = null; renderOptions(); } });
-  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id },
+  return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off"), "data-id": r.id, "data-changed": r.origin === "project" ? "1" : null },
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: "🪝 " + r.summary }, r.title))),
     h("td", { class: "tok" }, locked ? "no switch" : on ? "on" : "off",
@@ -760,7 +785,7 @@ function optionRow(r) {
   const box = h("input", { type: "checkbox", checked: on, "aria-label": `${on ? "Enabled" : "Disabled"}: ${r.id}`,
     title: r.ext_kind === "note" ? "📝 Note only.\n✅ Records your choice.\n📦 Nothing to install." : "",
     onchange: e => setOption(r, e.target.checked) });
-  return h("tr", { class: on ? "" : "off", "data-id": r.id },
+  return h("tr", { class: on ? "" : "off", "data-id": r.id, "data-changed": differsFromDefault(r, on) },
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), r.variants && r.variants.length ? variantPicker(r) : null),
     h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Context cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
@@ -771,7 +796,7 @@ function packRow(r) {
   const state = r.enabled === null ? "state unknown" : r.enabled ? "installed" : "not installed";
   const btn = (action, label, ok, why) => h("button", { type: "button", disabled: !ok || !!O.packBusy, title: ok ? "" : why,
     onclick: () => packAction(r, action) }, label);
-  return h("tr", { "data-id": r.id },
+  return h("tr", { "data-id": r.id, "data-changed": differsFromDefault(r, r.enabled === true) },
     h("td", { class: "check" }),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "📦 " + r.summary + (r.source ? "\n📍 " + r.source : "") + (r.installs.length ? "\nInstalls: " + r.installs.join("; ") : "") }, r.title))),
     h("td", { class: "tok" }, btn("install", "Plan install", r.can_install, "This pack has no install script."),
@@ -849,6 +874,58 @@ function optionsSection() {
 }
 function renderOptions() { render(); }
 
+const differsFromDefault = (r, on) => typeof r.default === "boolean" && !!on !== r.default ? "1" : null;
+
+// ---------- search, "only changed" and calm colours (works on the drawn page) ----------
+const FILTER = { text: "", changed: false };
+const filtering = () => !!FILTER.text || FILTER.changed;
+function decorate() {
+  const main = document.getElementById("main"), q = FILTER.text, on = filtering();
+  for (const t of main.querySelectorAll(".level-toggle")) {
+    const row = t.closest("tr"), box = t.closest("summary") ? t.closest("details") : null;
+    if (row || box) t.classList.toggle("quiet", box ? !box.querySelector("tr[data-changed]") : !row.hasAttribute("data-changed"));
+  }
+  main.classList.toggle("filtering", on);
+  const matches = el => !!el && el.textContent.toLowerCase().includes(q);
+  let shown = 0;
+  for (const row of main.querySelectorAll("details tbody tr")) {
+    if (row.closest(".banner")) continue;
+    let hit = !on;
+    if (on) {
+      const tips = [...row.querySelectorAll("[title]")].map(e => e.title).join(" ");
+      let inTitle = false;                      // a matching section title keeps all its rows
+      for (let d = row.closest("details"); d && !inTitle; d = d.parentElement.closest("details")) inTitle = !!q && matches(d.querySelector(":scope > summary .title"));
+      hit = (!q || inTitle || `${row.dataset.id || ""} ${row.textContent} ${tips}`.toLowerCase().includes(q)) && (!FILTER.changed || row.hasAttribute("data-changed"));
+    }
+    row.classList.toggle("filtered", !hit);
+    if (hit) shown++;
+  }
+  for (const d of main.querySelectorAll("details")) {
+    const has = !!d.querySelector("tbody tr:not(.filtered)");
+    d.classList.toggle("filtered", on && !has);
+    if (on && has) d.open = true;
+  }
+  document.getElementById("no-match").hidden = !on || shown > 0;
+}
+function setFilter(text, onlyChanged) {
+  const was = filtering();
+  FILTER.text = text.trim().toLowerCase(); FILTER.changed = onlyChanged;
+  if (was && !filtering()) render(); else decorate();          // a redraw brings back what was open before
+}
+function initFilters() {
+  const search = document.getElementById("search"), only = document.getElementById("only-changed");
+  const apply = () => setFilter(search.value, only.checked);
+  search.oninput = apply; only.onchange = apply;
+  search.addEventListener("keydown", e => { if (e.key === "Escape") { search.value = ""; apply(); } });
+  const size = () => {
+    const root = document.documentElement.style, first = document.querySelector("main > details > summary");
+    root.setProperty("--head-h", document.querySelector("header").offsetHeight + "px");
+    if (first) root.setProperty("--sec-h", first.offsetHeight + "px");
+  };
+  new ResizeObserver(size).observe(document.querySelector("header"));
+  size();
+}
+
 function render() {
   const main = document.getElementById("main");
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id),
@@ -860,6 +937,7 @@ function render() {
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
   updateSave();
+  decorate();
 }
 
 // ---------- visual switches (machine-wide) ----------
@@ -880,7 +958,7 @@ function visualRow(r) {
   const deps = (r.depends || []).map(d => h("span", { class: "tag", title: d.why }, "see " + d.id));
   const want = r.toggle ? V.choice[r.id] : null;
   const differs = r.toggle && (r.state === "on" || r.state === "off") && (r.state === "on") !== !!want;
-  return h("tr", { class: (r.toggle ? "" : "locked ") + (want === false ? "off" : ""), "data-id": r.id },
+  return h("tr", { class: (r.toggle ? "" : "locked ") + (want === false ? "off" : ""), "data-id": r.id, "data-changed": r.toggle ? differsFromDefault(r, want) : null },
     h("td", { class: "check" }, r.toggle ? box : null),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🎛️ " + r.description + "\n" + r.key + (r.value != null ? `  =  ${JSON.stringify(r.value)}` : "") }, r.title), h("span", { class: "tag" }, r.kind), deps),
       r.state === "not-installed" ? h("div", { class: "errmsg" }, "Not installed. Install by hand: " + (r.install.length ? r.install.join("  ;  ") : "no command known")) : null,
@@ -921,7 +999,7 @@ function visualSection() {
     h("span", { class: "chip" }, `${on} of ${all} on now`), visualMismatch() ? h("span", { class: "chip warn" }, "config differs from now") : null),
     h("div", { id: "visual-body" }, visualBody()));
 }
-function renderVisual() { const box = document.getElementById("visual-body"); if (box) box.replaceChildren(...[visualBody()].flat()); renderFooter(); updateSave(); }
+function renderVisual() { const box = document.getElementById("visual-body"); if (box) box.replaceChildren(...[visualBody()].flat()); renderFooter(); updateSave(); decorate(); }
 
 async function reviewVisual() {
   V.busy = true; V.error = null; V.result = null;
@@ -969,6 +1047,7 @@ async function start() {
     return;
   }
   render();
+  initFilters();
   document.getElementById("save").onclick = async () => {
     if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only default and editable of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
     if (await confirmDialog("Save and compile?", changeSummary(), "Save and compile")) save();
