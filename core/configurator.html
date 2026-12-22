@@ -1468,7 +1468,7 @@ function renderTabs() {
     document.getElementById(id).hidden = CHAIN() && (S.tab === "global") !== global;
   if (!CHAIN()) return;
   const tab = (id, label, title) => h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === id), title, onclick: () => openTab(id) }, label);
-  tabs.replaceChildren(tab("global", "🌐 GLOBAL", "🌐 Applies to this whole machine."), tab("preset", "👤 PRESET: " + nameOf(S.view), usersTip(S.view)),
+  tabs.replaceChildren(tab("global", "🌐 GLOBAL", "🌐 Applies to this whole machine."), tab("preset", "👤 PRESET", usersTip(S.view)),
     tab("project", "📁 PROJECT", "📁 Settings of " + S.data.project.key + " only."));
   if (S.tab === "preset") {
     const fixed = S.view === "socratex", star = S.view === S.block.starred, users = usersOf(S.view).length;
