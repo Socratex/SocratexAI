@@ -38,6 +38,8 @@ INSTALLED = {"version": 2, "plugins": {"usage-band@cc-usage-band": [], "side-sta
 def box(root, tmp_path):
     """A temp SocratexAI root with the real inventory, plus a fake ~/.claude and side-stack folder."""
     shutil.copy(REPO / "defaults" / "visual.json", root / "defaults" / "visual.json")
+    # these tests expect both side panels on, whatever the owner ships (Save default global rewrites the real file)
+    visual.ship_defaults({"lot_map": True, "side_stack": True}, root)
     for mod in ("flow-panel", "task-bar"):
         (root / "claude" / "mods" / mod).mkdir(parents=True)
     claude, side = tmp_path / "home" / ".claude", tmp_path / "home" / "side"
