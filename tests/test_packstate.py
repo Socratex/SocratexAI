@@ -11,6 +11,8 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "core"))
 
+import actions  # noqa: E402
+import features  # noqa: E402
 import options  # noqa: E402
 import packskills  # noqa: E402
 import packstate  # noqa: E402
@@ -65,12 +67,24 @@ def test_ready_pack_reports_old_links(home):
     assert packstate.label(PACKS / "bugsink", home) == "ready, nothing to install, old links present"
 
 
-def test_linked_pack_needs_every_link(home):
-    first, second = packskills.skills(PACKS / "account-switch")
-    link(home, "account-switch", first)
-    assert state("account-switch", home) == "not-installed"
-    link(home, "account-switch", second)
-    assert state("account-switch", home) == "installed"
+def test_account_switch_installs_nothing_and_still_removes_old_links(home):
+    assert state("account-switch", home) == "ready"
+    link(home, "account-switch", packskills.skills(PACKS / "account-switch")[0])
+    assert packstate.old_links(PACKS / "account-switch")
+
+
+def test_only_packs_that_really_install_are_under_to_install():
+    tree = features.load(REPO)
+    for path in PACKS.glob("*/pack.json"):
+        name = path.parent.name
+        want = "tools.install" if name in packstate.DETECTORS else "tools.ready"
+        assert features.feature_of(name, "", tree, "pack") == want, name
+
+
+def test_every_skill_action_is_a_ready_tool():
+    tree = features.load(REPO)
+    for ident in actions.build(REPO)["actions"]:
+        assert features.feature_of(ident, "", tree, "action") == "tools.ready", ident
 
 
 def test_panel_stack_needs_both_plugins_and_a_switched_off_one_counts(home):

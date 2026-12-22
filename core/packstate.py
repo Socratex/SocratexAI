@@ -26,11 +26,6 @@ def _links(here: Path) -> list[bool]:
     return [packskills.is_ours(target / n, here / "skills" / n) for n in packskills.skills(here)]
 
 
-def _linked_skills(here: Path, root: Path | None) -> str:
-    links = _links(here)
-    return "installed" if links and all(links) else "not-installed"
-
-
 def _panel_stack(here: Path, root: Path | None) -> str:
     """Both plugins present; a plugin switched off on the visual tab is still installed."""
     paths = visual.default_paths(root)
@@ -51,7 +46,6 @@ def _teams_sync(here: Path, root: Path | None) -> str:
 
 
 DETECTORS: dict[str, Callable[[Path, Path | None], str]] = {
-    "account-switch": _linked_skills,
     "panel-stack": _panel_stack,
     "teams-sync": _teams_sync,
 }

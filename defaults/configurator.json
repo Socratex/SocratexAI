@@ -258,7 +258,7 @@
         "id": "tools",
         "title": "Tools",
         "icon": "🛠️",
-        "summary": "🛠️ Search tools and add-ons.",
+        "summary": "🛠️ Things you use, and how to pick them.",
         "children": [
           {
             "id": "tools.use",
@@ -267,10 +267,16 @@
             "icon": "🧰"
           },
           {
-            "id": "tools.integrations",
-            "title": "Integrations",
-            "summary": "🔌 Jira, error tracker, browser, chat archives, status maps.",
-            "icon": "🔌"
+            "id": "tools.ready",
+            "title": "Ready",
+            "summary": "✅ Nothing to install. The switch: may the agent use it.",
+            "icon": "✅"
+          },
+          {
+            "id": "tools.install",
+            "title": "To install",
+            "summary": "📦 Needs an install on this machine.",
+            "icon": "📦"
           }
         ]
       },
@@ -425,16 +431,6 @@
         "to": "safety.hooks"
       },
       {
-        "kind": "action",
-        "id": "spec",
-        "to": "flow.spec"
-      },
-      {
-        "kind": "action",
-        "id": "flow",
-        "to": "flow.mode"
-      },
-      {
         "id": "flow.master",
         "to": "flow.mode"
       },
@@ -536,68 +532,8 @@
       },
       {
         "kind": "action",
-        "id": "explain",
-        "to": "code.understand"
-      },
-      {
-        "kind": "action",
-        "id": "diagramize",
-        "to": "code.understand"
-      },
-      {
-        "kind": "action",
-        "id": "business-code-review",
-        "to": "workflow.review"
-      },
-      {
-        "kind": "action",
-        "id": "memory-review",
-        "to": "memory.learning"
-      },
-      {
-        "kind": "action",
-        "id": "skill-reflect",
-        "to": "memory.learning"
-      },
-      {
-        "kind": "action",
-        "id": "self-audit",
-        "to": "memory.learning"
-      },
-      {
-        "kind": "action",
-        "id": "token-efficient-code",
-        "to": "agents.context"
-      },
-      {
-        "kind": "action",
-        "id": "usage-optimize",
-        "to": "agents.context"
-      },
-      {
-        "kind": "action",
-        "id": "jira-*",
-        "to": "workflow.git"
-      },
-      {
-        "kind": "action",
-        "id": "progress",
-        "to": "workflow.finish"
-      },
-      {
-        "kind": "action",
-        "id": "subsession",
-        "to": "agents.routing"
-      },
-      {
-        "kind": "action",
-        "id": "chat-*",
-        "to": "memory.working"
-      },
-      {
-        "kind": "action",
         "id": "*",
-        "to": "tools.integrations"
+        "to": "tools.ready"
       },
       {
         "kind": "profile",
@@ -612,32 +548,17 @@
       {
         "kind": "pack",
         "id": "teams-sync",
-        "to": "scanners.sources"
+        "to": "tools.install"
       },
       {
         "kind": "pack",
-        "id": "account-switch",
-        "to": "memory.working"
-      },
-      {
-        "kind": "pack",
-        "id": "jira-*",
-        "to": "workflow.git"
-      },
-      {
-        "kind": "pack",
-        "id": "progress",
-        "to": "workflow.finish"
-      },
-      {
-        "kind": "pack",
-        "id": "subsession",
-        "to": "agents.routing"
+        "id": "panel-stack",
+        "to": "tools.install"
       },
       {
         "kind": "pack",
         "id": "*",
-        "to": "tools.integrations"
+        "to": "tools.ready"
       },
       {
         "kind": "extension",
@@ -4545,10 +4466,7 @@
       "description": "Move Claude chats to another account: save the list of active chats, then import exported ones into the sidebar.",
       "install": {
         "changes_config": true,
-        "installs": [
-          "symlink ~/.claude/skills/chat-handoff -> packs/account-switch/skills/chat-handoff",
-          "symlink ~/.claude/skills/chat-import -> packs/account-switch/skills/chat-import"
-        ],
+        "installs": [],
         "scripts": {
           "install": "install.py",
           "remove": "remove.py"

@@ -1,26 +1,11 @@
 #!/usr/bin/env python3
-"""Remove the account-switch skill links (the skills stay in the pack).
-
-    remove.py --plan | --yes
-"""
-
-from __future__ import annotations
+"""Remove the skill links of older account-switch installs (--plan prints, --yes does it)."""
 
 import sys
+from pathlib import Path
 
-from install import HERE, SKILLS, TARGET
-
-
-def main(argv: list[str]) -> int:
-    print("remove plan (account-switch):\n  " + "\n  ".join(f"unlink {TARGET / s}" for s in SKILLS))
-    if "--yes" not in argv:
-        return 0
-    for name in SKILLS:
-        link = TARGET / name
-        if link.is_symlink() and link.resolve() == (HERE / "skills" / name).resolve():
-            link.unlink()
-    return 0
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
+import packskills  # noqa: E402
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(packskills.main(Path(__file__).resolve().parent, sys.argv[1:], remove=True))

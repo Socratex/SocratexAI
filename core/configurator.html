@@ -997,10 +997,10 @@ function onOffCount(drawn) {
 
 // A sub-section smaller than this, or the only one of its section, is not worth a fold: its rows show directly in the section.
 const FOLD_FROM = 2;
-function sectionBody(parent, ruleChildren, actions, hooks, options) {
+function sectionBody(parent, ruleChildren, actions, hooks, options, keepFolds) {
   const folds = [], plain = { rule: [], check: [] };      // plain rows go first; one table per column shape, so they line up
   const loose = (shape, rows) => plain[shape].push(...rows);
-  const lone = ruleChildren.length + [actions, hooks, options].filter(x => x.length).length === 1;
+  const lone = !keepFolds && ruleChildren.length + [actions, hooks, options].filter(x => x.length).length === 1;
   const flat = size => lone || size < FOLD_FROM;
   for (const [child, part] of ruleChildren) {
     if (child.id !== "flow.mode" && flat(part.rules.length)) loose("rule", part.rules.map(ruleRow));
@@ -1035,6 +1035,11 @@ function flowCount(steps) {
   return h("span", { class: "chip", title: off ? "⏸️ Flow is off.\n🔢 Steps that would run when switched on." : "✅ Steps switched on out of all." }, off ? "⏸️" : tick(), ` ${on}/${steps.length}`);
 }
 
+// the sub-sections of Tools you use instead of set: always folds of their own, skill actions and packs in one table
+const TOOL_SUBS = ["tools.ready", "tools.install"];
+function toolSubs(parent, parts) {
+  return parts.map(([c, p]) => kindSub(parent, c.icon || "", c.title, c.summary, [...p.actions, ...p.opts], r => r.control ? optionRow(r) : actionRow(r)));
+}
 function featureSection(top, partOf) {
   const parts = top.children.map(c => [c, partOf(c.id)]);
   const rules = parts.flatMap(([, p]) => p.rules), actions = parts.flatMap(([, p]) => p.actions), opts = parts.flatMap(([, p]) => p.opts);
@@ -1043,13 +1048,16 @@ function featureSection(top, partOf) {
   if (!rules.length && !actions.length && !opts.length && !flowSettings) return null;
   const hooks = opts.filter(r => r.kind === "hook");
   const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
+  const used = parts.filter(([c, p]) => TOOL_SUBS.includes(c.id) && (p.actions.length || p.opts.length));
+  const set = parts.filter(([c]) => !TOOL_SUBS.includes(c.id));
   return det(top.title, false,
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Always. On demand. Off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), warnMark(rules), h("span", { class: "grow" }),
       master ? flowCount(rules.filter(r => r !== master)) : null,
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
       master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) ?? switchCount(rules) : null),
     top.split ? splitBody(top.title, parts)
-      : sectionBody(top.title, ruleChildren, actions, hooks, opts.filter(r => r.kind !== "hook")));
+      : [...sectionBody(top.title, ruleChildren, set.flatMap(([, x]) => x.actions), hooks, set.flatMap(([, x]) => x.opts).filter(r => r.kind !== "hook"), used.length > 0),
+      ...toolSubs(top.title, used)]);
 }
 
 function actionRow(x) {
@@ -1682,9 +1690,11 @@ function render() {
   const tab = CHAIN() ? S.tab : "";
   // the preset tab lists only what a preset can set
   const offered = key => tab !== "preset" || !!S.chain.get(key)?.presettable;
+  // a pack whose skills are actions is listed once, as its actions; its own row only while old links wait for Remove
+  const doubled = r => r.kind === "pack" && r.state === "ready" && !r.old_links && !S.data.actions.error && S.data.actions.all.some(a => a.source === "pack:" + r.id);
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
-                          opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
+                          opts: S.data.options.rows.filter(r => r.feature === id && !doubled(r)).sort(byVerdict) });
   // A section may show under GLOBAL and under the layer tabs, an element under one side: GLOBAL only what has to apply to the
   // whole machine (machine-wide rules, installed packs, locked hooks); the rest is what a preset or a project config stores
   const half = machine => id => {
