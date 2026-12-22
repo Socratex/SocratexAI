@@ -171,6 +171,9 @@ details > table.loose { margin-left: var(--indent-sub); display: block; overflow
 .pair { display: inline-flex; align-items: center; gap: var(--gap); }
 .tick { color: var(--ok); font-weight: 700; margin-right: 2px; }
 .level-toggle:not(.quiet) .seg.on .tick { color: #fff; }
+/* counters in section headers are numbers only: the filled background belongs to the row switches */
+.level-toggle.counts.counts .seg.on, .level-toggle.counts.counts .seg.some { background: transparent; color: var(--muted); font-weight: 400; }
+.level-toggle.counts.counts .seg.on .tick { color: var(--ok); }
 </style>
 </head>
 <body>
@@ -350,7 +353,7 @@ function levelSelect(current, label, disabled, onPick, mixed, isSwitch, counts) 
     type: "button", class: "seg " + v + state(v), disabled: !!disabled,
     "aria-pressed": String(state(v) === " on"), "aria-label": isSwitch ? name(v) : LEVEL_LABEL[v], title: typeof disabled === "string" ? disabled : tip(v) + (counts ? `\n🔢 ${counts[v] || 0} of ${total} here` : ""),
     onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v), counts ? String(counts[v] || 0) : null));
-  return h("span", { class: "level-toggle" + (mixed ? " mixed" : ""), role: "group", "aria-label": label,
+  return h("span", { class: "level-toggle" + (mixed ? " mixed" : "") + (counts ? " counts" : ""), role: "group", "aria-label": label,
     title: mixed ? "🔀 Members have different levels." : "", onclick: e => e.stopPropagation() }, buttons);
 }
 function problems() {
