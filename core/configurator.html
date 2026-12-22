@@ -213,6 +213,7 @@ const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, 
 const LEVEL_TIP = { "always": "📌 In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "📎 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "🚫 Not loaded." };
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
+const LEVEL_ICON = { "always": "📌", "on-demand": "📎", "off": "🚫" };   // short face of a level; the name is in the tooltip
 let previewTimer = 0;
 const OPEN = new Map();           // details key -> open; survives re-rendering
 const PALETTE = ["#2457d6", "#17803d", "#8a4fd6", "#c2650a", "#0e8a8a", "#c2306b", "#a38100"];
@@ -331,14 +332,15 @@ function setLevel(rows, scopeKey, name, level) {
 }
 function levelSelect(current, label, disabled, onPick, mixed, isSwitch, counts) {
   if (isSwitch && current !== "off") current = "always";           // a switch is on at any non-off level (its default may be on demand)
-  const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => isSwitch && v === "always" ? "on" : LEVEL_LABEL[v];
+  const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => isSwitch ? (v === "always" ? "on" : "off") : LEVEL_ICON[v];
+  const tip = v => isSwitch ? SWITCH_TIP[v] : `${LEVEL_ICON[v]} ${LEVEL_LABEL[v]}\n${LEVEL_TIP[v].replace(/^\S+ /, "")}`;
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
   // with counters: strong colour only when ALL members are at that level, light colour when some are
   const state = v => counts ? (total && counts[v] === total ? " on" : counts[v] > 0 ? " some" : "") : (v === current && !mixed ? " on" : "");
   const buttons = shown.map(v => h("button", {
     type: "button", class: "seg " + v + state(v), disabled: !!disabled,
-    "aria-pressed": String(state(v) === " on"), title: typeof disabled === "string" ? disabled : (isSwitch ? SWITCH_TIP : LEVEL_TIP)[v] + (counts ? `\n🔢 ${counts[v] || 0} of ${total} here` : ""),
-    onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v) + (counts ? ` (${counts[v] || 0})` : "")));
+    "aria-pressed": String(state(v) === " on"), "aria-label": isSwitch ? name(v) : LEVEL_LABEL[v], title: typeof disabled === "string" ? disabled : tip(v) + (counts ? `\n🔢 ${counts[v] || 0} of ${total} here` : ""),
+    onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v) + (counts ? (counts[v] || 0) : "")));
   return h("span", { class: "level-toggle" + (mixed ? " mixed" : ""), role: "group", "aria-label": label,
     title: mixed ? "🔀 Members have different levels." : "", onclick: e => e.stopPropagation() }, buttons);
 }
@@ -689,6 +691,12 @@ function sectionBody(parent, ruleChildren, actions, hooks, options) {
   return [...tables, ...folds];
 }
 
+// how many Flow steps are on; with Flow off, how many would run
+function flowCount(steps) {
+  const on = steps.filter(r => levelOf(r) !== "off").length, off = flowIsOff();
+  return h("span", { class: "chip", title: off ? "💤 Flow is off.\n🔢 Steps that would run when switched on." : "✅ Steps switched on, of all." }, `${off ? "💤" : "✅"} ${on}/${steps.length}`);
+}
+
 function featureSection(top, partOf) {
   const parts = top.children.map(c => [c, partOf(c.id)]);
   const rules = parts.flatMap(([, p]) => p.rules), actions = parts.flatMap(([, p]) => p.actions), opts = parts.flatMap(([, p]) => p.opts);
@@ -698,6 +706,7 @@ function featureSection(top, partOf) {
   const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
   return det(top.title, false,
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Switch turns the whole pipeline on or off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), h("span", { class: "grow" }),
+      master ? flowCount(rules.filter(r => r !== master)) : null,
       master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
     sectionBody(top.title, ruleChildren, actions, hooks, opts.filter(r => r.kind !== "hook")));
 }
