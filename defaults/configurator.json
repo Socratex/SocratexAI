@@ -1107,7 +1107,6 @@
         "Which files are the global core",
         "The global index of rules, skills and tools",
         "How project files add to and override it",
-        "Keeping INDEX.json up to date",
         "Recording tried solutions in a ledger"
       ]
     },
@@ -1211,6 +1210,7 @@
       "tooltip": "📜 Commit your own finished work without asking. Use the project's finalizer script if it has one.",
       "per_project": true,
       "covers": [
+        "Keep INDEX.json up to date",
         "Commit your own finished work",
         "Score the risk after the commit",
         "Report in the reply style"

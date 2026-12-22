@@ -120,7 +120,6 @@ tr.dormant td { opacity: .6; }          /* configuration kept, feature switched 
 tr.err td { box-shadow: inset 3px 0 0 var(--bad); }
 .tag { display: inline-block; font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; color: var(--muted); }
 .tag.req { color: var(--warn); border-color: var(--warn); }
-.tag.glob { color: var(--accent, #2457d6); border-color: currentColor; }
 .kind-title { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 8px 2px; }
 .feature-note { color: var(--muted); font-size: 13px; margin: 2px 2px 8px; }
 .errmsg { color: var(--bad); font-size: 12.5px; margin-top: 2px; }
@@ -169,10 +168,10 @@ main.filtering .flow-panel :is(.kind-title, .note, button) { display: none; }
 /* section headers stay on screen while their rows scroll (no scroll box around them: only wide tables scroll) */
 details[open] > summary { position: sticky; top: var(--head-h, 0px); z-index: 3; background: var(--panel); border-radius: 6px; }
 details details[open] > summary { top: calc(var(--head-h, 0px) + var(--sec-h, 30px)); z-index: 2; border-radius: 0; background: linear-gradient(var(--shade-sub), var(--shade-sub)), var(--panel); }
-/* calm rows: cost and "global" show on demand; colour only marks what differs from the default */
-tr[data-id] .cost, tr[data-id] .tag.glob { visibility: hidden; }
-tr[data-id]:hover .cost, tr[data-id]:hover .tag.glob, tr[data-id]:focus-within .cost, tr[data-id]:focus-within .tag.glob { visibility: visible; }
-@media (hover: none) { tr[data-id] .cost, tr[data-id] .tag.glob { visibility: visible; } }
+/* calm rows: cost shows on demand; colour only marks what differs from the default */
+tr[data-id] .cost { visibility: hidden; }
+tr[data-id]:hover .cost, tr[data-id]:focus-within .cost { visibility: visible; }
+@media (hover: none) { tr[data-id] .cost { visibility: visible; } }
 .level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--line); color: var(--ink); }
 tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
 details > table.loose { margin-left: var(--indent-sub); }
@@ -806,7 +805,6 @@ function originBadge(r) {
 }
 function tags(r) {
   const out = [];
-  if (r.scope === "global") out.push(h("span", { class: "tag glob", title: "🌐 Global.\n📍 Applies to every project on this machine." }, "\u{1F310} global"));
   if (r.kind === "rule" && r.scope === "project" && (r.custom || r.id.startsWith("flow."))) out.push(originBadge(r));
   if (FLOW_FILE_STEPS.has(r.id) && levelOf(r) === "off" && S.data.items.some(i => i.id === "flow.master" && levelOf(i) !== "off"))
     out.push(h("span", { class: "tag warn", title: "📄 This step writes a file.\n💬 While off, nothing is saved.\n🧠 Next step reads the chat." }, "in session only"));

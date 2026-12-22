@@ -13,7 +13,6 @@ These rules load in every session for Claude and Codex. `$SOCRATEX_HOME` is the 
 - Global core: this file, `defaults/STYLE.md`, `defaults/DIRECTIVES.json` (what you are about to do -> which rule document applies). Read `defaults/DIRECTIVES.json` at session start; open a rule document only when you actually do that thing.
 - Global index: `$SOCRATEX_HOME/INDEX.json` (path -> what for every rule, skill, tool and doc). Look there before searching the disk.
 - Project layer: the project's own `INDEX.json`, `AGENTS.md` and `CLAUDE.md` add project facts and rules. Project rules win over the core where they conflict, except safety rules, which only get stricter.
-- After adding, moving or removing a document, skill, script or tool, update the nearest `INDEX.json` (path and one line on what it is; no secrets).
 - Named solutions ledger: when the owner asks to use, try or evaluate a named solution, record it in `$SOCRATEX_HOME/docs/IMPROVEMENTS.json` (read it first; details: `defaults/rules/WORKFLOW-DETAILS.md`).
 
 ## 🎯 Epistemics
@@ -57,6 +56,7 @@ These rules load in every session for Claude and Codex. `$SOCRATEX_HOME` is the 
 - A command blocked by a hook is a boundary, not an obstacle: use the safe alternative or ask.
 
 ## 📦 Finishing
+- Before the commit: after adding, moving or removing a document, skill, script or tool, update the nearest `INDEX.json` (path and one line on what it is; no secrets).
 - Commit your own finished work at the end of the prompt, without asking, using the project's finalizer when it has one (rules: preference `commits`, default `defaults/rules/COMMITS.md`). Push only when the project says the AI pushes; otherwise the owner pushes.
 - After the commit: `modules/tools/scripts/risk_score.py --commit HEAD`, then log once with `modules/tools/scripts/routing_log.py`; log new AI findings in `$SOCRATEX_HOME/docs/AI-PRACTICES.md` (details: `defaults/rules/WORKFLOW-DETAILS.md`).
 - Report per `defaults/STYLE.md`.
