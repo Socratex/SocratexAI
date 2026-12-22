@@ -317,7 +317,7 @@
             "id": "addons.review",
             "icon": "🔍",
             "title": "Code review",
-            "summary": "🔍 Review tools."
+            "summary": "🔍 Review tools. Setup scanners."
           },
           {
             "id": "addons.agents",
@@ -341,7 +341,7 @@
             "id": "addons.code",
             "icon": "💻",
             "title": "Code tools",
-            "summary": "💻 Search and navigation in code."
+            "summary": "💻 Search and navigation in code. Docs lookup."
           },
           {
             "id": "addons.frontend",
@@ -360,18 +360,6 @@
             "icon": "📊",
             "title": "Status line and panels",
             "summary": "📊 What is shown around the prompt."
-          },
-          {
-            "id": "addons.research",
-            "icon": "🔎",
-            "title": "Research",
-            "summary": "🔎 Docs lookup."
-          },
-          {
-            "id": "addons.security",
-            "icon": "🔒",
-            "title": "Security",
-            "summary": "🔒 Setup scanners."
           },
           {
             "id": "addons.other",
@@ -739,13 +727,13 @@
         "kind": "extension",
         "external": true,
         "category": "research",
-        "to": "addons.research"
+        "to": "addons.code"
       },
       {
         "kind": "extension",
         "external": true,
         "category": "security",
-        "to": "addons.security"
+        "to": "addons.review"
       },
       {
         "kind": "extension",
