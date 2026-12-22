@@ -45,7 +45,7 @@ def test_open_resolves_the_file_on_the_server_only(server, monkeypatch):
 
 
 def test_project_size_has_a_floor(server):
-    assert call(server, "GET", "/api/state")[1]["info"]["size_gb"] == 0.01
+    assert call(server, "GET", "/api/details")[1]["size_gb"] == 0.01
 
 
 def override(srv, target, text, mode="append"):

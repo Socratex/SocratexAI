@@ -20,6 +20,7 @@ import re
 import shlex
 from pathlib import Path
 
+import core
 import knowledge
 import manifest
 
@@ -168,6 +169,7 @@ def source_files(root: Path | None = None) -> list[Path]:
     return out
 
 
+@core.memoized
 def scan(root: Path | None = None) -> tuple[list[dict], list[str], list[str]]:
     """(rules, errors, warnings) over every source file, in source order. Each rule gets `source` (path relative to the root).
     A warning names a file whose text above the first marker (besides H1 titles) is not part of any rule."""

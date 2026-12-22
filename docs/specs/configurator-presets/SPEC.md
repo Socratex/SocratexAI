@@ -45,7 +45,7 @@ Pokaż: (•) all   ( ) changed
 - Odziedziczone: szare, dymek mówi skąd.
 - Nagłówek sekcji pokazuje liczbę nadpisań; w widoku „changed” licznik jest ukryty.
 - „changed”: w PRESET różnice względem SocratexAI, w PROJECT względem łańcucha pod projektem (preset i grupa).
-- Selektor projektu przełącza całą stronę na inny zarejestrowany projekt (jeden konfigurator na wiele projektów). Serwer dostaje tylko klucz projektu, ścieżkę bierze z `project.json`. Brak folderu: pozycja wyłączona. Niezapisane zmiany: pytanie przed przełączeniem.
+- Selektor projektu przełącza całą stronę na inny zarejestrowany projekt (jeden konfigurator na wiele projektów). Serwer dostaje tylko klucz projektu, ścieżkę bierze z `project.json`. Brak folderu: pozycja wyłączona. Niezapisane zmiany: pytanie przed przełączeniem. Zapamiętany widok projektu pojawia się od razu i jest tylko do przeglądania, dopóki pliki nie zostaną odczytane (CONFIGURATOR.md, Loading in parts).
 - Na dole PRESET sekcja „Preset info”: projekty używające presetu, liczba ich nadpisań, „nowy preset z projektu” (jego preset plus jego nadpisania).
 - Dymek na nazwie presetu (PRESET i PROJECT): projekty, które go używają.
 - Wąski ekran: kontrolki dosuwają się do tytułów, potem przewija się cała strona w poziomie (jeden pasek na dole); nic nie wystaje z ramek.

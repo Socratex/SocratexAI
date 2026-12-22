@@ -15,6 +15,8 @@ import shutil
 import time
 from pathlib import Path
 
+import core
+
 ROOT = Path(__file__).resolve().parents[1]
 PATH = "defaults/configurator.json"
 SCHEMA = "socratex-configurator/v1"
@@ -163,6 +165,7 @@ def _option_problems(ident: str, entry: dict) -> list[str]:
     return [] if ok else [f"entry '{ident}': bad default {value!r}"]
 
 
+@core.memoized
 def load(root: Path | None = None, check_sources: bool = True) -> dict:
     """The validated manifest {schema, tree, entries}. Raises ManifestError with the path and the first problems."""
     base = _base(root)
@@ -179,6 +182,7 @@ def load(root: Path | None = None, check_sources: bool = True) -> dict:
 
 # ---------- what the compiler and the page read ----------
 
+@core.memoized
 def rule_levels(root: Path | None = None) -> dict:
     """{ids: {id: level}, when: {id: condition}, locked: [id]} of the rule entries; a bare checkout (no manifest) has none."""
     if not exists(root):
@@ -327,6 +331,7 @@ def source_rules(root: Path | None = None) -> dict[str, str]:
     return {i: info["source"] for i, info in source_info(root).items()}
 
 
+@core.memoized
 def texts(root: Path | None = None) -> dict[str, dict]:
     """{id: {title, description, tooltip}} of the rule entries that carry text (what the page shows)."""
     if not exists(root):

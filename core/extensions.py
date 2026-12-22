@@ -77,6 +77,7 @@ def has_manifests(root: Path | str | None = None) -> bool:
     return any(folder.is_dir() for _, folder in manifest_dirs(root))
 
 
+@core.memoized
 def _schema() -> dict:
     return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
@@ -121,6 +122,7 @@ def validate_manifest(path: Path, data: object, root: Path | str | None = None) 
     return errors
 
 
+@core.memoized
 def load_manifests(root: Path | str | None = None, kinds: tuple[str, ...] | None = None) -> dict[str, dict]:
     """Every manifest by name; a local manifest replaces the shipped one of the same name. Each carries `_layer` and `_file`.
     Any invalid manifest raises ExtensionError listing every problem."""
@@ -146,6 +148,7 @@ def load_manifests(root: Path | str | None = None, kinds: tuple[str, ...] | None
     return {n: m for n, m in sorted(found.items()) if kinds is None or m["kind"] in kinds}
 
 
+@core.memoized
 def default_enabled(root: Path | str | None = None) -> list[str]:
     """Names enabled by default, sorted: the base value of the config key `extensions`. The default of a shipped extension is its
     entry in defaults/configurator.json; the owner's private manifest (local layer, no entry) carries its own `default_enabled`,
@@ -159,6 +162,7 @@ def default_enabled(root: Path | str | None = None) -> list[str]:
             if (chosen[name] if name in chosen and meta["_layer"] == "shipped" else bool(meta.get("default_enabled", False)))]
 
 
+@core.memoized
 def fingerprint(root: Path | str | None = None) -> dict | None:
     """One pseudo source for state/effective.json: a hash over all manifest files, so a changed manifest refreshes the cache."""
     digest = hashlib.sha256()

@@ -11,7 +11,7 @@ updated: 2026-12-22
 ```
 python3 "$SOCRATEX_HOME/core/sox" configure [--project <katalog>] [--no-open] [--port N]
 ```
-- Bez `--project` bierze bieżący katalog. Serwer słucha na `127.0.0.1` (losowy wolny port), wypisuje adres z tokenem i otwiera przeglądarkę (`--no-open` pomija).
+- Bez `--project` bierze bieżący katalog. Serwer słucha na `127.0.0.1` (zwykły port 47615, gdy zajęty to losowy wolny), wypisuje adres z tokenem i otwiera przeglądarkę (`--no-open` pomija).
 - W sesji Claude: `/sox configure` uruchamia to samo w tle i podaje adres.
 - Kończy się po zamknięciu strony (sygnał bye plus heartbeat co 5 s, limit 150 s bez sygnału) albo po 15 minutach bez żadnego żądania (`--idle-timeout`).
 
@@ -69,10 +69,19 @@ Poniżej stary zapis całości (`/api/save`); strona go już nie używa.
 ## Pliki
 - `core/configurator.py` serwer i logika (stdlib), `core/configurator.html` strona (vanilla JS, bez CDN), `core/sox configure`.
 - `core/compiler.py`: `compile_project(..., actions=...)` pozwala podejrzeć wybór akcji, którego jeszcze nie ma w config.
-- Testy: `tests/test_configurator.py`.
+- Testy: `tests/test_configurator.py`, `tests/test_configurator_load.py`.
 
 ## Weryfikacja wizualna (2026-12-19)
 Serwer na kopii repo w katalogu tymczasowym, strona w wbudowanej przeglądarce: tryb ciemny i jasny czytelne, tabela code-style z checkboxami, odznaczenie reguły zmniejsza sumę (o koszt reguły), Save zapisuje config i kompiluje, banner z wynikiem i informacją o następnej sesji.
+
+## Loading in parts
+
+- `GET /api/state` returns what the rows need (about 0.3 s). `GET /api/details` follows with the slow parts: tool versions (git calls) and the project folder size.
+- Each file is read and validated once per request (`core.read_memo`, used by the read-only calls only). The memo ends with the request, so an edit or a save is never hidden by it.
+- The page keeps the last state of every project: in memory, and in `localStorage` without comments, notes, local changes, project rule texts, documentation channels, setting values and file hashes.
+- A remembered view is drawn at once and can only be browsed. Changing and saving start when the files were read; that redraw keeps open sections and scroll.
+- The browser cache belongs to one address, so the usual port matters. A new code version, another SocratexAI root or mode does not read an old entry.
+- The spinner next to the project name runs until no request is pending. Answers for a project left in the meantime are dropped.
 
 ## Sekcja Visual (faza 7)
 Osobna sekcja „Visual” (przełączniki wizualnych pluginów Claude, własny przepływ Review changes i Confirm and write): `VISUAL.md`.

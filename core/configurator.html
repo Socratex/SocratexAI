@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SETUP</title>
+<meta name="sox-cache" content="__SOX_CACHE__" data-project="__SOX_PROJECT__">
 <style>
 :root {
   color-scheme: light dark;
@@ -244,12 +245,12 @@ main.changed-only .ovr-count { display: none; }          /* every row shown is c
   <div class="foot">
     <div class="left">
       <button id="save" class="primary" type="button" disabled>Apply</button>
-      <button id="reload" type="button">Cancel</button>
+      <button id="reload" type="button" disabled>Cancel</button>
     </div>
     <div id="stats" aria-live="polite"></div>
     <div class="right">
       <div class="setmenu">
-        <button id="set" type="button" aria-haspopup="true" aria-expanded="false">Set&hellip; &#9652;</button>
+        <button id="set" type="button" disabled aria-haspopup="true" aria-expanded="false">Set&hellip; &#9652;</button>
         <div id="set-list" class="menu" role="menu" hidden>
           <button id="alloff-global" type="button" role="menuitem" title="🚫 Every global rule off.&#10;⚠️ Hits every project.&#10;🔒 Required rows stay.">All off (global)</button>
           <button id="alloff-project" type="button" role="menuitem" title="🚫 Every rule off in this tab's layer.&#10;🔒 Required rows stay.">All off (this layer)</button>
@@ -266,7 +267,8 @@ main.changed-only .ovr-count { display: none; }          /* every row shown is c
 const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, previewing: false,
             notice: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false,
-            tab: "project", project: "", view: "socratex", block: null, chain: new Map(), draft: { set: {}, reset: new Set() }, saving: false };
+            tab: "project", project: "", view: "socratex", block: null, chain: new Map(), draft: { set: {}, reset: new Set() }, saving: false,
+            stale: false, busy: 0, writing: 0, seq: 0, cache: new Map(), details: new Map() };
 const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "❌ Not loaded." };
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
@@ -319,7 +321,9 @@ const byId = id => mine().find(r => r.id === id);
 const isIn = r => r.kind !== "rule" || levelOf(r) !== "off";   // a rule is in unless its load level is off
 
 function load(data) {
+  applyDetails(data);
   S.data = data;
+  if (!S.stale) remember(data);
   S.actions = new Set(data.actions.enabled);
   S.load = { layers: { ...data.load.layers }, groups: { ...data.load.groups }, ids: { ...data.load.ids } };
   S.loadDirty = false;
@@ -331,6 +335,102 @@ function load(data) {
   S.draft = { set: {}, reset: new Set() };
   if (CHAIN()) { setBlock(data.presets); sync(); }
   S.base = snapshot();
+}
+
+// ---------- remembered state ----------
+// The last state of every project, in memory and (without anything private) in localStorage. It only serves to draw at once:
+// nothing can be changed until the files were read again.
+const META = document.querySelector('meta[name="sox-cache"]');
+const CACHE_ALL = "sox-setup:", CACHE_VERSION = CACHE_ALL + META.content.split(":")[0] + ":", CACHE = CACHE_ALL + META.content + ":";
+const LAUNCH = META.dataset.project;
+function storable(data) {
+  const d = JSON.parse(JSON.stringify(data));
+  d.comments = { items: {}, prompt: "" }; d.overrides = {}; d.local = []; d.manifest.hash = "";
+  for (const r of d.items) if (r.scope === "project") { r.summary = ""; r.tooltip = ""; delete r.notes; }
+  for (const a of d.actions.all || []) a.notes = [];
+  for (const r of d.options.rows) delete r.owner_info;
+  for (const r of d.visual.rows) if ("value" in r) r.value = null;
+  if (d.flow.channels) d.flow.channels = [];
+  if (d.presets) {
+    d.presets.hashes = {};
+    for (const it of d.presets.items) if (it.key === "flow:channels") {
+      it.socratex = [];
+      if (it.preset) it.preset.value = [];
+      it.project.value = it.project.inherited = [];
+    }
+  }
+  return d;
+}
+function remember(data) {
+  S.cache.set(data.project.key, data);
+  try { localStorage.setItem(CACHE + data.project.key, JSON.stringify(storable(data))); } catch (e) { /* no storage or full: memory only */ }
+}
+function recall(key) {
+  if (S.cache.has(key)) return S.cache.get(key);
+  try { return JSON.parse(localStorage.getItem(CACHE + key)); } catch (e) { return null; }
+}
+function dropOldCaches() {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(CACHE_ALL) && !key.startsWith(CACHE_VERSION)) localStorage.removeItem(key);
+  } catch (e) { /* no storage */ }
+}
+
+// ---------- loading: what is known now, then what the files say, then the slow parts ----------
+function showName() {
+  const name = DEFAULTS() ? "SocratexAI defaults" : S.project || S.data?.project.key || LAUNCH;
+  document.getElementById("project").replaceChildren(S.busy ? busyLabel(name) : name);
+}
+function spin(by) { S.busy += by; showName(); }          // the spinner runs until nothing more is coming
+// a redraw keeps open sections (OPEN), the draft (S, O, V) and the scroll position
+function paint() {
+  const typing = document.activeElement;
+  if (typing?.matches("#main input[type=text]")) typing.blur();             // blur hands the typed text to the draft first
+  const x = scrollX, y = scrollY;
+  render(); scrollTo(x, y);
+}
+function applyDetails(data) {
+  const found = S.details.get(data.project.key);
+  if (!found) return;
+  if (data.info.files) data.info.size_gb = found.size_gb;
+  for (const r of data.options.rows) if (r.kind === "extension" && found.tools[r.id]) r.tool = found.tools[r.id];
+}
+async function readDetails() {
+  const seq = S.seq;
+  spin(1);
+  try {
+    const found = await api("/api/details");
+    if (seq !== S.seq || same(S.details.get(found.project), found)) return;
+    S.details.set(found.project, found);
+    applyDetails(S.data); remember(S.data); paint();
+  } catch (e) { if (seq === S.seq) { S.serverErrors = [e.message]; renderBanners(); } }
+  finally { spin(-1); }
+}
+// draws the project S.project names; an answer for a project picked before it is dropped
+async function showProject() {
+  const seq = ++S.seq, cached = recall(S.project || LAUNCH);
+  clearTimeout(previewTimer); previewSeq++; S.previewing = false;
+  O.tools = {}; O.result = null; V.result = null; S.storage = null;
+  if (cached) { S.stale = true; load(cached); paint(); }
+  setLoading(!cached);                                    // nothing remembered: the old project stays on screen, unusable
+  spin(1);
+  try {
+    const data = await api("/api/state");
+    if (seq !== S.seq) return;
+    S.stale = false; load(data); paint(); setLoading(false);
+    readDetails();
+  } catch (e) {
+    if (seq !== S.seq) return;
+    setLoading(false);
+    throw e;
+  } finally { spin(-1); }
+}
+// remembered data can be browsed, not changed: its values and file hashes are not verified yet
+function lockStale() {
+  document.getElementById("reload").disabled = S.stale;
+  document.getElementById("set").disabled = S.stale || readOnly();
+  if (!S.stale) return;
+  for (const el of document.querySelectorAll("#main :is(input, select, textarea, button), #tabinfo button, #tabinfo select:not(.projects)"))
+    if (!el.closest("h2.scope")) el.disabled = true;
 }
 
 // ---------- layers: the PRESET and PROJECT tabs ----------
@@ -529,6 +629,7 @@ function changed() {
   render();
 }
 function queuePreview() {
+  if (S.stale) return;
   clearTimeout(previewTimer);
   S.previewing = true;
   previewTimer = setTimeout(refreshPreview, 200);
@@ -576,7 +677,7 @@ function changeSummary() {
 // ---------- rendering ----------
 function renderHeader() {
   const p = S.data.project;
-  document.getElementById("project").textContent = DEFAULTS() ? "SocratexAI defaults" : p.key;
+  showName();
   const kv = DEFAULTS() ? [["file", S.data.manifest.path], ["repo", p.repo]] :
              [["repo", p.repo], ["config", p.config_path], ["storage", p.storage], ["CLAUDE.local.md link", p.link],
               ["registered", p.registered ? "yes" : "no (sox project init)"]];
@@ -613,10 +714,16 @@ function renderFooter() {
 }
 // load the files again, keeping the preset on screen and the unwritten visual switches
 async function refresh() {
-  const view = S.view, visual = { ...V.choice };
-  load(await api("/api/state"));
-  if (CHAIN() && view !== S.view && S.block.presets.some(p => p.id === view)) { setBlock(await api("/api/preset/view", { preset: view })); sync(); S.base = snapshot(); }
-  for (const id of Object.keys(V.choice)) if (id in visual) V.choice[id] = visual[id];
+  const seq = S.seq, view = S.view, visual = { ...V.choice };
+  spin(1);
+  try {
+    const data = await api("/api/state");
+    if (seq !== S.seq) return;
+    S.stale = false; load(data);
+    if (CHAIN() && view !== S.view && S.block.presets.some(p => p.id === view)) { setBlock(await api("/api/preset/view", { preset: view })); sync(); S.base = snapshot(); }
+    for (const id of Object.keys(V.choice)) if (id in visual) V.choice[id] = visual[id];
+    readDetails();
+  } finally { spin(-1); }
 }
 // Cancel: back to what is on disk
 async function discard() {
@@ -636,6 +743,7 @@ function toDefaults(wide) {
   changed();
 }
 function saveBlocker() {
+  if (S.stale) return "⏳ Showing remembered data.\n🔎 Changes wait until the files are read.";
   if ((commentCount() || storageDirty()) && !S.dirty) return "";     // nothing else to save, so nothing is lost
   if (S.saving) return "Saving...";
   if (!S.dirty) return "✅ Nothing to save.\n📋 No changes since the last load or save.";
@@ -668,6 +776,7 @@ function renderBanners() {
   const items = [];
   const list = (kind, title, lines) => items.push(h("div", { class: "banner " + kind, role: kind === "bad" ? "alert" : "status" }, h("b", {}, title),
     lines.length ? h("ul", {}, lines.map(l => h("li", {}, l))) : null));
+  if (S.stale && !S.notice) list("warn", "Showing remembered data while the files are read. You can browse; changes are disabled.", []);
   if (S.data.preset_error) list("bad", S.data.preset_error, []);
   const core = coreBox();
   if (core) items.push(core);
@@ -1034,9 +1143,11 @@ async function toolUpdate(r) {
   const plan = O.tools[r.id];
   const body = h("pre", { class: "mono", style: "white-space:pre-wrap" }, plan.lines.join("\n"));
   if (!await confirmDialog(`${plan.state === "missing" ? "Download" : "Update"} ${r.id}?`, h("div", {}, body), "Confirm")) return;
+  const seq = S.seq;
   O.tools[r.id] = { busy: "updating…" }; renderOptions();
   try {
     const res = await api("/api/tool/update", { name: r.id, plan_id: plan.id });
+    if (seq !== S.seq) return;
     // only the version changes: unsaved ticks on the page stay as they are
     const fresh = res.state.rows.find(x => x.id === r.id && x.kind === r.kind);
     if (fresh) r.tool = fresh.tool;
@@ -1082,6 +1193,7 @@ function packRow(r) {
     h("td", { class: "badges" }, optionTags(r), h("span", { class: "tag" }, state)));
 }
 async function packAction(r, action) {
+  const seq = S.seq;
   O.packBusy = r.id; O.error = null; renderOptions();
   try {
     const plan = await api("/api/pack/plan", { name: r.id, action });
@@ -1091,6 +1203,7 @@ async function packAction(r, action) {
     if (plan.ok && await confirmDialog(`${action} ${r.id}?`, body, `Confirm ${action}`)) {
       O.packBusy = r.id; renderOptions();
       const res = await api("/api/pack/apply", { name: r.id, action, plan_id: plan.id });
+      if (seq !== S.seq) { O.packBusy = ""; return; }
       S.data.options = res.state; loadOptions(); sync(); O.result = { message: res.message, lines: res.lines };
     } else if (!plan.ok) O.error = `The plan for ${action} ${r.id} failed:\n` + plan.lines.join("\n");
   } catch (e) { O.error = [e.message, ...(e.details || [])].join(" "); }
@@ -1275,6 +1388,7 @@ function layerMarks(main) {
 }
 
 function decorate() {
+  if (!S.data) return;
   const main = document.getElementById("main"), q = FILTER.text, on = filtering();
   rowButtons(main);
   layerMarks(main);
@@ -1311,10 +1425,12 @@ function decorate() {
     for (let d = head.nextElementSibling; d && !d.matches("h2.scope"); d = d.nextElementSibling) d.classList.toggle("folded", folded);
   }
   document.getElementById("no-match").hidden = !on || shown > 0;
+  lockStale();
 }
 function setFilter(text, onlyChanged) {
   const was = filtering();
   FILTER.text = text.trim().toLowerCase(); FILTER.changed = onlyChanged;
+  if (!S.data) return;
   if (was && !filtering()) render(); else decorate();          // a redraw brings back what was open before
 }
 function initFilters() {
@@ -1369,7 +1485,9 @@ async function openTab(tab) {
 }
 // every call that changes what the page shows goes through here: errors land in the banner
 async function presetCall(work) {
+  S.writing++;
   try { await work(); } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; renderBanners(); renderTabs(); }
+  finally { S.writing--; }
 }
 async function viewPreset(name) {
   if (!await leave()) return renderTabs();                     // puts the selector back
@@ -1434,24 +1552,24 @@ async function assignPreset(id) {
     S.notice = { kind: "ok", text: `This project now uses the preset "${nameOf(id)}".` }; render();
   });
 }
-// the page holds the old project until the new one has arrived, so nothing on it can be used meanwhile
+// without a remembered view the page holds the old project until the new one has arrived, so nothing on it can be used meanwhile
 function setLoading(on) {
   for (const el of [document.getElementById("main"), document.getElementById("tabs"), document.getElementById("tabinfo"), document.querySelector("footer")]) el.inert = on;
 }
 // one configurator edits many projects: the whole page follows the selected one
 async function switchProject(key) {
+  if (S.writing) return renderTabs();                      // an answer for the shown project is still coming
   const pending = S.dirty || storageDirty() || visualDirty();
   if (pending && !await confirmDialog("Discard unsaved changes?", `Changes on this page are not saved. Switching to "${key}" drops them.`, "Discard")) return renderTabs();
-  clearTimeout(previewTimer); previewSeq++; S.previewing = false;
-  const before = S.project;
+  const before = S.project || S.data.project.key;
   S.project = key;
-  document.getElementById("project").replaceChildren(busyLabel(key));      // reading a project takes seconds: name it at once
-  setLoading(true);
-  try {
-    const data = await api("/api/state");
-    S.storage = null; V.result = null; O.result = null; load(data); render(); queuePreview();
-  } catch (e) { S.project = before; S.serverErrors = [e.message, ...(e.details || [])]; renderHeader(); renderBanners(); renderTabs(); }
-  setLoading(false);
+  try { await showProject(); }
+  catch (e) {
+    const lines = [e.message, ...(e.details || [])];
+    if (S.data.project.key === key) S.notice = { kind: "bad", text: "Cannot read the files. This is remembered data; changes stay disabled.", lines };
+    else { S.project = before; S.serverErrors = lines; }
+    renderHeader(); renderBanners(); renderTabs(); decorate();
+  }
 }
 // what a fresh install loads is the shipped default; Apply still writes this machine only
 async function saveDefaultGlobal() {
@@ -1479,7 +1597,7 @@ function presetSelect(current, label, pick) {
 function projectSelect() {
   const key = S.data.project.key;
   const listed = S.block.projects.some(p => p.key === key) ? S.block.projects : [{ key, available: true }, ...S.block.projects];
-  const el = h("select", { "aria-label": "Project shown", title: "📁 The whole page shows this project.", onchange: e => switchProject(e.target.value) },
+  const el = h("select", { class: "projects", "aria-label": "Project shown", title: "📁 The whole page shows this project.", onchange: e => switchProject(e.target.value) },
     listed.map(p => h("option", { value: p.key, disabled: !p.available }, p.key + (p.available ? "" : " (folder missing)"))));
   el.value = key; return el;
 }
@@ -1668,7 +1786,7 @@ function infoSection() {
     })),
     table("places", "📍", "Places", [
       ...i.places.map(x => line(x.name, x.path)),
-      line("Project size", i.size_gb.toFixed(2) + " GB", "📦 Everything in the project folder.\n📏 Smallest shown: 0.01 GB."),
+      line("Project size", i.size_gb == null ? "counting\u2026" : i.size_gb.toFixed(2) + " GB", "📦 Everything in the project folder.\n📏 Smallest shown: 0.01 GB."),
       line("CLAUDE.local.md link", p.link, "📎 Without it the session start hook loads the compiled text."),
       line("Git repository", i.git ? "yes" : "no"),
       i.group ? line("Group", i.group) : null,
@@ -1790,18 +1908,27 @@ async function save() {
 }
 
 async function start() {
-  try { load(await api("/api/state")); } catch (e) {
-    document.getElementById("main").replaceChildren(h("div", { class: "banner bad" }, "Cannot load the configuration: " + e.message,
-      e.status === 0 || /fetch/i.test(e.message) ? " The server has stopped (page closed, config saved or idle). Run `/sox configure` again." : ""));
-    return;
-  }
-  render();
+  dropOldCaches();
+  bind();
   initFilters();
-  document.getElementById("save").onclick = async () => {
-    if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only the default of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
+  try { await showProject(); }
+  catch (e) {
+    const gone = e.status === 0 || /fetch/i.test(e.message) ? " The server has stopped (page closed, config saved or idle). Run `/sox configure` again." : "";
+    if (S.data) { S.notice = { kind: "bad", text: "Cannot read the files. This is remembered data; changes stay disabled.", lines: [e.message + gone] }; renderBanners(); }
+    else document.getElementById("main").replaceChildren(h("div", { class: "banner bad" }, "Cannot load the configuration: " + e.message, gone));
+  }
+}
+
+function bind() {
+  const apply = async () => {
+    if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only the default of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) await save(); return; }
     if (commentCount() && !await reviewComments(S.dirty || storageDirty())) return;
     if (storageDirty() && !await moveStorage()) return;              // before the save, so the config lands in the new place
     if (S.dirty) await save();
+  };
+  document.getElementById("save").onclick = async () => {
+    S.writing++;
+    try { await apply(); } finally { S.writing--; }
   };
   const menu = document.getElementById("set-list"), setBtn = document.getElementById("set");
   const openMenu = open => { menu.hidden = !open; setBtn.setAttribute("aria-expanded", String(open)); };
@@ -1821,7 +1948,7 @@ async function start() {
   };
   S.pinger = setInterval(() => api("/api/ping", {}).catch(() => {}), 5000);
   window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye", new Blob(["{}"], { type: "application/json" })));
-  window.addEventListener("beforeunload", e => { if (S.dirty || visualDirty()) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", e => { if (S.data && (S.dirty || visualDirty())) { e.preventDefault(); e.returnValue = ""; } });
 }
 start();
 </script>

@@ -13,6 +13,7 @@ import re
 import unicodedata
 from pathlib import Path
 
+import core
 import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,6 +95,7 @@ def _phrases(entry: dict) -> list[str]:
     return [a for lang in ("en", "pl") for a in langs.get(lang, [])]
 
 
+@core.memoized
 def build(root: Path | None = None) -> dict:
     """The validated index. Raises ActionsError listing every problem."""
     base = _base(root)

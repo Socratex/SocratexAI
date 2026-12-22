@@ -8,6 +8,7 @@ from __future__ import annotations
 import fnmatch
 from pathlib import Path
 
+import core
 import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +23,7 @@ class FeaturesError(Exception):
     """The tree of defaults/configurator.json is inconsistent (message lists every problem)."""
 
 
+@core.memoized
 def load(root: Path | None = None) -> dict:
     """The validated feature tree: {"fallback", "features" (two levels), "map"}."""
     path = Path(root or ROOT) / PATH

@@ -192,6 +192,7 @@ def preference_keys(data: dict) -> list[str]:
     return sorted(set(preference_part(data)) - {"schema_version", "$schema"})
 
 
+@core.memoized
 def load(file: Path) -> dict:
     """Read and validate a preset file, without its display name; ConfigError names the file and the key."""
     data = core._legacy_adapter_key(_raw(file), file)  # noqa: SLF001

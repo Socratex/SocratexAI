@@ -25,8 +25,12 @@ Stdlib only. Used by `core/sox config ...` and `core/sox flow ...`.
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
+import functools
 import hashlib
 import json
+import pickle
 import sys
 import time
 from pathlib import Path
@@ -41,6 +45,41 @@ SCHEMA_PATH = ROOT / "core" / "config.schema.json"
 SHIPPED_SAFETY = Path(__file__).resolve().parent / "safety.json"   # rule ids when a fake root has no core/safety.json
 SUPPORTED_VERSION = 1
 DIRECTIVES = ("$append", "$remove", "$delete")
+
+
+# ---------- read memo of one request ----------
+
+_MEMO: contextvars.ContextVar[dict | None] = contextvars.ContextVar("read_memo", default=None)
+
+
+@contextlib.contextmanager
+def read_memo():
+    """Inside, a `memoized` reader reads and validates the same input once. Only for code that writes nothing: the memo lives
+    until the outermost block ends, so the next request sees every edit."""
+    if _MEMO.get() is not None:
+        yield
+        return
+    token = _MEMO.set({})
+    try:
+        yield
+    finally:
+        _MEMO.reset(token)
+
+
+def memoized(function):
+    """Reuse the result within `read_memo`; every caller gets its own copy. Errors are not kept."""
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        memo = _MEMO.get()
+        if memo is None:
+            return function(*args, **kwargs)
+        presets = sys.modules.get("presets")                 # a missing preset reads differently inside presets.fallback()
+        key = (function.__module__, function.__name__, bool(presets and presets._FALLBACK.get()),  # noqa: SLF001
+               repr(args), repr(sorted(kwargs.items())))
+        if key not in memo:
+            memo[key] = pickle.dumps(function(*args, **kwargs))
+        return pickle.loads(memo[key])
+    return wrapper
 
 
 def migrate_hint(version: object) -> str:
@@ -225,6 +264,7 @@ def validate(value: object, schema: dict, where: str, allow_directives: bool = F
     return errors
 
 
+@memoized
 def _schema() -> dict:
     return _read_json(SCHEMA_PATH)  # type: ignore[return-value]
 
@@ -255,6 +295,7 @@ def _adapter_config_schema() -> dict:
     return schema
 
 
+@memoized
 def load_layer_file(path: Path) -> dict:
     """Read one layer file and validate it (directives allowed); errors name the file and key."""
     data = _read_layer_json(path)
@@ -370,6 +411,7 @@ def merge_layer(values: dict, prov: dict, data: dict, layer: str, file: str) -> 
     _merge(values, prov, data, layer, file, "")
 
 
+@memoized
 def resolve(project_root: Path | str | None = None, root: Path | None = None, preset: str | None = None,
             skip: tuple[str, ...] = ()) -> dict:
     """Merge all present layers (`skip`: layer names left out, to see what the layers below them give). Returns {values, provenance, sources, safety}: provenance maps each leaf key to its layer,
@@ -577,6 +619,7 @@ def log_safety(result: dict, project_root: Path | str | None = None, root: Path 
 
 # ---------- effective.json ----------
 
+@memoized
 def file_hash(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 

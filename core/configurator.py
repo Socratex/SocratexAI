@@ -12,6 +12,7 @@ the page is closed (heartbeat), the config is saved, or nothing happens for `idl
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import threading
@@ -41,6 +42,7 @@ import visual
 
 PAGE = Path(__file__).resolve().parent / "configurator.html"
 MAX_BODY = 256 * 1024
+USUAL_PORT = 47615               # one address across launches keeps the browser cache of the page; busy: any free port
 IDLE_TIMEOUT = 15 * 60            # seconds without any request
 HEARTBEAT_TIMEOUT = 150           # seconds without a ping once the page has pinged (hidden tabs throttle timers to ~1/min)
 SAVED_GRACE = 3                   # the server stops this long after a successful save (the page shows the result first)
@@ -375,7 +377,7 @@ class Session:
         places = [["Project folder", str(self.repo)], ["Project data", str(data.get("knowledge_dir") or "")],
                   ["Project config", str(self.config_path)], ["Compiled: this project", str(compiled / self.key / "CLAUDE.md")],
                   ["Compiled: all projects", str(compiled / "_GLOBAL" / "CLAUDE.md")]]
-        return {"size_gb": self._size_gb(), "files": files, "places": [{"name": n, "path": p if n == "Project folder" else _label(p, self.base)} for n, p in places if p],
+        return {"size_gb": self._size, "files": files, "places": [{"name": n, "path": p if n == "Project folder" else _label(p, self.base)} for n, p in places if p],
                 "git": (self.repo / ".git").exists(), "group": data.get("group") or ""}
 
     def _missing_preset(self) -> str:
@@ -388,6 +390,7 @@ class Session:
         except core.ConfigError:
             return ""                        # a broken value: the state below reports it
 
+    @core.read_memo()
     def state(self) -> dict:
         missing = self._missing_preset()
         with presets.fallback():
@@ -422,11 +425,20 @@ class Session:
                 "overrides": {} if self.defaults else self.overrides_state(),
                 "local": [] if self.defaults else self.local_changes(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
-                "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
+                "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values, tools=False),
                 "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
                 "home": self.home,
                 "manifest": {"path": manifest.PATH, "hash": manifest.file_hash(self.root)},
                 "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
+
+    def details(self) -> dict:
+        """The slow parts `state` leaves out, asked for after the page is drawn: the version of every outside tool (git calls)
+        and the size of the project folder (a walk)."""
+        try:
+            tools = {name: toolver.version(found) for name, found in extensions.load_manifests(self.root).items()}
+        except ext_errors():
+            tools = {}
+        return {"project": self.key, "tools": tools, "size_gb": None if self.defaults else self._size_gb()}
 
     # ----- defaults (sox configure --defaults) -----
 
@@ -503,7 +515,8 @@ class Session:
             raise ApiError(409, f"{path}: top level must be an object")
         return data
 
-    def options_state(self, values: dict | None = None) -> dict:
+    @core.read_memo()
+    def options_state(self, values: dict | None = None, tools: bool = True) -> dict:
         try:
             if self.defaults:                      # no project choice: every option shows its manifest default
                 values = {"extensions": ext_default_enabled(self.root), "profiles": options.default_profiles(self.root)}
@@ -516,7 +529,7 @@ class Session:
             rows = options.rows(lists, self.root)
             manifests = extensions.load_manifests(self.root)
             for row in rows:
-                if row["kind"] == "extension" and row["id"] in manifests:
+                if tools and row["kind"] == "extension" and row["id"] in manifests:
                     row["tool"] = toolver.version(manifests[row["id"]])
             if self.defaults:
                 rows = [self._default_row(r) for r in rows if r["kind"] != "pack"]
@@ -830,6 +843,7 @@ class Session:
             out.append({"project": key, "overrides": count, "available": folder is not None})
         return out
 
+    @core.read_memo()
     def _block(self, view: str) -> dict:
         """What the PRESET and PROJECT tabs show for the preset `view`."""
         with presets.fallback():
@@ -1215,6 +1229,7 @@ class Session:
         if bad:
             raise ApiError(422, "the choice changes an entry that is not editable", bad)
 
+    @core.read_memo()
     def preview(self, body: object) -> dict:
         """Sizes of the compiled result for a choice that is not saved. Errors are returned, not raised (the page shows them)."""
         with presets.fallback():
@@ -1355,6 +1370,16 @@ def _label(source: str, base: Path) -> str:
 
 # ---------- HTTP ----------
 
+def page(launch: Session) -> bytes:
+    """The page with the scope of its browser cache: the code version (a new shape of the state drops what was stored), the
+    SocratexAI root and mode the server runs for, and the project the page was opened in."""
+    code = hashlib.sha256()
+    for source in [*sorted(Path(__file__).resolve().parent.glob("*.py")), PAGE]:
+        code.update(source.read_bytes())
+    where = hashlib.sha256(f"{launch.base.resolve()}|{launch.defaults}|{launch.home}".encode()).hexdigest()
+    return (PAGE.read_bytes().replace(b"__SOX_CACHE__", f"{code.hexdigest()[:12]}:{where[:12]}".encode())
+            .replace(b"__SOX_PROJECT__", html.escape(launch.key).encode("utf-8")))
+
 class Guard:
     """Liveness of the page: when to stop the server."""
 
@@ -1471,10 +1496,13 @@ class _Handler(BaseHTTPRequestHandler):
             url = urlsplit(self.path)
             if url.path == "/":
                 self.server.guard.touch()
-                self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+                self._send(200, page(self.server.session), "text/html; charset=utf-8")
             elif url.path == "/api/state":
                 self.server.guard.touch()
                 self._json(200, self._session().state())
+            elif url.path == "/api/details":
+                self.server.guard.touch()
+                self._json(200, self._session().details())
             else:
                 raise ApiError(404, "not found")
         except ApiError as exc:
@@ -1557,6 +1585,16 @@ class _Handler(BaseHTTPRequestHandler):
             return json.loads(self.rfile.read(length) or b"{}")
         except ValueError as exc:
             raise ApiError(400, f"body is not valid JSON: {exc}") from exc
+
+
+def serve(session: Session, port: int = 0, **options: float) -> ConfigServer:
+    """The server on the asked port; without one on the usual port, else on a free one."""
+    if not port:
+        try:
+            return ConfigServer(session, USUAL_PORT, **options)
+        except OSError:
+            pass
+    return ConfigServer(session, port, **options)
 
 
 def open_browser(url: str) -> bool:

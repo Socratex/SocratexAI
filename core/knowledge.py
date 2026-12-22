@@ -72,6 +72,7 @@ def _quiet_project(path: Path) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+@core.memoized
 def project_entries(root: Path | None = None) -> list[dict]:
     """Every folder of local/projects as {key, dir, data, error}; data is the validated project.json or None."""
     found = []
@@ -89,6 +90,7 @@ def project_entries(root: Path | None = None) -> list[dict]:
     return found
 
 
+@core.memoized
 def project_key(project_root: Path | str | None, root: Path | None = None) -> str | None:
     """The key (folder name in local/projects) of a project repo folder.
 
@@ -251,6 +253,7 @@ def knowledge_dir(key: str, data: dict, repo: Path | None, root: Path | None) ->
     return target, mode, None
 
 
+@core.memoized
 def build_context(project: str | None = None, root: Path | None = None) -> dict:
     """The ordered read list, general to most important: {project, rows: [{layer, file, why, exists}], errors}.
 

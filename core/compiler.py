@@ -64,6 +64,7 @@ def compiled_dir(root: Path | None = None) -> Path:
     return _base(root) / "compiled"
 
 
+@core.memoized
 def _read(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8")
@@ -155,6 +156,7 @@ def check_rules(selection: set[str] | None, root: Path | None, items: list[dict]
         raise CompileError("rules: " + "; ".join(problems))
 
 
+@core.memoized
 def global_sources(root: Path | None = None, rules: set[str] | None = None) -> list[dict]:
     """[{file, source, why, text, ...}] for the machine-wide part, one item per rule; text is None for a missing file.
     Extension lines come last. `rules` selects rule ids (None: all)."""
@@ -220,6 +222,7 @@ def flow_settings_lines(project: str, root: Path | None = None) -> list[str]:
         raise CompileError(f"flow: {exc}") from exc
 
 
+@core.memoized
 def project_sources(project: str, root: Path | None = None, rules: set[str] | None = None,
                     actions: list[str] | None = None) -> tuple[str, list[dict]]:
     """(key, items) for the project part. Raises CompileError with the same wording as `sox context` on any error."""
@@ -321,6 +324,7 @@ def load_from_values(values: dict) -> dict:
     return {k: dict(section.get(k) or {}) for k in LOAD_KEYS}
 
 
+@core.memoized
 def builtin_levels(root: Path | None = None) -> dict:
     """The rule entries of defaults/configurator.json: {ids: {id: level}, when: {id: condition}, locked: [id], notes: []} that
     replace the plain default for single rules. `locked` ids have `editable: false`; `notes` collects ignored project choices."""
@@ -727,6 +731,7 @@ def compile_global(root: Path | None = None, force: bool = False, rules: set[str
 MODES = ("all", "include", "exclude")
 
 
+@core.memoized
 def config_values(project: str | None, root: Path | None = None) -> dict:
     """Merged config values (layers: defaults, local overrides, group, project, project-private) for a repo folder or a
     project key. A key without a folder gets the group layers and local/projects/<key>/config.json by hand."""
