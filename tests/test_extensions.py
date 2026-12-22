@@ -109,7 +109,7 @@ def test_shipped_extension_files_carry_no_default():
 
 def test_shipped_reference_packs_are_pinned_github_manifests():
     refs = extensions.load_manifests(REPO, kinds=("ref",))
-    assert len(refs) == 15 and {"superpowers", "ecc", "anthropic-skills", "awesome-claude-skills"} <= set(refs)
+    assert len(refs) == 16 and {"superpowers", "ecc", "anthropic-skills", "awesome-claude-skills"} <= set(refs)
     for m in refs.values():
         assert m["source"]["url"].startswith("https://github.com/") and len(m["source"]["commit"]) == 40
         assert name_default(m["name"]) is False and "install" not in m

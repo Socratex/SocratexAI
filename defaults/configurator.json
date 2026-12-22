@@ -2897,6 +2897,14 @@
       "description": "Garry Tan's skill stack. Roles. Review. Shipping workflow.",
       "default": false
     },
+    "extension.tstack": {
+      "kind": "extension",
+      "source": "modules/extensions/tstack.json",
+      "mode": "toggle",
+      "title": "tstack",
+      "description": "Theo's skill pack. Pull requests and agent workflows.",
+      "default": false
+    },
     "extension.headroom": {
       "kind": "extension",
       "source": "modules/extensions/headroom.json",
