@@ -218,11 +218,11 @@ details > table.loose { margin-left: var(--indent-sub); display: block; overflow
 const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, previewing: false,
             notice: null, saveResult: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false };
-const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "🚫 Not loaded." };
+const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "❌ Not loaded." };
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
 const tick = () => h("span", { class: "tick" }, "✓");   // the same small green check as the checkboxes
-const LEVEL_ICON = { "always": "✔️", "on-demand": "💤", "off": "🚫" };   // short face of a level; the name is in the tooltip
+const LEVEL_ICON = { "always": "✔️", "on-demand": "💤", "off": "❌" };   // short face of a level; the name is in the tooltip
 let previewTimer = 0;
 const OPEN = new Map();           // details key -> open; survives re-rendering
 const PALETTE = ["#2457d6", "#17803d", "#8a4fd6", "#c2650a", "#0e8a8a", "#c2306b", "#a38100"];
