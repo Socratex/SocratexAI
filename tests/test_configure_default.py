@@ -316,3 +316,15 @@ def test_a_stale_page_cannot_save_the_default_global_config(home):
     with pytest.raises(configurator.ApiError) as caught:
         configurator.Session(home, home).global_default({"global_load": {"ids": {"core.misc": "off"}}, "hash": "0" * 64})
     assert caught.value.status == 409 and manifest_text(home) == before
+
+
+def test_ship_defaults_rewrites_only_the_named_visual_switch(tmp_path):
+    import visual
+    real = Path(__file__).resolve().parents[1] / "defaults" / "visual.json"
+    (tmp_path / "defaults").mkdir()
+    (tmp_path / "defaults" / "visual.json").write_bytes(real.read_bytes())
+    before = {e["id"]: e["default"] for e in visual.inventory(tmp_path)}
+    assert visual.ship_defaults({"side_stack": not before["side_stack"]}, tmp_path) is True
+    after = {e["id"]: e["default"] for e in visual.inventory(tmp_path)}
+    assert after == {**before, "side_stack": not before["side_stack"]}
+    assert visual.ship_defaults({"side_stack": after["side_stack"]}, tmp_path) is False

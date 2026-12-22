@@ -1574,11 +1574,11 @@ async function switchProject(key) {
 // what a fresh install loads is the shipped default; Apply still writes this machine only
 async function saveDefaultGlobal() {
   if (!await confirmDialog("Save as the default global config?", h("div", {},
-    h("p", {}, "📦 The rule levels on the GLOBAL tab, unsaved changes included, become what a new SocratexAI install loads."),
-    h("p", {}, "📝 Writes defaults/configurator.json (backup first). Commit and push it to share."),
-    h("p", {}, "💻 Visual switches and installed packs have no shipped default. This machine's settings are not written.")), "Save default")) return;
+    h("p", {}, "📦 The rule levels on the GLOBAL tab, Visual switches, unsaved changes included, become what a new SocratexAI install gets."),
+    h("p", {}, "📝 Writes defaults/configurator.json and defaults/visual.json. Commit and push them to share."),
+    h("p", {}, "💻 Installed packs have no shipped default. This machine's settings are not written.")), "Save default")) return;
   await presetCall(async () => {
-    const r = await api("/api/global/default", { global_load: S.gload, hash: S.data.manifest.hash });
+    const r = await api("/api/global/default", { global_load: S.gload, visual: V.choice, hash: S.data.manifest.hash });
     const draft = S.gload, gloadDirty = S.gloadDirty, dirty = S.dirty;
     await refresh();
     S.gload = draft; S.gloadDirty = gloadDirty; S.dirty = dirty;                // what Apply would write is still pending

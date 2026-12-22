@@ -1022,11 +1022,15 @@ class Session:
 
     def global_default(self, body: object) -> dict:
         """Ship the GLOBAL tab, as sent, as what a fresh install loads: the levels of the machine-wide rules become manifest
-        defaults. The machine-wide file is never written. `left_out`: levels the manifest cannot ship."""
+        defaults and the Visual switches the inventory defaults. The machine-wide file is never written. `left_out`: levels
+        the manifest cannot ship."""
         if not self.home:
             raise ApiError(403, "the default global config can be changed only in a configurator opened in the SocratexAI project")
-        body = self._fields(body, "global_load", "hash")
+        body = self._fields(body, "global_load", "visual", "hash")
         self._unchanged({"preset": body.get("hash")}, presets.SOCRATEX, "preset")            # the manifest
+        switches = body.get("visual") or {}
+        if not isinstance(switches, dict):
+            raise ApiError(400, "visual must be an object")
         gload = self._read_payload({"rules": {}, "global_load": body.get("global_load") or {}})[3]
         known, entries, left_out = set(self._rule_entries()), {}, []
         for row in self._items({k: {} for k in compiler.LOAD_KEYS}, gload):
@@ -1038,8 +1042,13 @@ class Session:
                 left_out.append(f"{row['id']}: no entry in {manifest.PATH}")
             else:
                 entries[row["id"]] = {"default": row["level"]}
+        try:
+            shipped = bool(switches) and visual.ship_defaults(switches, self.root)
+        except visual.VisualError as exc:
+            raise ApiError(400, str(exc)) from exc
         changed, results = self._write_defaults(entries)
-        return {"changed": changed, "left_out": left_out, "repo_files": [manifest.PATH] if changed else [], "results": results,
+        files = ([manifest.PATH] if changed else []) + ([f"defaults/{visual.INVENTORY}"] if shipped else [])
+        return {"changed": changed + (["visual"] if shipped else []), "left_out": left_out, "repo_files": files, "results": results,
                 "downloads": []}
 
     def _write_defaults(self, entries: dict) -> tuple[list[str], list[dict]]:

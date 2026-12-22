@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -100,6 +101,23 @@ def inventory(root: Path | None = None) -> list[dict]:
 
 def toggleable(element: dict) -> bool:
     return element.get("toggle", True)
+
+
+def ship_defaults(values: dict[str, bool], root: Path | None = None) -> bool:
+    """Write the shipped `default` of the given switches into defaults/visual.json, keeping its layout; True when changed."""
+    base = Path(root) if root else ROOT
+    known = {e["id"] for e in inventory(base) if toggleable(e)}
+    if not set(values) <= known or not all(isinstance(v, bool) for v in values.values()):
+        raise VisualError("visual: expected {switch id: true|false}")
+    path = base / "defaults" / INVENTORY
+    text = old = path.read_bytes().decode("utf-8")
+    for name, value in values.items():
+        pattern = rf'("id":\s*"{re.escape(name)}",\s*"title".*?"default":\s*)(true|false)'   # "title" skips the ids named in depends
+        text = re.sub(pattern, lambda m: m.group(1) + ("true" if value else "false"), text, count=1, flags=re.S)
+    if text == old:
+        return False
+    path.write_bytes(text.encode("utf-8"))
+    return True
 
 
 def wanted(root: Path | None = None) -> dict[str, bool]:
