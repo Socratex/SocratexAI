@@ -161,8 +161,9 @@ def rows(state: dict, root: Path | None = None) -> list[dict]:
                     "enabled": hooks["values"].get(name, default) is not False if meta["switch"] else True,
                     "origin": "project" if name in hooks["set"] else "default", "category": "hook"})
     defaults_on = set(ext.default_enabled(root))
+    verdicts = ext.ledger_verdicts(root)
     for name, meta in ext.load_manifests(_base(root)).items():
-        out.append({"kind": "extension", "id": name, "title": name, "summary": meta["when_to_use"], "category": meta["category"],
+        out.append({"verdict": verdicts.get(meta.get("ledger"), ""), "kind": "extension", "id": name, "title": name, "summary": meta["when_to_use"], "category": meta["category"],
                     "status": meta["status"], "ext_kind": meta["kind"], "source": meta["source"].get("id") or meta["source"].get("url", ""),
                     "group": stem(name), "enabled": name in on["extensions"], "default": name in defaults_on,
                     "origin": _origin(state["extensions"], name), "control": "toggle", "context": meta["context_cost"]["level"], "context_note": meta["context_cost"]["note"]})

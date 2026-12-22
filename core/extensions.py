@@ -229,6 +229,15 @@ def _read_ledger(root: Path | str | None) -> tuple[dict, str]:
         raise ExtensionError(f"{path}: cannot read JSON: {exc}") from exc
 
 
+def ledger_verdicts(root: Path | str | None = None) -> dict:
+    """{ledger id: status} of the tool index (docs/IMPROVEMENTS.json); empty when it cannot be read."""
+    try:
+        data, _ = _read_ledger(root)
+    except ExtensionError:
+        return {}
+    return {item.get("id"): item.get("status", "") for item in data.get("items", [])}
+
+
 def _write_ledger(root: Path | str | None, data: dict, eol: str) -> None:
     text = json.dumps(data, indent=2, ensure_ascii=False).replace("\n", eol)
     ledger_path(root).write_text(text, encoding="utf-8", newline="")

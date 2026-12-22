@@ -148,7 +148,7 @@ tr[data-id] > td.name { max-width: 560px; }
 summary .title { min-width: var(--title-w); }
 summary .grow { flex: 0 0 0; }
 details details > summary .title { min-width: calc(var(--title-w) - var(--indent-sub) - var(--bar-sub)); }
-.tag.default { color: var(--muted); }
+.tag.ok { color: var(--ok); border-color: var(--ok); }
 .tag.custom { color: #fff; background: #8a4fd6; border-color: #8a4fd6; font-weight: 600; }
 .tag.warn { background: #fff3cd; color: #7a5b00; border-color: #e0c36a; }
 /* search and "only changed" */
@@ -530,7 +530,7 @@ function configBadge(what) {
   return h("span", { class: "tag custom", title: `🛠️ Custom.\n📋 ${what} by this project.\n📍 ${S.data.project.config_path}` }, "Custom");
 }
 function originBadge(r) {
-  if (!r.custom) return h("span", { class: "tag default", title: "✅ Default.\n📋 Works by SocratexAI rules." }, "Default");
+  if (!r.custom) return null;                          // the normal case carries no label
   const c = r.custom;
   const what = c.mode === "replace" ? `🔁 Replaces ${c.target}.` : c.mode === "append" ? `➕ Adds to ${c.target}.` : "➕ Has an added rule.";
   return h("span", { class: "tag custom", title: `🛠️ Custom.\n📋 Changed in this project.\n${what}\n📍 ${c.where}` }, "Custom");
@@ -798,10 +798,20 @@ function modeSelect(key, label) {
     ["default", "append", "replace"].map(m => h("button", { type: "button", class: "seg on-demand" + (d.mode === m ? " on" : ""), "aria-pressed": String(d.mode === m), title: tips[m],
       onclick: () => { d.mode = m; if (m === "default") d.enabled = new Set(list.base); O.result = null; renderOptions(); } }, m)));
 }
+// the owner's verdict on a tool, as the tool index (docs/IMPROVEMENTS.json) records it
+const VERDICTS = {
+  adopted: ["tag ok", "approved", "✅ Approved in the tool index."],
+  considering: ["tag warn", "considering", "🤔 Still being considered."],
+  rejected: ["tag req", "rejected", "⚠️ Rejected in the tool index.\n👎 Not recommended."],
+};
+function verdictTags(r) {
+  const v = VERDICTS[r.verdict];
+  return v ? [h("span", { class: v[0], title: v[2] }, v[1])] : [];
+}
 function optionTags(r) {
   const tips = [];
   const out = [];
-  if (r.status === "rejected") out.push(h("span", { class: "tag req", title: "⚠️ Rejected in the catalog.\n👎 Not recommended." }, "rejected"));
+  out.push(...verdictTags(r));
   if (r.kind === "hook") {
     out.push(h("span", { class: "tag", title: "⚡ Claude Code event this hook reacts to." }, r.event));
     if (!r.wired) out.push(h("span", { class: "tag", title: "⚠️ `sox install` does not add this hook.\n✍️ Add it by hand to use it." }, "not wired"));
@@ -837,8 +847,7 @@ function defaultOptionRow(r) {
   return h("tr", { class: (hard ? "locked " : "") + (on ? "" : "off"), "data-id": r.entry },
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id" + (r.kind === "hook" ? " mono" : ""), title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title))),
-    h("td", { class: "tok" }, on ? "on by default" : "off by default"),
-    h("td", { class: "badges" }, hard ? h("span", { class: "tag req", title: r.locked }, "owner only") : editFlag(r)));
+    h("td", { class: "badges" }, verdictTags(r), hard ? h("span", { class: "tag req", title: r.locked }, "owner only") : editFlag(r)));
 }
 function optionRow(r) {
   if (DEFAULTS()) return defaultOptionRow(r);
@@ -851,8 +860,8 @@ function optionRow(r) {
   return h("tr", { class: on ? "" : "off", "data-id": r.id, "data-changed": differsFromDefault(r, on) },
     h("td", { class: "check" }, box),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: "🧩 " + r.summary + (r.source ? "\n📍 " + r.source : "") }, r.title)), r.variants && r.variants.length ? variantPicker(r) : null),
-    h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Context cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
-      r.context && r.context !== "unknown" ? `context cost: ${r.context}` : ""),
+    h("td", { class: "tok", title: r.context && r.context !== "unknown" ? `💰 Cost: ${r.context}.\n📋 ${r.context_note || "No note."}\n📏 Estimate, not a measurement.` : "" },
+      r.context && r.context !== "unknown" ? `cost: ${r.context}` : ""),
     h("td", { class: "badges" }, optionTags(r)));
 }
 function packRow(r) {
