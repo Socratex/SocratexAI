@@ -261,7 +261,7 @@ function h(tag, attrs, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === false || v == null) continue;
     if (k === "class") el.className = v;
-    else if (k === "title" && typeof v === "string") el.title = (/^[\p{Extended_Pictographic}\u2B50-\u2BFF]/u.test(v) || !v ? v : "ℹ️ " + v).replace(/\.[ \t]+(?=\S)/g, ".\n");   // tooltips: a full stop breaks the line
+    else if (k === "title" && typeof v === "string") el.title = (/^[\p{Extended_Pictographic}\u2B50-\u2BFF]/u.test(v) || !v ? v : "ℹ️ " + v).replace(/([.)])[ \t]+(?=\S)/g, "$1\n");   // tooltips: a full stop or a closing parenthesis breaks the line
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (k in el && k !== "list") el[k] = v;
     else el.setAttribute(k, v === true ? "" : v);

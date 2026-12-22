@@ -34,7 +34,7 @@ Emoji is dropped only in machine text (code, JSON, logs) and where it would brea
    An enumeration (two or more items) goes one item per line inside its bullet (soft breaks), never as a comma list and never as separate bullets.
 2. No numbers that say nothing. Keep a number only when it changes a decision. Never ids, hashes, line numbers, item numbers, file paths.
 3. Plain language. A short everyday word, not a term. Not "heuristic" but "rule of thumb".
-4. Telegraphic but simple. Concrete facts only: subject, verb, thing. No filler phrases ("it should be noted that", "in order to", "therefore"), no linking words of argument, no hedging, no expanded sentences. A clarification or side note goes in parentheses, short.
+4. Telegraphic but simple. Concrete facts only: subject, verb, thing. No filler phrases ("it should be noted that", "in order to", "therefore"), no linking words of argument, no hedging, no expanded sentences. A clarification or side note goes in parentheses, short, and the closing parenthesis ends the line (the rest goes on the next line).
 
 <!-- rule: style.self-check -->
 ## 🔍 Self-check
