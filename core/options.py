@@ -21,6 +21,7 @@ import extensions as ext
 import hookswitch
 import installdata
 import manifest
+import packstate
 
 ROOT = Path(__file__).resolve().parents[1]
 LISTS = ("extensions", "profiles")
@@ -98,16 +99,6 @@ def packs(root: Path | None = None) -> dict[str, dict]:
     return found
 
 
-def _installed(root: Path | None, name: str, meta: dict) -> bool | None:
-    """True when an old-style skill link is present; otherwise None: since skills became actions of `sox`, an install links
-    nothing, so "not installed" cannot be told from "installed without a marker"."""
-    if not meta["skills"]:
-        return None
-    sys.path.insert(0, str(_base(root) / "core"))
-    import packskills
-    return True if packskills.installed(_base(root) / "packs" / name) else None
-
-
 def default_profiles(root: Path | None = None) -> list[str]:
     chosen = manifest.option_defaults("profile", root)
     return [n for n in sorted(profiles(root)) if chosen.get(n)]
@@ -168,8 +159,11 @@ def rows(state: dict, root: Path | None = None) -> list[dict]:
                     "group": stem(name), "enabled": name in on["extensions"], "default": name in defaults_on,
                     "origin": _origin(state["extensions"], name), "control": "toggle", "context": meta["context_cost"]["level"], "context_note": meta["context_cost"]["note"]})
     for name, meta in packs(root).items():
+        here = _base(root) / "packs" / name
+        state = packstate.state(here, root)
         out.append({"kind": "pack", "id": name, "title": name, "summary": meta["what"], "when": meta["when"], "source": "SocratexAI",
-                    "group": stem(name), "enabled": _installed(root, name, meta), "origin": "machine", "control": "install",
+                    "group": stem(name), "enabled": state in ("ready", "installed"), "state": state,
+                    "old_links": packstate.old_links(here), "origin": "machine", "control": "install",
                     "changes_config": meta["changes_config"], "installs": meta["installs"],
                     "can_install": meta["has_install"], "can_remove": meta["has_remove"], "category": "pack"})
     return _with_entries(out, root)

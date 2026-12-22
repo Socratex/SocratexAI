@@ -67,12 +67,11 @@ def _change(name: str, script: str, rest: list[str]) -> int:
 def main(argv: list[str]) -> int:
     cmd, rest = (argv[0], argv[1:]) if argv else ("", [])
     if cmd == "list":
-        import packskills
+        import packstate
 
         for path in sorted(PACKS.glob("*/pack.json")):
             meta = json.loads(path.read_text(encoding="utf-8"))
-            mark = "on " if meta.get("skills") and packskills.installed(path.parent) else "-  "
-            print(f"{mark}{meta['name']:<16} {meta['when']}")
+            print(f"{meta['name']:<16} {packstate.label(path.parent):<26} {meta['when']}")
         return 0
     if cmd in ("show", "install", "remove", "run") and not rest:
         print(USAGE, file=sys.stderr)

@@ -989,7 +989,7 @@ function kindSub(parent, icon, title, summary, rows, rowFn) {
   const drawn = rows.map(rowFn);
   return subBlock(parent + "/" + title, icon, title, summary, onOffCount(drawn), h("table", { class: "rows" }, h("tbody", {}, drawn)));
 }
-// how many drawn rows are switched on and off (a pack has no checkbox: installed counts as on)
+// how many drawn rows are switched on and off (a pack has no checkbox: installed or ready counts as on)
 function onOffCount(drawn) {
   const on = drawn.filter(tr => tr.dataset.on === "1" || tr.querySelector("td.check input")?.checked).length;
   return h("span", { class: "chip onoff", title: "🔢 Switched on and off here." }, tick(), ` ${on}  ❌ ${drawn.length - on}`);
@@ -1211,15 +1211,21 @@ function optionRow(r) {
       r.context && r.context !== "unknown" ? `cost: ${r.context}` : ""),
     h("td", { class: "badges" }, optionTags(r)));
 }
+const PACK_STATES = { ready: "ready, nothing to install", installed: "installed", "not-installed": "not installed", unsupported: "not for this system" };
 function packRow(r) {
-  const state = r.enabled === null ? "state unknown" : r.enabled ? "installed" : "not installed";
+  const state = (PACK_STATES[r.state] || "") + (r.old_links ? ", old links present" : "");
   const btn = (action, label, ok, why) => h("button", { type: "button", disabled: !ok || !!O.packBusy, title: ok ? "" : why,
     onclick: () => packAction(r, action) }, label);
-  return h("tr", { "data-key": "pack:" + r.id, "data-id": r.id, "data-on": r.enabled === true ? "1" : null, "data-changed": differsFromDefault(r, r.enabled === true) },
+  const install = () => btn("install", "Install…", r.can_install && r.state === "not-installed",
+    r.can_install ? `Nothing to install: ${state}.` : "This pack has no install script.");
+  const remove = () => btn("remove", "Remove…", r.can_remove && (r.state === "installed" || r.old_links),
+    r.can_remove ? `Nothing to remove: ${state}.` : "This pack has no remove script.");
+  const buttons = r.state === "ready" ? (r.old_links ? [remove()] : []) : [install(), remove()];
+  const installs = r.state !== "ready" && r.installs.length ? "Installs: " + r.installs.join("; ") : "";
+  return h("tr", { "data-key": "pack:" + r.id, "data-id": r.id, "data-on": r.enabled ? "1" : null, "data-changed": differsFromDefault(r, r.enabled) },
     h("td", { class: "check" }),
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: tip("📦 " + r.summary, r.covers, [r.source ? "📍 " + r.source : "", r.installs.length ? "Installs: " + r.installs.join("; ") : ""].filter(Boolean).join("\n")) }, optionName(r)))),
-    h("td", { class: "tok" }, btn("install", "Install…", r.can_install, "This pack has no install script."),
-      btn("remove", "Remove…", r.can_remove, "This pack has no remove script.")),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: tip("📦 " + r.summary, r.covers, [r.source ? "📍 " + r.source : "", installs].filter(Boolean).join("\n")) }, optionName(r)))),
+    h("td", { class: "tok" }, buttons),
     h("td", { class: "badges" }, optionTags(r), h("span", { class: "tag" }, state)));
 }
 async function packAction(r, action) {

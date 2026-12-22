@@ -699,6 +699,10 @@
       "what": "`sox pack list|show|install|remove|run`: optional packs under packs/<name>/ (zero lines in the always-loaded core)."
     },
     {
+      "path": "core/packstate.py",
+      "what": "Real state of an optional pack on this machine (ready, installed, not installed, not for this system), from files and links only."
+    },
+    {
       "path": "core/packskills.py",
       "what": "Shared install/remove for packs that only link skills into ~/.claude/skills (pack.json key `skills`)."
     },
