@@ -25,9 +25,9 @@ def test_first_matching_entry_wins_and_layer_narrows():
     data = features.load(ROOT)
     assert features.feature_of("code-style.comments", "preference", data) == "code.style"
     assert features.feature_of("anything", "project-repo", data) == "project.repo-files"
-    assert features.feature_of("omega.code-modern-file-organization", "group", data) == "code.stacks"
-    assert features.feature_of("omega.group-members", "group", data) == "business.groups"
-    assert features.feature_of("no-such-group.rule", "group", data) == "other.unsorted"
+    assert features.feature_of("acme.code-modern-file-organization", "group", data) == "code.stacks"
+    assert features.feature_of("acme.group-members", "group", data) == "business.groups"
+    assert features.feature_of("no-such-group.rule", "preference", data) == "other.unsorted"
 
 
 def test_actions_profiles_packs_and_extensions_have_their_own_matching():

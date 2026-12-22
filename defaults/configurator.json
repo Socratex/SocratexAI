@@ -902,11 +902,13 @@
         "to": "code.tests"
       },
       {
-        "id": "omega.code-*",
+        "id": "*.code-*",
+        "layer": "group",
         "to": "code.stacks"
       },
       {
-        "id": "omega.inspections-*",
+        "id": "*.inspections-*",
+        "layer": "group",
         "to": "code.stacks"
       },
       {
@@ -982,7 +984,8 @@
         "to": "workflow.git"
       },
       {
-        "id": "omega.group-git",
+        "id": "*.group-git",
+        "layer": "group",
         "to": "workflow.git"
       },
       {
@@ -1058,11 +1061,11 @@
         "to": "tools.use"
       },
       {
-        "id": "omega.*",
+        "id": "plan-com.*",
         "to": "business.groups"
       },
       {
-        "id": "plan-com.*",
+        "layer": "group",
         "to": "business.groups"
       },
       {

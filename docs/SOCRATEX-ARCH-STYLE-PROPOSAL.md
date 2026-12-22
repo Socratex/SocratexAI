@@ -182,7 +182,7 @@ Tool legend: PHPStan = custom rule or extension, Deptrac / PHPArkitect / Pest ar
 - `sox` validation and a runner that generates Deptrac / PHPArkitect / PHPStan / ast-grep configs from the enabled modules (section 3 table is the input list).
 
 ## Language-neutral by design (owner, 2026-12-14)
-- SocratexAI is not built for PHP. PHP is one implementation, delivered as a language preset. Next: C# with Unity (RiftboundVanguard), then others as projects appear.
+- SocratexAI is not built for PHP. PHP is one implementation, delivered as a language preset. Next: C# with Unity, then others as projects appear.
 - Split: rule documents and module ids stay language-neutral. A preset `modules/standards/presets/<lang>.json` holds what is language-specific: role words, framework suffixes, starter data exceptions, analyser tools, source extensions.
 - Project selects it with `code_standard.preset` (`"php"`). Done: `presets/php.json`, validation in `core/standards.py`, schema key.
 - SOCRATEX-NAMING.md is now language-independent: universal extra roles in the registry (`naming.extra_roles`), framework suffixes, data exceptions and PHP-only roles in `presets/php.json`. Done.
@@ -223,7 +223,7 @@ Principle (owner): write code the way the owner writes it, then adjust it to wha
 - New preset `modules/standards/presets/csharp-unity.json`, runner `standards_dotnet.py`. The pipeline entry is now neutral (`core/standards_pipeline.py`): the preset names its runner, no preset means an error (no hidden PHP default); `sox standards check --all` needs `--preset`.
 - Checks that run today (all ast-grep, C# rules): engine namespace inside a pure library (`using UnityEngine|UnityEditor`; pure libraries = directories with a `.csproj` outside `Unity/`), bare role word or stand-in prefix as a class name (rule generated from the registry word lists), weak method names (warning), direct `DateTime.Now|UtcNow` outside `*Clock.cs`. Tests: `dotnet test <solution>`. Fixer: the project's `dotnet format` on given files.
 - Not available yet: our own style step (dotnet format reads only the editorconfig inside the project tree), assembly reference direction (stays in the project's NetArchTest tests), types and analyzers (a build writes bin/obj into the project), rename.
-- Tried read-only on Riftbound Vanguard (`check --all --preset csharp-unity`): 83 findings: 0 engine namespaces in the pure library, 61 direct-time (mostly Unity adapters and tests), 21 weak method names (mostly `Apply`/`Run`), 1 bare role word (a nested class named `Reader`). Nothing was changed in that project.
+- Tried read-only on the Unity game project (`check --all --preset csharp-unity`): 83 findings: 0 engine namespaces in the pure library, 61 direct-time (mostly Unity adapters and tests), 21 weak method names (mostly `Apply`/`Run`), 1 bare role word (a nested class named `Reader`). Nothing was changed in that project.
 - Leaks from PHP found and fixed: `.php` in an architecture example, the `app/` root in the layout tree, "namespace equals path" (now also package or module), the hidden `php` default of `--all`, `--no-phpstan` flag name (now `--no-types`, old name kept), the layer model assuming folders (new note: layers may be build units), a silent ast-grep failure on an invalid rule file (now reported as a finding).
 
 ## C# + Unity preset, step 2 (2026-12-14)
@@ -231,24 +231,24 @@ Owner decisions: borrowed and configured beats invented; assembly direction chec
 - Spike result: an existing analyzer (BannedApiAnalyzers, rule RS0030) can be injected from outside with zero project edits: `dotnet build -p:DirectoryBuildPropsPath=<our props> -p:DirectoryBuildTargetsPath=...`; our props import the project's own `Directory.Build.props` first, add the analyzer package and a generated `BannedSymbols.txt`. Build output is redirected to `state/standards/<project>/build/` (obj, bin, project extensions). So no own Roslyn code is needed for the time rule; the own-tool question stays open only for rules no analyzer covers.
 - Implemented: step `types` (`sox standards check --build`, on request only), `direct-time` ast-grep step narrowed to pure libraries. The build step downloads the analyzer package on first use (NuGet cache) and builds only non-test pure projects; test projects fail with a shared redirected obj directory (not solved).
 - Gotchas found: output paths must be absolute (a relative one lands inside the project and gets compiled, I created and then removed two such stray `state/` dirs in the project, git-ignored); the project's own stale `obj/` must be excluded from compilation; test projects that reference the library break with one shared obj dir.
-- Verified on Riftbound Vanguard (read-only): the pure library has 0 banned-time symbols; project status unchanged.
+- Verified on the Unity game project (read-only): the pure library has 0 banned-time symbols; project status unchanged.
 - Still open: our own style step for C# (editorconfig cannot be injected the same way; check whether `dotnet format` honours global properties), assembly reference checker from `.csproj`/`.asmdef`, whether to write own Roslyn rules for bare role words and weak method names (today ast-grep).
 
 ## C# + Unity preset, step 3 (2026-12-14)
 - Checker `assembly-direction` (files only, no build): a `.csproj` outside the engine folder must not reference engine projects or `UnityEngine`/`UnityEditor`; an `.asmdef` must not reference an editor-only asmdef from a runtime one, nor an engine asmdef from a `noEngineReferences` one. GUID references are resolved through the `.meta` files. It complements the project's own NetArchTest test (owner: both).
-- Riftbound Vanguard (read-only): 0 findings, consistent with its own architecture test. Unit tests cover both directions on temp projects.
+- the Unity game project (read-only): 0 findings, consistent with its own architecture test. Unit tests cover both directions on temp projects.
 - Still open: our own style step for C#, own Roslyn rules only where no analyzer covers a rule, build of test projects in the `--build` step.
 
 ## Formatting module (2026-12-14)
 - Correction: SocratexCodeStyle was already language-independent; what I called "our own style step" was a formatter, and our rules said nothing about formatting. The owner then stated formatting goals: explicit and deterministic, smallest possible diff, easy for AI to read.
 - Owner decisions: explicit local types always; multi-line lists one element per line (no width filling); expression-bodied members allowed for one-liners, braces always on control flow.
 - New module `style.formatting` (language-neutral section "Formatting" in SOCRATEX-CODE-STYLE.md). PHP preset now maps it to PHP-CS-Fixer rules (trailing commas in multiline lists, fully multiline arguments, single-space operators, no padding, braces, sorted imports); tried on a temp file. C# preset: ast-grep checks `explicit-types` (no `var`) and `braces`; one-element-per-line and trailing commas have no C# tool yet.
-- Riftbound Vanguard (read-only) does not follow these two rules today: about 590 `var` declarations and about 1900 control-flow bodies without braces in the pure library. Expect noise; a project can switch the module off with `except: [formatting]` or disable the steps.
+- the Unity game project (read-only) does not follow these two rules today: about 590 `var` declarations and about 1900 control-flow bodies without braces in the pure library. Expect noise; a project can switch the module off with `except: [formatting]` or disable the steps.
 - C# fixer spike: an injected global analyzer config is read by `dotnet format`, but `dotnet format style` applied no fix and crashed on a full run ("Changing document properties is not supported"). Open; checkers cover it meanwhile.
 
 ## C# fixer (2026-12-14)
 - Finding: `dotnet format` takes style options only from an `.editorconfig` inside the tree; an injected global analyzer config is read but its fixes are not applied. So no injection like for the analyzer build.
 - Built: our step `socratex-style` works on a mirror copy: the solution's projects (outside the engine folder) are copied to `state/standards/<project>/mirror` without any `.editorconfig`, our generated one (preset `style_editorconfig`) is added at the root, `dotnet format whitespace` and `style` (IDE0007, IDE0008, IDE0011) run on the given files, and only changed files are copied back. Then the project's own `dotnet format` runs (ours first, then the project's). The project tree is only written when a file really changed.
-- Tried on a scratch copy of Riftbound Core (not on the real project): a file got explicit types, braces on every body and sorted usings; about 42 seconds, so it is an on-demand or pre-commit-on-few-files step, not a per-keystroke one.
+- Tried on a scratch copy of the game core (not on the real project): a file got explicit types, braces on every body and sorted usings; about 42 seconds, so it is an on-demand or pre-commit-on-few-files step, not a per-keystroke one.
 - Limits: projects without a solution file (engine-generated csproj) are skipped; the one-element-per-line and trailing-comma rules still have no C# tool. `--preset NAME` now works on every `sox standards` action when the project's config names none.
 

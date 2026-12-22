@@ -31,7 +31,7 @@ Source of truth: `defaults/ROUTING.json` (mirrored by `claude/agents/*.md` and `
 - A subagent starts with a clean context: give it the goal, paths, acceptance criteria and result format. Independent parts run in parallel; dependent ones in order.
 - A delegate ends its report with one status: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED. BLOCKED or NEEDS_CONTEXT is the evidence that triggers escalation or a better brief; the parent never retries it unchanged.
 - Queue escalation (called bridge in some projects): a standard run that reports blocked with escalate=true is retried once on high; a second failure goes to the owner.
-- Queue bridge notification: start a queue bridge (Codex or any detached runner) as a plain command with `run_in_background` and NO `&` or subshell. The completion notice fires only when that background task itself exits; a detached bridge ends the task at once and nobody learns when the work finishes (owner complaint, Riftbound Vanguard, 2026-12-07). Then read the task's result file, not the whole log.
+- Queue bridge notification: start a queue bridge (Codex or any detached runner) as a plain command with `run_in_background` and NO `&` or subshell. The completion notice fires only when that background task itself exits; a detached bridge ends the task at once and nobody learns when the work finishes (owner complaint, the Unity game project, 2026-12-07). Then read the task's result file, not the whole log.
 - Deterministic scripts and the current agent come before delegation for tiny or mechanical work.
 - Effort per task type: `defaults/ROUTING.json` `effort_by_task_type`.
 

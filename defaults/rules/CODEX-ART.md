@@ -9,7 +9,7 @@ updated: 2026-12-06
 
 Applies to every project profile where the second agent is enabled (`codex.enabled`, see `sox config show`) and a task produces or processes graphics (sprites, parallax layers, textures, decoration sets). It narrows the "2D and 3D art judged by look" line of `defaults/rules/ROUTING.md` (load balancing): that line is a default, this document is how to apply it. The owner never buys API access: subscriptions and free local tools only.
 
-## 🧪 Why (incident, Riftbound Vanguard, 2026-12-05 to 2026-12-06)
+## 🧪 Why (incident, the Unity game project, 2026-12-05 to 2026-12-06)
 What was done:
 - Codex generated images itself (pilot v1 to v5, parallax hills) on a high tier; v4 and v5 ended `blocked` with striped hills and bad seams; failed attempts still used limit.
 - Large briefs on the expensive tier (`escalated`): one grass-band task ran about 40 minutes, then the limit was at 100% for hours and the next small task was blocked.
@@ -41,7 +41,7 @@ If not done after about 15 minutes of work: stop, leave nothing half-done, repor
 Report in at most 8 bullets: what changed, tests added, what could not be verified.
 ```
 
-## 🧩 Lessons from the terrain-only pilot (Riftbound Vanguard, 2026-12-07)
+## 🧩 Lessons from the terrain-only pilot (the Unity game project, 2026-12-07)
 - An image model redraws the whole picture: "keep every pixel outside the band identical" cannot be promised by generation. Cut a crop around the area (context on both sides), let the model repaint only the band at 1:1 scale, and paste the band back with a script and a soft mask. Pixels outside the band are then identical by construction.
 - Give the alpha rule only for the repainted area. A rule like "fully opaque below the edge" over the whole image contradicts "outside unchanged" when the source has soft or translucent pixels, and the task ends BLOCKED (H-20261207-004).
 - Tileable strips: shift the image by half its width with wrap-around so the tile join sits in the middle, repaint the join there, shift back. One generation fixes both ends together and the ends match each other.
@@ -50,4 +50,4 @@ Report in at most 8 bullets: what changed, tests added, what could not be verifi
 
 ## 🔗 Related
 - `defaults/rules/ROUTING.md` (tiers, load balancing, feedback loop), `defaults/rules/MEASUREMENTS.md` (report numbers with their source).
-- Project docs of the incident: `docs/research/DETERMINISTIC-ASSET-PIPELINE-RESEARCH.md`, `docs/research/BIOME-LAYER-ARCHITECTURE-RESEARCH.md`, `docs/specs/BIOME-LAYER-ROLES-F3-SPEC.md` in Riftbound Vanguard.
+- Project docs of the incident: `docs/research/DETERMINISTIC-ASSET-PIPELINE-RESEARCH.md`, `docs/research/BIOME-LAYER-ARCHITECTURE-RESEARCH.md`, `docs/specs/BIOME-LAYER-ROLES-F3-SPEC.md` in the Unity game project.

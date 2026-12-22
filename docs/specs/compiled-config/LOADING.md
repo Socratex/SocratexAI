@@ -38,7 +38,7 @@ Koszt wdrożenia (mały): komenda `sox compile --project` (albo hook SessionStar
 
 Ryzyka:
 - Dowiązanie wymaga, by `compiled/` istniało na tej maszynie. Zwykły plik (kopia) tego nie wymaga, ale się starzeje; dowiązanie nigdy.
-- Projekty bez katalogu `.git` (np. Riftbound Vanguard) nie mają `.git/info/exclude`; tam trzeba innego ukrycia albo zgody na wpis w `.gitignore`.
+- Projekty bez katalogu `.git` (np. gra w Unity) nie mają `.git/info/exclude`; tam trzeba innego ukrycia albo zgody na wpis w `.gitignore`.
 - Pliki `CLAUDE.local.md` istniejące już w projektach nie mogą zostać nadpisane (kompilator sprawdza własny znacznik albo dowiązanie).
 - Test w `claude -p` plus weryfikacja w aplikacji desktopowej (patrz niżej, D1).
 

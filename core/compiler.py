@@ -907,8 +907,6 @@ EXAMPLES = [
     ("Mule", "also 4 plan-com rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _PLAN_COM_CORE + _STYLE_CORE}),
     ("Stork", "project knowledge only", {"mode": "include", "groups": ["project"], "ids": []}),
     ("Stork", "project knowledge and deviations, 3 code-style rules", {"mode": "include", "groups": ["project", "deviations"], "ids": _STYLE_CORE}),
-    ("Riftbound Vanguard", "3 code-style rules", {"mode": "include", "groups": [], "ids": _STYLE_CORE}),
-    ("Riftbound Vanguard", "everything except the commits group", {"mode": "exclude", "groups": ["commits"], "ids": []}),
 ]
 
 
