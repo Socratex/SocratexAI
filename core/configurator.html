@@ -190,6 +190,8 @@ button.toolicon { cursor: pointer; }
 .notes-cell { white-space: nowrap; text-align: left; }
 .rowbtn { display: inline-block; width: 30px; padding: 2px 0; margin-left: 4px; font-size: 13px; line-height: 1.3; text-align: center; filter: grayscale(1); opacity: .7; }
 .rowbtn.blank { border: 1px solid transparent; }
+.rowbtn:not(.has) { visibility: hidden; }                              /* shown on the active row only; a written note always shows */
+tr:hover .rowbtn, tr:focus-within .rowbtn { visibility: visible; }
 .rowbtn:hover:not(:disabled), .rowbtn:focus-visible { filter: none; opacity: 1; }
 .rowbtn.comment.has { filter: none; opacity: 1; background: #ffe9a8; border-color: #c99a00; }
 .info-mark { cursor: help; }
@@ -1114,10 +1116,10 @@ function rowButtons(main) {
       const info = notes.get(key), kind = key.split(":")[0];
       place(h("td", { class: "notes-cell" },
         info ? h("span", { class: "info-mark", tabIndex: 0, title: "ℹ️ " + info.join("\n") }, "ℹ️") : null,
-        FILE_KINDS.includes(kind) ? h("button", { type: "button", class: "rowbtn", disabled: !!S.finished, "aria-label": "Open file of " + key,
-          title: "📂 Open the file.", onclick: () => openRowFile(key) }, "📂") : h("span", { class: "rowbtn blank" }),
         DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : ""), disabled: !!S.finished, "aria-label": "Comment on " + key,
-          title: mine[key] ? "📝 " + mine[key].text : "📝 Add a comment.\n🤖 A request for the AI.", onclick: () => commentDialog(key, rowLabel(row)) }, "📝")));
+          title: mine[key] ? "📝 " + mine[key].text : "📝 Add a comment.\n🤖 A request for the AI.", onclick: () => commentDialog(key, rowLabel(row)) }, "📝"),
+        FILE_KINDS.includes(kind) ? h("button", { type: "button", class: "rowbtn", disabled: !!S.finished, "aria-label": "Open file of " + key,
+          title: "📂 Open the file.", onclick: () => openRowFile(key) }, "📂") : h("span", { class: "rowbtn blank" })));
     }
   }
   for (const d of main.querySelectorAll("details")) {
