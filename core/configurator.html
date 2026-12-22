@@ -53,6 +53,7 @@ main { max-width: 1100px; margin: 8px auto 90px; padding: 0 8px; }
 .field label { font-weight: 600; }
 .field p { margin: 4px 0 8px; color: var(--muted); }
 select { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+h2.scope { font-size: 12px; letter-spacing: .08em; color: var(--muted); margin: 14px 0 8px; padding: 0 2px 4px; border-bottom: 1px solid var(--line); }
 details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; }
 details.sec { --sec: var(--line); border-color: var(--sec); border-width: 1px 1px 1px 5px; }
 /* level 2: sub-category */
@@ -1184,6 +1185,11 @@ function decorate() {
     d.classList.toggle("filtered", on && !has);
     if (on && has) d.open = true;
   }
+  for (const head of main.querySelectorAll("h2.scope")) {
+    let any = false;
+    for (let d = head.nextElementSibling; d && !d.matches("h2.scope"); d = d.nextElementSibling) any = any || !d.classList.contains("filtered");
+    head.classList.toggle("filtered", !any);
+  }
   document.getElementById("no-match").hidden = !on || shown > 0;
 }
 function setFilter(text, onlyChanged) {
@@ -1210,14 +1216,22 @@ function render() {
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
-  const sections = tops => tops.map(top => featureSection(top, partOf)).filter(Boolean);
-  const last = DEFAULTS() ? [] : S.data.features.filter(t => t.id === "project");     // the project's own things sit at the bottom
-  const secs = sections(S.data.features.filter(t => !last.includes(t)));
-  if (!DEFAULTS()) {
-    const own = sections(last);
-    if (own.length) own[0].append(storageBlock(), localBlock());
-    secs.push(visualSection(), ...own, infoSection());
-  }      // project-only UI (machine-wide visual switches, project facts) is hidden in defaults mode
+  // two plain dividers (not foldable): a section sits with the scope most of its rules have; no rules means machine-wide
+  const own = t => {
+    const rules = t.children.flatMap(c => partOf(c.id).rules);
+    return t.id === "project" || rules.filter(r => r.scope === "project").length * 2 > rules.length;
+  };
+  const sections = mine => S.data.features.filter(t => own(t) === mine).map(t => [t.id, featureSection(t, partOf)]).filter(([, s]) => s);
+  const global = sections(false).map(([, s]) => s), local = sections(true);
+  const last = local.find(([id]) => id === "project");               // the project's own things close the list
+  const ownSecs = [...local.filter(x => x !== last), ...(last ? [last] : [])].map(([, s]) => s);
+  if (!DEFAULTS()) {                                                   // project-only UI is hidden in defaults mode
+    if (last) last[1].append(storageBlock(), localBlock());
+    global.push(visualSection());
+    ownSecs.push(infoSection());
+  }
+  const group = (title, secs) => secs.length ? [h("h2", { class: "scope" }, title), ...secs] : [];
+  const secs = [...group("GLOBAL", global), ...group(DEFAULTS() ? "PROJECT" : `PROJECT (${S.data.project.key})`, ownSecs)];
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();

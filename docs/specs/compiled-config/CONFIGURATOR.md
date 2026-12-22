@@ -61,7 +61,7 @@ Osobna sekcja „Visual (machine-wide)” (przełączniki wizualnych pluginów C
 
 ## Feature tree
 
-The page groups rules by what they do (communication, thinking, code, workflow, agents, memory, safety, tools, business, project), not by where they live. The grouping is data: the `tree` of `defaults/configurator.json` (`core/features.py` validates and resolves it). A row goes to the first `map` entry whose `id` glob (and optional `layer`) matches; no match means the `other` branch, and `tests/test_features.py` fails when a rule shipped in the repo is unsorted. Machine-wide rules carry a "global" badge instead of living in their own section. A branch's load level is written per rule id, each scope in its own config layer.
+The page groups rules by what they do (communication, thinking, code, workflow, agents, memory, safety, tools, business, project), not by where they live. The grouping is data: the `tree` of `defaults/configurator.json` (`core/features.py` validates and resolves it). A row goes to the first `map` entry whose `id` glob (and optional `layer`) matches; no match means the `other` branch, and `tests/test_features.py` fails when a rule shipped in the repo is unsorted. The sections are listed under two plain dividers (not foldable), GLOBAL and PROJECT (name): a section is under PROJECT when most of its rules are project rules. A machine-wide rule also carries a "global" badge. A branch's load level is written per rule id, each scope in its own config layer.
 
 ## Options section
 
