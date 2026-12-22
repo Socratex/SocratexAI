@@ -992,8 +992,8 @@
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "✍️ Four hard rules (check before sending)",
-      "description": "1. One thought per line. Two thoughts = two lines. A bullet may hold several thoughts, each on its own line inside the same bullet (line break, not a sub-bullet). End...",
-      "tooltip": "📜 1. One thought per line. Two thoughts = two lines. A bullet may hold several thoughts, each on its own line inside the same bullet (line break, not a sub-bullet). End..."
+      "description": "One thought per line. No empty numbers. Plain words. Telegraphic but simple.",
+      "tooltip": "📜 Four rules for every reply:\n1️⃣ One thought per line\n2️⃣ No numbers that change nothing\n3️⃣ Plain, everyday words\n4️⃣ Telegraphic: facts only, no filler"
     },
     "style.self-check": {
       "kind": "rule",
