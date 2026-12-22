@@ -189,6 +189,7 @@ def _with_entries(rows: list[dict], root: Path | None) -> list[dict]:
         ident = manifest.entry_id(row["kind"], row["id"])
         own = texts.get(ident, {})
         row["title"], row["summary"] = own.get("title", row["title"]), own.get("description", row["summary"])
+        row["covers"] = own.get("covers", [])
         if entries.get(ident, {}).get("editable") is False and row.get("control") != "locked":
             row["editable"] = False
     return rows

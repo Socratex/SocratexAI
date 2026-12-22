@@ -190,6 +190,7 @@ class Session:
             row["title"] = own.get("title", auto["title"])
         row["summary"] = own.get("description", auto["description"])
         row["tooltip"] = own.get("tooltip", auto["tooltip"])
+        row["covers"] = own.get("covers") or manifest.derive_covers(item["text"] or "")
 
     def _rule_entries(self) -> list[str]:
         try:
@@ -216,7 +217,7 @@ class Session:
             line = lines[1] if len(lines) > 1 else ""
             learned = rownotes.learnings(self.base / entry["file"])
             notes = [f"📚 {len(learned)} logged corrections.", *("• " + _short(t) for t in learned[-3:])] if learned else []
-            rows.append({"notes": notes, "id": ident, "title": texts.get(ident, {}).get("title", ""), "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
+            rows.append({"notes": notes, "id": ident, "title": texts.get(ident, {}).get("title", ""), "covers": texts.get(ident, {}).get("covers", []), "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
                          "trigger": entry["trigger"], "editable": entry["editable"], "chars": len(line) + 1 if line else 0,
                          "tokens": compiler.tokens(len(line) + 1) if line else 0,
                          "feature": features.feature_of(ident, "", tree, "action")})
@@ -705,6 +706,8 @@ class Session:
             out = {"error": None, "settings": flowcfg.settings(values, self.root), "master": flowcfg.master_on(values, self.root),
                    "files": base["files"] if self.defaults else flowcfg.load_policy(self.data_dir, self.root, values),
                    "channels": [] if self.defaults else flowcfg.load_channels(self.data_dir), **self._flow_lists(base)}
+            out["about"] = {i[len(manifest.FLOW_PREFIX):]: {"description": e.get("description", ""), "covers": e.get("covers", [])}
+                            for i, e in manifest.light(self.root).items() if e.get("kind") == "flow-setting"}
             if self.defaults:
                 out["entries"] = self._flow_entries()
             else:

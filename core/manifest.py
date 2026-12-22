@@ -42,6 +42,7 @@ FLOW_SEEDS = {
 }
 LEVELS = ("always", "on-demand", "off")
 TEXT_KEYS = ("title", "description", "tooltip")     # hand-edited text of an entry (UCE style); `sync` only fills missing ones
+SHOWN_KEYS = TEXT_KEYS + ("covers",)                # what the page reads; `covers` is the hand-written list of the hover
 EDITED_KEYS = ("default", "editable")          # the only fields `configure --defaults` may write
 PRIVATE_PREFIX = "local/"                      # owner-private sources are not tracked, so they never get an entry
 
@@ -260,10 +261,20 @@ def flow_locked(root: Path | None = None) -> set[str]:
 
 def option_texts(root: Path | None = None) -> dict[str, dict]:
     """{entry id: {title, description}} of the option and pack entries (what the page shows)."""
-    return {i: {k: e[k] for k in TEXT_KEYS if k in e} for i, e in light(root).items() if e.get("kind") in OPTION_KINDS + ("pack",)}
+    return {i: {k: e[k] for k in SHOWN_KEYS if k in e} for i, e in light(root).items() if e.get("kind") in OPTION_KINDS + ("pack",)}
 
 
 # ---------- sync ----------
+
+def derive_covers(text: str) -> list[str]:
+    """Hover list of a row without an entry (owner-private source): its sub-headings, else its bullets, else its lines; at most 12."""
+    lines = [line.strip() for line in text.splitlines()]
+    found = [line.lstrip("#").strip() for line in lines if line.startswith("## ")]
+    found = found or [line[2:] for line in lines if line.startswith("- ")]
+    found = found or [line for line in lines if line and not line.startswith(("#", "---", "<!--", "{", "}"))]
+    short = [" ".join(line.replace("**", "").replace("`", "").split()[:12]) for line in found]
+    return [line for line in short if line][:12]
+
 
 def derive_summary(text: str) -> str:
     """The frontmatter description, else the first content line (heading and markdown marks dropped), at most 170 chars;
@@ -344,7 +355,7 @@ def texts(root: Path | None = None) -> dict[str, dict]:
     """{id: {title, description, tooltip}} of the rule entries that carry text (what the page shows)."""
     if not exists(root):
         return {}
-    return {i: {k: e[k] for k in TEXT_KEYS if k in e} for i, e in load(root, check_sources=False)["entries"].items()
+    return {i: {k: e[k] for k in SHOWN_KEYS if k in e} for i, e in load(root, check_sources=False)["entries"].items()
             if e["kind"] == "rule"}
 
 

@@ -39,6 +39,7 @@
           "description": {"type": "string"},
           "tooltip": {"type": "string"},
           "summary": {"type": "string"},
+          "covers": {"type": "array", "items": {"type": "string"}},
           "aliases": {"type": "object", "additionalProperties": false,
                       "properties": {"en": {"type": "array", "items": {"type": "string"}}, "pl": {"type": "array", "items": {"type": "string"}}}},
           "synonyms": {"type": "array", "items": {"type": "string"}},

@@ -262,3 +262,13 @@ def test_every_name_of_the_page_starts_with_one_emoji():
         if not PREFIXED.match(f"{node.get('icon', '')} {node['title']}"):
             bad.append(node["id"])
     assert bad == []
+
+
+def test_every_hover_has_a_blank_line_and_a_list_of_what_is_inside():
+    data = json.loads((REPO / manifest.PATH).read_text(encoding="utf-8"))
+    visual = json.loads((REPO / "defaults" / "visual.json").read_text(encoding="utf-8"))
+    lists = {i: e.get("covers", []) for i, e in data["entries"].items()}
+    lists.update({"visual." + e["id"]: e.get("covers", []) for e in visual["elements"]})
+    assert [i for i, items in lists.items() if not items or any(not x.strip() or "\n" in x or len(x.split()) > 12 for x in items)] == []
+    page = (REPO / "core" / "configurator.html").read_text(encoding="utf-8")
+    assert 'filter(Boolean).join("\\n\\n")' in page

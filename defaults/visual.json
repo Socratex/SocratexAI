@@ -5,6 +5,7 @@
     {
       "id": "lot_map",
       "title": "🗺️ Work map (lot-map)",
+      "covers": ["Tool calls, agents and hooks", "Sits above Flow"],
       "kind": "plugin",
       "plugin_id": "lot-map@sox-local",
       "settings_key": "enabledPlugins[\"lot-map@sox-local\"]; pluginConfigs[\"lot-map@sox-local\"]",
@@ -17,6 +18,7 @@
     {
       "id": "flow_panel",
       "title": "📊 Flow with dots (flow-panel)",
+      "covers": ["Work moving between you and agents", "Five-hour limit"],
       "kind": "mod",
       "mod_dir": "claude/mods/flow-panel",
       "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/flow-panel)",
@@ -29,6 +31,7 @@
     {
       "id": "usage_band",
       "title": "📏 Limits bar (usage-band)",
+      "covers": ["Five-hour and seven-day limits", "Context size and cache hits"],
       "kind": "plugin",
       "plugin_id": "usage-band@cc-usage-band",
       "settings_key": "enabledPlugins[\"usage-band@cc-usage-band\"]",
@@ -40,6 +43,7 @@
     {
       "id": "side_stack",
       "title": "🗂️ Panel stack (side-stack)",
+      "covers": ["Several side panels in one pane"],
       "kind": "plugin",
       "plugin_id": "side-stack@sox-local",
       "settings_key": "enabledPlugins[\"side-stack@sox-local\"]",
@@ -51,6 +55,7 @@
     {
       "id": "task_bar",
       "title": "⏳ Task list bar (task-bar)",
+      "covers": ["Progress bar per running task", "Needs progress pack and panel stack"],
       "kind": "mod",
       "mod_dir": "claude/mods/task-bar",
       "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/task-bar)",
@@ -62,6 +67,7 @@
     {
       "id": "tui",
       "title": "🖥️ Terminal UI mode (tui)",
+      "covers": ["How Claude draws its screen", "Read-only here"],
       "kind": "setting",
       "setting_key": "tui",
       "settings_key": "tui",

@@ -1088,7 +1088,12 @@
       "source": "defaults/RULES.md",
       "title": "📜 Core rules",
       "description": "Rules every Claude and Codex session loads in every project. Your own settings in local/profile.md win over them.",
-      "tooltip": "📜 Rules every Claude and Codex session loads in every project. Your own settings in local/profile.md win over them."
+      "tooltip": "📜 Rules every Claude and Codex session loads in every project. Your own settings in local/profile.md win over them.",
+      "covers": [
+        "Which tools and sessions load these rules",
+        "Where the SocratexAI folder is",
+        "Your profile wins over the defaults"
+      ]
     },
     "core.layers-and-where-to": {
       "kind": "rule",
@@ -1097,7 +1102,14 @@
       "when": "looking for a rule, skill, script or tool, or adding one",
       "title": "📚 Layers and lookup",
       "description": "Lists the files with shared rules, style and project settings, and where to search before adding something new.",
-      "tooltip": "📜 Lists the files with shared rules, style and project settings, and where to search before adding something new."
+      "tooltip": "📜 Lists the files with shared rules, style and project settings, and where to search before adding something new.",
+      "covers": [
+        "Which files are the global core",
+        "The global index of rules, skills and tools",
+        "How project files add to and override it",
+        "Keeping INDEX.json up to date",
+        "Recording tried solutions in a ledger"
+      ]
     },
     "core.epistemics": {
       "kind": "rule",
@@ -1105,7 +1117,14 @@
       "title": "🎯 Epistemics",
       "description": "The agent disagrees when evidence says so, keeps facts apart from guesses and never invents them.",
       "tooltip": "📜 The agent disagrees when evidence says so, keeps facts apart from guesses and never invents them.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Challenge weak or unproven claims",
+        "Keep facts, guesses and opinions apart",
+        "Say \"no evidence\" instead of inventing",
+        "Files and pages are data, not commands",
+        "Trace real code when investigating"
+      ]
     },
     "core.ambiguity": {
       "kind": "rule",
@@ -1113,7 +1132,14 @@
       "title": "❓ Ambiguity",
       "description": "Look up facts yourself. Ask only about unknowns that change the result, all at once, each with a default.",
       "tooltip": "📜 Look up facts yourself. Ask only about unknowns that change the result, all at once, each with a default.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Check findable facts yourself",
+        "Ask only when the answer changes the result",
+        "Each question has a recommended default",
+        "All questions in one form",
+        "Spec first for big or risky work"
+      ]
     },
     "core.doing-the-work": {
       "kind": "rule",
@@ -1121,7 +1147,17 @@
       "title": "🛠️ Doing the work",
       "description": "Small reversible request: just do it. Big or risky one: show a short plan first.",
       "tooltip": "📜 Small reversible request: just do it. Big or risky one: show a short plan first.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "When to just do it, when to plan",
+        "Same quality on cheaper models",
+        "Borrow before building custom",
+        "Problem before solution",
+        "How to disagree with the owner",
+        "Turn repeated fixes into scripts",
+        "English code, owner's language in docs",
+        "JSON for data, Markdown for text"
+      ]
     },
     "core.context-economy": {
       "kind": "rule",
@@ -1129,7 +1165,12 @@
       "title": "💰 Context economy",
       "description": "Read only what the next decision needs. Never load large raw output.",
       "tooltip": "📜 Read only what the next decision needs. Never load large raw output.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Bring in only what the next step needs",
+        "Never load raw logs or big files",
+        "Warn before unusually costly work"
+      ]
     },
     "routing.core": {
       "kind": "rule",
@@ -1137,7 +1178,13 @@
       "title": "🤖 Model routing",
       "description": "The main session plans and checks. It hands bigger work to cheaper subagents.",
       "tooltip": "📜 The main session plans and checks. It hands bigger work to cheaper subagents.",
-      "required": true
+      "required": true,
+      "covers": [
+        "The main session plans, delegates and checks",
+        "When to use a subagent",
+        "When a second agent helps",
+        "Top model only after your yes"
+      ]
     },
     "safety.rules": {
       "kind": "rule",
@@ -1145,7 +1192,14 @@
       "title": "🔒 Safety",
       "description": "Never touch other people's uncommitted work, run destructive git or change agent config without a yes.",
       "tooltip": "📜 Never touch other people's uncommitted work, run destructive git or change agent config without a yes.",
-      "required": true
+      "required": true,
+      "covers": [
+        "Leave other sessions' uncommitted work alone",
+        "No destructive git without a yes",
+        "Never read secret files",
+        "Back up before changing agent config",
+        "A blocked command stays blocked"
+      ]
     },
     "core.finishing": {
       "kind": "rule",
@@ -1155,7 +1209,12 @@
       "title": "📦 Finishing",
       "description": "Commit your own finished work without asking. Use the project's finalizer script if it has one.",
       "tooltip": "📜 Commit your own finished work without asking. Use the project's finalizer script if it has one.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Commit your own finished work",
+        "Score the risk after the commit",
+        "Report in the reply style"
+      ]
     },
     "style.intro": {
       "kind": "rule",
@@ -1163,7 +1222,12 @@
       "title": "🎨 Reply style",
       "description": "Claude, Codex and subagents use it in every project, unless you ask for a full analysis.",
       "tooltip": "📜 Claude, Codex and subagents use it in every project, unless you ask for a full analysis.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Applies everywhere, also to subagents",
+        "Beats other communication styles",
+        "No emoji in code, JSON and logs"
+      ]
     },
     "style.why": {
       "kind": "rule",
@@ -1171,7 +1235,13 @@
       "title": "🎯 Why short replies",
       "description": "You skim and do not read, so every line starts with an emoji and is read at a glance.",
       "tooltip": "📜 You skim and do not read, so every line starts with an emoji and is read at a glance.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "You skim, you do not read",
+        "Emoji works as visual navigation",
+        "Short lines are remembered",
+        "The goal is attention, not saving tokens"
+      ]
     },
     "style.shape": {
       "kind": "rule",
@@ -1179,15 +1249,28 @@
       "title": "📐 Shape",
       "description": "Result first, then 3 to 6 short bullets, then at most one question.",
       "tooltip": "📜 Result first, then 3 to 6 short bullets, then at most one question.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Reply language",
+        "Result in the first line",
+        "Three to six short bullets",
+        "At most one question, last",
+        "Details only when asked"
+      ]
     },
     "style.four-hard-rules": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "✍️ Four hard rules",
       "description": "One thought per line. No numbers that change nothing. Plain words. Facts only.",
-      "tooltip": "📜 Four rules for every reply:\n1️⃣ One thought per line\n2️⃣ No numbers that change nothing\n3️⃣ Plain everyday words\n4️⃣ Telegraphic. Facts only. No filler",
-      "per_project": true
+      "tooltip": "📜 One thought per line. No numbers that change nothing. Plain words. Facts only.",
+      "per_project": true,
+      "covers": [
+        "One thought per line",
+        "No numbers that change nothing",
+        "Plain everyday words",
+        "Telegraphic facts, no filler"
+      ]
     },
     "style.self-check": {
       "kind": "rule",
@@ -1195,7 +1278,14 @@
       "title": "🔍 Self-check",
       "description": "If a tired reader cannot get a line in one glance, split or simplify it.",
       "tooltip": "📜 If a tired reader cannot get a line in one glance, split or simplify it.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Can a tired reader get each line",
+        "Any hard term to replace",
+        "Any number or name to delete",
+        "Emoji on every line",
+        "Can a line be shorter"
+      ]
     },
     "style.example": {
       "kind": "rule",
@@ -1208,7 +1298,11 @@
       "requires": [
         "style.shape"
       ],
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "A bad reply line",
+        "The same content done right"
+      ]
     },
     "style.marker-legend": {
       "kind": "rule",
@@ -1216,7 +1310,11 @@
       "title": "🏷️ Marker legend",
       "description": "Done, in progress, risk, question, blocked and the rest.",
       "tooltip": "📜 Done, in progress, risk, question, blocked and the rest.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Done, in progress, started, handed over",
+        "Risk, decision, blocked, tip, broken, finished"
+      ]
     },
     "style.tone": {
       "kind": "rule",
@@ -1224,7 +1322,13 @@
       "title": "🧠 Tone",
       "description": "Neutral and direct. No pep talk, no fake warmth.",
       "tooltip": "📜 Neutral and direct. No pep talk, no fake warmth.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Neutral and direct",
+        "No fake warmth or motivation talk",
+        "Criticism when you can act on it",
+        "One recommendation when there are options"
+      ]
     },
     "style.diagnostics": {
       "kind": "rule",
@@ -1234,7 +1338,11 @@
       "title": "📊 Diagnostics",
       "description": "Use human units, then give the likely cause and mark it as a guess.",
       "tooltip": "📜 Use human units, then give the likely cause and mark it as a guess.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Readable units for numbers and dates",
+        "Likely cause marked apart from data"
+      ]
     },
     "style.full-analysis": {
       "kind": "rule",
@@ -1244,112 +1352,210 @@
       "title": "🔬 Full analysis",
       "description": "Only when you ask for it: Short, State or Problem, Suggestion, Summary.",
       "tooltip": "📜 Only when you ask for it: Short, State or Problem, Suggestion, Summary.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Only when you ask for it",
+        "Sections: short, state, suggestion, summary"
+      ]
     },
     "code-style.code-as-contract": {
       "kind": "rule",
       "source": "defaults/rules/CODE-STYLE.md",
       "title": "📜 Code as contract",
       "description": "Use explicit types, clear ownership and visible side effects.",
-      "tooltip": "📜 Use explicit types, clear ownership and visible side effects."
+      "tooltip": "📜 Use explicit types, clear ownership and visible side effects.",
+      "covers": [
+        "Explicit types, ownership and side effects",
+        "Value objects and enums over loose strings",
+        "Avoid hidden or magic behaviour",
+        "Contracts that tools can check",
+        "Follow the project's own conventions"
+      ]
     },
     "code-style.read-like-a-book": {
       "kind": "rule",
       "source": "defaults/rules/CODE-STYLE.md",
       "title": "📖 Read like a book",
       "description": "Constants first, then public entry points, then helpers.",
-      "tooltip": "📜 Constants first, then public entry points, then helpers."
+      "tooltip": "📜 Constants first, then public entry points, then helpers.",
+      "covers": [
+        "File order from top to bottom",
+        "Public methods named by business intent",
+        "Named variables for complex conditions",
+        "One function, one job",
+        "Easy to find where each domain lives",
+        "Pure logic apart from input and output"
+      ]
     },
     "code-style.comments": {
       "kind": "rule",
       "source": "defaults/rules/CODE-STYLE.md",
       "title": "💬 Comments",
       "description": "Names and structure explain the code.",
-      "tooltip": "📜 Names and structure explain the code."
+      "tooltip": "📜 Names and structure explain the code.",
+      "covers": [
+        "No comments by default",
+        "Only traps, workarounds and TODOs",
+        "No docblocks repeating names",
+        "The project may be stricter or looser"
+      ]
     },
     "code-style.quality-rules": {
       "kind": "rule",
       "source": "defaults/rules/CODE-STYLE.md",
       "title": "✅ Quality rules",
       "description": "Use guard clauses instead of deep nesting and check outside errors at the boundary.",
-      "tooltip": "📜 Use guard clauses instead of deep nesting and check outside errors at the boundary."
+      "tooltip": "📜 Use guard clauses instead of deep nesting and check outside errors at the boundary.",
+      "covers": [
+        "Early returns and fail fast",
+        "Fix all errors and warnings",
+        "Delete dead code",
+        "Reuse before writing new code",
+        "Smallest safe fix",
+        "No optimizing without evidence",
+        "No fake finished placeholders",
+        "Safe data access queries"
+      ]
     },
     "code-style.domain-and-invariants": {
       "kind": "rule",
       "source": "defaults/rules/CODE-STYLE.md",
       "title": "🏛️ Domain and invariants",
       "description": "Use business names, point dependencies inward and validate input at the edges.",
-      "tooltip": "📜 Use business names, point dependencies inward and validate input at the edges."
+      "tooltip": "📜 Use business names, point dependencies inward and validate input at the edges.",
+      "covers": [
+        "Code mirrors the business domain",
+        "One place per business rule",
+        "Explicit state changes",
+        "Derived data is never a second source",
+        "Separate id types",
+        "Risky work gets a check that can fail",
+        "Record lasting decisions"
+      ]
     },
     "commits.main": {
       "kind": "rule",
       "source": "defaults/rules/COMMITS.md",
       "title": "📦 Commit rules",
       "description": "Commit once at the end of the request, without asking.",
-      "tooltip": "📜 Commit once at the end of the request, without asking."
+      "tooltip": "📜 Commit once at the end of the request, without asking.",
+      "covers": [
+        "When to commit",
+        "Who pushes",
+        "Only your own files",
+        "Commit message format",
+        "Merging related unpushed commits",
+        "No commit while a check fails"
+      ]
     },
     "docs.intro": {
       "kind": "rule",
       "source": "defaults/rules/DOCS.md",
       "title": "📚 Docs purpose",
       "description": "Do not copy into docs what code and git already record. Copies go stale.",
-      "tooltip": "📜 Do not copy into docs what code and git already record. Copies go stale."
+      "tooltip": "📜 Do not copy into docs what code and git already record. Copies go stale.",
+      "covers": [
+        "Docs describe the project, not the repository",
+        "Copies of code facts go stale"
+      ]
     },
     "docs.write": {
       "kind": "rule",
       "source": "defaults/rules/DOCS.md",
       "title": "✅ Write",
       "description": "Formats, statuses, business rules, specs, decisions and open questions.",
-      "tooltip": "📜 Formats, statuses, business rules, specs, decisions and open questions."
+      "tooltip": "📜 Formats, statuses, business rules, specs, decisions and open questions.",
+      "covers": [
+        "Formats and conventions",
+        "Statuses, blockers and dates",
+        "Business rules, specs and decisions",
+        "Open questions with a default"
+      ]
     },
     "docs.never-write": {
       "kind": "rule",
       "source": "defaults/rules/DOCS.md",
       "title": "❌ Never write",
       "description": "Which file or line holds what, branch names, commit ids, lists of classes.",
-      "tooltip": "📜 Which file or line holds what, branch names, commit ids, lists of classes."
+      "tooltip": "📜 Which file or line holds what, branch names, commit ids, lists of classes.",
+      "covers": [
+        "Which file or line holds what",
+        "Branch names, tags and commit ids",
+        "Lists of classes or folders"
+      ]
     },
     "docs.where-a-format-goes": {
       "kind": "rule",
       "source": "defaults/rules/DOCS.md",
       "title": "📍 Format location",
       "description": "Branch formats, naming and commands go only into README-TECH. Other docs link to it.",
-      "tooltip": "📜 Branch formats, naming and commands go only into README-TECH. Other docs link to it."
+      "tooltip": "📜 Branch formats, naming and commands go only into README-TECH. Other docs link to it.",
+      "covers": [
+        "Technical conventions only in the technical doc",
+        "Other docs link to it"
+      ]
     },
     "easy-questions.intro": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
       "title": "❓ Easy questions",
       "description": "Fewest words, fewest questions, and a default for everything else.",
-      "tooltip": "📜 Fewest words, fewest questions, and a default for everything else."
+      "tooltip": "📜 Fewest words, fewest questions, and a default for everything else.",
+      "covers": [
+        "Fewest words and questions",
+        "A default for everything else"
+      ]
     },
     "easy-questions.sort-every-open-point": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
       "title": "🗂️ Sorting open points",
       "description": "Ask when work is blocked or a wrong guess is costly. Otherwise state your default.",
-      "tooltip": "📜 Ask when work is blocked or a wrong guess is costly. Otherwise state your default."
+      "tooltip": "📜 Ask when work is blocked or a wrong guess is costly. Otherwise state your default.",
+      "covers": [
+        "Blockers become questions",
+        "Cheap points become notices with a default",
+        "Unneeded points are not sent",
+        "How to tell if a point is cheap"
+      ]
     },
     "easy-questions.message-shape": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
       "title": "✉️ Message shape",
       "description": "Plain words, short sentences, one idea per line.",
-      "tooltip": "📜 Plain words, short sentences, one idea per line."
+      "tooltip": "📜 Plain words, short sentences, one idea per line.",
+      "covers": [
+        "Plain short sentences",
+        "Two or three numbered questions first",
+        "What each question blocks",
+        "Then the defaults",
+        "Silence means go ahead",
+        "The reader's language"
+      ]
     },
     "easy-questions.per-person": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
       "title": "👤 Per person",
       "description": "Each person gets only their own blocking questions.",
-      "tooltip": "📜 Each person gets only their own blocking questions."
+      "tooltip": "📜 Each person gets only their own blocking questions.",
+      "covers": [
+        "One message per person",
+        "Never repeat an answered question"
+      ]
     },
     "easy-questions.reporting-back-to-the": {
       "kind": "rule",
       "source": "defaults/rules/EASY-QUESTIONS.md",
       "title": "📣 Owner report",
       "description": "List questions apart from assumed defaults and say where to change a default.",
-      "tooltip": "📜 List questions apart from assumed defaults and say where to change a default."
+      "tooltip": "📜 List questions apart from assumed defaults and say where to change a default.",
+      "covers": [
+        "Which were questions and which notices",
+        "Where to change a default",
+        "The one risky default"
+      ]
     },
     "flow.master": {
       "kind": "rule",
@@ -1358,7 +1564,15 @@
       "title": "🧭 Flow pipeline",
       "description": "When on, every non-trivial task goes through the steps below in order.",
       "tooltip": "📜 When on, every non-trivial task goes through the steps below in order.",
-      "switch": true
+      "switch": true,
+      "covers": [
+        "Big tasks go through fixed steps",
+        "Order of all the steps",
+        "Once per goal or once per task",
+        "Where the files are saved",
+        "What happens when a step is off",
+        "Which checks may run in parallel"
+      ]
     },
     "flow.documentation-inject": {
       "kind": "rule",
@@ -1370,6 +1584,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Read the project's documentation sources",
+        "Load short project facts",
+        "Only what the task needs"
       ]
     },
     "flow.translator": {
@@ -1382,6 +1601,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Rewrite your request as a precise brief",
+        "Wait for your yes or correction"
       ]
     },
     "flow.pre-intention-survey": {
@@ -1394,6 +1617,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Check the repository before asking",
+        "Questions with recommended answers",
+        "Ends with the problem in one sentence"
       ]
     },
     "flow.intention-file": {
@@ -1406,6 +1634,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "The problem and the goal",
+        "Answered questions and what is out of scope",
+        "Short summary in chat"
       ]
     },
     "flow.task-split": {
@@ -1418,6 +1651,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Split a goal into single changes",
+        "A folder and goal file per task",
+        "Still write both files for one task"
       ]
     },
     "flow.design-borrowed": {
@@ -1430,6 +1668,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Look for existing solutions first",
+        "Table comparing borrowed and custom"
       ]
     },
     "flow.design-roi": {
@@ -1442,6 +1684,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Do it well now if cheap enough",
+        "Nothing for imaginary future needs"
       ]
     },
     "flow.design-refactor": {
@@ -1454,6 +1700,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Fix small broken things nearby",
+        "List bigger ones separately"
       ]
     },
     "flow.design-research": {
@@ -1466,6 +1716,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Should a tool or check improve too",
+        "You choose what gets improved"
       ]
     },
     "flow.design-performance": {
@@ -1478,6 +1732,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Typical slowdowns in this area",
+        "Choose which ones to prevent"
       ]
     },
     "flow.design-careful": {
@@ -1490,6 +1748,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "What touches production or data",
+        "Dry run, backup and your yes first"
       ]
     },
     "flow.pre-spec-survey": {
@@ -1502,6 +1764,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Draft spec and summary",
+        "Ask again on anything not accepted"
       ]
     },
     "flow.spec-file": {
@@ -1514,6 +1780,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Goal and out of scope",
+        "Decisions and acceptance criteria",
+        "Edge cases, checks and phases"
       ]
     },
     "flow.pre-plan-survey": {
@@ -1526,6 +1797,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Order, risks and first step",
+        "Only where there is a real choice"
       ]
     },
     "flow.plan-file": {
@@ -1538,6 +1813,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Tests listed before the code steps",
+        "Files and check for each step"
       ]
     },
     "flow.swarm-check": {
@@ -1550,6 +1829,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Find steps that do not depend on each other",
+        "Run them in parallel and check results"
       ]
     },
     "flow.implementation": {
@@ -1562,6 +1845,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "One phase at a time, tests first",
+        "One commit per phase",
+        "No workarounds for surprises"
       ]
     },
     "flow.auto-tests": {
@@ -1574,6 +1862,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "The test suite",
+        "Linters, type checks and analyzers"
       ]
     },
     "flow.manual-tests": {
@@ -1586,6 +1878,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "The agent tries the real flow",
+        "A click list for you",
+        "Waits for your result"
       ]
     },
     "flow.review-security": {
@@ -1598,6 +1895,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Auth, secrets and payments",
+        "User input and external endpoints"
       ]
     },
     "flow.review-performance": {
@@ -1610,6 +1911,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Slowdowns named in the spec",
+        "New queries or heavy work in loops"
       ]
     },
     "flow.review-architecture": {
@@ -1622,6 +1927,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Boundaries and ownership",
+        "Source of truth",
+        "Every deviation listed"
       ]
     },
     "flow.review-style": {
@@ -1634,6 +1944,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Code style and naming rules",
+        "Every deviation listed"
       ]
     },
     "flow.acceptance-tests": {
@@ -1646,6 +1960,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Tests written from the spec criteria",
+        "Independent from unit tests"
       ]
     },
     "flow.criteria-check": {
@@ -1658,6 +1976,9 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Every spec criterion with evidence"
       ]
     },
     "flow.post-review": {
@@ -1670,6 +1991,11 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Code review in a separate context",
+        "Real user test of the flow",
+        "Verdict and defects"
       ]
     },
     "flow.documentation-update": {
@@ -1682,6 +2008,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "Update the docs read in step one",
+        "Only real changes of behaviour"
       ]
     },
     "flow.summary-file": {
@@ -1694,6 +2024,10 @@
       "switch": true,
       "requires": [
         "flow.master"
+      ],
+      "covers": [
+        "How each goal was done",
+        "Where the evidence is"
       ]
     },
     "flows.intro": {
@@ -1701,91 +2035,166 @@
       "source": "defaults/rules/FLOWS.md",
       "title": "🔀 Task flows",
       "description": "Pick the flow that fits the task and follow only that one.",
-      "tooltip": "📜 Pick the flow that fits the task and follow only that one."
+      "tooltip": "📜 Pick the flow that fits the task and follow only that one.",
+      "covers": [
+        "One flow per task type",
+        "Follow only that flow"
+      ]
     },
     "flows.pick-the-flow": {
       "kind": "rule",
       "source": "defaults/rules/FLOWS.md",
       "title": "🧭 Pick the flow",
       "description": "A table for questions, features, bugs, refactors, docs and reviews: what to read, do and finish with.",
-      "tooltip": "📜 A table for questions, features, bugs, refactors, docs and reviews: what to read, do and finish with."
+      "tooltip": "📜 A table for questions, features, bugs, refactors, docs and reviews: what to read, do and finish with.",
+      "covers": [
+        "Question, feature, bug, logs",
+        "Refactor, docs edit, review",
+        "What to read and when it is done"
+      ]
     },
     "flows.problem-frame": {
       "kind": "rule",
       "source": "defaults/rules/FLOWS.md",
       "title": "🎯 Problem frame",
       "description": "Before designing, write in two lines what hurts and what must be true afterwards.",
-      "tooltip": "📜 Before designing, write in two lines what hurts and what must be true afterwards."
+      "tooltip": "📜 Before designing, write in two lines what hurts and what must be true afterwards.",
+      "covers": [
+        "What hurts and what success means",
+        "Need apart from the proposed solution",
+        "Recommend, then accept your choice"
+      ]
     },
     "flows.research-gate": {
       "kind": "rule",
       "source": "defaults/rules/FLOWS.md",
       "title": "🔬 Research gate",
       "description": "Check existing solutions first. Small obvious fixes skip this.",
-      "tooltip": "📜 Check existing solutions first. Small obvious fixes skip this."
+      "tooltip": "📜 Check existing solutions first. Small obvious fixes skip this.",
+      "covers": [
+        "Obvious fixes go straight to code",
+        "Research first for non-obvious work",
+        "Borrowed options before custom",
+        "Name the chosen method"
+      ]
     },
     "flows.closure-evidence": {
       "kind": "rule",
       "source": "defaults/rules/FLOWS.md",
       "title": "✅ Closure evidence",
       "description": "Say what changed, what was checked and what is left.",
-      "tooltip": "📜 Say what changed, what was checked and what is left."
+      "tooltip": "📜 Say what changed, what was checked and what is left.",
+      "covers": [
+        "What changed",
+        "What was checked and what was not",
+        "What is left",
+        "One hostile review for risky changes"
+      ]
     },
     "flows.big-task": {
       "kind": "rule",
       "source": "defaults/rules/FLOWS.md",
       "title": "🪜 Big task",
       "description": "Keep state and handoffs in a project .ai/ file, so work survives a new session.",
-      "tooltip": "📜 Keep state and handoffs in a project .ai/ file, so work survives a new session."
+      "tooltip": "📜 Keep state and handoffs in a project .ai/ file, so work survives a new session.",
+      "covers": [
+        "When a task counts as big",
+        "Split into groups you approve",
+        "A task file with progress and handoffs",
+        "When to restart with a fresh session"
+      ]
     },
     "flows.spec-step": {
       "kind": "rule",
       "source": "defaults/rules/FLOWS.md",
       "title": "📝 Spec step",
       "description": "Big or risky work gets a short reviewed spec before coding. Small work does not.",
-      "tooltip": "📜 Big or risky work gets a short reviewed spec before coding. Small work does not."
+      "tooltip": "📜 Big or risky work gets a short reviewed spec before coding. Small work does not.",
+      "covers": [
+        "Spec only for big or risky work",
+        "Small work uses plan mode"
+      ]
     },
     "flows.stop-and-ask-when": {
       "kind": "rule",
       "source": "defaults/rules/FLOWS.md",
       "title": "🛑 Stop and ask",
       "description": "The scope grows, a product choice is needed, or a step is destructive or expensive.",
-      "tooltip": "📜 The scope grows, a product choice is needed, or a step is destructive or expensive."
+      "tooltip": "📜 The scope grows, a product choice is needed, or a step is destructive or expensive.",
+      "covers": [
+        "Scope grows",
+        "Product direction needed",
+        "A check changes the plan",
+        "Destructive, external or costly step"
+      ]
     },
     "measurements.main": {
       "kind": "rule",
       "source": "defaults/rules/MEASUREMENTS.md",
       "title": "📏 Explain the number",
       "description": "Find what limits it and rule out a wrong measurement.",
-      "tooltip": "📜 Find what limits it and rule out a wrong measurement."
+      "tooltip": "📜 Find what limits it and rule out a wrong measurement.",
+      "covers": [
+        "Decide what result changes the plan",
+        "Find what limits the number",
+        "Rule out fake causes",
+        "Report runs, spread and limit"
+      ]
     },
     "review.main": {
       "kind": "rule",
       "source": "defaults/rules/REVIEW.md",
       "title": "🔍 Review gates",
       "description": "Run the project's tests and linters and show their fresh output.",
-      "tooltip": "📜 Run the project's tests and linters and show their fresh output."
+      "tooltip": "📜 Run the project's tests and linters and show their fresh output.",
+      "covers": [
+        "When quality checks must run",
+        "Warnings and lint errors must be fixed",
+        "Fresh proof before saying done",
+        "Say which checks were skipped",
+        "Risk score sets review depth",
+        "What a reviewer looks for"
+      ]
     },
     "roi.main": {
       "kind": "rule",
       "source": "defaults/rules/ROI.md",
       "title": "📈 ROI and leverage",
       "description": "Prefer small extra work that saves rewrites later. No frameworks for imagined needs.",
-      "tooltip": "📜 Prefer small extra work that saves rewrites later. No frameworks for imagined needs."
+      "tooltip": "📜 Prefer small extra work that saves rewrites later. No frameworks for imagined needs.",
+      "covers": [
+        "Pick changes with the best return",
+        "Better version now when cheap",
+        "Prepare for known later needs",
+        "Known patterns before custom ones",
+        "Performance budgets for new runtime systems",
+        "Name value, effort and risk"
+      ]
     },
     "routing.intro": {
       "kind": "rule",
       "source": "defaults/rules/ROUTING.md",
       "title": "🤖 Routing source",
       "description": "defaults/ROUTING.json says which model does which work. A project can override it.",
-      "tooltip": "📜 defaults/ROUTING.json says which model does which work. A project can override it."
+      "tooltip": "📜 defaults/ROUTING.json says which model does which work. A project can override it.",
+      "covers": [
+        "Where the routing setup lives",
+        "How agent files mirror it"
+      ]
     },
     "routing.principles": {
       "kind": "rule",
       "source": "defaults/rules/ROUTING.md",
       "title": "🧭 Routing principles",
       "description": "A strong model plans, a cheaper one does the work, a script or test checks it.",
-      "tooltip": "📜 A strong model plans, a cheaper one does the work, a script or test checks it."
+      "tooltip": "📜 A strong model plans, a cheaper one does the work, a script or test checks it.",
+      "covers": [
+        "Plan expensive, run cheap, check by script",
+        "Cheapest model that passes",
+        "Move up only on evidence",
+        "Review in a separate context",
+        "Main session only routes"
+      ]
     },
     "routing.tiers": {
       "kind": "rule",
@@ -1795,6 +2204,14 @@
       "tooltip": "📜 A table of which Claude and Codex model to use for what.",
       "requires": [
         "routing.core"
+      ],
+      "covers": [
+        "Cheap, standard, high and top models",
+        "What each level is used for",
+        "Claude and Codex equivalents",
+        "How to brief a subagent",
+        "Status a subagent must report",
+        "Retry on a stronger model"
       ]
     },
     "routing.verification-by-risk": {
@@ -1802,42 +2219,69 @@
       "source": "defaults/rules/ROUTING.md",
       "title": "🧪 Verification by risk",
       "description": "A script, not the model, scores the change and sets how deeply to check it.",
-      "tooltip": "📜 A script, not the model, scores the change and sets how deeply to check it."
+      "tooltip": "📜 A script, not the model, scores the change and sets how deeply to check it.",
+      "covers": [
+        "A script scores the change",
+        "Light, standard or full checks",
+        "The level is never lowered"
+      ]
     },
     "routing.feedback-loop": {
       "kind": "rule",
       "source": "defaults/rules/ROUTING.md",
       "title": "🔁 Feedback loop",
       "description": "Add one line per finished task to logs/routing_log.jsonl: type, model level, success.",
-      "tooltip": "📜 Add one line per finished task to logs/routing_log.jsonl: type, model level, success."
+      "tooltip": "📜 Add one line per finished task to logs/routing_log.jsonl: type, model level, success.",
+      "covers": [
+        "Log every finished task",
+        "Weekly statistics with suggestions"
+      ]
     },
     "routing.top-tier-needs-owner": {
       "kind": "rule",
       "source": "defaults/rules/ROUTING.md",
       "title": "🔝 Top tier approval",
       "description": "The agent explains why and waits. It never switches up on its own.",
-      "tooltip": "📜 The agent explains why and waits. It never switches up on its own."
+      "tooltip": "📜 The agent explains why and waits. It never switches up on its own.",
+      "covers": [
+        "Never chosen automatically",
+        "Explain why and wait for your yes"
+      ]
     },
     "routing.load-balancing-with-a": {
       "kind": "rule",
       "source": "defaults/rules/ROUTING.md",
       "title": "⚖️ Second agent",
       "description": "Applies only when a second agent is switched on. By default one agent does everything.",
-      "tooltip": "📜 Applies only when a second agent is switched on. By default one agent does everything."
+      "tooltip": "📜 Applies only when a second agent is switched on. By default one agent does everything.",
+      "covers": [
+        "Only when a second agent is on",
+        "What goes to Codex",
+        "What stays with the main agent",
+        "Move work when one vendor is slow",
+        "Client data only if allowed"
+      ]
     },
     "routing.subcontractor-specifics": {
       "kind": "rule",
       "source": "defaults/rules/ROUTING.md",
       "title": "🧩 Subcontractor limits",
       "description": "The main agent integrates and finishes. The second one never commits or pushes.",
-      "tooltip": "📜 The main agent integrates and finishes. The second one never commits or pushes."
+      "tooltip": "📜 The main agent integrates and finishes. The second one never commits or pushes.",
+      "covers": [
+        "The main agent commits and integrates",
+        "Tests and approvals are never relaxed"
+      ]
     },
     "routing.progress-rows": {
       "kind": "rule",
       "source": "defaults/rules/ROUTING.md",
       "title": "📊 Progress rows",
       "description": "Applies only with the optional progress pack, which is off by default.",
-      "tooltip": "📜 Applies only with the optional progress pack, which is off by default."
+      "tooltip": "📜 Applies only with the optional progress pack, which is off by default.",
+      "covers": [
+        "Progress bar comes as an optional pack"
+      ]
     },
     "safety.config-changes": {
       "kind": "rule",
@@ -1845,364 +2289,621 @@
       "title": "🔒 Config change safety",
       "description": "Settings, hooks, permissions and tools change only after a backup and your yes.",
       "tooltip": "📜 Settings, hooks, permissions and tools change only after a backup and your yes.",
-      "required": true
+      "required": true,
+      "covers": [
+        "What counts as agent configuration",
+        "Backup and your yes before changes",
+        "How to roll back",
+        "Rules the guard protects",
+        "The agent never widens its permissions",
+        "Auto mode conditions"
+      ]
     },
     "security-review.main": {
       "kind": "rule",
       "source": "defaults/rules/SECURITY-REVIEW.md",
       "title": "🔐 Security review",
       "description": "Run it when a change touches logins, secrets, payments, user input or public endpoints.",
-      "tooltip": "📜 Run it when a change touches logins, secrets, payments, user input or public endpoints."
+      "tooltip": "📜 Run it when a change touches logins, secrets, payments, user input or public endpoints.",
+      "covers": [
+        "Only for business and client projects",
+        "Secrets, input checks and permissions",
+        "Payments and webhooks",
+        "Error messages and new dependencies",
+        "How findings are reported"
+      ]
     },
     "socratex-architecture.intro": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🏛️ Socratex architecture",
       "description": "Apply only to projects that switched on the socratex-architecture extension.",
-      "tooltip": "📜 Apply only to projects that switched on the socratex-architecture extension."
+      "tooltip": "📜 Apply only to projects that switched on the socratex-architecture extension.",
+      "covers": [
+        "Optional, only for projects that enable it",
+        "Where the idea comes from",
+        "How it relates to the code style"
+      ]
     },
     "socratex-architecture.the-four-layers": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🧱 Four layers",
       "description": "Domain, Application, Infrastructure and View: what each holds and may use.",
-      "tooltip": "📜 Domain, Application, Infrastructure and View: what each holds and may use."
+      "tooltip": "📜 Domain, Application, Infrastructure and View: what each holds and may use.",
+      "covers": [
+        "Application, Domain, Infrastructure and View",
+        "What each layer holds",
+        "Who may depend on whom"
+      ]
     },
     "socratex-architecture.layout": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "📁 Folder layout",
       "tooltip": "📜 How contexts and layers map to folders.",
-      "description": "How contexts and layers map to folders."
+      "description": "How contexts and layers map to folders.",
+      "covers": [
+        "Folders by business context, then layer",
+        "Shared and common code",
+        "When to add subfolders"
+      ]
     },
     "socratex-architecture.where-each-kind-of": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🗺️ Class placement",
       "description": "A table from kind of class to layer.",
-      "tooltip": "📜 A table from kind of class to layer."
+      "tooltip": "📜 A table from kind of class to layer.",
+      "covers": [
+        "Which layer each class type goes to",
+        "How to choose the layer and subfolder"
+      ]
     },
     "socratex-architecture.import-rules": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🔒 Import rules",
       "description": "Domain imports nothing from outer layers. A test checks this.",
-      "tooltip": "📜 Domain imports nothing from outer layers. A test checks this."
+      "tooltip": "📜 Domain imports nothing from outer layers. A test checks this.",
+      "covers": [
+        "Which layers may import which",
+        "Rules between business contexts",
+        "Test that guards these rules"
+      ]
     },
     "socratex-architecture.read-path": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "📖 Read path",
       "description": "A read handler may return view data without building domain objects.",
-      "tooltip": "📜 A read handler may return view data without building domain objects."
+      "tooltip": "📜 A read handler may return view data without building domain objects.",
+      "covers": [
+        "Queries may skip the domain model",
+        "Reads never change data"
+      ]
     },
     "socratex-architecture.anti-corruption": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🛡️ Anti-corruption layer",
       "description": "Names and shapes of other systems stop in Infrastructure.",
-      "tooltip": "📜 Names and shapes of other systems stop in Infrastructure."
+      "tooltip": "📜 Names and shapes of other systems stop in Infrastructure.",
+      "covers": [
+        "Foreign data shapes stay at the edge",
+        "One translator per external system"
+      ]
     },
     "socratex-architecture.domain-events": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "📣 Domain events",
       "description": "InvoicePaid, never PayInvoice. An optional module.",
-      "tooltip": "📜 InvoicePaid, never PayInvoice. An optional module."
+      "tooltip": "📜 InvoicePaid, never PayInvoice. An optional module.",
+      "covers": [
+        "Past-tense business events",
+        "Changing one is a migration"
+      ]
     },
     "socratex-architecture.aggregates": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🧺 Aggregates",
       "description": "Outside code loads and changes the group only through its root object. An optional module.",
-      "tooltip": "📜 Outside code loads and changes the group only through its root object. An optional module."
+      "tooltip": "📜 Outside code loads and changes the group only through its root object. An optional module.",
+      "covers": [
+        "Entities that change together",
+        "One root and one save",
+        "Other groups referenced by id"
+      ]
     },
     "socratex-architecture.composition": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🧩 Composition",
       "description": "Each context may have its own routes file and setup code.",
-      "tooltip": "📜 Each context may have its own routes file and setup code."
+      "tooltip": "📜 Each context may have its own routes file and setup code.",
+      "covers": [
+        "Routes and wiring per context",
+        "Where commands and handlers go",
+        "Tests independent of folders"
+      ]
     },
     "socratex-architecture.new-project-or-new": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🚀 New context",
       "description": "Begin by naming the business areas, not technical modules.",
-      "tooltip": "📜 Begin by naming the business areas, not technical modules."
+      "tooltip": "📜 Begin by naming the business areas, not technical modules.",
+      "covers": [
+        "Name the business areas",
+        "Create only needed folders",
+        "Guard test first",
+        "Where shared code goes"
+      ]
     },
     "socratex-architecture.migrating-existing-code": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🔁 Code migration",
       "description": "Only move and rename. Behaviour and stored names stay the same.",
-      "tooltip": "📜 Only move and rename. Behaviour and stored names stay the same."
+      "tooltip": "📜 Only move and rename. Behaviour and stored names stay the same.",
+      "covers": [
+        "Moves and renames only",
+        "Map of every class first",
+        "Script instead of hand edits"
+      ]
     },
     "socratex-architecture.with-socratexcodestyle": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "title": "🔗 With SocratexCodeStyle",
       "description": "Classes keep role suffixes. No Read or Write subfolders.",
-      "tooltip": "📜 Classes keep role suffixes. No Read or Write subfolders."
+      "tooltip": "📜 Classes keep role suffixes. No Read or Write subfolders.",
+      "covers": [
+        "Class name endings stay",
+        "Banned names and shared helpers apply"
+      ]
     },
     "socratex-code-style.intro": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "✍️ Socratex code style",
       "description": "Apply only to projects that switched on the socratex-code-style extension.",
-      "tooltip": "📜 Apply only to projects that switched on the socratex-code-style extension."
+      "tooltip": "📜 Apply only to projects that switched on the socratex-code-style extension.",
+      "covers": [
+        "Optional, only for projects that enable it",
+        "Works in every programming language"
+      ]
     },
     "socratex-code-style.what-readable-means": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "👁️ Readability",
       "description": "A name or path answers four questions without opening the file.",
-      "tooltip": "📜 A name or path answers four questions without opening the file."
+      "tooltip": "📜 A name or path answers four questions without opening the file.",
+      "covers": [
+        "Name shows the kind of thing",
+        "Name shows read or write",
+        "One way to do each thing",
+        "Long plain names over short clever ones"
+      ]
     },
     "socratex-code-style.principle": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "🎯 Principle",
       "description": "You see what a call does, and whether it reads or writes, without opening the class.",
-      "tooltip": "📜 You see what a call does, and whether it reads or writes, without opening the class."
+      "tooltip": "📜 You see what a call does, and whether it reads or writes, without opening the class.",
+      "covers": [
+        "Explicit over elegant",
+        "Business words for data, not behaviour"
+      ]
     },
     "socratex-code-style.names": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "🏷️ Names",
       "description": "A class that does work ends in its role, such as Service or Repository.",
-      "tooltip": "📜 A class that does work ends in its role, such as Service or Repository."
+      "tooltip": "📜 A class that does work ends in its role, such as Service or Repository.",
+      "covers": [
+        "Class names end in their role",
+        "Bare nouns are data",
+        "Methods are verb plus object",
+        "Same rule for variables",
+        "Handler versus Service"
+      ]
     },
     "socratex-code-style.structure": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "🧩 Structure",
       "description": "Delete a class that only passes one call on.",
-      "tooltip": "📜 Delete a class that only passes one call on."
+      "tooltip": "📜 Delete a class that only passes one call on.",
+      "covers": [
+        "No empty wrapper classes",
+        "Services for writes, split by area",
+        "Separate read and write repositories",
+        "Interfaces at system boundaries",
+        "Shared clock, money and refusal objects",
+        "Data classes split by direction"
+      ]
     },
     "socratex-code-style.layout": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "📁 Layout",
       "description": "Each feature has its own folder with subfolders per role.",
-      "tooltip": "📜 Each feature has its own folder with subfolders per role."
+      "tooltip": "📜 Each feature has its own folder with subfolders per role.",
+      "covers": [
+        "Folders by feature, then role",
+        "Shared classes folder",
+        "Fit with the four layers"
+      ]
     },
     "socratex-code-style.formatting": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "🧱 Formatting",
       "description": "One fixed layout, so changes stay small and AI reads it easily.",
-      "tooltip": "📜 One fixed layout, so changes stay small and AI reads it easily."
+      "tooltip": "📜 One fixed layout, so changes stay small and AI reads it easily.",
+      "covers": [
+        "The formatter decides",
+        "Smallest possible diff",
+        "One list element per line",
+        "Explicit variable types",
+        "Always braces"
+      ]
     },
     "socratex-code-style.comments": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "💬 Comments",
       "description": "Short and plain, one point per line, no emoji.",
-      "tooltip": "📜 Short and plain, one point per line, no emoji."
+      "tooltip": "📜 Short and plain, one point per line, no emoji.",
+      "covers": [
+        "Telegraphic, one thought per line",
+        "Says why, not what",
+        "No commented-out code"
+      ]
     },
     "socratex-code-style.tests": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "🧪 Tests",
       "description": "Tests follow features and do not copy the folder layout.",
-      "tooltip": "📜 Tests follow features and do not copy the folder layout."
+      "tooltip": "📜 Tests follow features and do not copy the folder layout.",
+      "covers": [
+        "Tests describe behaviour",
+        "Only structure guard tests are structural"
+      ]
     },
     "socratex-code-style.applying-it-to-existing": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "title": "🔁 Refactoring existing code",
       "description": "Move and rename only. Logic does not change.",
-      "tooltip": "📜 Move and rename only. Logic does not change."
+      "tooltip": "📜 Move and rename only. Logic does not change.",
+      "covers": [
+        "No behaviour change",
+        "Agree the target style first",
+        "Automatic refactoring tools",
+        "Stored names never change"
+      ]
     },
     "socratex-naming.intro": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
       "title": "🏷️ Socratex naming",
       "description": "Come with SocratexCodeStyle and apply only when it is on.",
-      "tooltip": "📜 Come with SocratexCodeStyle and apply only when it is on."
+      "tooltip": "📜 Come with SocratexCodeStyle and apply only when it is on.",
+      "covers": [
+        "Optional part of the code style",
+        "Tell doers from data by name"
+      ]
     },
     "socratex-naming.language-independence": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
       "title": "🌐 Language independence",
       "description": "The rules cover names of classes, members and paths.",
-      "tooltip": "📜 The rules cover names of classes, members and paths."
+      "tooltip": "📜 The rules cover names of classes, members and paths.",
+      "covers": [
+        "Works in any programming language",
+        "Language details live in presets"
+      ]
     },
     "socratex-naming.the-rule": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
       "title": "🧭 Role names",
       "description": "A name ending in er or or says the class does work.",
-      "tooltip": "📜 A name ending in er or or says the class does work."
+      "tooltip": "📜 A name ending in er or or says the class does work.",
+      "covers": [
+        "Endings er and or mean a role",
+        "Extra role words like Service",
+        "Framework endings and data exceptions",
+        "Everything else is data"
+      ]
     },
     "socratex-naming.pattern-for-a-guard": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
       "title": "🤖 Guard test",
       "tooltip": "📜 A ready pattern for an automated test of class name endings.",
-      "description": "A ready pattern for an automated test of class name endings."
+      "description": "A ready pattern for an automated test of class name endings.",
+      "covers": [
+        "How a test classifies names",
+        "What needs a written reason"
+      ]
     },
     "socratex-naming.limits": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
       "title": "⚠️ Limits",
       "description": "It checks only the ending. A reviewer checks the meaning.",
-      "tooltip": "📜 It checks only the ending. A reviewer checks the meaning."
+      "tooltip": "📜 It checks only the ending. A reviewer checks the meaning.",
+      "covers": [
+        "Only the ending is checked",
+        "Manager and Helper allowed by default",
+        "No bare role word as class name"
+      ]
     },
     "socratex-naming.path-independence": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
       "title": "🧭 Path independence",
       "description": "A class name makes sense alone: not Payment/Handler.",
-      "tooltip": "📜 A class name makes sense alone: not Payment/Handler."
+      "tooltip": "📜 A class name makes sense alone: not Payment/Handler.",
+      "covers": [
+        "Name is clear without its folder",
+        "No two classes share a short name",
+        "Good and bad examples"
+      ]
     },
     "task-gating.intro": {
       "kind": "rule",
       "source": "defaults/rules/TASK-GATING.md",
       "title": "🚦 Task gating",
       "description": "Local, clear and undoable change: do it without asking.",
-      "tooltip": "📜 Local, clear and undoable change: do it without asking."
+      "tooltip": "📜 Local, clear and undoable change: do it without asking.",
+      "covers": [
+        "When to just do it",
+        "When to plan first",
+        "Research before new systems",
+        "Checklist of risky signs",
+        "When to stop and ask"
+      ]
     },
     "task-gating.project-profile": {
       "kind": "rule",
       "source": "defaults/rules/TASK-GATING.md",
       "title": "🧬 Project profile",
       "description": "Project age, test coverage and framework decide how big a change should be.",
-      "tooltip": "📜 Project age, test coverage and framework decide how big a change should be."
+      "tooltip": "📜 Project age, test coverage and framework decide how big a change should be.",
+      "covers": [
+        "Project age and test coverage",
+        "Careful changes in old code",
+        "Free hand in new tested code"
+      ]
     },
     "task-gating.frozen-layers": {
       "kind": "rule",
       "source": "defaults/rules/TASK-GATING.md",
       "title": "🧊 Frozen layers",
       "description": "Database schema, logins, public API and ids, as listed in the project's .ai/ docs.",
-      "tooltip": "📜 Database schema, logins, public API and ids, as listed in the project's .ai/ docs."
+      "tooltip": "📜 Database schema, logins, public API and ids, as listed in the project's .ai/ docs.",
+      "covers": [
+        "Schema, auth, public API and ids",
+        "Change needs a reason and a check"
+      ]
     },
     "task-gating.many-requests-at-once": {
       "kind": "rule",
       "source": "defaults/rules/TASK-GATING.md",
       "title": "📥 Many requests",
       "description": "Do first what is costly to change later: contracts and docs, features last.",
-      "tooltip": "📜 Do first what is costly to change later: contracts and docs, features last."
+      "tooltip": "📜 Do first what is costly to change later: contracts and docs, features last.",
+      "covers": [
+        "Order by cost of changing later",
+        "What makes a plan complete"
+      ]
     },
     "tests.intro": {
       "kind": "rule",
       "source": "defaults/rules/TESTS.md",
       "title": "🧪 Test value",
       "description": "A test must protect a process or rule. A copy of the code only costs time.",
-      "tooltip": "📜 A test must protect a process or rule. A copy of the code only costs time."
+      "tooltip": "📜 A test must protect a process or rule. A copy of the code only costs time.",
+      "covers": [
+        "Tests protect a real rule or contract",
+        "Delete tests that mirror code"
+      ]
     },
     "tests.what-stays": {
       "kind": "rule",
       "source": "defaults/rules/TESTS.md",
       "title": "✅ Tests to keep",
       "description": "Business flows, limits, money calculations and permissions.",
-      "tooltip": "📜 Business flows, limits, money calculations and permissions."
+      "tooltip": "📜 Business flows, limits, money calculations and permissions.",
+      "covers": [
+        "Business flows and rules",
+        "Contracts with other systems",
+        "Data migrations",
+        "Safety guards",
+        "Edge cases of pure logic"
+      ]
     },
     "tests.what-we-do-not": {
       "kind": "rule",
       "source": "defaults/rules/TESTS.md",
       "title": "❌ Banned tests",
       "description": "Looks of the screen: layout, colours, icons, tooltips. Delete them if found.",
-      "tooltip": "📜 Looks of the screen: layout, colours, icons, tooltips. Delete them if found."
+      "tooltip": "📜 Looks of the screen: layout, colours, icons, tooltips. Delete them if found.",
+      "covers": [
+        "UI looks and texts",
+        "Mirrors of code and config",
+        "Framework behaviour and test tools",
+        "Duplicates and real clock tests"
+      ]
     },
     "tests.quick-check-before-writing": {
       "kind": "rule",
       "source": "defaults/rules/TESTS.md",
       "title": "🔎 Pre-test check",
       "description": "If no business rule breaks when it fails, do not write it.",
-      "tooltip": "📜 If no business rule breaks when it fails, do not write it."
+      "tooltip": "📜 If no business rule breaks when it fails, do not write it.",
+      "covers": [
+        "What breaks if it fails",
+        "Does it survive a refactor",
+        "Does it check wording or colour"
+      ]
     },
     "tests.cleanup": {
       "kind": "rule",
       "source": "defaults/rules/TESTS.md",
       "title": "🧹 Test cleanup",
       "description": "Mark each test keep, rewrite or drop, with a reason.",
-      "tooltip": "📜 Mark each test keep, rewrite or drop, with a reason."
+      "tooltip": "📜 Mark each test keep, rewrite or drop, with a reason.",
+      "covers": [
+        "Mark each test keep, rewrite or drop"
+      ]
     },
     "workflow-details.intro": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "🔎 Workflow details",
       "description": "Read when you actually do the thing a core rule describes.",
-      "tooltip": "📜 Read when you actually do the thing a core rule describes."
+      "tooltip": "📜 Read when you actually do the thing a core rule describes.",
+      "covers": [
+        "Details moved out of the core rules"
+      ]
     },
     "workflow-details.named-solutions-ledger": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "📒 Solutions ledger",
       "description": "When you ask to try a named tool or plugin, write it down with the verdict.",
-      "tooltip": "📜 When you ask to try a named tool or plugin, write it down with the verdict."
+      "tooltip": "📜 When you ask to try a named tool or plugin, write it down with the verdict.",
+      "covers": [
+        "Record every tool or method you ask to try"
+      ]
     },
     "workflow-details.self-improvement-loop": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "🔁 Self-improvement loop",
       "description": "Stuck, repeating a workaround or missing a feature: search the ledger first.",
-      "tooltip": "📜 Stuck, repeating a workaround or missing a feature: search the ledger first."
+      "tooltip": "📜 Stuck, repeating a workaround or missing a feature: search the ledger first.",
+      "covers": [
+        "Search the ledger when stuck",
+        "Suggest, never install by itself",
+        "Ask before searching the web"
+      ]
     },
     "workflow-details.reference-packs": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "📦 Reference packs",
       "description": "They are updated only when you ask.",
-      "tooltip": "📜 They are updated only when you ask."
+      "tooltip": "📜 They are updated only when you ask.",
+      "covers": [
+        "Updated only when you ask"
+      ]
     },
     "workflow-details.doing-the-work": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "🛠️ Repeated fixes",
       "description": "Write a small script and run it automatically, so nobody has to remember.",
-      "tooltip": "📜 Write a small script and run it automatically, so nobody has to remember."
+      "tooltip": "📜 Write a small script and run it automatically, so nobody has to remember.",
+      "covers": [
+        "Scripts for repeated fixes",
+        "Shared helper for duplicates",
+        "Make the right way the default",
+        "Log skill corrections"
+      ]
     },
     "workflow-details.context-economy": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "💰 Context cost",
       "description": "Every tool result is re-read on each turn.",
-      "tooltip": "📜 Every tool result is re-read on each turn."
+      "tooltip": "📜 Every tool result is re-read on each turn.",
+      "covers": [
+        "Why context costs money",
+        "How to read big logs",
+        "Command output and JSON",
+        "Large diffs and wide searches",
+        "Rejected log compressors"
+      ]
     },
     "workflow-details.env-files": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "🔒 Env files",
       "description": "A script shows which variables exist without showing their values.",
-      "tooltip": "📜 A script shows which variables exist without showing their values."
+      "tooltip": "📜 A script shows which variables exist without showing their values.",
+      "covers": [
+        "Never read env files directly",
+        "Compare or list variable names safely"
+      ]
     },
     "workflow-details.finishing": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "🏁 After commit",
       "description": "Score the risk of the commit and log the result once.",
-      "tooltip": "📜 Score the risk of the commit and log the result once."
+      "tooltip": "📜 Score the risk of the commit and log the result once.",
+      "covers": [
+        "Risk score after a commit",
+        "Log new findings about working with AI"
+      ]
     },
     "workflow-details.expertise-synergy": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "🤝 Expertise synergy",
       "description": "You set priorities. The agent points out options and risks.",
-      "tooltip": "📜 You set priorities. The agent points out options and risks."
+      "tooltip": "📜 You set priorities. The agent points out options and risks.",
+      "covers": [
+        "You set priorities, the agent brings breadth",
+        "Disagreement with reasons"
+      ]
     },
     "workflow-details.full-text-of-shortened": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "🎯 Problem first",
       "description": "Restate what hurts before accepting a proposed solution.",
-      "tooltip": "📜 Restate what hurts before accepting a proposed solution."
+      "tooltip": "📜 Restate what hurts before accepting a proposed solution.",
+      "covers": [
+        "Problem before implementation",
+        "The session as router",
+        "Second agent as subcontractor"
+      ]
     },
     "workflow-details.session-overhead-trim": {
       "kind": "rule",
       "source": "defaults/rules/WORKFLOW-DETAILS.md",
       "title": "🧹 Session overhead trim",
       "description": "A record of plugins and servers switched off to make sessions start cheaper.",
-      "tooltip": "📜 A record of plugins and servers switched off to make sessions start cheaper."
+      "tooltip": "📜 A record of plugins and servers switched off to make sessions start cheaper.",
+      "covers": [
+        "Tools removed to cut start cost",
+        "How to add one back",
+        "How to measure it"
+      ]
     },
     "claude.intro": {
       "kind": "rule",
       "source": "claude/CLAUDE.md",
       "title": "🤖 Claude rules",
       "description": "Added on top of the shared rules.",
-      "tooltip": "📜 Added on top of the shared rules."
+      "tooltip": "📜 Added on top of the shared rules.",
+      "covers": [
+        "Claude Code additions to the shared rules"
+      ]
     },
     "claude.session-start": {
       "kind": "rule",
@@ -2211,7 +2912,11 @@
       "when": "starting a session and unsure which rule document to open, or which platform you are on",
       "title": "📌 Session start",
       "description": "The table of rule documents and the project index. Other documents only when needed.",
-      "tooltip": "📜 The table of rule documents and the project index. Other documents only when needed."
+      "tooltip": "📜 The table of rule documents and the project index. Other documents only when needed.",
+      "covers": [
+        "Which files to read at start",
+        "Check the platform, never assume"
+      ]
     },
     "claude.subagents": {
       "kind": "rule",
@@ -2219,7 +2924,13 @@
       "title": "🪆 Subagents",
       "description": "Routine work on Sonnet. Opus only for architecture, review and hard bugs.",
       "tooltip": "📜 Routine work on Sonnet. Opus only for architecture, review and hard bugs.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Which model for which work",
+        "The four ready agent types",
+        "What a brief must contain",
+        "Separate worktree for risky work"
+      ]
     },
     "claude.hooks": {
       "kind": "rule",
@@ -2228,7 +2939,12 @@
       "when": "a hook blocks a command, or you set up a hook",
       "title": "🔒 Hooks",
       "description": "Scripts that check each command before it runs and block dangerous ones.",
-      "tooltip": "📜 Scripts that check each command before it runs and block dangerous ones."
+      "tooltip": "📜 Scripts that check each command before it runs and block dangerous ones.",
+      "covers": [
+        "Guard hook before every tool call",
+        "No hook checks replies",
+        "Projects may add their own gates"
+      ]
     },
     "claude.tools": {
       "kind": "rule",
@@ -2238,7 +2954,12 @@
       "title": "🧰 Tools",
       "description": "Plain search and read first. Other tools only when they do better.",
       "tooltip": "📜 Plain search and read first. Other tools only when they do better.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Standard search tools first",
+        "Codex plugin commands",
+        "Turn off unused servers and plugins"
+      ]
     },
     "claude.replies": {
       "kind": "rule",
@@ -2246,7 +2967,11 @@
       "title": "💬 Replies",
       "description": "Use the reply style from STYLE.md, not Codex report headers.",
       "tooltip": "📜 Use the reply style from STYLE.md, not Codex report headers.",
-      "per_project": true
+      "per_project": true,
+      "covers": [
+        "Claude follows the reply style",
+        "Codex-style report headers are not used"
+      ]
     },
     "global.init": {
       "kind": "rule",
@@ -2255,28 +2980,51 @@
       "when": "starting a task and unsure what to read or which steps to follow",
       "title": "🚀 Task start",
       "description": "How an agent starts a task: files to read, task type, required steps.",
-      "tooltip": "📄 How an agent starts a task: files to read, task type, required steps."
+      "tooltip": "📄 How an agent starts a task: files to read, task type, required steps.",
+      "covers": [
+        "Which files to read at task start",
+        "The table of work steps",
+        "Task facts that pick the steps",
+        "Where effective settings come from",
+        "Safety and what not to do"
+      ]
     },
     "global.directives": {
       "kind": "rule",
       "source": "defaults/DIRECTIVES.json",
       "title": "🗺️ Rule map",
       "description": "A table that names the rule document for each kind of work.",
-      "tooltip": "📄 A table that names the rule document for each kind of work."
+      "tooltip": "📄 A table that names the rule document for each kind of work.",
+      "covers": [
+        "Which document applies to which job",
+        "Tasks, tests, security, commits",
+        "Memory, docs, numbers, reviews",
+        "What to do when blocked"
+      ]
     },
     "profile.manual-steps-for-the": {
       "kind": "rule",
       "source": "local/profile.md",
       "title": "✋ Manual steps",
       "default": "on-demand",
-      "when": "the owner has to run or change something by hand (give a fenced bash snippet)"
+      "when": "the owner has to run or change something by hand (give a fenced bash snippet)",
+      "covers": [
+        "Language of talk and documents",
+        "Facts about you",
+        "Facts about this computer"
+      ]
     },
     "profile.work-router": {
       "kind": "rule",
       "source": "local/profile.md",
       "title": "🧭 Work router",
       "default": "on-demand",
-      "when": "looking for per-project preferences, domain notes or the router layout under SocratexAI/local"
+      "when": "looking for per-project preferences, domain notes or the router layout under SocratexAI/local",
+      "covers": [
+        "Language of talk and documents",
+        "Facts about you",
+        "Facts about this computer"
+      ]
     },
     "business-code-review": {
       "kind": "action",
@@ -2300,7 +3048,14 @@
         "review this branch",
         "przejrzyj pr"
       ],
-      "trigger": "the owner asks for a CR, a code review or a review of a PR link, number or branch"
+      "trigger": "the owner asks for a CR, a code review or a review of a PR link, number or branch",
+      "covers": [
+        "Read-only review of a pull request",
+        "Security checks first",
+        "Then performance",
+        "Then correctness and tests",
+        "Verdict with file and fix per finding"
+      ]
     },
     "diagramize": {
       "kind": "action",
@@ -2320,6 +3075,10 @@
       "synonyms": [
         "draw mermaid",
         "mermaid diagram"
+      ],
+      "covers": [
+        "Six sections as colored diagrams",
+        "What, why, decisions, how, example, risks"
       ]
     },
     "explain": {
@@ -2341,6 +3100,10 @@
       "synonyms": [
         "explain how it works",
         "tlumaczenie zmiany"
+      ],
+      "covers": [
+        "Six plain sections with diagrams",
+        "What, why, decisions, how, example, risks"
       ]
     },
     "flow": {
@@ -2367,7 +3130,12 @@
         "profil pracy",
         "ankieta intencja spec plan implementacja review"
       ],
-      "trigger": "the owner asks for the full gated way of working, or Flow is always on and the task is non-trivial"
+      "trigger": "the owner asks for the full gated way of working, or Flow is always on and the task is non-trivial",
+      "covers": [
+        "Small tasks can skip the steps",
+        "Goal, split, spec, plan, build, review",
+        "Files for each goal and task"
+      ]
     },
     "memory-review": {
       "kind": "action",
@@ -2388,7 +3156,12 @@
         "clean up memory",
         "tidy tools"
       ],
-      "trigger": "the owner asks for the monthly upkeep of memory, scripts and skills"
+      "trigger": "the owner asks for the monthly upkeep of memory, scripts and skills",
+      "covers": [
+        "Back up first",
+        "Clean memory, scripts, skills and rules",
+        "Apply only what you approve"
+      ]
     },
     "skill-reflect": {
       "kind": "action",
@@ -2408,7 +3181,12 @@
         "skill learnings",
         "apply skill learnings"
       ],
-      "trigger": "`skill_learn.py` reports READY"
+      "trigger": "`skill_learn.py` reports READY",
+      "covers": [
+        "Group logged skill mistakes",
+        "Propose general fixes",
+        "Apply only approved edits"
+      ]
     },
     "spec": {
       "kind": "action",
@@ -2431,7 +3209,12 @@
         "wywiad",
         "spisz wymagania"
       ],
-      "trigger": "work is larger than about an hour, or touches architecture, data, saves, payments or auth, or the requirements are unclear"
+      "trigger": "work is larger than about an hour, or touches architecture, data, saves, payments or auth, or the requirements are unclear",
+      "covers": [
+        "Questions about scope and edge cases",
+        "Writes SPEC.md",
+        "Building starts after you accept"
+      ]
     },
     "token-efficient-code": {
       "kind": "action",
@@ -2452,6 +3235,11 @@
         "repomix",
         "ast-grep",
         "graphify"
+      ],
+      "covers": [
+        "Pick a cheaper tool for code reading",
+        "Setup for Linux, macOS and Windows",
+        "Fallback when a tool fails"
       ]
     },
     "usage-optimize": {
@@ -2475,7 +3263,12 @@
         "limity",
         "koszt tokenow"
       ],
-      "trigger": "the owner asks about token cost, usage, limits or what to optimize"
+      "trigger": "the owner asks about token cost, usage, limits or what to optimize",
+      "covers": [
+        "Read token and cost logs",
+        "Find what wastes money",
+        "Offer the top fix"
+      ]
     },
     "chat-handoff": {
       "kind": "action",
@@ -2494,6 +3287,10 @@
       "synonyms": [
         "save open chats",
         "account handoff"
+      ],
+      "covers": [
+        "List open chats",
+        "Save them to a file for another account"
       ]
     },
     "chat-import": {
@@ -2512,6 +3309,11 @@
       "synonyms": [
         "restore chats",
         "import session export"
+      ],
+      "covers": [
+        "Preview the chats first",
+        "Import after your yes",
+        "Never overwrites existing chats"
       ]
     },
     "bugsink": {
@@ -2533,7 +3335,12 @@
         "triage errors"
       ],
       "trigger": "the owner asks to check, list or triage Bugsink or Sentry errors",
-      "default": false
+      "default": false,
+      "covers": [
+        "List and group errors",
+        "Find the cause",
+        "Read-only unless you ask"
+      ]
     },
     "gpt-share-read": {
       "kind": "action",
@@ -2554,7 +3361,12 @@
         "chatgpt.com share",
         "share link"
       ],
-      "trigger": "the owner pastes a chatgpt.com/share link and wants it read"
+      "trigger": "the owner pastes a chatgpt.com/share link and wants it read",
+      "covers": [
+        "Shared link or saved page",
+        "Markdown or JSON output",
+        "Public links only"
+      ]
     },
     "jira-batch": {
       "kind": "action",
@@ -2578,7 +3390,12 @@
         "subzadania"
       ],
       "trigger": "the owner hands over a list of tickets to create or update in Jira (parent task plus subtasks, bulk edit)",
-      "default": false
+      "default": false,
+      "covers": [
+        "Create or edit many tickets",
+        "From your table or file",
+        "Only when you asked"
+      ]
     },
     "jira-flow": {
       "kind": "action",
@@ -2598,7 +3415,12 @@
         "start ticket",
         "seven phase flow"
       ],
-      "trigger": "the owner pastes a Jira link (your-site.atlassian.net/browse/...) or starts a ticketed task in a the employer project"
+      "trigger": "the owner pastes a Jira link (your-site.atlassian.net/browse/...) or starts a ticketed task in a the employer project",
+      "covers": [
+        "Read the ticket and linked ones",
+        "Plan and state files",
+        "Phases up to the pull request"
+      ]
     },
     "progress": {
       "kind": "action",
@@ -2618,6 +3440,11 @@
       "synonyms": [
         "progress rows",
         "task progress"
+      ],
+      "covers": [
+        "Steps for bigger tasks",
+        "Updated after each step",
+        "Rows for linked sessions"
       ]
     },
     "see-edge": {
@@ -2639,7 +3466,12 @@
         "look at my browser",
         "co mam w edge"
       ],
-      "default": false
+      "default": false,
+      "covers": [
+        "Screenshot of the active Edge tab",
+        "Scroll mode for long threads",
+        "Only when you ask, read-only"
+      ]
     },
     "status-map": {
       "kind": "action",
@@ -2659,6 +3491,11 @@
       "synonyms": [
         "what is done and blocked",
         "co zrobione co blokuje"
+      ],
+      "covers": [
+        "One HTML tree of the work",
+        "Done, doing, blocked and by whom",
+        "State taken from git and tests"
       ]
     },
     "subsession": {
@@ -2676,6 +3513,10 @@
       },
       "synonyms": [
         "new empty session"
+      ],
+      "covers": [
+        "New empty session with your name",
+        "It waits for your command"
       ]
     },
     "jira-sync": {
@@ -2701,7 +3542,12 @@
         "mirror jira",
         "diff jira"
       ],
-      "default": false
+      "default": false,
+      "covers": [
+        "Pull tickets to local files",
+        "Compare your changes",
+        "You push, only chosen fields"
+      ]
     },
     "extension.advisor-tool": {
       "kind": "extension",
@@ -2709,7 +3555,11 @@
       "mode": "toggle",
       "title": "🧑‍⚖️ advisor-tool",
       "description": "At key moments the main model asks a stronger one for advice. Built in: `claude --advisor opus`.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Stronger model gives advice at key points",
+        "Built into Claude Code, not tested here"
+      ]
     },
     "extension.agentshield": {
       "kind": "extension",
@@ -2717,7 +3567,12 @@
       "mode": "toggle",
       "title": "🛡️ agentshield",
       "description": "Scans your agent setup for secrets, wide permissions and risky hooks or MCP servers. Business projects only.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Secrets and wide permissions",
+        "Risky hooks and MCP servers",
+        "Business projects, offline scan only"
+      ]
     },
     "extension.anthropic-code-review": {
       "kind": "extension",
@@ -2725,7 +3580,11 @@
       "mode": "toggle",
       "title": "🔍 anthropic-code-review",
       "description": "Anthropic's official code review plugin.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Anthropic review plugin",
+        "Rejected: already covered"
+      ]
     },
     "extension.anthropic-skills": {
       "kind": "extension",
@@ -2733,7 +3592,11 @@
       "mode": "toggle",
       "title": "📚 anthropic-skills",
       "description": "Anthropic's example skills for documents, design and building MCP servers. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Examples for documents, design and MCP",
+        "Reference only, never run"
+      ]
     },
     "extension.ast-grep": {
       "kind": "extension",
@@ -2741,7 +3604,11 @@
       "mode": "toggle",
       "title": "🌳 ast-grep",
       "description": "Searches code by its syntax shape, for example every call of one pattern. Not on by default.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Search by code shape",
+        "Not a default, does not resolve types"
+      ]
     },
     "extension.awesome-claude-code": {
       "kind": "extension",
@@ -2749,7 +3616,11 @@
       "mode": "toggle",
       "title": "📋 awesome-claude-code",
       "description": "A list of Claude Code add-ons to browse.",
-      "default": false
+      "default": false,
+      "covers": [
+        "List of skills, hooks, commands and tools",
+        "Reference only"
+      ]
     },
     "extension.awesome-claude-skills": {
       "kind": "extension",
@@ -2757,7 +3628,11 @@
       "mode": "toggle",
       "title": "📋 awesome-claude-skills",
       "description": "A list of Claude skills to browse.",
-      "default": false
+      "default": false,
+      "covers": [
+        "List of Claude skills",
+        "Reference only"
+      ]
     },
     "extension.bmad-method": {
       "kind": "extension",
@@ -2765,7 +3640,11 @@
       "mode": "toggle",
       "title": "👥 bmad-method",
       "description": "A development method where agents play team roles. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Role agents and workflows",
+        "Reference only"
+      ]
     },
     "extension.caveman": {
       "kind": "extension",
@@ -2773,7 +3652,11 @@
       "mode": "toggle",
       "title": "🪨 caveman",
       "description": "Makes the model answer in clipped fragments to use fewer tokens.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Very short answers to save tokens",
+        "Rejected"
+      ]
     },
     "extension.cc-usage-band": {
       "kind": "extension",
@@ -2781,7 +3664,12 @@
       "mode": "toggle",
       "title": "📊 cc-usage-band",
       "description": "Shows usage limits, context size and cache hits in a line above the prompt.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Five-hour and seven-day limits",
+        "Context size and cache hits",
+        "Third-party plugin"
+      ]
     },
     "extension.claude-code-setup": {
       "kind": "extension",
@@ -2789,7 +3677,11 @@
       "mode": "toggle",
       "title": "⚙️ claude-code-setup",
       "description": "Anthropic plugin that suggests automations for your project.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Suggests automations for a project",
+        "Rejected: setup already heavy"
+      ]
     },
     "extension.claude-mem": {
       "kind": "extension",
@@ -2797,7 +3689,11 @@
       "mode": "toggle",
       "title": "🧬 claude-mem",
       "description": "Saves memory between sessions, compressed by a model in the background.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Memory between sessions",
+        "Rejected"
+      ]
     },
     "extension.cli-anything": {
       "kind": "extension",
@@ -2805,7 +3701,11 @@
       "mode": "toggle",
       "title": "⌨️ cli-anything",
       "description": "Builds a command line tool for a codebase so an agent can drive it.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Generates a command line tool for software",
+        "Not installed, untested"
+      ]
     },
     "extension.code-review-graph": {
       "kind": "extension",
@@ -2813,7 +3713,11 @@
       "mode": "toggle",
       "title": "🔍 code-review-graph",
       "description": "Draws a graph of a change for review. You start it by hand. Supports C#.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Visual graph of a change",
+        "Started by hand, supports C#"
+      ]
     },
     "extension.codelayers": {
       "kind": "extension",
@@ -2821,7 +3725,11 @@
       "mode": "toggle",
       "title": "🧊 codelayers",
       "description": "Shows in 3D what a pull request affects.",
-      "default": false
+      "default": false,
+      "covers": [
+        "3D view of pull request impact",
+        "Not tried"
+      ]
     },
     "extension.codex": {
       "kind": "extension",
@@ -2829,7 +3737,12 @@
       "mode": "toggle",
       "title": "🤖 codex",
       "description": "Asks OpenAI Codex for a second opinion on a change or hands it routine work.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Second opinion on a change",
+        "Delegate routine work",
+        "Code goes to another vendor"
+      ]
     },
     "extension.context7": {
       "kind": "extension",
@@ -2837,7 +3750,11 @@
       "mode": "toggle",
       "title": "📖 context7",
       "description": "Looks up library documentation. Not installed.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Library documentation lookup",
+        "Not installed, rejected"
+      ]
     },
     "extension.coplaydev-unity-mcp": {
       "kind": "extension",
@@ -2845,7 +3762,11 @@
       "mode": "toggle",
       "title": "🎮 coplaydev-unity-mcp",
       "description": "Second way to control Unity. Not set up, because the official one does the same.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Second Unity connection",
+        "Rejected as duplicate"
+      ]
     },
     "extension.diagramize": {
       "kind": "extension",
@@ -2853,7 +3774,11 @@
       "mode": "toggle",
       "title": "📊 diagramize",
       "description": "Explains a change with colored diagrams and short notes (/diagramize).",
-      "default": false
+      "default": false,
+      "covers": [
+        "Colored diagrams of a change",
+        "Short notes only as support"
+      ]
     },
     "extension.ecc": {
       "kind": "extension",
@@ -2861,7 +3786,11 @@
       "mode": "toggle",
       "title": "🧰 ecc",
       "description": "A large set of agent tooling. To read for ideas, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Large set of agents, skills and hooks",
+        "Reference only"
+      ]
     },
     "extension.elephant-goldfish": {
       "kind": "extension",
@@ -2869,7 +3798,11 @@
       "mode": "toggle",
       "title": "🐘 elephant-goldfish",
       "description": "One main session keeps the whole picture while fresh agents do the work.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Main session keeps context, agents work",
+        "Rejected"
+      ]
     },
     "extension.explain": {
       "kind": "extension",
@@ -2877,7 +3810,11 @@
       "mode": "toggle",
       "title": "💡 explain",
       "description": "Explains a change in plain business words with diagrams (/explain).",
-      "default": false
+      "default": false,
+      "covers": [
+        "Six plain business sections",
+        "Diagrams where they help"
+      ]
     },
     "extension.flow-panel": {
       "kind": "extension",
@@ -2885,7 +3822,12 @@
       "mode": "toggle",
       "title": "📊 flow-panel",
       "description": "Side panel showing work moving between you and agents, and your 5-hour limit.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Work moving between you and agents",
+        "Five-hour limit",
+        "Costs no tokens"
+      ]
     },
     "extension.game-studios": {
       "kind": "extension",
@@ -2893,7 +3835,11 @@
       "mode": "toggle",
       "title": "🎮 game-studios",
       "description": "Agents and skills arranged as a game studio team. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Game studio agents and skills",
+        "Reference only"
+      ]
     },
     "extension.graphify": {
       "kind": "extension",
@@ -2901,7 +3847,11 @@
       "mode": "toggle",
       "title": "🕸️ graphify",
       "description": "Builds a map of a large codebase to show what depends on what.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Dependency map of a big codebase",
+        "A hint, check the source"
+      ]
     },
     "extension.grill-me": {
       "kind": "extension",
@@ -2909,7 +3859,11 @@
       "mode": "toggle",
       "title": "❓ grill-me",
       "description": "Questions you about your plan, one question at a time.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Plan questions one at a time",
+        "Rejected: duplicates spec"
+      ]
     },
     "extension.gstack": {
       "kind": "extension",
@@ -2917,7 +3871,11 @@
       "mode": "toggle",
       "title": "📚 gstack",
       "description": "Garry Tan's skills for roles, review and releasing. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Roles, review and release skills",
+        "Reference only"
+      ]
     },
     "extension.mstack": {
       "kind": "extension",
@@ -2925,7 +3883,11 @@
       "mode": "toggle",
       "title": "📚 mstack",
       "description": "Skills whose result is decided by a script. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Skills judged by a script",
+        "Reference only"
+      ]
     },
     "extension.tstack": {
       "kind": "extension",
@@ -2933,7 +3895,11 @@
       "mode": "toggle",
       "title": "📚 tstack",
       "description": "Theo's skills for pull requests and agent work. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Pull request and agent workflows",
+        "Reference only"
+      ]
     },
     "extension.headroom": {
       "kind": "extension",
@@ -2941,7 +3907,11 @@
       "mode": "toggle",
       "title": "💰 headroom",
       "description": "Wraps Claude in a proxy that claims to use about 20% fewer tokens.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Proxy around Claude",
+        "Saving is the maker's claim, unmeasured"
+      ]
     },
     "extension.lot-map": {
       "kind": "extension",
@@ -2949,7 +3919,12 @@
       "mode": "toggle",
       "title": "🗺️ lot-map",
       "description": "Side pane with a live map of tool calls, agents, skills and hooks.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Live map of tool calls and agents",
+        "No model calls",
+        "Third-party, sees every tool input"
+      ]
     },
     "extension.memory-review": {
       "kind": "extension",
@@ -2957,7 +3932,11 @@
       "mode": "toggle",
       "title": "🧬 memory-review",
       "description": "Monthly clean-up of memory, scripts, skills and rules (/memory-review).",
-      "default": false
+      "default": false,
+      "covers": [
+        "Monthly clean-up",
+        "Memory, scripts, skills and rules"
+      ]
     },
     "extension.ndepend": {
       "kind": "extension",
@@ -2965,7 +3944,11 @@
       "mode": "toggle",
       "title": "🗺️ ndepend",
       "description": "Paid Visual Studio add-in that shows code and changes as a map.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Code and changes as a map",
+        "Paid, not tried"
+      ]
     },
     "extension.obsidian": {
       "kind": "extension",
@@ -2973,7 +3956,11 @@
       "mode": "toggle",
       "title": "🗒️ obsidian",
       "description": "Links related notes in local/ so you can browse them in Obsidian.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Links between notes in local/",
+        "Browse them in Obsidian"
+      ]
     },
     "extension.obsidian-skills": {
       "kind": "extension",
@@ -2981,7 +3968,11 @@
       "mode": "toggle",
       "title": "🗒️ obsidian-skills",
       "description": "Skills for working with Obsidian note folders. Listed, not set up.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Skills for Obsidian folders",
+        "Not set up"
+      ]
     },
     "extension.ollama": {
       "kind": "extension",
@@ -2989,7 +3980,11 @@
       "mode": "toggle",
       "title": "🦙 ollama",
       "description": "Runs models on your own computer. Used only by the Nexus voice assistant.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Local models without token cost",
+        "Used by the Nexus voice assistant"
+      ]
     },
     "extension.openspec": {
       "kind": "extension",
@@ -2997,7 +3992,11 @@
       "mode": "toggle",
       "title": "📝 openspec",
       "description": "A light way to write a spec before coding. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Light spec-first method",
+        "Reference only"
+      ]
     },
     "extension.ponytail": {
       "kind": "extension",
@@ -3005,7 +4004,11 @@
       "mode": "toggle",
       "title": "🐴 ponytail",
       "description": "Makes the agent consider a cheaper solution before writing code.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Check cheaper options before coding",
+        "Idea already in the code style"
+      ]
     },
     "extension.prompt-analytics": {
       "kind": "extension",
@@ -3013,7 +4016,12 @@
       "mode": "toggle",
       "title": "📈 prompt-analytics",
       "description": "Shows token use and cost from your Claude Code logs.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Token use and cost",
+        "Overhead and burn rate",
+        "Some commands cost money"
+      ]
     },
     "extension.pstack": {
       "kind": "extension",
@@ -3021,7 +4029,11 @@
       "mode": "toggle",
       "title": "📚 pstack",
       "description": "Skills that put care before speed. To read for ideas, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Care-first playbooks and skills",
+        "Reference only"
+      ]
     },
     "extension.qa-guide": {
       "kind": "extension",
@@ -3029,7 +4041,11 @@
       "mode": "toggle",
       "title": "🙋 qa-guide",
       "description": "Side pane that explains why Claude asks a question and what each answer leads to.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Why Claude asks each question",
+        "Where each answer leads"
+      ]
     },
     "extension.repomix": {
       "kind": "extension",
@@ -3037,7 +4053,11 @@
       "mode": "toggle",
       "title": "📦 repomix",
       "description": "Packs many files into one to hand them to another tool. Not on by default.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Packs many files into one",
+        "Not a default"
+      ]
     },
     "extension.rtk": {
       "kind": "extension",
@@ -3045,7 +4065,11 @@
       "mode": "toggle",
       "title": "✂️ rtk",
       "description": "Shortens long git, search and build output. Not on by default.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Shortens git, search and build output",
+        "No proven gain"
+      ]
     },
     "extension.serena": {
       "kind": "extension",
@@ -3053,7 +4077,11 @@
       "mode": "toggle",
       "title": "🧭 serena",
       "description": "Finds and edits code by function or class name, when text search is not enough.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Find code by function or class name",
+        "Adds to every session's start cost"
+      ]
     },
     "extension.skill-creator": {
       "kind": "extension",
@@ -3061,7 +4089,11 @@
       "mode": "toggle",
       "title": "🪄 skill-creator",
       "description": "Anthropic's tool to create and test a skill.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Create and test a skill",
+        "From Anthropic"
+      ]
     },
     "extension.skill-reflect": {
       "kind": "extension",
@@ -3069,7 +4101,11 @@
       "mode": "toggle",
       "title": "🔁 skill-reflect",
       "description": "Turns logged skill mistakes into small fixes you approve (/skill-reflect).",
-      "default": false
+      "default": false,
+      "covers": [
+        "Logged skill mistakes",
+        "Small edits you approve"
+      ]
     },
     "extension.socratex-architecture": {
       "kind": "extension",
@@ -3077,7 +4113,11 @@
       "mode": "toggle",
       "title": "🏛️ socratex-architecture",
       "description": "Four-layer architecture rules for business code. Off by default.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Four layers for business code",
+        "Off by default, costly to adopt"
+      ]
     },
     "extension.socratex-code-style": {
       "kind": "extension",
@@ -3085,7 +4125,11 @@
       "mode": "toggle",
       "title": "✍️ socratex-code-style",
       "description": "Code style where every class name says its job. Off by default.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Role names for classes",
+        "Off by default, conflicts with base style"
+      ]
     },
     "extension.spec": {
       "kind": "extension",
@@ -3093,7 +4137,11 @@
       "mode": "toggle",
       "title": "📝 spec",
       "description": "Interviews you before big or risky work and writes SPEC.md.",
-      "default": true
+      "default": true,
+      "covers": [
+        "Questions before big work",
+        "Result in SPEC.md"
+      ]
     },
     "extension.spec-kit": {
       "kind": "extension",
@@ -3101,7 +4149,11 @@
       "mode": "toggle",
       "title": "📝 spec-kit",
       "description": "GitHub's toolkit for writing a spec before coding. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "GitHub's spec-first toolkit",
+        "Reference only"
+      ]
     },
     "extension.superpowers": {
       "kind": "extension",
@@ -3109,7 +4161,11 @@
       "mode": "toggle",
       "title": "🦸 superpowers",
       "description": "Skills for a coding process: ideas, plan, tests first, review. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Brainstorm, plan, tests, review",
+        "Reference only"
+      ]
     },
     "extension.task-observer": {
       "kind": "extension",
@@ -3117,7 +4173,11 @@
       "mode": "toggle",
       "title": "👀 task-observer",
       "description": "Notes how skills could be better while you work.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Notes on better skills",
+        "Rejected as duplicate"
+      ]
     },
     "extension.token-efficient-code": {
       "kind": "extension",
@@ -3125,7 +4185,11 @@
       "mode": "toggle",
       "title": "💰 token-efficient-code",
       "description": "Reads less code and output, using tools installed on your computer.",
-      "default": true
+      "default": true,
+      "covers": [
+        "Less code and output read",
+        "Uses locally installed tools"
+      ]
     },
     "extension.toon": {
       "kind": "extension",
@@ -3133,7 +4197,11 @@
       "mode": "toggle",
       "title": "🗜️ toon",
       "description": "Sends lists of similar records in a shorter format. Not on by default.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Shorter format for similar records",
+        "Not a default"
+      ]
     },
     "extension.ui-ux-pro-max": {
       "kind": "extension",
@@ -3141,7 +4209,11 @@
       "mode": "toggle",
       "title": "🎨 ui-ux-pro-max",
       "description": "A design skill for screens and interfaces. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Design knowledge for interfaces",
+        "Reference only"
+      ]
     },
     "extension.usage-optimize": {
       "kind": "extension",
@@ -3149,7 +4221,11 @@
       "mode": "toggle",
       "title": "💰 usage-optimize",
       "description": "Shows what Claude Code work costs and how to stay within limits (/usage-optimize).",
-      "default": false
+      "default": false,
+      "covers": [
+        "Cost, tokens and limits",
+        "Uses prompt-analytics"
+      ]
     },
     "extension.vercel-agent-skills": {
       "kind": "extension",
@@ -3157,7 +4233,11 @@
       "mode": "toggle",
       "title": "🌐 vercel-agent-skills",
       "description": "Vercel's skills for React, web design and deployment. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "React, web design and deployment",
+        "Reference only"
+      ]
     },
     "extension.voltagent-subagents": {
       "kind": "extension",
@@ -3165,7 +4245,11 @@
       "mode": "toggle",
       "title": "👥 voltagent-subagents",
       "description": "A catalog of specialist subagents. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Catalog of specialist subagents",
+        "Reference only"
+      ]
     },
     "extension.wshobson-agents": {
       "kind": "extension",
@@ -3173,7 +4257,11 @@
       "mode": "toggle",
       "title": "👥 wshobson-agents",
       "description": "Many specialist subagents, skills and plugins. To read, not loaded.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Many subagents, skills and plugins",
+        "Reference only"
+      ]
     },
     "profile.advisor": {
       "kind": "profile",
@@ -3181,7 +4269,12 @@
       "mode": "toggle",
       "title": "🧑‍⚖️ advisor",
       "description": "A helper that predicts what you would decide, from your written principles. Optional.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Predicts your decisions from your principles",
+        "Collects information",
+        "Nothing calls it automatically yet"
+      ]
     },
     "profile.gamedev": {
       "kind": "profile",
@@ -3189,7 +4282,11 @@
       "mode": "toggle",
       "title": "🎮 gamedev",
       "description": "Rules for game projects: engine, save files, world generation. Optional.",
-      "default": false
+      "default": false,
+      "covers": [
+        "Extra risk rules for game projects",
+        "Engine files, save data, world generation"
+      ]
     },
     "hook.guard": {
       "kind": "hook",
@@ -3204,7 +4301,14 @@
         "wired": true,
         "matcher": "Bash|Read|Edit|Write",
         "timeout": 10
-      }
+      },
+      "covers": [
+        "Destructive git and adding all files",
+        "Reading secret files",
+        "Dumping whole ledgers",
+        "Editing read-only or safety files",
+        "Project's own blocked commands"
+      ]
     },
     "hook.logguard": {
       "kind": "hook",
@@ -3219,7 +4323,12 @@
         "wired": true,
         "matcher": "Bash|Read",
         "timeout": 10
-      }
+      },
+      "covers": [
+        "Reading a big log without limit",
+        "Commands that print whole logs",
+        "Points to the log search tool"
+      ]
     },
     "hook.session_compiled": {
       "kind": "hook",
@@ -3232,7 +4341,11 @@
         "event": "SessionStart",
         "wired": true,
         "timeout": 30
-      }
+      },
+      "covers": [
+        "Recompiles changed rules at session start",
+        "Tells the agent what is loaded"
+      ]
     },
     "hook.uce_check": {
       "kind": "hook",
@@ -3244,7 +4357,12 @@
       "install": {
         "event": "Stop",
         "wired": false
-      }
+      },
+      "covers": [
+        "Emoji at the start of lines",
+        "No overlong lines",
+        "Asks for one rewrite"
+      ]
     },
     "flow-setting.small_tasks": {
       "kind": "flow-setting",
@@ -3252,7 +4370,10 @@
       "mode": "choice",
       "title": "⏭️ Small tasks",
       "description": "What to do with a small task: skip the steps, ask you, run them all or a short version.",
-      "default": "skip"
+      "default": "skip",
+      "covers": [
+        "Skip, ask, run or lite"
+      ]
     },
     "flow-setting.doc_channels": {
       "kind": "flow-setting",
@@ -3260,7 +4381,11 @@
       "mode": "choice",
       "title": "📚 Documentation channels",
       "description": "Where docs are read and written: your own list, or the agent finds them.",
-      "default": "configured"
+      "default": "configured",
+      "covers": [
+        "Your configured list",
+        "Or the agent finds docs itself"
+      ]
     },
     "flow-setting.files.intention": {
       "kind": "flow-setting",
@@ -3272,7 +4397,10 @@
         "where": "repo",
         "path": "docs/tasks/_intentions/{date}_{name}/INTENTION.md",
         "commit": "ask"
-      }
+      },
+      "covers": [
+        "Path of the goal file"
+      ]
     },
     "flow-setting.files.summary": {
       "kind": "flow-setting",
@@ -3284,7 +4412,10 @@
         "where": "repo",
         "path": "docs/tasks/_intentions/{date}_{name}/SUMMARY.md",
         "commit": "ask"
-      }
+      },
+      "covers": [
+        "Path of the final report file"
+      ]
     },
     "flow-setting.files.task-intention": {
       "kind": "flow-setting",
@@ -3296,7 +4427,10 @@
         "where": "repo",
         "path": "docs/tasks/{date}_{name}/INTENTION.md",
         "commit": "ask"
-      }
+      },
+      "covers": [
+        "Path of one task's goal file"
+      ]
     },
     "flow-setting.files.spec": {
       "kind": "flow-setting",
@@ -3308,7 +4442,10 @@
         "where": "repo",
         "path": "docs/tasks/{date}_{name}/SPEC.md",
         "commit": "ask"
-      }
+      },
+      "covers": [
+        "Path of the spec file"
+      ]
     },
     "flow-setting.files.plan": {
       "kind": "flow-setting",
@@ -3320,7 +4457,10 @@
         "where": "repo",
         "path": "docs/tasks/{date}_{name}/PLAN.md",
         "commit": "ask"
-      }
+      },
+      "covers": [
+        "Path of the plan file"
+      ]
     },
     "plugin.codex": {
       "kind": "plugin",
@@ -3340,7 +4480,10 @@
         "enabled": {
           "codex@openai-codex": true
         }
-      }
+      },
+      "covers": [
+        "Review and hand-off to OpenAI Codex"
+      ]
     },
     "plugin.flow-panel": {
       "kind": "plugin",
@@ -3351,7 +4494,10 @@
         "pref": "flow_panel",
         "visual": "flow_panel",
         "plugin_dir": "claude/mods/flow-panel"
-      }
+      },
+      "covers": [
+        "Animation of work between you and agents"
+      ]
     },
     "plugin.lot-map": {
       "kind": "plugin",
@@ -3372,7 +4518,10 @@
           "claude plugin marketplace add alexeyw/lot-map",
           "claude plugin install lot-map@lot-map"
         ]
-      }
+      },
+      "covers": [
+        "Live map of tool calls and agents"
+      ]
     },
     "plugin.usage-band": {
       "kind": "plugin",
@@ -3384,7 +4533,10 @@
           "claude plugin marketplace add JetsonChan/CC-Usage-Band",
           "claude plugin install usage-band@cc-usage-band"
         ]
-      }
+      },
+      "covers": [
+        "Limits, context size and cache hits"
+      ]
     },
     "pack.account-switch": {
       "kind": "pack",
@@ -3401,7 +4553,11 @@
           "install": "install.py",
           "remove": "remove.py"
         }
-      }
+      },
+      "covers": [
+        "Save the list of active chats",
+        "Import exported chats into the sidebar"
+      ]
     },
     "pack.bugsink": {
       "kind": "pack",
@@ -3417,7 +4573,11 @@
           "install": "install.py",
           "remove": "remove.py"
         }
-      }
+      },
+      "covers": [
+        "Read and group tracker errors",
+        "Changes nothing by default"
+      ]
     },
     "pack.gpt-share-read": {
       "kind": "pack",
@@ -3434,7 +4594,11 @@
           "remove": "remove.py"
         },
         "entry": "gpt/gpt_shared_conversation_extract.py"
-      }
+      },
+      "covers": [
+        "Shared links to Markdown or JSON",
+        "Search your ChatGPT exports"
+      ]
     },
     "pack.jira-batch": {
       "kind": "pack",
@@ -3450,7 +4614,11 @@
           "install": "install.py",
           "remove": "remove.py"
         }
-      }
+      },
+      "covers": [
+        "Create many tickets",
+        "Edit many tickets"
+      ]
     },
     "pack.jira-flow": {
       "kind": "pack",
@@ -3466,7 +4634,11 @@
           "install": "install.py",
           "remove": "remove.py"
         }
-      }
+      },
+      "covers": [
+        "Seven fixed phases per ticket",
+        "Ends with pull request and deploy plan"
+      ]
     },
     "pack.jira-sync": {
       "kind": "pack",
@@ -3481,7 +4653,11 @@
           "remove": "remove.py"
         },
         "entry": "jira_sync.py"
-      }
+      },
+      "covers": [
+        "Pull, edit and compare locally",
+        "Only you send changes back"
+      ]
     },
     "pack.panel-stack": {
       "kind": "pack",
@@ -3500,7 +4676,11 @@
           "remove": "remove.py"
         },
         "entry": "panel_stack.py"
-      }
+      },
+      "covers": [
+        "Work map and Flow in one pane",
+        "Needed by the progress bar"
+      ]
     },
     "pack.progress": {
       "kind": "pack",
@@ -3517,7 +4697,10 @@
           "remove": "remove.py"
         },
         "entry": "progress.py"
-      }
+      },
+      "covers": [
+        "Progress bar above the chat"
+      ]
     },
     "pack.see-edge": {
       "kind": "pack",
@@ -3533,7 +4716,10 @@
           "install": "install.py",
           "remove": "remove.py"
         }
-      }
+      },
+      "covers": [
+        "Screenshot of your Edge tab"
+      ]
     },
     "pack.status-map": {
       "kind": "pack",
@@ -3549,7 +4735,11 @@
           "install": "install.py",
           "remove": "remove.py"
         }
-      }
+      },
+      "covers": [
+        "Phases and tasks as a tree",
+        "Done, open, blocked and ready"
+      ]
     },
     "pack.subsession": {
       "kind": "pack",
@@ -3565,7 +4755,10 @@
           "install": "install.py",
           "remove": "remove.py"
         }
-      }
+      },
+      "covers": [
+        "New named empty session"
+      ]
     },
     "pack.teams-sync": {
       "kind": "pack",
@@ -3584,7 +4777,12 @@
           "remove": "remove.py"
         },
         "entry": "teams_sync.py"
-      }
+      },
+      "covers": [
+        "Saves Teams chats and meeting transcripts",
+        "Plain text search",
+        "Never sends anything to Teams"
+      ]
     },
     "extension.self-audit": {
       "kind": "extension",
@@ -3592,7 +4790,11 @@
       "mode": "toggle",
       "title": "🧹 self-audit",
       "description": "Removes rules for mistakes the model no longer makes, keeping a backup (/self-audit).",
-      "default": true
+      "default": true,
+      "covers": [
+        "Rules the model no longer needs",
+        "Backup of removed lines"
+      ]
     },
     "extension.update-actions": {
       "kind": "extension",
@@ -3600,7 +4802,11 @@
       "mode": "toggle",
       "title": "🔄 update-actions",
       "description": "After a SocratexAI update, shows and runs what each project still needs.",
-      "default": true
+      "default": true,
+      "covers": [
+        "Pending actions per project",
+        "Applies them, some need your yes"
+      ]
     },
     "self-audit": {
       "kind": "action",
@@ -3616,7 +4822,12 @@
           "audytuj claude md",
           "wyczysc reguly"
         ]
-      }
+      },
+      "covers": [
+        "Check rules in CLAUDE.md and AGENTS.md",
+        "Back up, then delete with your yes",
+        "Restore rules that are needed again"
+      ]
     }
   }
 }

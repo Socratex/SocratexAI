@@ -197,7 +197,7 @@ def listing(paths: Paths | None = None) -> list[dict]:
     for element in inventory(paths.root):
         state = element_state(element, paths, settings)
         row = {"id": element["id"], "title": element["title"], "kind": element["kind"], "key": element["settings_key"],
-               "description": element["description"], "depends": element["depends"], "install": element["install"],
+               "description": element["description"], "covers": element.get("covers", []), "depends": element["depends"], "install": element["install"],
                "toggle": toggleable(element), "state": state, "wanted": want.get(element["id"]), "default": element["default"]}
         if element["kind"] == "setting":
             row["value"] = settings.get(element["setting_key"])
