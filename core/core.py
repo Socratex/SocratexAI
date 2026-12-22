@@ -4,8 +4,9 @@
 Layers, low to high (the later layer wins):
     defaults         defaults/preferences/*/*.json (index of documents per kind of work), then defaults/config.json
     adapter          defaults/adapters/<name>.json, <name> = the last `adapter` value set by any other layer
-    local            local/overrides/config.json (the preset `default`)
-    preset           local/presets/<name>.json when project.json names one; `local` then keeps its machine keys only (core/presets.py)
+    local            local/overrides/config.json (the machine keys)
+    preset           local/presets/<id>.json: the one project.json names, else the starred one; `local` then keeps its machine
+                     keys only (core/presets.py). It sits below the adapter, where the user's preferences always sat
     group            local/groups/<group>/config.json, <group> = `group` in local/projects/<key>/project.json
     project          <project>/.socratex/config.json
     project-private  <project data dir>/config.json: local/projects/<key> (storage local) or <repo>/STORAGE_DIR (storage repo);
@@ -61,21 +62,23 @@ def _read_json(path: Path) -> object:
 
 
 def _config_layers(project_root: Path | str | None, base: Path, preset: str | None = None) -> list[dict]:
-    """`preset` names the preset of a project that has no repo folder; with a folder its project.json decides."""
+    """`preset` names the preset of a project that has no repo folder; with a folder its project.json decides, and without
+    both the starred preset applies (core/presets.py)."""
     import knowledge
     import presets
 
-    found = [("defaults", base / "defaults" / "config.json"), ("local", base / "local" / "overrides" / "config.json")]
+    found = [("defaults", base / "defaults" / "config.json"), ("local", presets.machine_file(base))]
     project = key = None
     if project_root:
         project = Path(project_root).resolve()
         key = knowledge.project_key(project, base)
-        preset = preset if preset is not None else presets.of_project(key, base)
-    named = preset is not None and preset != presets.DEFAULT
-    if named:
+    if preset is None or preset == "default":            # "default": the old value of the field, same as none
+        preset = presets.chosen(key, base)
+    if preset is not None and preset != presets.SOCRATEX:
         file = presets.path(preset, base)
         if not file.is_file():
-            raise ConfigError(f"{file}: preset '{preset}' does not exist (the `preset` field of the project.json names it)")
+            raise ConfigError(f"{file}: preset '{preset}' does not exist (the `preset` field of the project.json or "
+                              f"{presets.star_file(base)} names it)")
         found.append(("preset", file))
     if project:
         group = knowledge.project_group(key, base)
@@ -86,11 +89,12 @@ def _config_layers(project_root: Path | str | None, base: Path, preset: str | No
     repo = Path(project_root).resolve() if project_root else None
     # in_repo: the file travels with the project repo (storage repo), so it is not an owner layer and may not relax safety rules
     return [{"name": n, "path": p, "exists": p.is_file(), "kind": "config", "in_repo": n == "project-private" and repo is not None and p.is_relative_to(repo),
-             "machine_only": named and n == "local"}
+             "machine_only": preset is not None and n == "local"}
             for n, p in found]
 
 
 _LEGACY_WARNED: set[str] = set()
+_IGNORED_WARNED: set[str] = set()
 
 
 def _legacy_adapter_key(data: object, path: Path) -> object:
@@ -141,7 +145,8 @@ def layers(project_root: Path | str | None = None, root: Path | None = None, pre
     if adapter:
         path = base / "defaults" / "adapters" / f"{adapter}.json"
         middle = [{"name": "adapter", "path": path, "exists": path.is_file(), "kind": "adapter"}]
-    return prefs + configs[:1] + middle + configs[1:]
+    low = 2 if len(configs) > 1 and configs[1]["name"] == "preset" else 1     # an adapter stays above the user's preferences
+    return prefs + configs[:low] + middle + configs[low:]
 
 
 # ---------- validation ----------
@@ -391,6 +396,11 @@ def resolve(project_root: Path | str | None = None, root: Path | None = None, pr
             data = _LOADERS[layer["kind"]](layer["path"])
         if layer.get("machine_only"):
             import presets
+            ignored = presets.preference_keys(data) if isinstance(data, dict) and presets.star_file(root or ROOT).is_file() else []
+            if ignored and str(layer["path"]) not in _IGNORED_WARNED:
+                _IGNORED_WARNED.add(str(layer["path"]))
+                print(f"warning: {layer['path']}: preference key(s) {', '.join(ignored)} are ignored; set them in a preset "
+                      "(`sox configure`)", file=sys.stderr)
             data = presets.machine_part(data)
         problem = _drop_project_relaxations(layer, data, chosen_by, project_file)
         if problem:

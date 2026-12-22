@@ -467,11 +467,23 @@ def cmd_updates(args: argparse.Namespace) -> int:
     return update_actions.main(forward)
 
 
+def _migrate_presets(root: Path | None) -> None:
+    """Preference keys still in local/overrides/config.json move into a starred preset, once (core/presets.py)."""
+    import presets
+
+    ident = presets.migrate(root)
+    if ident:
+        print(f"Moved your preferences from local/overrides/config.json into the preset '{presets.label(ident, root)}' "
+              "(starred; the old file is kept as config.json.before-presets).", file=sys.stderr)
+
+
 def cmd_compile(args: argparse.Namespace) -> int:
     """`sox compile --project P | --global | --measure`: see core/compiler.py. Exit 1 when a source is inconsistent."""
     import compiler
 
     root = Path(args.root) if getattr(args, "root", None) else None
+    if not args.measure:
+        _migrate_presets(root)
     if args.measure:
         import time
         rows = compiler.measure_all(root)
@@ -553,6 +565,8 @@ def cmd_configure(args: argparse.Namespace) -> int:
     import configurator
 
     try:
+        if not args.defaults:
+            _migrate_presets(_root(args))
         session = configurator.Session(args.project or os.getcwd(), _root(args), defaults=args.defaults)
         if not args.defaults and not session.project_json.is_file():      # an unregistered project cannot be saved: register it first
             if args.storage != "local":
@@ -825,6 +839,9 @@ def cmd_project(args: argparse.Namespace) -> int:
             print("\n".join(knowledge.init_knowledge(repo, args.write, root, args.name, args.group, args.prefix, args.summary, args.storage)))
         if not args.write:
             print("Dry run: nothing was written; add --write to create the missing files.")
+        else:
+            import advice
+            print(advice.CONFIGURE_HINT)
         return 0
     return _project_check(args)
 
@@ -983,7 +1000,7 @@ def build_parser() -> argparse.ArgumentParser:
     rules_sub = rules_cmd.add_subparsers(dest="action", required=True)
     rules_index = rules_sub.add_parser("index", parents=[root_opt_rules], help="scan rule markers, validate, write state/rules-index.json; exit 1 on errors")
     rules_index.add_argument("--json", action="store_true", help="print the index as JSON instead of a summary")
-    configure_cmd = top.add_parser("configure", help="graphical configurator: choose rules and skill actions for a project in the browser (127.0.0.1 only)")
+    configure_cmd = top.add_parser("configure", aliases=["setup"], help="graphical configurator: choose rules and skill actions for a project in the browser (127.0.0.1 only)")
     configure_cmd.add_argument("--root", help=argparse.SUPPRESS)
     configure_cmd.add_argument("--project", help="project repo folder (default: the current folder)")
     configure_cmd.add_argument("--no-open", action="store_true", help="print the address, do not open a browser")
@@ -1076,6 +1093,7 @@ for _action in ("check", "init", "list", "show", "adopt", "migrate", "explain"):
 COMMANDS[("context", None)] = cmd_context
 COMMANDS[("compile", None)] = cmd_compile
 COMMANDS[("configure", None)] = cmd_configure
+COMMANDS[("setup", None)] = cmd_configure
 for _action in ("list", "apply"):
     COMMANDS[("visual", _action)] = cmd_visual
 COMMANDS[("rules", "index")] = cmd_rules

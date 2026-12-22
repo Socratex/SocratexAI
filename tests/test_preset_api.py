@@ -4,6 +4,7 @@ Every test works in the temp layout of test_compiler.py; nothing touches the rea
 
 from __future__ import annotations
 
+import http.client
 import json
 import shutil
 import sys
@@ -21,6 +22,7 @@ import compiler  # noqa: E402
 import configurator  # noqa: E402
 import core  # noqa: E402
 import flowcfg  # noqa: E402
+import presets  # noqa: E402
 from test_actions import META, manifest_of, skill  # noqa: E402
 from test_compiler import make_project, root, write  # noqa: E402,F401
 from test_configurator import call  # noqa: E402
@@ -76,7 +78,7 @@ def save_preset(session, name: str, changes: dict | None = None, reset: list | N
 
 
 def save_project(session, changes: dict | None = None, reset: list | None = None) -> dict:
-    hashes = session.preset_view({"preset": "default"})["hashes"]
+    hashes = session.preset_view({"preset": "socratex"})["hashes"]
     return session.project_save({"set": changes or {}, "reset": reset or [], "hashes": hashes})
 
 
@@ -87,9 +89,11 @@ def test_block_lists_presets_users_and_every_chain_item(app, session):
     named_preset(base, "work", compile=load_off("core.misc"))
     use_preset(base, "work", "other")
     block = session.preset_view({"preset": "work"})
-    assert block["view"] == "work" and block["assigned"] == "default"
-    assert block["presets"] == [{"name": "default", "users": ["app"]}, {"name": "work", "users": ["other"]}]
-    assert block["projects"] == ["app", "other"]
+    assert block["view"] == "work" and block["assigned"] == "socratex" and block["starred"] == "socratex"
+    assert block["presets"] == [{"id": "socratex", "name": "SocratexAI", "users": ["app"]},
+                                {"id": "work", "name": "work", "users": ["other"]}]
+    assert block["projects"] == [{"key": "app", "available": True}, {"key": "other", "available": True}]
+    assert block["project"] == "app" and block["followers"] == ["app"] and block["socratex_editable"] is False
     found = items(block)
     for key in ("rule:core.misc", "rules-choice", "action:spec", "ext:alpha", "hook:uce_check", "flow:small_tasks",
                 "flow:files.spec", "flow:channels", "rule:project.project"):
@@ -100,7 +104,7 @@ def test_block_lists_presets_users_and_every_chain_item(app, session):
     assert found["rule:project.project"]["presettable"] is False and found["rule:project.project"]["preset"] is None
     assert found["flow:channels"]["presettable"] is False
     assert found["action:explain"]["editable"] is False and found["action:spec"]["editable"] is True
-    assert set(block["hashes"]) == {"preset", "project", "project_json", "flow_files", "channels", "machine"}
+    assert set(block["hashes"]) == {"preset", "project", "project_json", "flow_files", "channels", "machine", "star"}
 
 
 def test_values_say_where_they_come_from(app, session):
@@ -123,7 +127,7 @@ def test_state_carries_the_block_and_the_page_shape_is_kept(app):
     base, repo = app
     (base / "defaults" / "configurator.json").unlink()      # the reduced manifest of this layout has no feature tree
     state = configurator.Session(repo, base).state()
-    assert state["presets"]["view"] == "default" and state["items"] and state["preview"]["ok"]
+    assert state["presets"]["view"] == "socratex" and state["items"] and state["preview"]["ok"]
 
 
 # ---------- new, delete, assign ----------
@@ -132,18 +136,19 @@ def test_new_copies_the_viewed_preset_and_delete_refuses_a_used_one(app, session
     base, _repo = app
     named_preset(base, "work", risk_rules=["x"])
     block = session.preset_new({"name": "copy", "source": "work"})
-    assert block["view"] == "copy" and read(preset_file(base, "copy")) == read(preset_file(base, "work"))
+    made = block["view"]
+    assert read(preset_file(base, made)) == layer(name="copy", risk_rules=["x"])
+    assert read(preset_file(base, session.preset_new({"name": "empty", "source": "socratex"})["view"])) == layer(name="empty")
     use_preset(base, "work", "other")
-    for name in ("work", "default"):
+    for name in ("work", "socratex"):
         with pytest.raises(configurator.ApiError) as caught:
             session.preset_delete({"preset": name})
         assert caught.value.status == 409
-    assert session.preset_delete({"preset": "copy"})["view"] == "default"
-    assert not preset_file(base, "copy").exists()
+    assert session.preset_delete({"preset": made})["view"] == "socratex"
+    assert not preset_file(base, made).exists()
 
 
-@pytest.mark.parametrize("body", [{"name": "../x"}, {"name": "default"}, {"name": ""}, {"name": "ok", "source": "../../x"},
-                                  {"name": "x" * 300}])
+@pytest.mark.parametrize("body", [{"name": "SocratexAI"}, {"name": ""}, {"name": "ok", "source": "../../x"}, {"name": "x" * 300}])
 def test_bad_names_are_refused(session, body):
     with pytest.raises(configurator.ApiError):
         session.preset_new(body)
@@ -159,12 +164,12 @@ def test_assign_writes_only_the_preset_field_and_compiles(app, session):
     assert read(path) == {**before, "preset": "work"} and result["assigned"] == "work"
     assert "Do not apply these machine-wide rules" in (base / "compiled" / "app" / "CLAUDE.md").read_text(encoding="utf-8")
     with pytest.raises(configurator.ApiError) as caught:                      # the old hash is stale now
-        session.preset_assign({"preset": "default", "hash": digest})
+        session.preset_assign({"preset": "socratex", "hash": digest})
     assert caught.value.status == 409
-    session.preset_assign({"preset": "default", "hash": result["hashes"]["project_json"]})
+    session.preset_assign({"preset": "socratex", "hash": result["hashes"]["project_json"]})
     assert read(path) == before
     with pytest.raises(configurator.ApiError):
-        session.preset_assign({"preset": "gone", "hash": session.preset_view({"preset": "default"})["hashes"]["project_json"]})
+        session.preset_assign({"preset": "gone", "hash": session.preset_view({"preset": "socratex"})["hashes"]["project_json"]})
 
 
 # ---------- saving a preset ----------
@@ -198,21 +203,21 @@ def test_reset_removes_the_key_and_the_value_follows_the_layer_below(app, sessio
     assert not any(items(result["block"])[k]["preset"]["own"] for k in keys)
 
 
-def test_default_preset_keeps_its_machine_keys(app, session):
+def test_socratexai_is_view_only_outside_the_socratexai_project(app, session):
     base, _repo = app
-    path = base / "local" / "overrides" / "config.json"
-    write(path, layer(adapter="duo", visual={"lot_map": False}, compile={"global_load": {"ids": {}}}))
-    save_preset(session, "default", {"rule:core.misc": "off"})
-    saved = read(path)
-    assert saved["adapter"] == "duo" and saved["visual"] == {"lot_map": False}
-    assert saved["compile"] == {"global_load": {"ids": {}}, "load": {"ids": {"core.misc": "off"}}}
+    manifest_before = (base / "defaults" / "configurator.json").read_bytes()
+    with pytest.raises(configurator.ApiError) as caught:
+        save_preset(session, "socratex", {"action:spec": False})
+    assert caught.value.status == 403 and (base / "defaults" / "configurator.json").read_bytes() == manifest_before
 
 
 def test_default_off_change_recompiles_every_project(app, session):
     base, _repo = app
+    named_preset(base, "star")
+    presets.star("star", base)
     named_preset(base, "work")
     use_preset(base, "work", "other")
-    result = save_preset(session, "default", {"rule:core.misc": "off"})
+    result = save_preset(session, "star", {"rule:core.misc": "off"})
     assert sorted(r["project"] for r in result["results"]) == ["app", "other"]
     assert "Apply these machine-wide rules again" in (base / "compiled" / "other" / "CLAUDE.md").read_text(encoding="utf-8")
     assert "Do not apply" in (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
@@ -324,17 +329,18 @@ def test_the_endpoints_answer_over_http_and_refuse_defaults_mode(app):
     srv = configurator.ConfigServer(configurator.Session(repo, base), idle_timeout=60, heartbeat_timeout=60)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        status, block = call(srv, "POST", "/api/preset/new", {"name": "work", "source": "default"})
-        assert status == 200 and block["view"] == "work"
-        status, block = call(srv, "POST", "/api/preset/view", {"preset": "work"})
+        status, block = call(srv, "POST", "/api/preset/new", {"name": "work", "source": "socratex"})
+        assert status == 200
+        work = block["view"]
+        status, block = call(srv, "POST", "/api/preset/view", {"preset": work})
         status, saved = call(srv, "POST", "/api/preset/save",
-                             {"preset": "work", "set": {"rule:core.misc": "off"}, "reset": [], "hash": block["hashes"]["preset"]})
+                             {"preset": work, "set": {"rule:core.misc": "off"}, "reset": [], "hash": block["hashes"]["preset"]})
         assert status == 200 and saved["results"] == []
-        status, block = call(srv, "POST", "/api/preset/assign", {"preset": "work", "hash": block["hashes"]["project_json"]})
-        assert status == 200 and block["assigned"] == "work"
+        status, block = call(srv, "POST", "/api/preset/assign", {"preset": work, "hash": block["hashes"]["project_json"]})
+        assert status == 200 and block["assigned"] == work
         status, saved = call(srv, "POST", "/api/project/save", {"set": {}, "reset": [], "hashes": block["hashes"]})
         assert status == 200
-        status, _ = call(srv, "POST", "/api/preset/delete", {"preset": "work"})
+        status, _ = call(srv, "POST", "/api/preset/delete", {"preset": work})
         assert status == 409
         assert srv.guard.reason() is None                              # these saves do not stop the server
     finally:
@@ -352,10 +358,10 @@ def test_a_missing_assigned_preset_does_not_break_the_page(app, session):
     preset_file(base, "work").unlink()
     state = session.state()
     assert "work" in state["preset_error"]
-    assert state["presets"]["view"] == "default" and state["presets"]["assigned"] == "default"
+    assert state["presets"]["view"] == "socratex" and state["presets"]["assigned"] == "socratex"
     with pytest.raises(compiler.CompileError):
         compiler.compile_project(str(session.repo), base)      # compiling stays strict
-    session.preset_assign({"preset": "default", "hash": state["presets"]["hashes"]["project_json"]})
+    session.preset_assign({"preset": "socratex", "hash": state["presets"]["hashes"]["project_json"]})
     assert "preset_error" not in session.state()
 
 
@@ -363,10 +369,106 @@ def test_global_save_writes_machine_levels_only(app, session):
     base, _repo = app
     machine = base / "local" / "overrides" / "config.json"
     levels = {"layers": {}, "groups": {}, "ids": {"safety.rules": "always"}}
-    block = session.preset_view({"preset": "default"})
+    block = session.preset_view({"preset": "socratex"})
     session.global_save({"global_load": levels, "hash": block["hashes"]["machine"]})
     assert read(machine)["compile"] == {"global_load": levels}
     assert not config_of(base).exists()
     with pytest.raises(configurator.ApiError) as error:        # the file changed since that hash
         session.global_save({"global_load": levels, "hash": block["hashes"]["machine"]})
     assert error.value.status == 409
+
+
+# ---------- stars, names, info, one configurator for many projects ----------
+
+def test_opening_the_page_migrates_the_old_default_preset(app):
+    base, repo = app
+    write(base / "local" / "overrides" / "config.json", layer(adapter="duo", risk_rules=["a"]))
+    block = configurator.Session(repo, base).preset_view({"preset": "socratex"})
+    mine = block["starred"]
+    assert [p["name"] for p in block["presets"]] == ["SocratexAI", "Mine"] and block["assigned"] == mine
+    assert read(base / "local" / "overrides" / "config.json") == layer(adapter="duo")
+
+
+def test_star_recompiles_what_it_affects(app, session):
+    base, _repo = app
+    named_preset(base, "work", compile=load_off("core.misc"))
+    named_preset(base, "pin")
+    use_preset(base, "pin", "other")
+    block = session.preset_view({"preset": "work"})
+    result = session.preset_star({"preset": "work", "hash": block["hashes"]["star"]})
+    assert sorted(r["project"] for r in result["results"]) == ["app", "other"]        # `other` notes what the star switches off
+    assert all(r["ok"] for r in result["results"]) and result["block"]["starred"] == "work"
+    assert result["block"]["followers"] == ["app"]
+    assert "Do not apply" in (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
+    with pytest.raises(configurator.ApiError) as caught:
+        session.preset_star({"preset": "socratex", "hash": block["hashes"]["star"]})
+    assert caught.value.status == 409
+    with pytest.raises(configurator.ApiError) as caught:
+        session.preset_delete({"preset": "work"})
+    assert caught.value.status == 409
+    with pytest.raises(configurator.ApiError) as caught:
+        session.preset_star({"preset": "gone", "hash": result["block"]["hashes"]["star"]})
+    assert caught.value.status == 404
+
+
+def test_rename_keeps_the_identity(app, session):
+    base, _repo = app
+    named_preset(base, "work", risk_rules=["x"])
+    use_preset(base, "work")
+    digest = session.preset_view({"preset": "work"})["hashes"]["preset"]
+    block = session.preset_rename({"preset": "work", "name": "Night shift", "hash": digest})
+    assert block["view"] == "work" and block["assigned"] == "work"
+    assert read(preset_file(base, "work")) == layer(name="Night shift", risk_rules=["x"])
+    for body in ({"preset": "work", "name": "x", "hash": digest}, {"preset": "socratex", "name": "x", "hash": "absent"},
+                 {"preset": "work", "name": "SocratexAI", "hash": block["hashes"]["preset"]}):
+        with pytest.raises(configurator.ApiError):
+            session.preset_rename(body)
+
+
+def test_preset_info_counts_overrides_and_a_preset_can_be_made_from_a_project(app, session):
+    base, _repo = app
+    named_preset(base, "work", compile=load_off("core.misc"), risk_rules=["x"])
+    use_preset(base, "work")
+    use_preset(base, "work", "other")
+    project_config(base, extensions={"$append": ["beta"]}, hooks={"uce_check": False})
+    block = session.preset_view({"preset": "work"})
+    assert block["info"] == [{"project": "app", "overrides": 2, "available": True},
+                             {"project": "other", "overrides": 0, "available": True}]
+    made = session.preset_from_project({"name": "From app", "project": "app"})["view"]
+    data = read(preset_file(base, made))
+    assert data["name"] == "From app" and data["risk_rules"] == ["x"] and data["compile"]["load"]["ids"] == {"core.misc": "off"}
+    assert data["extensions"] == {"$append": ["beta"]} and data["hooks"] == {"uce_check": False}
+    with pytest.raises(configurator.ApiError) as caught:
+        session.preset_from_project({"name": "y", "project": "../app"})
+    assert caught.value.status == 404
+
+
+def test_one_server_edits_many_projects_by_key_only(app):
+    base, repo = app
+    gone = base / "local" / "projects" / "gone" / "project.json"
+    write(gone, {"schema_version": 1, "name": "gone", "path": str(base / "not-there")})
+    srv = configurator.ConfigServer(configurator.Session(repo, base), idle_timeout=60, heartbeat_timeout=60)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def ask(path, body=None, key="other"):
+        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=30)
+        head = {"Host": f"127.0.0.1:{srv.port}", "X-Project": key, "Content-Type": "application/json"}
+        conn.request("GET" if body is None else "POST", path, None if body is None else json.dumps(body), head)
+        res = conn.getresponse()
+        out = res.status, json.loads(res.read())
+        conn.close()
+        return out
+
+    try:
+        status, block = ask("/api/preset/view", {"preset": "socratex"})
+        assert status == 200 and block["project"] == "other"
+        assert {p["key"]: p["available"] for p in block["projects"]} == {"app": True, "gone": False, "other": True}
+        status, _ = ask("/api/project/save", {"set": {"rule:core.misc": "off"}, "reset": [], "hashes": block["hashes"]})
+        assert status == 200 and config_of(base, "other").is_file() and not config_of(base).exists()
+        assert ask("/api/preset/view", {"preset": "socratex"}, key="nope")[0] == 404
+        assert ask("/api/preset/view", {"preset": "socratex"}, key="../other")[0] == 404
+        assert ask("/api/preset/view", {"preset": "socratex"}, key="gone")[0] == 409
+        assert ask("/api/preset/view", {"preset": "socratex"}, key="app")[1]["project"] == "app"
+    finally:
+        srv.shutdown()
+        srv.server_close()

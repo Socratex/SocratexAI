@@ -37,13 +37,16 @@ python3 "$SOCRATEX_HOME/core/sox" configure [--project <katalog>] [--no-open] [-
 ## Tabs
 Spec: `docs/specs/configurator-presets/SPEC.md`. Tabs GLOBAL, PRESET: <name>, PROJECT edit one layer each; `--defaults` mode has no tabs (two dividers, as before).
 
-- PRESET: preset selector, `+ new` (copy of the shown one), Delete (refused for `default` and used presets), "used by N projects" (tooltip lists them). Lists only what a preset can set.
-- PROJECT: "overrides preset <name>" selector (writes `preset` in `project.json` at once). Also project files, local changes, project info.
-- Set in the open layer: purple bar, reset button, count in the section header. Inherited: grey, the tooltip names the source. "show: only changed" lists what this layer sets.
+- PRESET: selector, `+ new` (copy of the shown one), Rename, set as default (star), Delete (refused for SocratexAI, the starred and used presets). Bottom section "Preset info": projects using it, their override counts, new preset from a project. Lists only what a preset can set.
+- SocratexAI preset: the repo defaults. Editable only when the configurator was opened in the SocratexAI project; saving writes the manifest and flow defaults and recompiles everything (no "Set default" button). View only elsewhere.
+- PROJECT: "[project] overrides preset [preset]". The project selector switches the whole page (`X-Project` header holds the key; the server resolves the path). Also project files, local changes, project info.
+- Hovering a preset name lists the projects that use it.
+- Set in the open layer: purple bar, reset button, count in the section header (hidden in the "changed" view). Inherited: grey, the tooltip names the source.
 - Apply writes the open tab only: GLOBAL `compile.global_load` (`/api/global/save`), PRESET the preset file (`/api/preset/save`; the dialog lists the projects to recompile, the banner shows each result), PROJECT the project's own files (`/api/project/save`). The server keeps running.
 - Only changed keys are written; reset removes the key. A file changed on disk since load gives a conflict and nothing is written (Cancel reloads).
-- Unsaved changes: switching tab or preset asks first.
-- Assigned preset file missing: the page opens with a banner and shows `default`; compiling that project still fails until another preset is picked.
+- Unsaved changes: switching tab, preset or project asks first.
+- Assigned preset file missing: the page opens with a banner and shows the starred one; compiling that project still fails until another preset is picked.
+- Narrow window: gaps and title widths shrink, then the page scrolls sideways; sections and tables have no scrollbars of their own.
 
 ## Zapis
 Poniżej stary zapis całości (`/api/save`); strona go już nie używa.

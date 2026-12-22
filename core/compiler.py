@@ -438,12 +438,12 @@ def switched_off(wide: list[dict], load: dict, soft: set[str]) -> list[dict]:
 
 
 def default_off(wide: list[dict], soft: set[str], root: Path | None = None) -> set[str]:
-    """The rules the preset `default` switches off; it also applies to folders without a registered project."""
+    """The rules the starred preset switches off; it also applies to folders without a registered project."""
     return _off_ids(wide, load_from_values(config_values(None, root)), soft)
 
 
 def switched_off_note(wide: list[dict], soft: set[str], root: Path | None = None) -> list[dict]:
-    """The note of _GLOBAL on the rules switched off by the preset `default`."""
+    """The note of _GLOBAL on the rules switched off by the starred preset."""
     return _rule_note("switched off", "machine-wide rules switched off by the default preset",
                       "Do not apply these machine-wide rules unless the project instructions say to apply them again:",
                       wide, default_off(wide, soft, root))

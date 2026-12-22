@@ -14,9 +14,9 @@
   --indent-rows: 10px;       /* rules table and its headings, inside the sub-category */
   --shade-sub: rgba(0,0,0,.045);   /* background darkening of a sub-category */
   --shade-rows: rgba(0,0,0,.05);   /* extra darkening of the rules table (stacks on the sub-category) */
-  --gap: 12px;               /* the one horizontal space between columns and controls */
+  --gap: clamp(4px, 1.6vw, 12px);  /* the one horizontal space between columns and controls */
   --cell-y: 4px;             /* every row and setting adds this much above and below */
-  --title-w: 14em;         /* section titles: their controls line up under each other */
+  --title-w: clamp(0px, 100vw - 330px, 14em);  /* section titles: their controls line up under each other, closer on narrow screens */
   --bar-sub: 3px;            /* coloured left bar of a sub-category (colour = its category) */
 }
 @media (prefers-color-scheme: dark) {
@@ -26,10 +26,10 @@
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { min-width: min-content; margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
-header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px var(--gap); }
+header { position: sticky; top: 0; left: 0; max-width: var(--view-w, 100vw); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px var(--gap); }
 .bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; max-width: 1100px; margin: 0 auto; }
 .bar h1 { font-size: 16px; margin: 0; }
 .bar .grow { flex: 1 1 auto; }
@@ -43,7 +43,8 @@ header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-
 button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 3px 12px; cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button:disabled { opacity: .5; cursor: not-allowed; }
-main { max-width: 1100px; margin: 8px auto 90px; padding: 0 8px; }
+/* Narrow screens: a box grows with its content and only the page scrolls sideways. */
+main { max-width: 1100px; min-width: min-content; margin: 8px auto 90px; padding: 0 8px; }
 .banner { border: 1px solid var(--line); border-left-width: 4px; background: var(--panel); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
 .banner.defaults { border-left-color: #c0392b; background: #c0392b; color: #fff; font-weight: 600; }
 .editflag { margin-left: 8px; font-size: 11px; white-space: nowrap; }
@@ -71,8 +72,7 @@ summary .grow { flex: 1; }
 details details > summary { padding-left: 8px; background: transparent; }
 /* level 3: rules, actions, options inside a sub-category */
 details details > :not(summary) { margin-left: var(--indent-rows); }
-details details { overflow-x: auto; }
-details details > table { width: auto; max-width: calc(100% - var(--indent-rows)); min-width: 0; background: var(--shade-rows); border-left: 1px solid var(--line); }
+details details > table { width: auto; min-width: 0; background: var(--shade-rows); border-left: 1px solid var(--line); }
 details details > .kind-title { padding-left: 0; }
 footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 6px var(--gap); }
 footer .actions-row { max-width: 1100px; margin: 0 auto; align-items: center; }
@@ -141,7 +141,6 @@ input[type=checkbox]:disabled { cursor: not-allowed; opacity: .5; }
 .level-toggle.mixed { border-style: dashed; }
 select.level { font: inherit; font-size: 12.5px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 2px 6px; }
 select.level.always { border-color: var(--ok); } select.level.off { border-color: var(--bad); color: var(--muted); }
-.flow-panel { overflow-x: auto; max-width: calc(100% - var(--indent-rows)); }        /* content never sticks out of its container */
 .flow-panel th:first-child { padding-left: 8px; }
 .flow-panel { padding-bottom: 8px; }
 .flow-panel .autopath { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
@@ -166,8 +165,6 @@ details details > summary .title { min-width: calc(var(--title-w) - var(--indent
 .filtered { display: none !important; }
 main.filtering .flow-panel :is(.kind-title, .note, button) { display: none; }
 /* section headers stay on screen while their rows scroll (no scroll box around them: only wide tables scroll) */
-details details { overflow: visible; }
-details details > table { display: block; overflow-x: auto; }
 details[open] > summary { position: sticky; top: var(--head-h, 0px); z-index: 3; background: var(--panel); border-radius: 6px; }
 details details[open] > summary { top: calc(var(--head-h, 0px) + var(--sec-h, 30px)); z-index: 2; border-radius: 0; background: linear-gradient(var(--shade-sub), var(--shade-sub)), var(--panel); }
 /* calm rows: cost and "global" show on demand; colour only marks what differs from the default */
@@ -176,7 +173,8 @@ tr[data-id]:hover .cost, tr[data-id]:hover .tag.glob, tr[data-id]:focus-within .
 @media (hover: none) { tr[data-id] .cost, tr[data-id] .tag.glob { visibility: visible; } }
 .level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--line); color: var(--ink); }
 tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
-details > table.loose { margin-left: var(--indent-sub); display: block; overflow-x: auto; }
+details > table.loose { margin-left: var(--indent-sub); }
+td.mono { overflow-wrap: anywhere; }  /* long paths wrap instead of widening the page */
 .pair { display: inline-flex; align-items: center; gap: var(--gap); }
 .tick { color: var(--ok); font-weight: 700; margin-right: 2px; }
 .level-toggle:not(.quiet) .seg.on .tick { color: #fff; }
@@ -209,12 +207,12 @@ dialog textarea { width: 100%; box-sizing: border-box; font: inherit; }
 .tabs button { border-radius: 8px 8px 0 0; font-weight: 600; color: var(--muted); }
 .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .tabinfo { display: flex; flex-wrap: wrap; gap: 4px var(--gap); align-items: center; max-width: 1100px; margin: 6px auto 0; font-size: 12.5px; }
-.tabinfo .count { cursor: help; text-decoration: underline dotted; }
 .tabs[hidden], .tabinfo[hidden] { display: none; }
 tr.inh td:not(.check) { color: var(--muted); }
 tr.inh td .id { font-weight: 500; }
 tr.inh input[type=checkbox], tr.inh .level-toggle, tr.inh select.level { opacity: .65; }
 .chip.ovr-count { background: #8a4fd6; color: #fff; }
+main.changed-only .ovr-count { display: none; }          /* every row shown is changed: the count says nothing */
 .rowbtn.reset { visibility: visible; filter: none; opacity: 1; color: #8a4fd6; font-weight: 700; }
 .filters fieldset { display: inline-flex; gap: var(--gap); border: 0; margin: 0; padding: 0; }
 </style>
@@ -234,7 +232,7 @@ tr.inh input[type=checkbox], tr.inh .level-toggle, tr.inh select.level { opacity
 ⌨️ Esc clears.">
     <fieldset id="show" title="🟣 Only rows that differ from the SocratexAI default.">show:
       <label><input type="radio" name="show" id="show-all" checked> all</label>
-      <label><input type="radio" name="show" id="only-changed"> only changed</label></fieldset>
+      <label><input type="radio" name="show" id="only-changed"> changed</label></fieldset>
     <span id="no-match" class="note" hidden>Nothing matches.</span>
   </div>
   <div class="head-body" id="head-body" hidden>
@@ -246,7 +244,6 @@ tr.inh input[type=checkbox], tr.inh .level-toggle, tr.inh select.level { opacity
   <div class="foot">
     <div class="left">
       <button id="save" class="primary" type="button" disabled>Apply</button>
-      <button id="set-default" type="button" hidden title="📌 Set default.&#10;🌍 For projects that chose nothing.&#10;👀 Shows the changes first.">Set default</button>
       <button id="reload" type="button">Cancel</button>
     </div>
     <div id="stats" aria-live="polite"></div>
@@ -269,7 +266,7 @@ tr.inh input[type=checkbox], tr.inh .level-toggle, tr.inh select.level { opacity
 const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, previewing: false,
             notice: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false,
-            tab: "project", view: "default", block: null, chain: new Map(), draft: { set: {}, reset: new Set() }, saving: false };
+            tab: "project", project: "", view: "socratex", block: null, chain: new Map(), draft: { set: {}, reset: new Set() }, saving: false };
 const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "❌ Not loaded." };
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
@@ -308,8 +305,9 @@ const fmt = n => Math.round(n).toLocaleString("en");
 const tok = chars => Math.round(chars / S.data.chars_per_token);
 
 async function api(path, body) {
-  const res = await fetch(path, body === undefined ? {} :
-    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const headers = S.project ? { "X-Project": encodeURIComponent(S.project) } : {};   // none: the project the page was opened in
+  const res = await fetch(path, body === undefined ? { headers } :
+    { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({ error: "unreadable answer" }));
   if (!res.ok) { const err = new Error(data.error || res.statusText); err.details = data.details || []; err.status = res.status; throw err; }
   return data;
@@ -349,6 +347,10 @@ const inheritedOf = it => layerName() === "preset" ? it.socratex : it.project.in
 const draftSize = () => Object.keys(S.draft.set).length + S.draft.reset.size;
 const effective = it => it.key in S.draft.set ? S.draft.set[it.key] : S.draft.reset.has(it.key) ? inheritedOf(it) : layerOf(it).value;
 const isOwn = key => { const it = S.chain.get(key); return !!it && !!layerOf(it) && (key in S.draft.set || (!S.draft.reset.has(key) && layerOf(it).own)); };
+const socratexView = () => S.tab === "preset" && S.view === "socratex";       // the shipped SocratexAI defaults on screen
+const readOnly = () => socratexView() && !S.block.socratex_editable;
+const canEdit = it => it.editable && (!socratexView() || (S.block.socratex_editable && it.manifest));
+const nameOf = id => S.block.presets.find(p => p.id === id)?.name || id;
 function setBlock(block) { S.block = block; S.view = block.view; S.chain = new Map(block.items.map(i => [i.key, i])); }
 function splitKey(key) { const at = key.indexOf(":"); return [key.slice(0, at), key.slice(at + 1)]; }
 
@@ -360,7 +362,7 @@ function sync() {
   loadOptionValues();
   S.flowDraft = copy(d.flow);
   for (const it of S.chain.values()) {
-    const [kind, name] = splitKey(it.key), here = it.editable && layerOf(it) ? effective(it) : it.editable ? it.project.value : undefined;
+    const [kind, name] = splitKey(it.key), here = layerOf(it) ? (it.editable || socratexView() ? effective(it) : undefined) : it.editable ? it.project.value : undefined;
     if (here === undefined) continue;                        // a locked item keeps what the page loaded
     if (kind === "rule") S.load.ids[name] = here;
     else if (kind === "action") here ? S.actions.add(name) : S.actions.delete(name);
@@ -391,7 +393,7 @@ function edit(it, value) {
 function collect() {                                          // true when the model holds an edit the draft does not have yet
   let found = false;
   for (const it of S.chain.values()) {
-    if (!it.editable || !layerOf(it) || it.key.startsWith("level-") || it.key === "rules-choice") continue;
+    if (!canEdit(it) || !layerOf(it) || it.key.startsWith("level-") || it.key === "rules-choice") continue;
     const now = modelValue(it.key);
     if (now === undefined || same(now, effective(it))) continue;
     edit(it, now); found = true;
@@ -442,7 +444,7 @@ const warnMark = rows => {
 };
 // the red box: what is off, why it matters, one button that turns it back on
 // only rules the open tab can write: an edit of another layer would be lost without a word
-const writable = r => !CHAIN() || (S.tab === "global" ? r.scope === "global" : r.scope !== "global" && (S.tab === "project" || !!S.chain.get("rule:" + r.id)?.presettable));
+const writable = r => !CHAIN() || (!readOnly() && (S.tab === "global" ? r.scope === "global" : r.scope !== "global" && (S.tab === "project" || !!S.chain.get("rule:" + r.id)?.presettable)));
 function coreBox(done) {
   const bad = S.data.items.filter(r => isWeakened(r) && writable(r));
   if (!bad.length) return null;
@@ -580,23 +582,6 @@ function renderHeader() {
               ["registered", p.registered ? "yes" : "no (sox project init)"]];
   document.getElementById("meta").replaceChildren(h("table", { class: "kv" }, h("tbody", {}, kv.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, String(v)))))));
   renderFooter(); updateSave();
-  const asDefault = document.getElementById("set-default");
-  asDefault.hidden = !S.data.home;
-}
-// the choice on screen, ticked tools included, becomes what a project gets when it chose nothing
-async function setDefault() {
-  const request = { ...body(), options: optionsRequest() };
-  try {
-    const plan = await api("/api/default/plan", request);
-    const text = h("div", {}, h("pre", { class: "mono", style: "white-space:pre-wrap;max-height:50vh;overflow:auto" },
-      [...plan.lines, ...plan.notes.map(n => "skipped - " + n)].join("\n") || "Nothing differs from the defaults."),
-      h("div", { class: "sub" }, "File: " + plan.file));
-    if (!await confirmDialog("Set these as the SocratexAI defaults?", text, "Set default") || !plan.lines.length) return;
-    const res = await api("/api/default/apply", { ...request, plan_id: plan.id });
-    if (!S.dirty) { await refresh(); render(); }
-    S.notice = { kind: "ok", text: res.message };
-  } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; }
-  renderBanners();
 }
 // switches: every on/off item on the page (rules by load level, actions, options, visual switches). always on / on demand: sub-features by their highest level.
 const isDormant = r => (r.requires || []).includes(FLOW_MASTER) && flowIsOff();       // configured, but its feature is switched off
@@ -630,7 +615,7 @@ function renderFooter() {
 async function refresh() {
   const view = S.view, visual = { ...V.choice };
   load(await api("/api/state"));
-  if (CHAIN() && view !== S.view && S.block.presets.some(p => p.name === view)) { setBlock(await api("/api/preset/view", { preset: view })); sync(); S.base = snapshot(); }
+  if (CHAIN() && view !== S.view && S.block.presets.some(p => p.id === view)) { setBlock(await api("/api/preset/view", { preset: view })); sync(); S.base = snapshot(); }
   for (const id of Object.keys(V.choice)) if (id in visual) V.choice[id] = visual[id];
 }
 // Cancel: back to what is on disk
@@ -1258,7 +1243,7 @@ function rowKeys(tr) {
 }
 function sourceName(it) {
   if (layerName() === "preset") return "SocratexAI default";
-  return { socratex: "SocratexAI default", preset: "preset " + S.block.assigned, group: "the group", repo: "the project's repository config" }[it.project.from];
+  return { socratex: "SocratexAI default", preset: "preset " + nameOf(S.block.assigned), group: "the group", repo: "the project's repository config" }[it.project.from];
 }
 // purple bar and reset for what this layer sets, grey for what it inherits, a count on every section
 function layerMarks(main) {
@@ -1268,16 +1253,17 @@ function layerMarks(main) {
     const keys = rowKeys(tr).filter(k => S.chain.has(k));
     const first = keys.length && S.chain.get(keys[0]);
     if (!first || !layerOf(first)) continue;
-    const own = keys.filter(isOwn), inherited = !own.length;
+    const own = keys.filter(isOwn), inherited = !own.length, editable = canEdit(first);
     tr.classList.toggle("ovr", !inherited);
-    tr.classList.toggle("inh", inherited);
+    tr.classList.toggle("inh", inherited && !socratexView());      // nothing is below the SocratexAI preset
     if (inherited) tr.removeAttribute("data-changed"); else tr.setAttribute("data-changed", "1");
     const name = tr.querySelector(".id") || tr.querySelector("td.name") || tr.querySelector("td");
     name.dataset.tip ??= name.title;
-    name.title = [name.dataset.tip || "ℹ️ " + name.textContent, inherited ? "↩️ Inherited from: " + sourceName(first) + "." : "🟣 Set in this layer."].join("\n");
-    if (!first.editable) for (const c of tr.querySelectorAll("input, select, .seg")) { c.disabled = true; c.title = "🔒 Not editable."; }
+    name.title = [name.dataset.tip || "ℹ️ " + name.textContent, !inherited ? "🟣 Set in this layer."
+      : socratexView() ? "📦 The SocratexAI default." : "↩️ Inherited from: " + sourceName(first) + "."].join("\n");
+    if (!editable) for (const c of tr.querySelectorAll("input, select, .seg")) { c.disabled = true; c.title = readOnly() ? "🔒 View only.\n➕ Copy it: + new." : "🔒 Not editable."; }
     const cell = tr.querySelector(".notes-cell");
-    if (cell) cell.prepend(own.length && first.editable ? h("button", { type: "button", class: "rowbtn reset", "aria-label": "Reset " + keys[0],
+    if (cell) cell.prepend(own.length && editable ? h("button", { type: "button", class: "rowbtn reset", "aria-label": "Reset " + keys[0],
       title: "↺ Back to the inherited value." + (own.some(k => k.startsWith("level-")) ? "\n⚠️ Set for a whole group: resets it too." : ""),
       onclick: () => resetKeys(own) }, "↺") : h("span", { class: "rowbtn blank" }));
   }
@@ -1285,6 +1271,7 @@ function layerMarks(main) {
     const n = d.querySelectorAll("tr.ovr").length, summary = d.querySelector(":scope > summary");
     if (n && summary) summary.append(h("span", { class: "chip ovr-count", title: "🟣 Set in this layer." }, "✎ " + n));
   }
+  if (readOnly()) for (const c of main.querySelectorAll(".level-toggle button, .seg, main input, main select")) c.disabled = true;
 }
 
 function decorate() {
@@ -1296,6 +1283,7 @@ function decorate() {
     if (row || box) t.classList.toggle("quiet", box ? !box.querySelector("tr[data-changed]") : !row.hasAttribute("data-changed"));
   }
   main.classList.toggle("filtering", on);
+  main.classList.toggle("changed-only", FILTER.changed);
   const matches = el => !!el && el.textContent.toLowerCase().includes(q);
   let shown = 0;
   for (const row of main.querySelectorAll("tbody tr")) {
@@ -1338,15 +1326,18 @@ function initFilters() {
     const root = document.documentElement.style, first = document.querySelector("main > details > summary");
     root.setProperty("--head-h", document.querySelector("header").offsetHeight + "px");
     if (first) root.setProperty("--sec-h", first.offsetHeight + "px");
+    root.setProperty("--view-w", document.documentElement.clientWidth + "px");  // the header stays one screen wide when the page is wider
   };
-  new ResizeObserver(size).observe(document.querySelector("header"));
+  const watch = new ResizeObserver(size);
+  watch.observe(document.querySelector("header")); watch.observe(document.documentElement);
   size();
 }
 
 // ---------- tabs ----------
 const TAB_NAME = { global: "GLOBAL", preset: "PRESET", project: "PROJECT" };
-const usersOf = name => S.block.presets.find(p => p.name === name)?.users || [];
-const usersTip = name => usersOf(name).length ? "👥 Used by:\n" + usersOf(name).map(k => "• " + k).join("\n") : "👥 No project uses it.";
+const usersOf = id => S.block.presets.find(p => p.id === id)?.users || [];
+const usersTip = id => [usersOf(id).length ? "👥 Used by:\n" + usersOf(id).map(k => "• " + k).join("\n") : "👥 No project uses it.",
+  id === S.block.starred ? "★ Also new projects and folders without a project." : ""].filter(Boolean).join("\n");
 function dropDraft() {
   S.draft = { set: {}, reset: new Set() }; S.dirty = false; S.serverErrors = [];
   S.gload = copy({ layers: S.data.global_load.layers, groups: S.data.global_load.groups, ids: S.data.global_load.ids }); S.gloadDirty = false;
@@ -1376,38 +1367,89 @@ async function viewPreset(name) {
   if (!await leave()) return renderTabs();                     // puts the selector back
   await presetCall(async () => { setBlock(await api("/api/preset/view", { preset: name })); S.notice = null; redrawLayer(); });
 }
-function askName(title) {
+function askName(title, value = "", okLabel = "Create") {
   return new Promise(resolve => {
-    const input = h("input", { type: "text", maxLength: 60, "aria-label": "Preset name" });
+    const input = h("input", { type: "text", maxLength: 60, "aria-label": "Preset name", value });
     const dlg = h("dialog", {}, h("form", { method: "dialog", onsubmit: e => { e.preventDefault(); dlg.close("yes"); } }, h("h2", {}, title), h("p", {}, input),
-      h("div", { class: "actions-row" }, h("button", { type: "button", onclick: () => dlg.close("no") }, "Cancel"), h("button", { type: "submit", class: "primary" }, "Create"))));
+      h("div", { class: "actions-row" }, h("button", { type: "button", onclick: () => dlg.close("no") }, "Cancel"), h("button", { type: "submit", class: "primary" }, okLabel))));
     dlg.addEventListener("close", () => { resolve(dlg.returnValue === "yes" ? input.value.trim() : ""); dlg.remove(); });
-    document.body.append(dlg); dlg.showModal(); input.focus();
+    document.body.append(dlg); dlg.showModal(); input.focus(); input.select();
   });
+}
+// a call that answers with the block of another preset (or the same one): show it
+async function showBlock(block, text) {
+  setBlock(block); S.notice = text ? { kind: "ok", text } : null; redrawLayer();
 }
 async function newPreset() {
   if (!await leave()) return;
-  const name = await askName(`New preset, a copy of "${S.view}"`);
+  const name = await askName(`New preset, a copy of "${nameOf(S.view)}"`);
   if (!name) return;
-  await presetCall(async () => { setBlock(await api("/api/preset/new", { name, source: S.view })); S.notice = { kind: "ok", text: `Preset "${name}" created.` }; redrawLayer(); });
+  await presetCall(async () => showBlock(await api("/api/preset/new", { name, source: S.view }), `Preset "${name}" created.`));
 }
-async function deletePreset() {
-  const name = S.view;
-  if (!await leave() || !await confirmDialog(`Delete preset "${name}"?`, `The file local/presets/${name}.json is removed.`, "Delete")) return;
-  await presetCall(async () => { setBlock(await api("/api/preset/delete", { preset: name })); S.notice = { kind: "ok", text: `Preset "${name}" deleted.` }; redrawLayer(); });
+async function presetFromProject(project) {
+  if (!await leave()) return;
+  const name = await askName(`New preset from project "${project}"`);
+  if (!name) return;
+  await presetCall(async () => showBlock(await api("/api/preset/from-project", { name, project }), `Preset "${name}" created from ${project}.`));
 }
-async function assignPreset(name) {
-  if (!await leave()) return renderTabs();
+async function renamePreset() {
+  if (!await leave()) return;
+  const old = nameOf(S.view), name = await askName(`Rename preset "${old}"`, old, "Rename");
+  if (!name || name === old) return;
+  await presetCall(async () => showBlock(await api("/api/preset/rename", { preset: S.view, name, hash: S.block.hashes.preset }), `Preset renamed to "${name}".`));
+}
+const resultLines = r => [...r.results.map(x => `${x.ok ? "✅" : "❌"} ${x.project}: ${x.ok ? (x.changed ? "updated" : "unchanged") : x.error}`), ...r.downloads];
+async function starPreset() {
+  const id = S.view, name = nameOf(id), affected = S.block.star_affects;
+  if (!await leave() || !await confirmDialog(`Use "${name}" as the default preset?`, h("div", {},
+    h("p", {}, "★ For new projects, projects without a preset of their own and folders without a project."),
+    h("b", {}, affected.length ? `Recompiles ${affected.length} project(s):` : "No project is recompiled."), listing(affected)), "Set as default")) return;
   await presetCall(async () => {
-    await api("/api/preset/assign", { preset: name, hash: S.block.hashes.project_json });
-    S.view = name; await refresh();
-    S.notice = { kind: "ok", text: `This project now uses the preset "${name}".` }; render();
+    const r = await api("/api/preset/star", { preset: id, hash: S.block.hashes.star });
+    setBlock(r.block);
+    const failed = r.results.filter(x => !x.ok);
+    S.notice = { kind: failed.length ? "bad" : "ok", text: failed.length ? `"${name}" is the default now. Some projects did not compile and keep their old text.`
+      : `"${name}" is the default preset now.`, lines: resultLines(r) };
+    redrawLayer();
   });
 }
+async function deletePreset() {
+  const id = S.view, name = nameOf(id);
+  if (!await leave() || !await confirmDialog(`Delete preset "${name}"?`, "Its file in local/presets is removed.", "Delete")) return;
+  await presetCall(async () => showBlock(await api("/api/preset/delete", { preset: id }), `Preset "${name}" deleted.`));
+}
+async function assignPreset(id) {
+  if (!await leave()) return renderTabs();
+  await presetCall(async () => {
+    await api("/api/preset/assign", { preset: id, hash: S.block.hashes.project_json });
+    S.view = id; await refresh();
+    S.notice = { kind: "ok", text: `This project now uses the preset "${nameOf(id)}".` }; render();
+  });
+}
+// one configurator edits many projects: the whole page follows the selected one
+async function switchProject(key) {
+  const pending = S.dirty || storageDirty() || visualDirty();
+  if (pending && !await confirmDialog("Discard unsaved changes?", `Changes on this page are not saved. Switching to "${key}" drops them.`, "Discard")) return renderTabs();
+  clearTimeout(previewTimer); previewSeq++; S.previewing = false;
+  const before = S.project;
+  S.project = key;
+  try {
+    const data = await api("/api/state");
+    S.storage = null; V.result = null; O.result = null; load(data); render(); queuePreview();
+  } catch (e) { S.project = before; S.serverErrors = [e.message, ...(e.details || [])]; renderBanners(); renderTabs(); }
+}
 function presetSelect(current, label, pick) {
-  const el = h("select", { "aria-label": label, onchange: e => pick(e.target.value) }, S.block.presets.map(p => h("option", { value: p.name }, p.name)));
+  const el = h("select", { "aria-label": label, title: usersTip(current || S.block.assigned), onchange: e => pick(e.target.value) },
+    S.block.presets.map(p => h("option", { value: p.id }, p.name + (p.id === S.block.starred ? " ★" : ""))));
   if (!current) el.prepend(h("option", { value: "", disabled: true }, "(missing)"));
   el.value = current; return el;
+}
+function projectSelect() {
+  const key = S.data.project.key;
+  const listed = S.block.projects.some(p => p.key === key) ? S.block.projects : [{ key, available: true }, ...S.block.projects];
+  const el = h("select", { "aria-label": "Project shown", title: "📁 The whole page shows this project.", onchange: e => switchProject(e.target.value) },
+    listed.map(p => h("option", { value: p.key, disabled: !p.available }, p.key + (p.available ? "" : " (folder missing)"))));
+  el.value = key; return el;
 }
 function renderTabs() {
   const tabs = document.getElementById("tabs"), info = document.getElementById("tabinfo");
@@ -1418,17 +1460,33 @@ function renderTabs() {
     document.getElementById(id).hidden = CHAIN() && (S.tab === "global") !== global;
   if (!CHAIN()) return;
   const tab = (id, label, title) => h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === id), title, onclick: () => openTab(id) }, label);
-  tabs.replaceChildren(tab("global", "🌐 GLOBAL", "🌐 Applies to this whole machine."), tab("preset", "👤 PRESET: " + S.view, usersTip(S.view)),
+  tabs.replaceChildren(tab("global", "🌐 GLOBAL", "🌐 Applies to this whole machine."), tab("preset", "👤 PRESET: " + nameOf(S.view), usersTip(S.view)),
     tab("project", "📁 PROJECT", "📁 Settings of " + S.data.project.key + " only."));
-  const users = usersOf(S.view).length;
-  if (S.tab === "preset") info.replaceChildren(h("span", {}, "Preset: ", presetSelect(S.view, "Preset shown", viewPreset)),
-    h("button", { type: "button", title: "➕ A copy of the preset on screen.", onclick: newPreset }, "+ new"),
-    h("button", { type: "button", disabled: S.view === "default" || users > 0,
-      title: S.view === "default" ? "🔒 default cannot be deleted." : users ? "🔒 In use.\n" + usersTip(S.view) : "🗑️ Delete this preset.", onclick: deletePreset }, "Delete"),
-    h("span", { class: "count", tabIndex: 0, title: usersTip(S.view) }, `used by ${users} project${users === 1 ? "" : "s"}`));
-  else if (S.tab === "project") info.replaceChildren(h("span", {}, `${S.data.project.key} overrides preset `, presetSelect(S.data.preset_error ? "" : S.block.assigned, "Preset of this project", assignPreset)),
-    h("span", { class: "count", tabIndex: 0, title: usersTip(S.block.assigned) }, "who else uses it"));
+  if (S.tab === "preset") {
+    const fixed = S.view === "socratex", star = S.view === S.block.starred, users = usersOf(S.view).length;
+    const button = (text, disabled, title, onclick) => h("button", { type: "button", disabled, title, onclick }, text);
+    info.replaceChildren(h("span", { title: usersTip(S.view) }, "Preset: ", presetSelect(S.view, "Preset shown", viewPreset)),
+      button("+ new", false, "➕ A copy of the preset on screen.", newPreset),
+      button("Rename", fixed, fixed ? "🔒 SocratexAI keeps its name." : "✏️ Only the name changes.", renamePreset),
+      button(star ? "★ default" : "☆ set as default", star, star ? "★ New projects and folders without a project use it." : "☆ Use it for new projects and folders without a project.", starPreset),
+      button("Delete", fixed || star || users > 0, fixed ? "🔒 SocratexAI cannot be deleted." : star ? "🔒 The default preset.\n☆ Star another one first."
+        : users ? "🔒 In use.\n" + usersTip(S.view) : "🗑️ Delete this preset.", deletePreset),
+      fixed ? h("span", { class: "chip" }, S.block.socratex_editable ? "saving writes the repo defaults" : "view only here") : "");
+  } else if (S.tab === "project") info.replaceChildren(projectSelect(), h("span", { title: usersTip(S.block.assigned) }, "overrides preset "),
+    presetSelect(S.data.preset_error ? "" : S.block.assigned, "Preset of this project", assignPreset));
   else info.replaceChildren(h("span", {}, "Machine-wide: applies to every project on this computer."));
+  for (const id of ["set"]) document.getElementById(id).disabled = readOnly();
+}
+
+// the projects of the preset on screen, at the end of the PRESET tab
+function presetInfoSection() {
+  const rows = S.block.info.map(x => h("tr", {}, h("td", { class: "name" }, x.project),
+    h("td", {}, x.overrides === null ? "cannot read its files" : `overrides ${x.overrides} setting${x.overrides === 1 ? "" : "s"}`, x.available ? "" : " (folder missing)"),
+    h("td", {}, h("button", { type: "button", disabled: !x.available, title: "➕ A new preset: what this project gets, its own overrides included.",
+      "aria-label": "New preset from " + x.project, onclick: () => presetFromProject(x.project) }, "new preset from it"))));
+  return det("Preset info", false, h("summary", { title: "ℹ️ Projects that use this preset." }, h("span", { class: "title" }, "ℹ️ Preset info"), h("span", { class: "grow" }),
+      h("span", { class: "chip" }, `${S.block.info.length} project${S.block.info.length === 1 ? "" : "s"}`)),
+    rows.length ? h("table", { class: "rows" }, h("tbody", {}, rows)) : h("div", { class: "note" }, "No project uses it."));
 }
 
 function render() {
@@ -1462,7 +1520,7 @@ function render() {
     if (tab === "project") {
       if (last) last[1].append(storageBlock(), localBlock());
       out.push(infoSection());
-    }
+    } else if (tab === "preset") out.push(presetInfoSection());
     return out;
   };
   const group = (title, secs) => secs.length ? [scopeHead(title, secs), ...secs] : [];
@@ -1649,10 +1707,10 @@ function draftLines() {
 }
 const effectiveBefore = key => layerOf(S.chain.get(key)).value;
 const listing = lines => h("ul", { class: "changes" }, lines.map(l => h("li", {}, l)));
-// `default` also decides what every project part notes as switched off
+// the starred preset also decides what every project part notes as switched off; the SocratexAI defaults reach every project
 function affectedProjects() {
   const wide = [...Object.keys(S.draft.set), ...S.draft.reset].some(k => S.chain.get(k)?.per_project);
-  return S.view === "default" && wide ? S.block.projects : usersOf(S.view);
+  return S.view === "socratex" || (S.view === S.block.starred && wide) ? S.block.projects.map(p => p.key) : usersOf(S.view);
 }
 // writes the layer of the open tab and nothing else; false when the owner backs out
 async function writeLayer() {
@@ -1663,13 +1721,16 @@ async function writeLayer() {
     return { kind: "ok", text: "Saved and compiled. The change applies from the next session.", lines: r.backup ? ["Backup of the agent config: " + r.backup] : [] };
   }
   if (S.tab === "preset") {
-    const affected = affectedProjects();
-    if (!await confirmDialog(`Save preset "${S.view}"?`, h("div", {}, listing(draftLines()),
-      h("b", {}, affected.length ? `Recompiles ${affected.length} project(s):` : "No project uses it; nothing is recompiled."), listing(affected)), "Save preset")) return null;
+    const affected = affectedProjects(), shipped = S.view === "socratex";
+    if (!await confirmDialog(shipped ? "Save the SocratexAI defaults?" : `Save preset "${nameOf(S.view)}"?`, h("div", {}, listing(draftLines()),
+      shipped ? h("p", {}, "📌 Writes defaults/configurator.json (backup first). Commit it to share.") : "",
+      h("b", {}, affected.length ? `Recompiles ${affected.length} project(s):` : "No project uses it; nothing is recompiled."), listing(affected)),
+      shipped ? "Save defaults" : "Save preset")) return null;
     const r = await api("/api/preset/save", { preset: S.view, set, reset, hash: seen.preset });
     const failed = r.results.filter(x => !x.ok);
-    return { kind: failed.length ? "bad" : "ok", text: failed.length ? "Preset saved. Some projects did not compile and keep their old text." : "Preset saved.",
-      lines: [...r.results.map(x => `${x.ok ? "✅" : "❌"} ${x.project}: ${x.ok ? (x.changed ? "updated" : "unchanged") : x.error}`), ...r.downloads] };
+    const done = shipped ? "SocratexAI defaults saved." : "Preset saved.";
+    return { kind: failed.length ? "bad" : "ok", text: failed.length ? done + " Some projects did not compile and keep their old text." : done,
+      lines: resultLines(r) };
   }
   if (!await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), listing(draftLines()), changeSummary()), "Save and compile")) return null;
   const r = await api("/api/project/save", { set, reset, hashes: { project: seen.project, flow_files: seen.flow_files, channels: seen.channels } });
@@ -1709,7 +1770,6 @@ async function start() {
     if (storageDirty() && !await moveStorage()) return;              // before the save, so the config lands in the new place
     if (S.dirty) await save();
   };
-  document.getElementById("set-default").onclick = setDefault;
   const menu = document.getElementById("set-list"), setBtn = document.getElementById("set");
   const openMenu = open => { menu.hidden = !open; setBtn.setAttribute("aria-expanded", String(open)); };
   setBtn.onclick = e => { e.stopPropagation(); openMenu(menu.hidden); };

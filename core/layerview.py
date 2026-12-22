@@ -69,6 +69,7 @@ class Context:
         self.locked_ids = manifest.locked_ids(root)
         self.locked = {kind: manifest.option_locked(kind, root) for kind in ("extension", "profile", "hook")}
         self.locked_flow = manifest.flow_locked(root)
+        self.entries = manifest.light(root)
 
     # ----- what exists -----
 
@@ -93,6 +94,20 @@ class Context:
         if kind == "level-layer":
             return name in PRESET_LAYERS
         return True
+
+    def manifest_id(self, key: str) -> str | None:
+        """The manifest entry whose `default` holds the SocratexAI value of an item; None when the manifest cannot hold it."""
+        kind, _, name = key.partition(":")
+        if kind == "flow":
+            ident, wanted = manifest.entry_id("flow-setting", name), "flow-setting"
+        elif kind in ("ext", "profile", "hook"):
+            wanted = {"ext": "extension"}.get(kind, kind)
+            ident = manifest.entry_id(wanted, name)
+        elif kind in ("rule", "action"):
+            ident, wanted = name, kind
+        else:
+            return None
+        return ident if (self.entries.get(ident) or {}).get("kind") == wanted else None
 
     def editable(self, key: str) -> bool:
         kind, _, name = key.partition(":")
@@ -147,8 +162,8 @@ class Context:
 
     # ----- what one layer sets itself -----
 
-    def own(self, data: dict, project_files: bool = False) -> set[str]:
-        """Keys a layer file sets; `project_files` adds what the two Flow files of the project set."""
+    def own(self, data: dict, project_files: bool = False, folder: Path | None = None) -> set[str]:
+        """Keys a layer file sets; `project_files` adds what the two Flow files in `folder` (default: of this project) set."""
         out: set[str] = set()
         section = data.get("compile") or {}
         load = section.get("load") or {}
@@ -174,9 +189,10 @@ class Context:
         out |= {f"flow:{n}" for n in ("small_tasks", "doc_channels") if n in flow}
         out |= {f"flow:files.{k}" for k in flow.get("files") or {}}
         if project_files:
-            policy = read_json(self.data_dir / flowcfg.FILES_NAME) or {}
+            folder = folder or self.data_dir
+            policy = read_json(folder / flowcfg.FILES_NAME) or {}
             out |= {f"flow:files.{k}" for k in policy.get("files") or {}}
-            if (self.data_dir / flowcfg.CHANNELS_NAME).is_file():
+            if (folder / flowcfg.CHANNELS_NAME).is_file():
                 out.add("flow:channels")
         return out
 
@@ -196,9 +212,9 @@ def items(ctx: Context, view: str, assigned: str) -> list[dict]:
     project: {own, value, inherited, from}}. `preset` shows the preset `view`, `project` the chain of the `assigned` one."""
     socratex = ctx.values(ctx.resolved("socratex", assigned), False)
     viewed = ctx.values(ctx.resolved("preset", view), False)
-    viewed_own = ctx.own(read_json(presets.path(view, ctx.root)) or {})
+    viewed_own = set() if view == presets.SOCRATEX else ctx.own(read_json(presets.path(view, ctx.root)) or {})
     group = knowledge.project_group(ctx.key, ctx.root)
-    files = {"preset": [presets.path(assigned, ctx.root)],
+    files = {"preset": [] if assigned == presets.SOCRATEX else [presets.path(assigned, ctx.root)],
              "group": [knowledge.group_config_path(g, ctx.base) for g in knowledge.group_chain(group, ctx.base)],
              "repo": [ctx.repo / ".socratex" / "config.json"]}
     stage_values, stage_own = [socratex], {}
@@ -216,6 +232,7 @@ def items(ctx: Context, view: str, assigned: str) -> list[dict]:
         can = ctx.presettable(key)
         kind, _, name = key.partition(":")
         row = {"key": key, "kind": kind, "editable": ctx.editable(key), "presettable": can, "socratex": socratex[key],
+               "manifest": ctx.manifest_id(key) is not None,
                "preset": {"own": key in viewed_own, "value": viewed[key]} if can else None,
                "project": {"own": key in mine, "value": full[key], "inherited": stage_values[-1][key], "from": source}}
         if kind == "rule" and name in ctx.soft:

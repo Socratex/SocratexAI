@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,9 @@ sys.path.insert(0, str(REPO / "modules" / "tools" / "scripts"))
 
 import compiler  # noqa: E402
 import core  # noqa: E402
+import extensions  # noqa: E402
 import presets  # noqa: E402
+from test_extensions import manifest as extension  # noqa: E402
 from test_compiler import make_project, root, write  # noqa: E402,F401  (the fixture builds a temp layout)
 
 RULES = ("<!-- rule: safety.rules required -->\n## Safety\n- Never push.\n\n"
@@ -48,8 +51,8 @@ def default_preset(base: Path, **keys) -> None:
     write(base / "local" / "overrides" / "config.json", layer(**keys))
 
 
-def named_preset(base: Path, name: str, **keys) -> Path:
-    path = base / "local" / "presets" / f"{name}.json"
+def named_preset(base: Path, ident: str, /, **keys) -> Path:
+    path = base / "local" / "presets" / f"{ident}.json"
     write(path, layer(**keys))
     return path
 
@@ -139,7 +142,7 @@ def test_preset_name_in_project_json_cannot_leave_the_folder(app):
 
 # ---------- acceptance 8: nothing changes without presets ----------
 
-def test_the_default_preset_field_changes_nothing(app):
+def test_the_old_default_preset_field_changes_nothing(app):
     base, repo = app
     default_preset(base, risk_rules=["a"])
     compiler.compile_project(str(repo), base)
@@ -196,46 +199,154 @@ def test_named_preset_switches_a_rule_off_for_its_projects_only(app):
     assert OFF_NOTE not in global_of(base)
 
 
-# ---------- who uses a preset, create, delete ----------
+# ---------- who uses a preset, create, rename, delete ----------
 
-def test_users_lists_exactly_the_projects_of_a_preset(app):
+def test_list_has_socratexai_first_then_presets_by_display_name(app):
+    base, _repo = app
+    named_preset(base, "b1", name="Work")
+    named_preset(base, "a1", name="zed")
+    named_preset(base, "legacy")                                   # a file without `name` shows its file name
+    assert presets.list_presets(base) == [{"id": "socratex", "name": "SocratexAI"}, {"id": "legacy", "name": "legacy"},
+                                          {"id": "b1", "name": "Work"}, {"id": "a1", "name": "zed"}]
+
+
+def test_users_are_the_projects_the_preset_applies_to(app):
     base, _repo = app
     make_project(base, "other")
-    named_preset(base, "work")
-    use_preset(base, "work", "other")
-    assert presets.users("work", base) == ["other"] and presets.users("default", base) == ["app"]
-    assert presets.list_presets(base) == ["default", "work"]
+    named_preset(base, "p1", name="Work")
+    use_preset(base, "p1", "other")
+    assert presets.users("p1", base) == ["other"] and presets.users("socratex", base) == ["app"]
 
 
-def test_create_copies_the_source_without_machine_keys(app):
+def test_create_gives_a_uuid_file_with_the_display_name_and_copies_the_source(app):
     base, _repo = app
-    default_preset(base, adapter="duo", visual={"lot_map": False}, risk_rules=["a"],
-                   compile={"global_load": {"ids": {}}, "load": {"ids": {"core.misc": "off"}}})
-    path = presets.create("work", root=base)
-    assert json.loads(path.read_text(encoding="utf-8")) == layer(risk_rules=["a"], compile=load_off("core.misc"))
-    copy = presets.create("copy", source="work", root=base)
-    assert json.loads(copy.read_text(encoding="utf-8")) == json.loads(path.read_text(encoding="utf-8"))
+    ident = presets.create("My: work/1", root=base)
+    assert uuid.UUID(ident).hex == ident
+    path = base / "local" / "presets" / f"{ident}.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == layer(name="My: work/1")
+    named_preset(base, "p1", name="Source", risk_rules=["a"])
+    copy = presets.create("Copy", source="p1", root=base)
+    assert json.loads(presets.path(copy, base).read_text(encoding="utf-8")) == layer(name="Copy", risk_rules=["a"])
 
 
-@pytest.mark.parametrize("name", ["", "  ", "default", "Default", "WORK", "a/b", "a\\b", "a:b", "a*", "..", "end.", "con", "x\n"])
+@pytest.mark.parametrize("name", ["", "  ", "SocratexAI", "socratexai", "WORK", " x", "x\n", "x" * 61, 5])
 def test_bad_or_taken_names_are_refused(app, name):
     base, _repo = app
-    named_preset(base, "work")
+    named_preset(base, "p1", name="Work")
     with pytest.raises(core.ConfigError):
         presets.create(name, root=base)
 
 
-def test_delete_is_refused_for_default_and_for_a_used_preset(app):
+def test_rename_changes_only_the_display_name(app):
+    base, repo = app
+    path = named_preset(base, "p1", name="Work", risk_rules=["a"])
+    use_preset(base, "p1")
+    presets.rename("p1", "Home", base)
+    assert json.loads(path.read_text(encoding="utf-8")) == layer(name="Home", risk_rules=["a"])
+    assert presets.users("p1", base) == ["app"] and core.resolve(repo, base)["values"]["risk_rules"] == ["a"]
+    presets.rename("p1", "HOME", base)                             # its own name in another case is free
+    with pytest.raises(core.ConfigError, match="SocratexAI"):
+        presets.rename("socratex", "Other", base)
+
+
+def test_delete_is_refused_for_socratexai_the_starred_and_a_used_preset(app):
     base, _repo = app
-    path = named_preset(base, "work")
-    use_preset(base, "work")
-    with pytest.raises(core.ConfigError, match="default"):
-        presets.delete("default", base)
+    path = named_preset(base, "p1", name="Work")
+    use_preset(base, "p1")
+    with pytest.raises(core.ConfigError, match="SocratexAI"):
+        presets.delete("socratex", base)
     with pytest.raises(core.ConfigError, match="app"):
-        presets.delete("work", base)
+        presets.delete("p1", base)
+    use_preset(base, "socratex")
+    presets.star("p1", base)
+    with pytest.raises(core.ConfigError, match="default"):
+        presets.delete("p1", base)
     assert path.is_file()
-    use_preset(base, "default")
-    presets.delete("work", base)
+    presets.star("socratex", base)
+    presets.delete("p1", base)
     assert not path.exists()
-    with pytest.raises(core.ConfigError, match="work"):
-        presets.delete("work", base)
+    with pytest.raises(core.ConfigError, match="p1"):
+        presets.delete("p1", base)
+
+
+# ---------- the starred preset ----------
+
+def test_the_starred_preset_applies_without_a_preset_field_and_without_a_project(app):
+    base, repo = app
+    make_project(base, "pinned")
+    named_preset(base, "p1", name="Work", risk_rules=["mine"])
+    named_preset(base, "p2", name="Other")
+    use_preset(base, "p2", "pinned")
+    assert presets.starred(base) == "socratex"
+    presets.star("p1", base)
+    assert presets.starred(base) == "p1" and presets.users("p1", base) == ["app"]
+    assert core.resolve(repo, base)["values"]["risk_rules"] == ["mine"]
+    assert core.resolve(None, base)["values"]["risk_rules"] == ["mine"]
+    assert compiler.config_values("app", base)["risk_rules"] == ["mine"]
+    assert compiler.config_values("pinned", base).get("risk_rules") != ["mine"]
+
+
+def test_a_missing_starred_preset_is_an_error_that_names_the_file(app):
+    base, repo = app
+    named_preset(base, "p1")
+    presets.star("p1", base)
+    (base / "local" / "presets" / "p1.json").unlink()
+    with pytest.raises(core.ConfigError, match="p1.json"):
+        core.resolve(repo, base)
+    with presets.fallback():
+        assert presets.of_project("app", base) == "socratex"
+        core.resolve(repo, base)
+
+
+# ---------- migration of the old `default` preset ----------
+
+def test_migrate_moves_preference_keys_into_a_starred_preset_without_changing_the_output(app):
+    base, repo = app
+    default_preset(base, adapter="duo", visual={"lot_map": False}, risk_rules=["a"],
+                   compile={"global_load": {"ids": {"core.misc": "on-demand"}}, "load": {"ids": {"core.extra": "off"}}})
+    compiler.compile_global(base)
+    compiler.compile_project(str(repo), base)
+    before = text_of(base), global_of(base), core.resolve(repo, base)["values"]
+    ident = presets.migrate(base)
+    assert presets.starred(base) == ident and presets.label(ident, base) == "Mine"
+    local = json.loads((base / "local" / "overrides" / "config.json").read_text(encoding="utf-8"))
+    assert local == layer(adapter="duo", visual={"lot_map": False}, compile={"global_load": {"ids": {"core.misc": "on-demand"}}})
+    assert json.loads(presets.path(ident, base).read_text(encoding="utf-8")) == layer(name="Mine", risk_rules=["a"],
+                                                                                     compile=load_off("core.extra"))
+    compiler.compile_global(base, force=True)
+    compiler.compile_project(str(repo), base, force=True)
+    assert (text_of(base), global_of(base), core.resolve(repo, base)["values"]) == before
+    assert presets.migrate(base) is None
+
+
+def test_migrate_does_nothing_without_preference_keys(app):
+    base, _repo = app
+    assert presets.migrate(base) is None
+    default_preset(base, adapter="duo")
+    assert presets.migrate(base) is None
+    assert not (base / "local" / "presets").exists() and not (base / "local" / "overrides" / "presets.json").exists()
+
+
+def test_preference_keys_added_after_a_star_are_ignored_with_a_warning(app, capsys):
+    base, repo = app
+    presets.star("socratex", base)
+    default_preset(base, risk_rules=["late"])
+    assert core.resolve(repo, base)["values"].get("risk_rules") != ["late"]
+    assert "risk_rules" in capsys.readouterr().err
+    assert presets.migrate(base) is None
+
+
+def test_an_extension_switch_without_a_project_goes_to_the_starred_preset(app):
+    base, repo = app
+    write(base / "local" / "extensions" / "alpha.json", extension("alpha"))
+    named_preset(base, "p1", name="Work")
+    presets.star("p1", base)
+    extensions.set_enabled("alpha", True, base)
+    data = json.loads(presets.path("p1", base).read_text(encoding="utf-8"))
+    assert data["name"] == "Work" and data["extensions"] == {"$append": ["alpha"]}
+    assert "alpha" in core.resolve(repo, base)["values"]["extensions"]
+    assert presets.path("p1", base) in extensions.remove_extension("alpha", base)
+    presets.star("socratex", base)
+    write(base / "local" / "extensions" / "alpha.json", extension("alpha"))
+    with pytest.raises(extensions.ExtensionError, match="SocratexAI"):
+        extensions.set_enabled("alpha", True, base)

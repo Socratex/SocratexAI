@@ -317,7 +317,7 @@ def add_extension(url: str, root: Path | str | None = None, name: str | None = N
 
 def _layer_config_files(root: Path | str | None) -> list[Path]:
     base = _base(root) / "local"
-    return [base / "overrides" / "config.json"] + sorted((base / "projects").glob("*/config.json"))
+    return [base / "overrides" / "config.json"] + sorted((base / "presets").glob("*.json")) + sorted((base / "projects").glob("*/config.json"))
 
 
 def remove_extension(name: str, root: Path | str | None = None) -> list[Path]:
@@ -369,7 +369,13 @@ def layer_config_path(root: Path | str | None, project: Path | str | None) -> Pa
         except core.ConfigError:
             key = repo.name
         return knowledge.data_dir_quiet(key, root, repo) / "config.json"
-    return base / "overrides" / "config.json"
+    import presets
+
+    star = presets.star_of(_base(root))
+    if star == presets.SOCRATEX:
+        raise ExtensionError(f"the default preset is '{presets.SOCRATEX_NAME}', which is read-only here; star one of your presets "
+                             "(`sox configure`) or use --project")
+    return presets.path(star, _base(root)) if star else base / "overrides" / "config.json"
 
 
 def _parts(current: object) -> tuple[list, list] | None:
@@ -409,7 +415,7 @@ def _toggle(current: object, name: str, want: bool, add: bool = True) -> object:
 
 
 def set_enabled(name: str, want: bool, root: Path | str | None = None, project: Path | str | None = None) -> str:
-    """Turn `name` on or off in ONE layer file (local/overrides, or local/projects/<project> with a project) through
+    """Turn `name` on or off in ONE layer file (the starred preset, or local/projects/<project> with a project) through
     $append/$remove, then check the effective config really changed. Returns a one-line report; the file is restored on failure."""
     if name not in load_manifests(root):
         raise ExtensionError(f"unknown extension '{name}' (see `sox ext list`)")

@@ -18,7 +18,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import actions as action_registry
 import compiler
@@ -46,6 +46,8 @@ HEARTBEAT_TIMEOUT = 150           # seconds without a ping once the page has pin
 SAVED_GRACE = 3                   # the server stops this long after a successful save (the page shows the result first)
 BYE_GRACE = 3                     # a page that said bye is gone unless a new request arrives (a reload) within this time
 PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/preset/new": "preset_new", "/api/preset/delete": "preset_delete",
+                 "/api/preset/rename": "preset_rename", "/api/preset/star": "preset_star",
+                 "/api/preset/from-project": "preset_from_project",
                  "/api/preset/assign": "preset_assign", "/api/preset/save": "preset_save", "/api/project/save": "project_save",
                  "/api/global/save": "global_save"}
 LAYER_LABELS = {"preference": "Preferences", "group": "Group", "project": "Project", "project-repo": "Project repo files",
@@ -62,7 +64,9 @@ class Session:
     """What the configurator knows about one project. Pure of HTTP, so tests call it directly."""
 
     def __init__(self, repo: Path | str, root: Path | None = None, visual_paths: visual.Paths | None = None,
-                 defaults: bool = False) -> None:
+                 defaults: bool = False, key: str | None = None, home: bool | None = None) -> None:
+        """`key` and `home` are set for the further projects of one server (`sibling`): `home` says whether the page was
+        OPENED in the SocratexAI project, which is what allows changing the SocratexAI preset."""
         self.visual_paths = visual_paths or visual.default_paths(Path(root) if root else None)
         self.repo = Path(repo).expanduser().resolve()
         if not self.repo.is_dir():
@@ -74,10 +78,35 @@ class Session:
         self.root = Path(root) if root else None
         self.base = self.root or knowledge.ROOT
         try:
-            self.key = knowledge.project_key(self.repo, self.root) or self.repo.name
-        except core.ConfigError as exc:
+            self.key = key or knowledge.project_key(self.repo, self.root) or self.repo.name
+            if not defaults and home is None:
+                presets.migrate(self.root)
+        except (core.ConfigError, OSError) as exc:
             raise ApiError(400, str(exc)) from exc
+        self.home = not defaults and action_registry.is_home(self.repo, self.root) if home is None else home
         self._size: float | None = None
+        self._siblings: dict[str, Session] = {}
+
+    def sibling(self, key: str) -> "Session":
+        """The session of another registered project. The client names a key only; the folder comes from its project.json."""
+        if key == self.key:
+            return self
+        if key not in presets.project_keys(self.root):
+            raise ApiError(404, f"'{key}' is not a registered project")
+        folder = self._project_folder(key)
+        if folder is None:
+            raise ApiError(409, f"the folder of project '{key}' does not exist")
+        found = self._siblings.get(key)
+        if found is None or found.repo != folder.resolve():
+            found = self._siblings[key] = Session(folder, self.root, self.visual_paths, key=key, home=self.home)
+        return found
+
+    def _project_folder(self, key: str) -> Path | None:
+        """The folder a project.json names, when it exists."""
+        data = knowledge._quiet_project(knowledge.projects_dir(self.root) / key / "project.json") or {}  # noqa: SLF001
+        path = data.get("path")
+        folder = Path(path).expanduser() if isinstance(path, str) and path else None
+        return folder if folder is not None and folder.is_dir() else None
 
     # ----- locations -----
 
@@ -350,19 +379,22 @@ class Session:
                 "git": (self.repo / ".git").exists(), "group": data.get("group") or ""}
 
     def _missing_preset(self) -> str:
-        """The assigned preset's name when its file is gone, else ""."""
-        name = "" if self.defaults else str(self._assigned())
-        if name in ("", presets.DEFAULT) or (presets.presets_dir(self.root) / f"{name}.json").is_file():
+        """The id of the project's preset when its file is gone, else ""."""
+        if self.defaults:
             return ""
-        return name
+        try:
+            ident = str(self._assigned())
+            return "" if presets.exists(ident, self.root) else ident
+        except core.ConfigError:
+            return ""                        # a broken value: the state below reports it
 
     def state(self) -> dict:
         missing = self._missing_preset()
         with presets.fallback():
             state = self._state()
         if missing:
-            state["preset_error"] = (f"Preset '{missing}' of this project is missing (local/presets/{missing}.json); "
-                                     f"the page shows `default`. Pick another preset in the PROJECT tab.")
+            state["preset_error"] = (f"The preset of this project is missing (local/presets/{missing}.json); the page shows "
+                                     f"another one instead. Pick a preset in the PROJECT tab.")
         return state
 
     def _state(self) -> dict:
@@ -392,7 +424,7 @@ class Session:
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
                 "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
-                "home": not self.defaults and action_registry.is_home(self.repo, self.root),
+                "home": self.home,
                 "manifest": {"path": manifest.PATH, "hash": manifest.file_hash(self.root)},
                 "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
 
@@ -414,80 +446,6 @@ class Session:
             raise ApiError(409 if str(exc).startswith("conflict:") else 422, str(exc)) from exc
         return {**result, "hash": manifest.file_hash(self.root),
                 "message": "Defaults written to defaults/configurator.json. Nothing was recompiled: a project gets a changed default at its next compile."}
-
-    # ----- "Set default": the choice on screen becomes the SocratexAI default (only in the SocratexAI project) -----
-
-    def _default_changes(self, body: object) -> tuple[dict, list[str], list[str]]:
-        """(changes for manifest.apply_defaults, one line per change, notes). Compared with the manifest, only differences are kept."""
-        if self.defaults or not action_registry.is_home(self.repo, self.root):
-            raise ApiError(403, "defaults can be set only from the SocratexAI project")
-        _choice, acts, load, gload = self._read_payload(body)
-        flow = self._flow_payload(body) or {}
-        entries, locked = manifest.light(self.root), manifest.locked_ids(self.root)
-        changes, lines, notes = {}, [], []
-
-        def put(ident: str, new: object, old: object) -> None:
-            if ident in entries and ident not in locked and new != old:
-                changes[ident] = {"default": new}
-                shown = (lambda v: "on" if v is True else "off" if v is False else json.dumps(v) if isinstance(v, dict) else str(v))
-                lines.append(f"{ident}: {shown(old)} -> {shown(new)}")
-
-        blank = {k: {} for k in compiler.LOAD_KEYS}
-        values = compiler.config_values(self._argument(), self.root)    # a part the page did not touch is the saved one
-        load = load if load is not None else {**blank, **compiler.load_from_values(values)}
-        gload = gload if gload is not None else compiler.global_load(self.root)
-        for item in self._items(load, gload):
-            if item.get("required") or not item.get("inline", True) or "id" not in item:
-                continue
-            chosen = gload if item["scope"] == "global" else load
-            level = chosen["ids"].get(item["id"])
-            if not level and item["id"] != "flow.master":          # the master is switched by its own id only
-                level = chosen["groups"].get(item.get("group", "")) or chosen["layers"].get(item.get("layer", ""))
-            put(item["id"], level or item["default_level"], item["default_level"])
-        index = action_registry.build(self.root)
-        acts = acts if acts is not None else action_registry.enabled_ids(values, index, self.repo, self.root)
-        for ident, entry in index["actions"].items():
-            if action_registry.available_here(entry, self.repo, self.root):
-                put(ident, ident in acts, entry["default"])
-        wanted = body.get("options") if isinstance(body.get("options"), dict) else {}
-        kinds = extensions.load_manifests(self.root)
-        for key, kind in (("extensions", "extension"), ("profiles", "profile")):
-            enabled = (wanted.get(key) or {}).get("enabled")
-            if enabled is None:
-                continue
-            for name, old in manifest.option_defaults(kind, self.root).items():
-                if kind == "extension" and name in enabled and kinds.get(name, {}).get("kind") == "ref":
-                    notes.append(f"{name}: a reference pack is never on by default")
-                    continue
-                put(manifest.entry_id(kind, name), name in enabled, old)
-        hooks = wanted.get("hooks") or {}
-        for name, old in manifest.option_defaults("hook", self.root).items():
-            if isinstance(hooks.get(name), bool):
-                put(manifest.entry_id("hook", name), hooks[name], old)
-        base, now = manifest.flow_defaults(self.root), self.flow_state()
-        for name in ("small_tasks", "doc_channels"):
-            put(manifest.entry_id("flow-setting", name), flow.get(name, now["settings"][name]), base[name])
-        for kind, value in (flow.get("files") or now["files"]).items():
-            put(manifest.entry_id("flow-setting", manifest.FLOW_FILES + kind), value, base["files"].get(kind))
-        return changes, lines, notes
-
-    def default_plan(self, body: object) -> dict:
-        changes, lines, notes = self._default_changes(body)
-        digest = hashlib.sha256((manifest.file_hash(self.root) + json.dumps(changes, sort_keys=True)).encode()).hexdigest()
-        return {"id": digest, "lines": lines, "notes": notes, "file": manifest.PATH}
-
-    def default_apply(self, body: object) -> dict:
-        plan = self.default_plan(body)
-        if body.get("plan_id") != plan["id"]:
-            raise ApiError(409, "the plan is out of date: review the changes again")
-        changes = self._default_changes(body)[0]
-        if not changes:
-            return {"message": "Nothing to change in the defaults.", "lines": []}
-        try:
-            manifest.apply_defaults(self.root, changes, manifest.file_hash(self.root))
-        except manifest.ManifestError as exc:
-            raise ApiError(422, str(exc)) from exc
-        return {"message": f"Defaults written to {manifest.PATH}. Commit that file to share them.", "lines": plan["lines"]}
 
     # ----- visual switches (machine-wide, phase 7) -----
 
@@ -823,22 +781,23 @@ class Session:
     def _assigned(self) -> str:
         return presets.of_project(self.key, self.root)
 
-    def _preset_name(self, value: object, must_exist: bool = True) -> str:
-        """A preset name from the client: checked, and (by default) with a file behind it."""
+    def _preset_id(self, value: object, must_exist: bool = True) -> str:
+        """A preset id from the client: checked, and (by default) known."""
         if self.defaults:
             raise ApiError(403, "this page edits the SocratexAI defaults; it has no presets")
         try:
-            name = presets.check_name(value)
-            if must_exist and name != presets.DEFAULT and not presets.path(name, self.root).is_file():
-                raise ApiError(404, f"preset '{name}' does not exist")
+            ident = presets.check_id(value)
+            if must_exist and not presets.exists(ident, self.root):
+                raise ApiError(404, f"preset '{ident}' does not exist")
         except (core.ConfigError, OSError) as exc:
             raise ApiError(422, str(exc)) from exc
-        return name
+        return ident
 
     def _tracked(self, view: str) -> dict[str, Path]:
-        return {"preset": presets.path(view, self.root), "project": self.config_path, "project_json": self.project_json,
+        preset = manifest.path(self.root) if view == presets.SOCRATEX else presets.path(view, self.root)
+        return {"preset": preset, "project": self.config_path, "project_json": self.project_json,
                 "flow_files": self.data_dir / flowcfg.FILES_NAME, "channels": self.data_dir / flowcfg.CHANNELS_NAME,
-                "machine": presets.path(presets.DEFAULT, self.root)}
+                "machine": presets.machine_file(self.root), "star": presets.star_file(self.root)}
 
     @staticmethod
     def _digest(path: Path) -> str:
@@ -858,18 +817,35 @@ class Session:
                 manifest.ManifestError, ValueError) as exc:
             raise ApiError(500, f"cannot read the project sources: {exc}") from exc
 
+    def _info(self, ctx: layerview.Context, keys: list[str]) -> list[dict]:
+        """Per project of `keys`: how many settings it overrides (None: its files cannot be read)."""
+        out = []
+        for key in keys:
+            folder = self._project_folder(key)
+            data_dir = knowledge.data_dir_quiet(key, self.root, folder)
+            try:
+                count = len(ctx.own(layerview.read_json(data_dir / "config.json") or {}, project_files=True, folder=data_dir))
+            except (OSError, ValueError, AttributeError, TypeError):
+                count = None
+            out.append({"project": key, "overrides": count, "available": folder is not None})
+        return out
+
     def _block(self, view: str) -> dict:
         """What the PRESET and PROJECT tabs show for the preset `view`."""
-        listed = [{"name": n, "users": presets.users(n, self.root)} for n in presets.list_presets(self.root)]
         with presets.fallback():
+            listed = [{**row, "users": presets.users(row["id"], self.root)} for row in presets.list_presets(self.root)]
             ctx, assigned = self._context(), self._assigned()
             try:
                 rows = layerview.items(ctx, view, assigned)
             except (compiler.CompileError, core.ConfigError, action_registry.ActionsError, flowcfg.FlowCfgError, ValueError) as exc:
                 raise ApiError(500, f"cannot read the layers: {exc}") from exc
-        return {"view": view, "assigned": assigned, "presets": listed,
-                "projects": [k for k, _ in compiler.project_targets(self.root)
-                             if (knowledge.projects_dir(self.root) / k / "project.json").is_file()],
+            starred, followers = presets.starred(self.root), presets.followers(self.root)
+            affects = [] if view == starred else self._star_affects(view)
+        used = next((row["users"] for row in listed if row["id"] == view), [])
+        return {"view": view, "assigned": assigned, "starred": starred, "followers": followers, "star_affects": affects,
+                "presets": listed,
+                "project": self.key, "socratex_editable": self.home, "info": self._info(ctx, used),
+                "projects": [{"key": k, "available": self._project_folder(k) is not None} for k in presets.project_keys(self.root)],
                 "items": rows, "hashes": {n: self._digest(p) for n, p in self._tracked(view).items()}}
 
     @staticmethod
@@ -879,46 +855,124 @@ class Session:
         return body
 
     def preset_view(self, body: object) -> dict:
-        return self._block(self._preset_name(self._fields(body, "preset").get("preset")))
+        return self._block(self._preset_id(self._fields(body, "preset").get("preset")))
 
     def preset_new(self, body: object) -> dict:
         body = self._fields(body, "name", "source")
-        source = self._preset_name(body.get("source", presets.DEFAULT))
-        name = self._preset_name(body.get("name"), must_exist=False)
+        source = self._preset_id(body.get("source", presets.SOCRATEX))
         try:
-            presets.create(name, source, self.root)
+            made = presets.create(body.get("name"), source, self.root)
         except (core.ConfigError, OSError) as exc:
             raise ApiError(422, str(exc)) from exc
-        return self._block(name)
+        return self._block(made)
+
+    def preset_from_project(self, body: object) -> dict:
+        """A new preset that holds what one project gets from its preset plus its own overrides."""
+        body = self._fields(body, "name", "project")
+        key = body.get("project")
+        if self.defaults or key not in presets.project_keys(self.root):
+            raise ApiError(404, f"'{key}' is not a registered project")
+        other = self.sibling(key)
+        with presets.fallback():
+            ctx, assigned = other._context(), other._assigned()
+            try:
+                rows = layerview.items(ctx, assigned, assigned)
+                own = {r["key"]: r["project"]["value"] for r in rows
+                       if r["project"]["own"] and r["presettable"] and r["editable"]}
+                base = None if assigned == presets.SOCRATEX else presets.load(presets.path(assigned, self.root))
+                data = layerview.change(ctx, base, own, [], ctx.values(ctx.resolved("socratex", assigned), False))
+                made = presets.add(body.get("name"), data, self.root)
+            except layerview.Rejected as exc:
+                raise ApiError(422, "the project's settings cannot be put into a preset", exc.problems) from exc
+            except (compiler.CompileError, core.ConfigError, ValueError, OSError) as exc:
+                raise ApiError(422, str(exc)) from exc
+        return self._block(made)
+
+    def preset_rename(self, body: object) -> dict:
+        body = self._fields(body, "preset", "name", "hash")
+        ident = self._preset_id(body.get("preset"))
+        if ident != presets.SOCRATEX:
+            self._unchanged({"preset": body.get("hash")}, ident, "preset")
+        try:
+            presets.rename(ident, body.get("name"), self.root)
+        except (core.ConfigError, OSError) as exc:
+            raise ApiError(422, str(exc)) from exc
+        return self._block(ident)
 
     def preset_delete(self, body: object) -> dict:
         value = self._fields(body, "preset").get("preset")
-        name = self._preset_name(value, must_exist=False)
+        ident = self._preset_id(value, must_exist=False)
         try:
-            presets.delete(name, self.root)
+            presets.delete(ident, self.root)
         except (core.ConfigError, OSError) as exc:
             raise ApiError(409, str(exc)) from exc
         return self._block(self._assigned())
 
-    def preset_assign(self, body: object) -> dict:
+    def preset_star(self, body: object) -> dict:
+        """Star a preset and recompile what follows the star."""
         body = self._fields(body, "preset", "hash")
-        name = self._preset_name(body.get("preset"))
+        ident = self._preset_id(body.get("preset"))
+        self._unchanged({"star": body.get("hash")}, ident, "star")
+        path = presets.star_file(self.root)
+        old = path.read_text(encoding="utf-8") if path.is_file() else None
+        try:
+            before, keys = self._lists(), self._star_affects(ident)
+            presets.star(ident, self.root)
+            after = self._lists()
+            self._default_off()                      # the machine-wide part must still resolve with the new star
+        except (compiler.CompileError, core.ConfigError, OSError) as exc:
+            self._restore(path, old)
+            raise ApiError(422, "that preset does not compile; the star was not moved", [str(exc)]) from exc
+        results = self._recompile(keys) + self._compile_global()
+        downloads = self._downloads(["ext:", "profile:"]) if before != after else []
+        return {"saved": str(path), "results": results, "downloads": downloads, "block": self._block(ident)}
+
+    def _star_affects(self, ident: str) -> list[str]:
+        """The projects a star on `ident` recompiles: those that follow the star, or all of them when the machine-wide rules
+        it switches off differ (every project part notes them)."""
+        try:
+            wide = compiler.leveled_global(self.root)
+            soft = compiler.builtin_levels(self.root)["per_project"]
+            load = compiler.load_from_values(core.resolve(None, self.root, preset=ident)["values"])
+            differs = compiler._off_ids(wide, load, soft) != compiler.default_off(wide, soft, self.root)  # noqa: SLF001
+        except (compiler.CompileError, core.ConfigError):
+            differs = True
+        return presets.project_keys(self.root) if differs else presets.followers(self.root)
+
+    def _lists(self) -> list:
+        """The extensions and profiles of a folder without a project (what a download check depends on)."""
+        values = core.resolve(None, self.root)["values"]
+        return [sorted(values.get("extensions", [])), sorted(values.get("profiles", []))]
+
+    def _compile_global(self) -> list[dict]:
+        """[] or the failure row of the machine-wide part (what folders without a project read)."""
+        try:
+            compiler.compile_global(self.root)
+        except (compiler.CompileError, core.ConfigError, OSError) as exc:
+            return [{"project": compiler.GLOBAL_KEY, "ok": False, "error": str(exc), "changed": False}]
+        return []
+
+    def preset_assign(self, body: object) -> dict:
+        """Choose the preset of this project; choosing the starred one removes the field, so the project follows the star."""
+        body = self._fields(body, "preset", "hash")
+        ident = self._preset_id(body.get("preset"))
         path = self.project_json
         if not path.is_file():
             raise ApiError(409, f"project '{self.key}' has no local/projects/{self.key}/project.json; run `sox project init` first")
-        self._unchanged({"project_json": body.get("hash")}, name, "project_json")
+        self._unchanged({"project_json": body.get("hash")}, ident, "project_json")
         old = path.read_text(encoding="utf-8")
         data = json.loads(old)
         data.pop("preset", None)
-        if name != presets.DEFAULT:
-            data["preset"] = name
+        with presets.fallback():
+            if ident != presets.starred(self.root):
+                data["preset"] = ident
         compiler._atomic_write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
         try:
             self._compile()
         except (core.ConfigError, compiler.CompileError, OSError) as exc:
             self._restore(path, old)
             raise ApiError(422, "the project does not compile with that preset; nothing was changed", [str(exc)]) from exc
-        return self._block(name)
+        return self._block(ident)
 
     def _downloads(self, keys: list[str]) -> list[str]:
         """Downloads after a save that touched the extension or profile switches; a failure never hides the saved result."""
@@ -933,9 +987,9 @@ class Session:
     def global_save(self, body: object) -> dict:
         """Write compile.global_load of the machine-wide file only; no project config is touched."""
         body = self._fields(body, "global_load", "hash")
-        self._unchanged({"machine": body.get("hash")}, presets.DEFAULT, "machine")
+        self._unchanged({"machine": body.get("hash")}, presets.SOCRATEX, "machine")
         gload = self._read_payload({"rules": {}, "global_load": body.get("global_load") or {}})[3]
-        path = presets.path(presets.DEFAULT, self.root)
+        path = presets.machine_file(self.root)
         old = path.read_text(encoding="utf-8") if path.is_file() else None
         text = self._machine_wide_text(path, old, gload)
         backup = None
@@ -972,42 +1026,69 @@ class Session:
         return out
 
     def preset_save(self, body: object) -> dict:
-        """Write one preset file (`default` = local/overrides/config.json, its machine keys untouched) and recompile its users."""
+        """Write one preset and recompile its users. The SocratexAI preset is the repo defaults (`_save_defaults`)."""
         body = self._fields(body, "preset", "set", "reset", "hash")
-        name = self._preset_name(body.get("preset"))
-        self._unchanged({"preset": body.get("hash")}, name, "preset")
+        ident = self._preset_id(body.get("preset"))
+        if ident == presets.SOCRATEX:
+            return self._save_defaults(body)
+        self._unchanged({"preset": body.get("hash")}, ident, "preset")
         ctx = self._context()
-        path = presets.path(name, self.root)
+        path = presets.path(ident, self.root)
         try:
             changes, reset = layerview.check(ctx, body.get("set", {}), body.get("reset", []), preset=True)
-            old = path.read_text(encoding="utf-8") if path.is_file() else None
-            data = layerview.change(ctx, layerview.read_json(path), changes, reset,
-                                    ctx.values(ctx.resolved("socratex", name), False))
+            old = path.read_text(encoding="utf-8")
+            data = layerview.read_json(path)
+            name = data.pop("name", None)
+            data = layerview.change(ctx, data, changes, reset, ctx.values(ctx.resolved("socratex", ident), False))
+            if name is not None:
+                data = {"schema_version": data.pop("schema_version"), "name": name, **data}
         except layerview.Rejected as exc:
             raise ApiError(422, "the choice is not valid; nothing was saved", exc.problems) from exc
         except (compiler.CompileError, core.ConfigError, ValueError) as exc:
             raise ApiError(409, str(exc)) from exc
-        text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         results = []
         if changes or reset:
+            star = presets.starred(self.root) == ident
             try:
                 off_before = self._default_off()
-                compiler._atomic_write(path, text)
+                compiler._atomic_write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
                 off_changed = off_before != self._default_off()
             except (compiler.CompileError, core.ConfigError) as exc:
                 self._restore(path, old)
                 raise ApiError(422, "the preset does not compile; the old file was restored", [str(exc)]) from exc
-            keys = presets.users(name, self.root)
-            if off_changed:                                 # every project part notes what `default` switches off
-                keys = [k for k, _ in compiler.project_targets(self.root)
-                        if (knowledge.projects_dir(self.root) / k / "project.json").is_file()]
-            results = self._recompile(keys)
-            if name == presets.DEFAULT:                     # folders without a project read _GLOBAL only
-                try:
-                    compiler.compile_global(self.root)
-                except compiler.CompileError as exc:
-                    results.append({"project": compiler.GLOBAL_KEY, "ok": False, "error": str(exc), "changed": False})
-        return {"saved": str(path), "results": results, "downloads": self._downloads([*changes, *reset]), "block": self._block(name)}
+            # every project part notes what the starred preset switches off
+            results = self._recompile(presets.project_keys(self.root) if off_changed else presets.users(ident, self.root))
+            if star:                                        # folders without a project read _GLOBAL only
+                results += self._compile_global()
+        return {"saved": str(path), "results": results, "downloads": self._downloads([*changes, *reset]), "block": self._block(ident)}
+
+    def _save_defaults(self, body: dict) -> dict:
+        """Write the changed values as the `default` of their manifest entries; every project may get them."""
+        if not self.home:
+            raise ApiError(403, f"the {presets.SOCRATEX_NAME} preset can be changed only in a configurator opened in the "
+                                "SocratexAI project; copy it to a new preset instead")
+        self._unchanged({"preset": body.get("hash")}, presets.SOCRATEX, "preset")
+        ctx = self._context()
+        try:
+            changes, reset = layerview.check(ctx, body.get("set", {}), body.get("reset", []), preset=True)
+        except layerview.Rejected as exc:
+            raise ApiError(422, "the choice is not valid; nothing was saved", exc.problems) from exc
+        problems = [f"'{k}' cannot be reset: nothing is below the {presets.SOCRATEX_NAME} preset" for k in reset]
+        problems += [f"'{k}' is not held by {manifest.PATH}" for k in changes if ctx.manifest_id(k) is None]
+        if problems:
+            raise ApiError(422, "the choice is not valid; nothing was saved", problems)
+        results = []
+        if changes:
+            required = {a["id"] for a in rule_atoms.scan(self.root)[0] if a["required"]}
+            entries = {ctx.manifest_id(k): {"default": v} for k, v in changes.items()}
+            try:
+                written = manifest.apply_defaults(self.root, entries, manifest.file_hash(self.root), required)["changed"]
+            except manifest.ManifestError as exc:
+                raise ApiError(409 if str(exc).startswith("conflict:") else 422, str(exc)) from exc
+            if written:
+                results = self._recompile(presets.project_keys(self.root)) + self._compile_global()
+        return {"saved": manifest.PATH, "results": results, "downloads": self._downloads(list(changes)),
+                "block": self._block(presets.SOCRATEX)}
 
     def project_save(self, body: object) -> dict:
         """Write the project's own files only; everything is restored when the result does not compile."""
@@ -1368,11 +1449,16 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             elif url.path == "/api/state":
                 self.server.guard.touch()
-                self._json(200, self.server.session.state())
+                self._json(200, self._session().state())
             else:
                 raise ApiError(404, "not found")
         except ApiError as exc:
             self._error(exc)
+
+    def _session(self) -> Session:
+        """The session of the project the page shows (header X-Project: a registered key, nothing else)."""
+        launch, key = self.server.session, unquote(self.headers.get("X-Project", ""))
+        return launch if launch.defaults or not key else launch.sibling(key)
 
     def do_POST(self) -> None:
         try:
@@ -1386,51 +1472,52 @@ class _Handler(BaseHTTPRequestHandler):
             self.server.guard.touch(ping=url.path == "/api/ping")
             if url.path == "/api/ping":
                 self._json(200, {"ok": True})
-            elif url.path == "/api/open":
-                self._json(200, self.server.session.open_row(body))
-            elif url.path == "/api/comment" and not self.server.session.defaults:
-                self._json(200, self.server.session.comment(body))
-            elif url.path == "/api/task" and not self.server.session.defaults:
-                self._json(200, self.server.session.save_task())
-            elif url.path == "/api/override" and not self.server.session.defaults:
-                self._json(200, self.server.session.override(body))
-            elif url.path == "/api/storage/plan" and not self.server.session.defaults:
-                self._json(200, self.server.session.storage_plan(body))
-            elif url.path == "/api/storage/apply" and not self.server.session.defaults:
-                self._json(200, self.server.session.storage_apply(body))
-            elif url.path in PRESET_ROUTES and not self.server.session.defaults:
-                self._json(200, getattr(self.server.session, PRESET_ROUTES[url.path])(body))
-            elif url.path == "/api/preview":
-                self._json(200, self.server.session.preview(body))
-            elif url.path == "/api/visual/plan":
-                self._json(200, self.server.session.visual_plan(body))
-            elif url.path == "/api/visual/apply":
-                self._json(200, self.server.session.visual_apply(body))
-            elif url.path == "/api/options/plan":
-                self._json(200, self.server.session.options_plan(body))
-            elif url.path == "/api/options/apply":
-                self._json(200, self.server.session.options_apply(body))
-            elif url.path == "/api/default/plan":
-                self._json(200, self.server.session.default_plan(body))
-            elif url.path == "/api/default/apply":
-                self._json(200, self.server.session.default_apply(body))
-            elif url.path == "/api/tool/check":
-                self._json(200, self.server.session.tool_check(body))
-            elif url.path == "/api/tool/update":
-                self._json(200, self.server.session.tool_update(body))
-            elif url.path == "/api/pack/plan":
-                self._json(200, self.server.session.pack_plan(body))
-            elif url.path == "/api/pack/apply":
-                self._json(200, self.server.session.pack_apply(body))
-            elif url.path == "/api/defaults/apply":
-                self._json(200, self.server.session.defaults_apply(body))
-            elif url.path == "/api/save":
-                self._json(200, self.server.session.save(body))
-                self.server.guard.saved()                    # the server stops a moment after a successful save
             else:
-                raise ApiError(404, "not found")
+                self._post(url.path, body)
         except ApiError as exc:
             self._error(exc)
+
+    def _post(self, path: str, body: object) -> None:
+        session = self._session()
+        if path == "/api/open":
+            self._json(200, session.open_row(body))
+        elif path == "/api/comment" and not session.defaults:
+            self._json(200, session.comment(body))
+        elif path == "/api/task" and not session.defaults:
+            self._json(200, session.save_task())
+        elif path == "/api/override" and not session.defaults:
+            self._json(200, session.override(body))
+        elif path == "/api/storage/plan" and not session.defaults:
+            self._json(200, session.storage_plan(body))
+        elif path == "/api/storage/apply" and not session.defaults:
+            self._json(200, session.storage_apply(body))
+        elif path in PRESET_ROUTES and not session.defaults:
+            self._json(200, getattr(session, PRESET_ROUTES[path])(body))
+        elif path == "/api/preview":
+            self._json(200, session.preview(body))
+        elif path == "/api/visual/plan":
+            self._json(200, session.visual_plan(body))
+        elif path == "/api/visual/apply":
+            self._json(200, session.visual_apply(body))
+        elif path == "/api/options/plan":
+            self._json(200, session.options_plan(body))
+        elif path == "/api/options/apply":
+            self._json(200, session.options_apply(body))
+        elif path == "/api/tool/check":
+            self._json(200, session.tool_check(body))
+        elif path == "/api/tool/update":
+            self._json(200, session.tool_update(body))
+        elif path == "/api/pack/plan":
+            self._json(200, session.pack_plan(body))
+        elif path == "/api/pack/apply":
+            self._json(200, session.pack_apply(body))
+        elif path == "/api/defaults/apply":
+            self._json(200, session.defaults_apply(body))
+        elif path == "/api/save":
+            self._json(200, session.save(body))
+            self.server.guard.saved()                    # the server stops a moment after a successful save
+        else:
+            raise ApiError(404, "not found")
 
     def _body(self) -> object:
         if "application/json" not in self.headers.get("Content-Type", ""):

@@ -1,4 +1,4 @@
-"""`sox configure --defaults` and "Set default" (core/configurator.py, core/actions.py, core/manifest.py).
+"""`sox configure --defaults` and saving the SocratexAI preset (core/configurator.py, core/actions.py, core/manifest.py).
 
 Temp layouts only. The home project of a temp layout is the one whose repo folder is the layout root."""
 
@@ -17,6 +17,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "core"))
 
 import actions  # noqa: E402
+import compiler  # noqa: E402
 import configurator  # noqa: E402
 import manifest  # noqa: E402
 from test_compile_config import RULES  # noqa: E402
@@ -224,32 +225,41 @@ def test_the_defaults_page_may_still_edit_a_not_editable_entry(home):
         srv.server_close()
 
 
-# ---------- "Set default" on the project page ----------
+# ---------- saving the SocratexAI preset writes the repo defaults ----------
 
-SET = {"rules": {"mode": "all", "groups": [], "ids": []}, "actions": ["beta"]}
-
-
-def test_set_default_writes_the_choice_on_screen_after_a_plan(home):
-    srv = serve(configurator.Session(home, home))
-    try:
-        assert call(srv, "/api/state")[1]["home"] is True
-        status, plan = call(srv, "/api/default/plan", SET)
-        assert status == 200 and "alpha: on -> off" in plan["lines"]
-        assert call(srv, "/api/default/apply", SET)[0] == 409                      # no plan id: nothing written
-        status, done = call(srv, "/api/default/apply", {**SET, "plan_id": plan["id"]})
-        assert status == 200 and "alpha: on -> off" in done["lines"]
-        assert manifest.light(home)["alpha"]["default"] is False
-        assert call(srv, "/api/default/plan", SET)[1]["lines"] == []
-    finally:
-        srv.shutdown()
-        srv.server_close()
+def test_saving_the_socratexai_preset_writes_the_defaults(home, monkeypatch):
+    plain = compiler.builtin_levels
+    monkeypatch.setattr(compiler, "builtin_levels", lambda base=None: {**plain(base), "per_project": {"core.misc"}})
+    session = configurator.Session(home, home)
+    block = session.preset_view({"preset": "socratex"})
+    rows = {r["key"]: r for r in block["items"]}
+    assert block["socratex_editable"] is True and rows["action:alpha"]["manifest"] and not rows["rules-choice"]["manifest"]
+    result = session.preset_save({"preset": "socratex", "set": {"action:alpha": False, "rule:core.misc": "off"}, "reset": [],
+                                  "hash": block["hashes"]["preset"]})
+    assert manifest.light(home)["alpha"]["default"] is False and manifest.light(home)["core.misc"]["default"] == "off"
+    assert [r["project"] for r in result["results"] if r["ok"]] == ["SocratexAI"] and all(r["ok"] for r in result["results"])
+    assert {r["key"]: r for r in result["block"]["items"]}["action:alpha"]["preset"]["value"] is False
+    with pytest.raises(configurator.ApiError) as caught:                      # the manifest changed since that hash
+        session.preset_save({"preset": "socratex", "set": {"action:alpha": True}, "reset": [], "hash": block["hashes"]["preset"]})
+    assert caught.value.status == 409
 
 
-def test_set_default_is_refused_outside_the_socratexai_project(home):
-    srv = serve(configurator.Session(make_project(home, "app"), home))
-    try:
-        assert call(srv, "/api/state")[1]["home"] is False
-        assert call(srv, "/api/default/plan", SET)[0] == 403
-    finally:
-        srv.shutdown()
-        srv.server_close()
+@pytest.mark.parametrize("body", [{"set": {"rules-choice": {"mode": "all", "groups": [], "ids": []}}, "reset": []},
+                                  {"set": {}, "reset": ["action:alpha"]}])
+def test_the_socratexai_preset_refuses_what_the_manifest_cannot_hold(home, body):
+    session = configurator.Session(home, home)
+    before = manifest_text(home)
+    digest = session.preset_view({"preset": "socratex"})["hashes"]["preset"]
+    with pytest.raises(configurator.ApiError) as caught:
+        session.preset_save({"preset": "socratex", "hash": digest, **body})
+    assert caught.value.status == 422 and manifest_text(home) == before
+
+
+def test_the_launch_project_decides_who_may_change_socratexai(home):
+    other = make_project(home, "app")
+    session = configurator.Session(other, home)
+    block = session.preset_view({"preset": "socratex"})
+    assert block["socratex_editable"] is False
+    with pytest.raises(configurator.ApiError) as caught:
+        session.preset_save({"preset": "socratex", "set": {"action:alpha": False}, "reset": [], "hash": block["hashes"]["preset"]})
+    assert caught.value.status == 403
