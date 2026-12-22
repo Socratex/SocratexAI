@@ -649,7 +649,7 @@ async function refreshPreview() {
 
 // ---------- change summary (saved state vs now) ----------
 function snapshot() {
-  const rows = new Map(S.data.items.map(r => [r.scope + "/" + r.id, { title: (r.kind === "rule" ? ruleName(r) : fileName(r)) + (r.scope === "global" ? " (global)" : ""), in: isIn(r), level: levelOf(r) }]));
+  const rows = new Map(S.data.items.map(r => [r.scope + "/" + r.id, { title: (r.kind === "rule" ? ruleName(r) : fileTitle(r)) + (r.scope === "global" ? " (global)" : ""), in: isIn(r), level: levelOf(r) }]));
   return { rows, actions: new Set(S.actions), preview: S.preview };
 }
 function changeSummary() {
@@ -826,7 +826,9 @@ function ruleName(r) {
   const last = r.id.split(".").pop().replace(/[-_]/g, " ");
   return last[0].toUpperCase() + last.slice(1);
 }
-const fileName = r => r.source.split("/").pop();
+const fileName = r => r.source.split(/[\\/]/).pop();
+// A whole-file row says what the file is for; the file name stays in its tooltip.
+const fileTitle = r => r.title ? r.title[0].toUpperCase() + r.title.slice(1) : fileName(r);
 const FLOW_MASTER = "flow.master";
 const flowIsOff = () => { const m = S.data.items.find(i => i.id === FLOW_MASTER); return !!m && levelOf(m) === "off"; };
 const FLOW_FILE_STEPS = new Set(["flow.intention-file", "flow.spec-file", "flow.plan-file", "flow.summary-file"]);
@@ -910,7 +912,7 @@ function ruleRow(r) {
   const dormant = isDormant(r);
   const changedRow = !!r.custom || (r.switch ? on !== (r.default_level !== "off") : levelOf(r) !== r.default_level);
   return h("tr", { class: (locked ? "locked " : "") + (on ? "" : "off") + (dormant ? " dormant" : ""), "data-key": r.kind + ":" + r.scope + "/" + r.id, "data-id": r.id, "data-changed": changedRow ? "1" : null },
-    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: r.inline ? r.tooltip : "📎 A project file.\nNot loaded at start.\nThe AI opens it when needed." }, r.kind === "rule" ? ruleName(r) : fileName(r)), warnMark([r])),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: (r.inline ? r.tooltip : "📎 A project file.\nNot loaded at start.\nThe AI opens it when needed.") + (r.kind === "rule" ? "" : "\n📍 " + fileName(r)) }, r.kind === "rule" ? ruleName(r) : fileTitle(r)), warnMark([r])),
       h("div", { class: "errmsg" })),
     h("td", { class: "lvl" }, r.inline && !locked ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
       v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch) : null),

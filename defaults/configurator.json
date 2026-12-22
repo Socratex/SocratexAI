@@ -1095,7 +1095,7 @@
       "source": "defaults/RULES.md",
       "default": "on-demand",
       "when": "looking for a rule, skill, script or tool, or adding one",
-      "title": "📚 Where rules and tools are",
+      "title": "📚 Find rules and tools",
       "description": "Lists the files with shared rules, style and project settings, and where to search before adding something new.",
       "tooltip": "📜 Lists the files with shared rules, style and project settings, and where to search before adding something new."
     },
@@ -2260,7 +2260,7 @@
     "global.directives": {
       "kind": "rule",
       "source": "defaults/DIRECTIVES.json",
-      "title": "which rule document to open when",
+      "title": "which rule applies to which task",
       "description": "A table that names the rule document for each kind of work.",
       "tooltip": "📄 A table that names the rule document for each kind of work."
     },
