@@ -1,6 +1,6 @@
 """Chrome DevTools Protocol access to teams-for-linux: discovery, minimal WebSocket client, method allow-list, launcher.
 
-Ported from the old TeamZ `teamz.py`. Capture is passive: the allow-list below is the whole CDP surface this module
+Capture is passive: the allow-list below is the whole CDP surface this module
 may use, and it contains no input-injection methods (a test asserts that). Stdlib only.
 """
 

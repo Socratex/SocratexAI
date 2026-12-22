@@ -42,7 +42,7 @@ The service keeps the daemon running and re-attaching (Restart=always); start Te
 ## Limits
 Only what Teams itself loaded while open; nothing from before the daemon ran or while Teams was closed.
 The network payload shapes in `adapter.py` and the UI selectors/route in `fetcher.py` and `inject.js` are undocumented Teams details,
-written from knowledge of the Teams chat service and the old TeamZ selectors: verify against live Teams first (see the SPEC's manual E2E list).
+written from knowledge of the Teams chat service and earlier selectors: verify against live Teams first (see the SPEC's manual E2E list).
 
 ## Tests
 `sox test packs/teams-sync` (or `python3 -m unittest discover packs/teams-sync/tests`) (offline, synthetic fixtures)
