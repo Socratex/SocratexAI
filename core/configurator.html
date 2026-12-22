@@ -115,7 +115,6 @@ tr.err td { box-shadow: inset 3px 0 0 var(--bad); }
 .tag.req { color: var(--warn); border-color: var(--warn); }
 .tag.glob { color: var(--accent, #2457d6); border-color: currentColor; }
 .kind-title { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 8px 2px; }
-.opt-line { display: flex; gap: var(--gap); align-items: center; padding: var(--cell-y) 8px; flex-wrap: wrap; }
 .feature-note { color: var(--muted); font-size: 13px; margin: 2px 2px 8px; }
 .errmsg { color: var(--bad); font-size: 12.5px; margin-top: 2px; }
 /* a small green check instead of the loud native box */
@@ -557,6 +556,9 @@ function renderBanners() {
     lines.length ? h("ul", {}, lines.map(l => h("li", {}, l))) : null));
   const core = coreBox();
   if (core) items.push(core);
+  const panel = S.data.options.error || O.error;
+  if (panel) items.push(h("div", { class: "banner bad", role: "alert", style: "white-space:pre-wrap" }, panel));
+  if (O.result && !S.notice) items.push(h("div", { class: "banner ok", role: "status" }, h("b", {}, O.result.message), h("ul", {}, O.result.lines.map(l => h("li", {}, l)))));
   if (S.saveResult) {
     const r = S.saveResult;
     list("ok", r.message, [`Config written: ${r.saved}`, `Compiled: ${fmt(r.compiled.chars)} chars (${r.compiled.changed ? "updated" : "unchanged"})`,
@@ -805,13 +807,6 @@ function actionRow(x) {
     h("td", { class: DEFAULTS() ? "tok" : "tok cost" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger"));
 }
 
-function actionsSummary() {
-  const a = S.data.actions;
-  if (a.error) return h("div", { class: "banner bad" }, "Actions: " + a.error);
-  const cost = a.all.filter(x => S.actions.has(x.id)).reduce((s, x) => s + x.chars, 0);
-  return h("div", { class: "sub" }, `Skill actions: ${S.actions.size} of ${a.all.length} enabled, ~${fmt(tok(cost + (cost ? a.header_chars : 0)))} tok in the compiled text. Only enabled actions with a trigger cost tokens.`);
-}
-
 // ---------- options: profiles, extensions, packs ----------
 const O = { draft: null, busy: false, error: null, result: null, packBusy: "", applying: "", tools: {} };
 function loadOptions() {
@@ -839,19 +834,15 @@ function optionsRequest() {
 const rowKey = r => r.kind === "profile" ? "profiles" : "extensions";
 const optionOn = r => r.control === "toggle" ? O.draft[rowKey(r)].enabled.has(r.id) : r.control === "switch" ? (O.hooks[r.id] ?? true) : r.control === "locked" ? true : r.enabled === true;
 function setOption(r, on) {
-  const d = O.draft[rowKey(r)];
-  on ? d.enabled.add(r.id) : d.enabled.delete(r.id);
-  if (d.mode === "default") d.mode = "append";                    // a change on top of the inherited list is an append unless told otherwise
+  const put = (row, want) => {
+    const key = rowKey(row), d = O.draft[key], saved = S.data.options.lists[key];
+    want ? d.enabled.add(row.id) : d.enabled.delete(row.id);
+    // back to the saved set: keep the saved shape. A change on top of the inherited list is an append.
+    d.mode = [...d.enabled].sort().join() === [...saved.enabled].sort().join() ? saved.mode : d.mode === "default" ? "append" : d.mode;
+  };
+  put(r, on);
+  if (on) rivals(r).filter(optionOn).forEach(x => put(x, false));
   O.result = null; renderOptions();
-}
-function modeSelect(key, label) {
-  const d = O.draft[key], list = S.data.options.lists[key];
-  const tips = { default: "↩️ Inherit.\n📁 Project stores nothing.",
-                 append: "➕ Append.\n📁 Project stores only its additions and drops.",
-                 replace: "🔁 Replace.\n📁 Project stores the whole list.\n🚫 Inherited list ignored." };
-  return h("span", { class: "level-toggle", role: "group", "aria-label": `How this project stores ${label}` },
-    ["default", "append", "replace"].map(m => h("button", { type: "button", class: "seg on-demand" + (d.mode === m ? " on" : ""), "aria-pressed": String(d.mode === m), title: tips[m],
-      onclick: () => { d.mode = m; if (m === "default") d.enabled = new Set(list.base); O.result = null; renderOptions(); } }, m)));
 }
 // the owner's verdict on a tool, as the tool index (docs/IMPROVEMENTS.json) records it
 const VERDICTS = {
@@ -871,6 +862,8 @@ function optionTags(r) {
   const tips = [];
   const out = [];
   out.push(...verdictTags(r));
+  const other = rivals(r);
+  if (other.length) out.push(h("span", { class: "tag", title: "🔀 Only one of these can be on.\n🚫 Turning this on turns off: " + other.map(x => `${x.title} (${x.kind})`).join(", ") }, "one of"));
   if (r.kind === "hook") {
     out.push(h("span", { class: "tag", title: "⚡ Claude Code event this hook reacts to." }, r.event));
     if (!r.wired) out.push(h("span", { class: "tag", title: "⚠️ `sox install` does not add this hook.\n✍️ Add it by hand to use it." }, "not wired"));
@@ -1021,47 +1014,8 @@ async function reviewOptions() {
   O.busy = false; renderOptions(); renderBanners();
   return written;
 }
-function alternativesBox(rows) {
-  const groups = new Map();
-  for (const r of rows) { if (!groups.has(r.group)) groups.set(r.group, []); groups.get(r.group).push(r); }
-  const multi = [...groups].filter(([, v]) => v.length > 1 && v.every(r => r.control === "toggle"));
-  if (!multi.length) return null;
-  return h("div", { class: "note" }, h("b", {}, "Providers of one function"),
-    multi.map(([name, v]) => {
-      const current = v.find(r => O.draft[rowKey(r)].enabled.has(r.id));
-      const pick = chosen => { for (const r of v) { const d = O.draft[rowKey(r)]; const want = r === chosen; want ? d.enabled.add(r.id) : d.enabled.delete(r.id);
-        if (d.mode === "default") d.mode = "append"; } O.result = null; renderOptions(); };
-      return h("div", { style: "margin:6px 0" }, h("span", { class: "id" }, name + ": "),
-        h("span", { class: "level-toggle", role: "group", "aria-label": `Provider of ${name}` },
-          v.map(r => h("button", { type: "button", class: "seg always" + (current === r ? " on" : ""), "aria-pressed": String(current === r),
-            title: `🔌 ${r.kind} (${r.source}): ${r.summary}`, onclick: () => pick(r) }, `${r.title} (${r.kind})`)),
-          h("button", { type: "button", class: "seg off" + (!current ? " on" : ""), "aria-pressed": String(!current), title: "🚫 No provider enabled.", onclick: () => pick(null) }, "none")));
-    }));
-}
-function optionsBody() {
-  const o = S.data.options;
-  if (o.error) return h("div", { class: "banner bad" }, "Options: " + o.error);
-  const rows = o.rows, out = [];
-  out.push(h("div", { class: "note", title: "📋 How this project stores its profile and extension lists.\n↩️ default: inherit.\n➕ append: add or drop on top.\n🔁 replace: own list only." }, h("b", {}, "Storage mode \u24D8")));
-  out.push(alternativesBox(rows.filter(r => r.control === "toggle")));
-  for (const [key, label] of [["profiles", "Profiles"], ["extensions", "Extensions"]]) {
-    const mine = rows.filter(r => rowKey(r) === key && r.control === "toggle");
-    out.push(h("div", { class: "opt-line" }, h("span", { class: "id" }, `${label}: `), h("span", { class: "chip" }, `${mine.filter(optionOn).length} of ${mine.length} on`), modeSelect(key, label)));
-  }
-  out.push(actionsSummary());
-  if (O.error) out.push(h("div", { class: "banner bad", role: "alert", style: "white-space:pre-wrap" }, O.error));
-  if (O.result) out.push(h("div", { class: "banner ok", role: "status" }, h("b", {}, O.result.message), h("ul", {}, O.result.lines.map(l => h("li", {}, l)))));
-  const dirty = optionsDirty();
-  out.push(h("div", { style: "padding:6px 14px 12px" }, h("button", { type: "button", class: "primary", disabled: O.busy || !dirty,
-    title: dirty ? "" : "✅ Nothing changed.\n📋 Nothing to review.", onclick: reviewOptions }, O.applying ? busyLabel(O.applying) : "Review changes")));
-  return out;
-}
-function optionsSection() {
-  const o = S.data.options, on = o.rows.filter(r => r.control === "toggle" && O.draft[rowKey(r)] && O.draft[rowKey(r)].enabled.has(r.id)).length;
-  return det("Options", false, h("summary", {}, h("span", { class: "title" }, "\u{1F39B}️ Options"), h("span", { class: "grow" }),
-    h("span", { class: "chip" }, `${on} profiles and extensions on`), optionsDirty() ? h("span", { class: "chip warn" }, "unsaved") : null),
-    h("div", { id: "options-body" }, o.error ? h("div", { class: "banner bad" }, "Options: " + o.error) : optionsBody()));
-}
+// rows that provide one and the same function (same name stem): only one of them can be on
+const rivals = r => r.control === "toggle" && r.group ? S.data.options.rows.filter(x => x !== r && x.control === "toggle" && x.group === r.group) : [];
 function renderOptions() { render(); }
 
 const differsFromDefault = (r, on) => typeof r.default === "boolean" && !!on !== r.default ? "1" : null;
@@ -1122,7 +1076,7 @@ function render() {
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
   const secs = S.data.features.map(top => featureSection(top, partOf)).filter(Boolean);
-  if (!DEFAULTS()) { secs.push(optionsSection()); secs.push(visualSection()); }      // project-only UI (storage modes, machine-wide visual switches) is hidden in defaults mode
+  if (!DEFAULTS()) { secs.push(visualSection()); }      // project-only UI (machine-wide visual switches) is hidden in defaults mode
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
