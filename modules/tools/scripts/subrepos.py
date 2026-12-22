@@ -123,6 +123,22 @@ def update_one(repo: dict, dest: Path) -> tuple[str, str]:
         return "error", f"{error.__class__.__name__}: {error}"
 
 
+def enabled_packs() -> list[str]:
+    """Packs switched on in the machine-wide configuration. A pack is downloaded when it is switched on, not before."""
+    core_dir = str(ROOT / "core")
+    if core_dir not in sys.path:
+        sys.path.insert(0, core_dir)
+    import extensions
+    on = set(extensions.enabled_names())
+    return [repo["name"] for repo in load_manifest() if repo["name"] in on]
+
+
+def wanted_packs() -> list[str]:
+    """Packs worth refreshing: the ones already downloaded and the ones switched on."""
+    dest, on = refs_dir(), set(enabled_packs())
+    return [repo["name"] for repo in load_manifest() if repo["name"] in on or (dest / repo["name"] / ".git").exists()]
+
+
 def select(names: list[str]) -> list[dict]:
     repos = load_manifest()
     if not names:

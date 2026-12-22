@@ -28,6 +28,8 @@ import flowcfg
 import hookswitch
 import knowledge
 import manifest
+import extensions
+import toolver
 import options
 import rules as rule_atoms
 import visual
@@ -282,6 +284,10 @@ class Session:
             lists = options.list_state(raw, values, self.root)
             tree = features.load(self.root)
             rows = options.rows(lists, self.root)
+            manifests = extensions.load_manifests(self.root)
+            for row in rows:
+                if row["kind"] == "extension" and row["id"] in manifests:
+                    row["tool"] = toolver.version(manifests[row["id"]])
             if self.defaults:
                 rows = [self._default_row(r) for r in rows if r["kind"] != "pack"]
             for row in rows:
@@ -374,7 +380,39 @@ class Session:
         except BaseException:                               # ApiError or anything unexpected: never leave an unchecked file behind
             self._restore(path, old_text)
             raise
+        lines = lines + self._download_enabled()
         return {"lines": lines, "state": self.options_state(), "backup": None, "message": "Saved. The change applies from the next session."}
+
+    def _download_enabled(self) -> list[str]:
+        """A reference pack is downloaded when it is switched on, not before. A failed download never undoes the saved choice."""
+        out = []
+        for row in self.options_state().get("rows", []):
+            if row.get("enabled") and row.get("tool", {}).get("version") == "not downloaded":
+                try:
+                    out.append(toolver.download(row["id"], self.root))
+                except toolver.ToolError as exc:
+                    out.append(f"Download failed: {exc}")
+        return out
+
+    def tool_check(self, body: object) -> dict:
+        try:
+            return toolver.check(self._tool_name(body), self.root)
+        except toolver.ToolError as exc:
+            raise ApiError(422, str(exc)) from exc
+
+    def tool_update(self, body: object) -> dict:
+        name = self._tool_name(body)
+        try:
+            lines = toolver.update(name, str(body.get("plan_id")), self.root)
+        except toolver.ToolError as exc:
+            raise ApiError(422, str(exc)) from exc
+        return {"lines": lines, "state": self.options_state()}
+
+    @staticmethod
+    def _tool_name(body: object) -> str:
+        if not isinstance(body, dict) or not isinstance(body.get("name"), str):
+            raise ApiError(400, "body must be {name}")
+        return body["name"]
 
     def pack_plan(self, body: object) -> dict:
         name, action = self._pack_args(body)
@@ -639,7 +677,8 @@ class Session:
             link = delivery.link(self.repo, Path(result["file"]), compiler.compiled_dir(self.root))
         return {"saved": str(path), "compiled": {"changed": result["changed"], "chars": result["chars"], "file": result["file"],
                                                   "fits": result["fits"]},
-                "link": link, "preview": check, "backup": backup, "message": "Saved and compiled. The change applies from the next session."}
+                "link": link, "preview": check, "backup": backup, "downloads": self._download_enabled(),
+                "message": "Saved and compiled. The change applies from the next session."}
 
     @staticmethod
     def _machine_wide_text(path: Path, old_text: str | None, gload: dict) -> str:
@@ -847,6 +886,10 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, self.server.session.options_plan(body))
             elif url.path == "/api/options/apply":
                 self._json(200, self.server.session.options_apply(body))
+            elif url.path == "/api/tool/check":
+                self._json(200, self.server.session.tool_check(body))
+            elif url.path == "/api/tool/update":
+                self._json(200, self.server.session.tool_update(body))
             elif url.path == "/api/pack/plan":
                 self._json(200, self.server.session.pack_plan(body))
             elif url.path == "/api/pack/apply":

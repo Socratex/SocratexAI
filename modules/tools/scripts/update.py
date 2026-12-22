@@ -3,7 +3,7 @@
 
 Usage:
     python modules/tools/scripts/update.py self    # git pull --ff-only in SocratexAI (the post-merge hook then regenerates configs)
-    python modules/tools/scripts/update.py refs    # fast path to `subrepos.py update`: pinned commits, one try per pack
+    python modules/tools/scripts/update.py refs    # the downloaded and switched-on packs: pinned commits, one try per pack
     python modules/tools/scripts/update.py all     # both; a failure in one never skips the other
 Every step prints ok / skipped / error and the exit code is 1 on any error, so a stale checkout is never silent.
 """
@@ -46,7 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.target in ("self", "all"):
         codes.append(update_self())
     if args.target in ("refs", "all"):
-        codes.append(subrepos.cmd_update([]))
+        wanted = subrepos.wanted_packs()
+        if wanted:                                  # an empty list would mean every pack
+            codes.append(subrepos.cmd_update(wanted))
+        else:
+            print("Reference packs: none switched on or downloaded.")
     return 1 if any(codes) else 0
 
 

@@ -173,9 +173,9 @@ def collect_prefs(auto: bool) -> dict:
     prefs["set_env"] = ask("Set the SOCRATEX_HOME user environment variable?",
                            "Lets rules and skills find this folder from any project.", True, auto)
     prefs["subrepos"] = ask(
-        "Download the reference packs (15 other agent toolkits: superpowers, pstack, ECC, spec-kit, ...)?",
-        "Read-only copies (several hundred MB) kept OUTSIDE this repo and searched only when SocratexAI lacks a "
-        "capability. Nothing from them is installed or run. Skip it and fetch later with modules/tools/scripts/subrepos.py update.",
+        "Download the reference packs you switch on (other agent toolkits: superpowers, ECC, spec-kit, ...)?",
+        "Read-only copies kept OUTSIDE this repo and searched only when SocratexAI lacks a capability. Nothing from "
+        "them is installed or run. Only switched-on packs are downloaded; the configurator downloads one when you switch it on.",
         False, auto)
     if prefs["subrepos"]:
         prefs["refs_dir"] = ask_text("Folder for the reference packs:", str(Path.home() / "ai-refs"), auto)
@@ -546,7 +546,8 @@ def install_subrepos(mode: str, report: list[str]) -> None:
         return
     import subrepos
     os.environ["SOCRATEX_REFS"] = str(refs_folder())
-    if subrepos.cmd_update([]):
+    enabled = subrepos.enabled_packs()
+    if enabled and subrepos.cmd_update(enabled):        # an empty list would mean every pack
         report.append("note: some reference packs failed to download; rerun `python modules/tools/scripts/update.py refs`")
 
 
