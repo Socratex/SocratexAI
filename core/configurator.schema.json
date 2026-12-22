@@ -28,6 +28,7 @@
           "mode": {"type": "string", "enum": ["switch", "toggle", "choice", "level"]},
           "default": {},
           "editable": {"type": "boolean"},
+          "per_project": {"type": "boolean"},
           "when": {"type": "string"},
           "required": {"type": "boolean"},
           "shared": {"type": "boolean"},

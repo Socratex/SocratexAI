@@ -1104,28 +1104,32 @@
       "source": "defaults/RULES.md",
       "title": "🎯 Epistemics",
       "description": "Accuracy over agreement. Do not mirror the owner's beliefs without evidence; challenge weak, vague or contradictory framing and say why.",
-      "tooltip": "📜 Accuracy over agreement. No mirroring without evidence. Weak framing gets challenged. Say why."
+      "tooltip": "📜 Accuracy over agreement. No mirroring without evidence. Weak framing gets challenged. Say why.",
+      "per_project": true
     },
     "core.ambiguity": {
       "kind": "rule",
       "source": "defaults/RULES.md",
       "title": "❓ Ambiguity",
       "description": "Facts you can find in the repo or on disk: check them yourself, do not ask.",
-      "tooltip": "📜 Facts in the repo: check them yourself. Do not ask."
+      "tooltip": "📜 Facts in the repo: check them yourself. Do not ask.",
+      "per_project": true
     },
     "core.doing-the-work": {
       "kind": "rule",
       "source": "defaults/RULES.md",
       "title": "🛠️ Doing the work",
       "description": "Clear, local, reversible request: do it, do not over-discuss. Complex or multi-boundary work: short plan or impact note first.",
-      "tooltip": "📜 Small reversible request: just do it. Complex work: short plan first."
+      "tooltip": "📜 Small reversible request: just do it. Complex work: short plan first.",
+      "per_project": true
     },
     "core.context-economy": {
       "kind": "rule",
       "source": "defaults/RULES.md",
       "title": "💰 Context economy",
       "description": "Every tool result stays in context and is paid again each turn. Bring into the main context only what the next decision needs.",
-      "tooltip": "📜 Every tool result stays in context and is paid again each turn. Bring into the main context only what the next decision needs."
+      "tooltip": "📜 Every tool result stays in context and is paid again each turn. Bring into the main context only what the next decision needs.",
+      "per_project": true
     },
     "routing.core": {
       "kind": "rule",
@@ -1150,42 +1154,48 @@
       "when": "committing, finishing a task or reporting done",
       "title": "📦 Finishing",
       "description": "Commit your own finished work at the end of the prompt, without asking, using the project's finalizer when it has one (rules: preference commits, default defaults/rule...",
-      "tooltip": "📜 Commit finished work without asking. Use the project finalizer if there is one."
+      "tooltip": "📜 Commit finished work without asking. Use the project finalizer if there is one.",
+      "per_project": true
     },
     "style.intro": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "Universal: applies ALWAYS and EVERYWHERE, to Claude and Codex, in every project,",
       "description": "Universal: applies ALWAYS and EVERYWHERE, to Claude and Codex, in every project, and is passed on to subagents that write to the owner.",
-      "tooltip": "📜 Applies always. Claude and Codex. Every project. Subagents too."
+      "tooltip": "📜 Applies always. Claude and Codex. Every project. Subagents too.",
+      "per_project": true
     },
     "style.why": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "🎯 Why (this decides every edge case)",
       "description": "The owner skims, does not read. Reads non-linearly and builds a graph of links in the head.",
-      "tooltip": "📜 The owner skims. Reads non-linearly. Builds a graph of links."
+      "tooltip": "📜 The owner skims. Reads non-linearly. Builds a graph of links.",
+      "per_project": true
     },
     "style.shape": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "📐 Shape",
       "description": "Language: the one set in local/profile.md (default: the language of the owner's message).",
-      "tooltip": "📜 Language: the one set in local/profile.md (default: the language of the owner's message)."
+      "tooltip": "📜 Language: the one set in local/profile.md (default: the language of the owner's message).",
+      "per_project": true
     },
     "style.four-hard-rules": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "✍️ Four hard rules (check before sending)",
       "description": "One thought per line. No empty numbers. Plain words. Telegraphic but simple.",
-      "tooltip": "📜 Four rules for every reply:\n1️⃣ One thought per line\n2️⃣ No numbers that change nothing\n3️⃣ Plain everyday words\n4️⃣ Telegraphic. Facts only. No filler"
+      "tooltip": "📜 Four rules for every reply:\n1️⃣ One thought per line\n2️⃣ No numbers that change nothing\n3️⃣ Plain everyday words\n4️⃣ Telegraphic. Facts only. No filler",
+      "per_project": true
     },
     "style.self-check": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "🔍 Self-check",
       "description": "Could a tired reader get each line in one glance? If not, split or simplify.",
-      "tooltip": "📜 One glance per line? If not: split or simplify."
+      "tooltip": "📜 One glance per line? If not: split or simplify.",
+      "per_project": true
     },
     "style.example": {
       "kind": "rule",
@@ -1197,21 +1207,24 @@
       "tooltip": "📜 Bad example: long line. Two thoughts. A useless number. A file name.",
       "requires": [
         "style.shape"
-      ]
+      ],
+      "per_project": true
     },
     "style.marker-legend": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "🏷️ Marker legend",
       "description": "✅ done · ⏳ in progress · 🚀 started · ▶️ handed over · ⚠️ risk · ❓ decision · 🔒 blocked · 💡 recommendation · ❌ broken · 🏁 finished",
-      "tooltip": "📜 ✅ done · ⏳ in progress · 🚀 started · ▶️ handed over · ⚠️ risk · ❓ decision · 🔒 blocked · 💡 recommendation · ❌ broken · 🏁 finished"
+      "tooltip": "📜 ✅ done · ⏳ in progress · 🚀 started · ▶️ handed over · ⚠️ risk · ❓ decision · 🔒 blocked · 💡 recommendation · ❌ broken · 🏁 finished",
+      "per_project": true
     },
     "style.tone": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "🧠 Tone",
       "description": "Neutral, direct, not condescending. No motivational padding or fake warmth.",
-      "tooltip": "📜 Neutral and direct. No padding. No fake warmth."
+      "tooltip": "📜 Neutral and direct. No padding. No fake warmth.",
+      "per_project": true
     },
     "style.diagnostics": {
       "kind": "rule",
@@ -1220,7 +1233,8 @@
       "when": "reporting a measurement or a diagnostic",
       "title": "📊 Diagnostics",
       "description": "Human units (FPS, ms, KB/MB, YYYY-MM-DD HH:MM:SS), then a labeled likely-cause line that separates data from inference.",
-      "tooltip": "📜 Human units. Then a labeled likely cause. Data apart from guess."
+      "tooltip": "📜 Human units. Then a labeled likely cause. Data apart from guess.",
+      "per_project": true
     },
     "style.full-analysis": {
       "kind": "rule",
@@ -1229,7 +1243,8 @@
       "when": "the owner asks for a full analysis",
       "title": "🔬 Full analysis (only when asked)",
       "description": "Four sections with emoji and one-word headings: Short, State or Problem, Suggestion, Summary. Same four hard rules apply.",
-      "tooltip": "📜 Four sections: Short. State or Problem. Suggestion. Summary."
+      "tooltip": "📜 Four sections: Short. State or Problem. Suggestion. Summary.",
+      "per_project": true
     },
     "code-style.code-as-contract": {
       "kind": "rule",
@@ -2201,7 +2216,8 @@
       "source": "claude/CLAUDE.md",
       "title": "🪆 Subagents",
       "description": "Session model: routing, ops and tests on sonnet; opus only for architecture, diff review and hard debugging, as a subagent or a separate session.",
-      "tooltip": "📜 Routine work on sonnet. Opus only for architecture and review and hard bugs."
+      "tooltip": "📜 Routine work on sonnet. Opus only for architecture and review and hard bugs.",
+      "per_project": true
     },
     "claude.hooks": {
       "kind": "rule",
@@ -2219,14 +2235,16 @@
       "when": "choosing between search tools, MCP servers or plugins",
       "title": "🧰 Tools",
       "description": "Standard tools (rg, Read, Edit) first. Code navigation by symbol (Serena MCP) or dependency graphs (graphify) only when the project lists them and they beat a plain se...",
-      "tooltip": "📜 Standard tools first. Symbol search only when it beats plain search."
+      "tooltip": "📜 Standard tools first. Symbol search only when it beats plain search.",
+      "per_project": true
     },
     "claude.replies": {
       "kind": "rule",
       "source": "claude/CLAUDE.md",
       "title": "💬 Replies",
       "description": "Follow defaults/STYLE.md (UCE). Codex-style report headers from project files (Usage/Impact blocks) are for Codex; Claude uses UCE.",
-      "tooltip": "📜 Claude replies in UCE. Codex report headers are not for Claude."
+      "tooltip": "📜 Claude replies in UCE. Codex report headers are not for Claude.",
+      "per_project": true
     },
     "global.init": {
       "kind": "rule",

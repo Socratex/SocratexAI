@@ -202,3 +202,28 @@ def test_every_real_project_loads_no_more_than_3_1_always():
         pytest.skip("no local/projects on this machine")
     for r in rows:
         assert r["after"] <= r["v31_always"], (r["key"], r["after"], r["v31_always"])
+
+
+# ---------- machine-wide rules a project may switch off (manifest `per_project`) ----------
+
+def test_a_project_switches_a_per_project_rule_off_with_a_note(app, monkeypatch):
+    base, repo = app
+    plain = compiler.builtin_levels
+    monkeypatch.setattr(compiler, "builtin_levels", lambda root=None: {**plain(root), "per_project": {"core.misc"}})
+    compiler.compile_project(str(repo), base, load={"ids": {"core.misc": "off"}})
+    assert "- core.misc: Other" in project_text(base)
+    assert "Misc." in (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")   # other projects keep it
+    compiler.compile_project(str(repo), base, load={"ids": {}})
+    assert "core.misc" not in project_text(base)
+
+
+@pytest.mark.parametrize("ident, level, message", [
+    ("core.misc", "on-demand", "can only be 'off'"),
+    ("routing.core", "off", "belongs to the machine-wide rules"),
+])
+def test_only_on_or_off_and_only_for_per_project_rules(app, monkeypatch, ident, level, message):
+    base, repo = app
+    plain = compiler.builtin_levels
+    monkeypatch.setattr(compiler, "builtin_levels", lambda root=None: {**plain(root), "per_project": {"core.misc"}})
+    with pytest.raises(compiler.CompileError, match=message):
+        compiler.compile_project(str(repo), base, load={"ids": {ident: level}})

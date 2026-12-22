@@ -95,8 +95,10 @@ class Session:
         wide = compiler.leveled_global(self.root, None, global_load)
         _key, mine = compiler.project_sources(self._argument(), self.root)
         values = compiler.config_values(self._argument(), self.root)
-        mine = compiler.apply_levels(mine, load if load is not None else compiler.load_from_values(values), "project",
-                                     {i["id"] for i in wide if "id" in i}, compiler.builtin_levels(self.root))
+        chosen = load if load is not None else compiler.load_from_values(values)
+        builtin = compiler.builtin_levels(self.root)
+        mine = compiler.apply_levels(mine, chosen, "project", {i["id"] for i in wide if "id" in i}, builtin)
+        soft = set() if self.defaults else builtin["per_project"]      # listed as the project's own on/off switches
         out, tree = [], features.load(self.root)
         locked = manifest.locked_ids(self.root)
         known = set(self._rule_entries()) if self.defaults else set()
@@ -126,6 +128,10 @@ class Session:
                         row["replaces_feature"] = target
                 else:
                     row.update({"kind": "file", "id": item.get("id", item["file"]), "title": item["why"]})
+                if scope == "global" and row["id"] in soft:
+                    off = (chosen.get("ids") or {}).get(row["id"]) == "off"
+                    row.update({"scope": "project", "per_project": True, "switch": True, "default_level": "always",
+                                "level": "off" if off else "always"})
                 self._texts(row, item, texts.get(row["id"]))
                 row["editable"] = row["id"] not in locked
                 row["feature"] = features.feature_of(row["overrides"] if row.get("replaces_feature") else row["id"],

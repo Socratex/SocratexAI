@@ -320,7 +320,8 @@ const levelOf = r => levelWith(r, new Set());          // one argument: it is al
 function levelWith(r, seen) {
   if (r.required) return (r.scope === "global" ? S.gload : S.load).ids[r.id] ?? "always";   // only its own id moves a core rule
   const L = r.scope === "global" ? S.gload : S.load;
-  const own = r.id === "flow.master" ? (L.ids[r.id] ?? r.default_level)       // the master is switched by its own id only
+  // the master, and a machine-wide rule's project switch, are moved by their own id only
+  const own = r.id === "flow.master" || r.per_project ? (L.ids[r.id] ?? r.default_level)
     : L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
   // like the compiler: a rule whose required rule is off is off too. The Flow master is the exception here: the page keeps
   // showing each step's own configured level (Flow off only switches the pipeline off; the compiler already skips the steps).
@@ -796,6 +797,11 @@ function splitBody(parent, parts) {
   return [loose.length ? h("table", { class: "rows loose" }, h("tbody", {}, loose)) : null, ...folds];
 }
 
+// a header over plain switches only has no level control: it shows how many are on and off
+function switchCount(rules) {
+  const on = rules.filter(r => r.switch && levelOf(r) !== "off").length, all = rules.filter(r => r.switch).length;
+  return all ? h("span", { class: "chip onoff", title: "🔢 Switched on and off here." }, tick(), ` ${on}  ❌ ${all - on}`) : null;
+}
 // how many Flow steps are on; with Flow off, how many would run
 function flowCount(steps) {
   const on = steps.filter(r => levelOf(r) !== "off").length, off = flowIsOff();
@@ -813,7 +819,7 @@ function featureSection(top, partOf) {
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Always. On demand. Off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), warnMark(rules), h("span", { class: "grow" }),
       master ? flowCount(rules.filter(r => r !== master)) : null,
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
-      master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) : null),
+      master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) ?? switchCount(rules) : null),
     top.split ? splitBody(top.title, parts)
       : sectionBody(top.title, ruleChildren, actions, hooks, opts.filter(r => r.kind !== "hook")));
 }
@@ -1076,7 +1082,7 @@ const overrideOf = key => (S.data.overrides || {})[noteTarget(key)] || null;
 function commentDialog(key, label) {
   const old = comments()[key], over = overrideOf(key), target = noteTarget(key);
   const row = target && S.data.items.find(i => `rule:${i.scope}/${i.id}` === key);
-  const canReplace = !!row && row.scope !== "global" && !row.required;
+  const canReplace = !!row && row.scope !== "global" && !row.per_project && !row.required;
   const area = h("textarea", { rows: 6, maxLength: 4000, "aria-label": "Note" });
   const replace = h("input", { type: "checkbox", checked: !!over && over.mode === "replace", disabled: !canReplace });
   const replaceLine = h("label", { title: canReplace ? "🔁 The shared text is dropped here." : "🌐 A global or required rule can only be added to." },

@@ -182,12 +182,13 @@ def load(root: Path | None = None, check_sources: bool = True) -> dict:
 def rule_levels(root: Path | None = None) -> dict:
     """{ids: {id: level}, when: {id: condition}, locked: [id]} of the rule entries; a bare checkout (no manifest) has none."""
     if not exists(root):
-        return {"ids": {}, "when": {}, "locked": []}
+        return {"ids": {}, "when": {}, "locked": [], "per_project": []}
     entries = load(root, check_sources=False)["entries"]
     rules = {i: e for i, e in entries.items() if e["kind"] == "rule"}
     return {"ids": {i: e["default"] for i, e in rules.items() if "default" in e},
             "when": {i: e["when"] for i, e in rules.items() if e.get("when")},
-            "locked": sorted(i for i, e in entries.items() if e.get("editable") is False)}
+            "locked": sorted(i for i, e in entries.items() if e.get("editable") is False),
+            "per_project": sorted(i for i, e in rules.items() if e.get("per_project"))}
 
 
 def locked_ids(root: Path | None = None) -> set[str]:

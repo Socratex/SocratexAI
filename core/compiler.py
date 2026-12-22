@@ -328,7 +328,8 @@ def builtin_levels(root: Path | None = None) -> dict:
         data = manifest.rule_levels(root)
     except manifest.ManifestError as exc:
         raise CompileError(str(exc)) from exc
-    return {"ids": dict(data["ids"]), "when": dict(data["when"]), "locked": set(data["locked"]), "notes": []}
+    return {"ids": dict(data["ids"]), "when": dict(data["when"]), "locked": set(data["locked"]),
+            "per_project": set(data["per_project"]), "notes": []}
 
 
 def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set[str] = frozenset(),
@@ -339,6 +340,7 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
     choice is an error too."""
     builtin = builtin or {"ids": {}, "when": {}}
     locked = builtin.get("locked") or set()          # `editable: false` in the manifest: a choice for the id is ignored and reported
+    soft = (builtin.get("per_project") or set()) & set(wide_ids)     # machine-wide text a project may switch off (switched_off)
     load = {k: dict((load or {}).get(k) or {}) for k in LOAD_KEYS}
     out, seen = [], set()
     for item in items:
@@ -356,7 +358,9 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
     problems = [f"load.layers: unknown layer '{k}' (this part has: {', '.join(sorted(layers))})" for k in load["layers"] if k not in layers]
     problems += [f"load.groups: unknown rule group '{k}' (this part has: {', '.join(sorted(groups))})" for k in load["groups"] if k not in groups]
     problems += [f"load.ids: rule '{k}' belongs to the machine-wide rules, which every project shares" if k in wide_ids else
-                 f"load.ids: '{k}' is not part of this part's sources (see `sox rules index`)" for k in load["ids"] if k not in ids]
+                 f"load.ids: '{k}' is not part of this part's sources (see `sox rules index`)" for k in load["ids"] if k not in ids and k not in soft]
+    problems += [f"load.ids: machine-wide rule '{k}' can only be 'off' (or 'always') in a project, not '{v}'"
+                 for k, v in load["ids"].items() if k in soft and v == "on-demand"]
     problems += [f"load.{kind}: '{k}' must be one of {list(LEVELS)}, not '{v}'" for kind in LOAD_KEYS for k, v in load[kind].items() if v not in LEVELS]
     sizes: dict[str, int] = {}
     for item in out:
@@ -405,6 +409,22 @@ def _switch_off_dependents(items: list[dict]) -> None:
             needs = (item.get("atom") or {}).get("requires") or []
             if any(n in level and level[n]["level"] == "off" for n in needs):
                 item["level"], changed = "off", True
+
+
+def switched_off(wide: list[dict], load: dict, soft: set[str]) -> list[dict]:
+    """The project's note on machine-wide rules it switched off (manifest `per_project`). Their text stays in the shared
+    _GLOBAL part, so folders without a project keep them; the project part tells the agent not to apply them here."""
+    names = {i for i in soft if (load.get("ids") or {}).get(i) == "off"}
+    mine = [i for i in wide if i.get("id") in soft]
+    while more := {i["id"] for i in mine if i["id"] not in names and set((i.get("atom") or {}).get("requires") or []) & names}:
+        names |= more                                # a rule that needs a switched-off one goes with it
+    off = [i for i in mine if i["id"] in names]
+    if not off:
+        return []
+    lines = ["Do not apply these machine-wide rules (compiled/_GLOBAL) in this project:"]
+    lines += [f"- {i['id']}: {_item_title(i)}" for i in off]
+    return [{"file": "(config) switched off", "source": "(config) switched off", "why": "machine-wide rules switched off here",
+             "layer": "project", "text": "\n".join(lines), "inline": True, "level": "always"}]
 
 
 FLOW_ADVICE = ("# 🧭 Flow (on demand)\n"
@@ -758,12 +778,15 @@ def compile_project(project: str, root: Path | None = None, force: bool = False,
     folder = compiled_dir(root) / _safe_dir_name(key)
     builtin = builtin_levels(root)
     wide = leveled_global(root, rules, global_load_override, builtin)
-    items = apply_levels(select_items(everything, rules), load if load is not None else load_from_values(values), "project",
-                         {i["id"] for i in wide if "id" in i}, builtin)
-    items = flow_advice(items)
+    chosen = load if load is not None else load_from_values(values)
+    items = apply_levels(select_items(everything, rules), chosen, "project", {i["id"] for i in wide if "id" in i}, builtin)
+    off = switched_off(wide, chosen, builtin["per_project"])
+    items = flow_advice(items) + off
     notes = list(dict.fromkeys(builtin["notes"]))
     text = render_project(key, items, str(folder / "rules"))
     digest = render_digest(key, items, str(folder / "CLAUDE.md"), global_sources(root, rules))
+    if off:                                          # the digest repeats core blocks, so it needs the note up front
+        digest = (off[0]["text"] + "\n\n" + digest)[:LIMIT]
     if dry_run:
         glob_text = render_global(wide, str(compiled_dir(root) / GLOBAL_KEY / "rules"))
         return {"key": key, "dir": str(folder), "changed": False, "dry_run": True, "chars": len(text), "digest_chars": len(digest),
