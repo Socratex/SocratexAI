@@ -264,11 +264,12 @@ function secColor(key) {
   if (!SEC_COLOR.has(key)) SEC_COLOR.set(key, PALETTE[SEC_COLOR.size % PALETTE.length]);
   return SEC_COLOR.get(key);
 }
+let SCOPE = "";                   // set while the GLOBAL copies are built: they fold on their own, apart from the PROJECT ones
 function det(key, openByDefault, ...kids) {
-  const open = OPEN.has(key) ? OPEN.get(key) : openByDefault;
+  const id = SCOPE + key, open = OPEN.has(id) ? OPEN.get(id) : openByDefault;
   const top = !key.includes("/");
   if (top) secColor(key);
-  return h("details", { class: top ? "sec" : null, style: top ? `--sec:${SEC_COLOR.get(key)}` : null, open, ontoggle: e => { if (e.target.isConnected && !filtering()) OPEN.set(key, e.target.open); } }, ...kids);
+  return h("details", { class: top ? "sec" : null, style: top ? `--sec:${SEC_COLOR.get(key)}` : null, open, ontoggle: e => { if (e.target.isConnected && !filtering()) OPEN.set(id, e.target.open); } }, ...kids);
 }
 
 function h(tag, attrs, ...kids) {
@@ -1222,13 +1223,20 @@ function render() {
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id).sort(byVerdict) });
-  // two dividers, open until folded: a section sits with the scope most of its rules have; no rules means machine-wide
-  const own = t => {
-    const rules = t.children.flatMap(c => partOf(c.id).rules);
-    return t.id === "project" || rules.filter(r => r.scope === "project").length * 2 > rules.length;
+  // two dividers, open until folded. A section may show under both, an element under one: GLOBAL only what has to apply
+  // to the whole machine (machine-wide rules, installed packs, locked hooks); what a project config stores is PROJECT
+  const half = machine => id => {
+    const p = partOf(id);
+    return { rules: p.rules.filter(r => (r.scope === "global") === machine), actions: machine ? [] : p.actions,
+             opts: p.opts.filter(r => (r.kind === "pack" || r.control === "locked") === machine) };
   };
-  const sections = mine => S.data.features.filter(t => own(t) === mine).map(t => [t.id, featureSection(t, partOf)]).filter(([, s]) => s);
-  const global = sections(false).map(([, s]) => s), local = sections(true);
+  const sections = machine => {
+    SCOPE = machine ? "global:" : "";
+    const out = S.data.features.map(t => [t.id, featureSection(t, half(machine))]).filter(([, s]) => s);
+    SCOPE = "";
+    return out;
+  };
+  const global = sections(true).map(([, s]) => s), local = sections(false);
   const last = local.find(([id]) => id === "project");               // the project's own things close the list
   const ownSecs = [...local.filter(x => x !== last), ...(last ? [last] : [])].map(([, s]) => s);
   if (!DEFAULTS()) {                                                   // project-only UI is hidden in defaults mode
