@@ -125,7 +125,8 @@ def select_items(items: list[dict], selection: set[str] | None) -> list[dict]:
     """Keep whole-file items, shared rules and the rules named in `selection` (None: everything)."""
     if selection is None:
         return items
-    return [i for i in items if "rule" not in i or i["shared"] or i["rule"] in selection]
+    return [i for i in items if "rule" not in i or i["shared"] or i["rule"] in selection
+            or i["rule"].startswith("override.")]       # a note of the project is never filtered by the rule choice
 
 
 def check_rules(selection: set[str] | None, root: Path | None, items: list[dict]) -> None:
@@ -368,6 +369,10 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
         raise CompileError("compile.load: " + "; ".join(problems))
     for item in out:
         if "id" not in item:
+            continue
+        if item["id"].startswith("override."):     # a note of the project: in every session, like the request it was
+            item["level"] = item["default_level"] = "always"
+            item["when"] = ""
             continue
         if item["id"] in locked:
             if item["id"] in load["ids"]:

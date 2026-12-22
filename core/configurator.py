@@ -32,6 +32,7 @@ import manifest
 import extensions
 import toolver
 import options
+import overridefile
 import rownotes
 import rules as rule_atoms
 import visual
@@ -130,8 +131,10 @@ class Session:
                 row["feature"] = features.feature_of(row["overrides"] if row.get("replaces_feature") else row["id"],
                                                      row["replaces_feature"]["layer"] if row.get("replaces_feature") else row["layer"], tree)
                 row.pop("replaces_feature", None)
-                if row.get("custom"):
-                    row["notes"] = _override_notes(row, mine)
+                if row["kind"] == "rule" and row.get("overrides") and row["id"].startswith(overridefile.PREFIX):
+                    if row["override_mode"] == "append":
+                        continue                    # shown as the note of the rule it adds to
+                    row["note_target"] = row["overrides"]
                 out.append(row)
         return out
 
@@ -201,7 +204,7 @@ class Session:
         if not isinstance(key, str) or ":" not in key:
             raise ApiError(400, "body needs a row key")
         items = self._items() if key.startswith(("rule:", "file:")) else []
-        return rownotes.file_of(key, self.base, items, self.root)
+        return rownotes.file_of(key, self.base, items, self.root, self.data_dir)
 
     def open_row(self, body: object) -> dict:
         path = self._row_file(body.get("key") if isinstance(body, dict) else None)
@@ -228,6 +231,99 @@ class Session:
         except ValueError as exc:
             raise ApiError(400, str(exc)) from exc
         return {"file": _label(str(path), self.base), "comments": self.comments_state()}
+
+    # ----- overrides of the project: notes on rules, the list of other local changes, the storage mode -----
+
+    @property
+    def data_dir(self) -> Path:
+        return self.config_path.parent
+
+    def overrides_state(self) -> dict:
+        """{rule id: {mode, text, file, editable}}: the notes of OVERRIDES.md, then overrides written in other files (read only)."""
+        path = overridefile.path_of(self.data_dir)
+        out = {t: {**o, "file": _label(str(path), self.base), "editable": True} for t, o in overridefile.read(path).items()}
+        _key, mine = compiler.project_sources(self._argument(), self.root)
+        for item in mine:
+            target = item.get("overrides")
+            if target and target not in out and Path(item["source"]) != path:
+                out[target] = {"mode": item["override_mode"], "text": _short(item.get("text") or "", 600),
+                               "file": _label(item["source"], self.base), "editable": False}
+        return out
+
+    def override(self, body: object) -> dict:
+        """Write one override note and compile; a note the compiler rejects is taken back."""
+        if not isinstance(body, dict) or not isinstance(body.get("target"), str):
+            raise ApiError(400, "body must be {target, mode, text}")
+        wrong = overridefile.problem(body.get("mode"), body.get("text"))
+        if wrong:
+            raise ApiError(400, wrong)
+        rule = next((i for i in self._items() if i["kind"] == "rule" and body["target"] in (i.get("note_target"), i["id"])), None)
+        if rule is None:
+            raise ApiError(404, "no such rule on this page")
+        if not self.project_json.is_file():
+            raise ApiError(409, f"project '{self.key}' is not registered; run `sox project init` first")
+        path = overridefile.path_of(self.data_dir)
+        old = path.read_text(encoding="utf-8") if path.is_file() else None
+        new = overridefile.render(old, self.key, body["target"], body["mode"], rule["title"], body["text"])
+        self._put(path, new)
+        try:
+            self._compile()
+        except (core.ConfigError, compiler.CompileError) as exc:
+            self._put(path, old)
+            raise ApiError(422, f"the note did not compile and was not kept: {exc}") from exc
+        return self.overrides_state()
+
+    @staticmethod
+    def _put(path: Path, text: str | None) -> None:
+        if text is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            compiler._atomic_write(path, text)
+
+    def _compile(self) -> None:
+        result = compiler.compile_project(self._argument(), self.root)
+        target = self.repo / delivery.LINK_NAME
+        if delivery._ours(target, compiler.compiled_dir(self.root)):
+            delivery.link(self.repo, Path(result["file"]), compiler.compiled_dir(self.root))
+
+    def local_changes(self) -> list[dict]:
+        """What this project changes outside the switches and notes: {name, detail, key} with a file key to open it."""
+        out, folder = [], self.data_dir
+        if (folder / "DEVIATIONS.md").is_file():
+            out.append({"name": "DEVIATIONS.md", "detail": "Where the project differs from the standards.", "key": "local:DEVIATIONS.md"})
+        config = folder / "config.json"
+        try:
+            data = json.loads(config.read_text(encoding="utf-8")) if config.is_file() else {}
+        except ValueError:
+            data = {}
+        for name, value in data.items():
+            if name not in ("schema_version", "compile"):
+                out.append({"name": f"config: {name}", "detail": _short(json.dumps(value, ensure_ascii=False)), "key": "local:config.json"})
+        for name, about in (("flow.json", "Flow settings of this project."), ("review.json", "Review settings of this project."),
+                            ("planning.json", "Planning settings of this project.")):
+            if (folder / name).is_file():
+                out.append({"name": name, "detail": about, "key": "local:" + name})
+        return out
+
+    def storage_plan(self, body: object) -> dict:
+        to = body.get("to") if isinstance(body, dict) else None
+        try:
+            lines = knowledge.migrate_storage(self.key, to, False, self.root)
+        except core.ConfigError as exc:
+            raise ApiError(409, str(exc)) from exc
+        return {"to": to, "lines": lines, "id": options.plan_id(to, lines)}
+
+    def storage_apply(self, body: object) -> dict:
+        plan = self.storage_plan(body)
+        if body.get("plan_id") != plan["id"]:
+            raise ApiError(409, "the files changed since the preview; review the move again")
+        try:
+            lines = knowledge.migrate_storage(self.key, plan["to"], True, self.root)
+            self._compile()
+        except (core.ConfigError, compiler.CompileError, OSError) as exc:
+            raise ApiError(409, f"the move failed: {exc}") from exc
+        return {"lines": lines, "message": f"Project files now use storage {plan['to']}."}
 
     def project_info(self) -> dict:
         """Read-only facts about this project: the files SocratexAI looked for and the places it writes to."""
@@ -263,7 +359,9 @@ class Session:
                    ("foreign file" if link.exists() or link.is_symlink() else "none")}
         acts = self._actions()
         return {"visual": self.visual_state(), "info": {} if self.defaults else self.project_info(),
-                "comments": {"items": {}, "prompt": ""} if self.defaults else self.comments_state(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
+                "comments": {"items": {}, "prompt": ""} if self.defaults else self.comments_state(),
+                "overrides": {} if self.defaults else self.overrides_state(),
+                "local": [] if self.defaults else self.local_changes(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values),
                 "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
@@ -880,18 +978,6 @@ def _short(text: str, limit: int = 110) -> str:
     return line if len(line) <= limit else line[:limit - 1].rstrip() + "\u2026"
 
 
-def _override_notes(row: dict, mine: list[dict]) -> list[str]:
-    """Short summary of the local text that replaces or extends a rule."""
-    custom = row["custom"]
-    if custom["mode"] == "appended":
-        head, texts = "➕ Extra instructions added here.", [i["text"] for i in mine if i.get("overrides") == row["id"] and i.get("text")]
-    else:
-        head = "🔁 Replaces the shared rule." if custom["mode"] == "replace" else "➕ Extends the shared rule."
-        texts = [i["text"] for i in mine if i.get("rule") == row["id"] and i.get("text")]
-    lines = [l.strip() for t in texts for l in t.splitlines() if l.strip() and not l.lstrip().startswith(("#", "<!--"))]
-    return [head, "📄 " + custom["where"], *("• " + _short(l.lstrip("-* ")) for l in lines[:3])]
-
-
 def _label(source: str, base: Path) -> str:
     if source.startswith("("):
         return source
@@ -1046,6 +1132,12 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, self.server.session.comment(body))
             elif url.path == "/api/task" and not self.server.session.defaults:
                 self._json(200, self.server.session.save_task())
+            elif url.path == "/api/override" and not self.server.session.defaults:
+                self._json(200, self.server.session.override(body))
+            elif url.path == "/api/storage/plan" and not self.server.session.defaults:
+                self._json(200, self.server.session.storage_plan(body))
+            elif url.path == "/api/storage/apply" and not self.server.session.defaults:
+                self._json(200, self.server.session.storage_apply(body))
             elif url.path == "/api/preview":
                 self._json(200, self.server.session.preview(body))
             elif url.path == "/api/visual/plan":

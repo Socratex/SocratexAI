@@ -194,6 +194,7 @@ button.toolicon { cursor: pointer; }
 tr:hover .rowbtn, tr:focus-within .rowbtn { visibility: visible; }
 .rowbtn:hover:not(:disabled), .rowbtn:focus-visible { filter: none; opacity: 1; }
 .rowbtn.comment.has { filter: none; opacity: 1; background: #ffe9a8; border-color: #c99a00; }
+.rowbtn.comment.has.rule { background: #bcd4ff; border-color: #2457d6; }
 .info-mark { cursor: help; }
 .comment-text { white-space: pre-wrap; margin: 2px 0 10px; }
 dialog textarea { width: 100%; box-sizing: border-box; font: inherit; }
@@ -518,6 +519,7 @@ function renderFooter() {
 // Cancel: back to what was loaded. No server call, so it works after the server has stopped too.
 function discard() {
   clearTimeout(previewTimer); previewSeq++; S.previewing = false; S.serverRowErrors = {}; S.saveResult = null;
+  S.storage = null;
   load(S.data); render();
 }
 // Footer buttons. Both only change the draft; nothing is written until Save.
@@ -531,7 +533,7 @@ function toDefaults(wide) {
 }
 function saveBlocker() {
   if (S.finished) return "Saved. The server has stopped; run /sox configure to edit again.";
-  if (commentCount() && !S.dirty && !optionsDirty()) return "";     // only comments: nothing gets saved or lost
+  if ((commentCount() || storageDirty()) && !S.dirty && !optionsDirty()) return "";     // nothing else to save, so nothing is lost
   if (visualDirty()) return "Visual switches have changes that are not written yet: use Review changes in Visual first (saving stops the server and would lose them), or Discard changes.";
   if (S.previewing) return "Checking the compiler...";
   if (O.applying) return "Writing the options...";
@@ -1058,20 +1060,45 @@ function rowLabel(row) {
 async function openRowFile(key) {
   try { await api("/api/open", { key }); } catch (e) { S.serverErrors = [e.message]; renderBanners(); }
 }
+// rule id behind a rule row key, and its override note
+const noteTarget = key => {
+  const r = key.startsWith("rule:") && S.data.items.find(i => `rule:${i.scope}/${i.id}` === key);
+  return r ? r.note_target || r.id : "";
+};
+const overrideOf = key => (S.data.overrides || {})[noteTarget(key)] || null;
+// one dialog for both kinds of note: a request to do later, or (rules only) a rule of this project that works at once
 function commentDialog(key, label) {
-  const old = comments()[key];
-  const area = h("textarea", { rows: 6, maxLength: 4000, "aria-label": "Comment", placeholder: "What should the AI do with this entry?" });
-  area.value = old ? old.text : "";
-  const save = async text => {
-    try { S.data.comments = await api("/api/comment", { key, label, text }); dlg.close(); decorate(); renderFooter(); updateSave(); }
-    catch (e) { error.textContent = e.message; }
+  const old = comments()[key], over = overrideOf(key), target = noteTarget(key);
+  const row = target && S.data.items.find(i => `rule:${i.scope}/${i.id}` === key);
+  const canReplace = !!row && row.scope !== "global" && !row.required;
+  const area = h("textarea", { rows: 6, maxLength: 4000, "aria-label": "Note" });
+  const replace = h("input", { type: "checkbox", checked: !!over && over.mode === "replace", disabled: !canReplace });
+  const replaceLine = h("label", { title: canReplace ? "🔁 The shared text is dropped here." : "🌐 A global or required rule can only be added to." },
+    replace, " Replace the rule instead of adding to it");
+  const error = h("div", { class: "errmsg", role: "alert" }), hint = h("div", { class: "sub" });
+  const kind = h("select", { "aria-label": "Kind of note", onchange: () => show() },
+    h("option", { value: "request" }, "Request for the AI (do it later)"), h("option", { value: "rule" }, "Rule for this project (works at once)"));
+  kind.value = over && !old ? "rule" : "request";
+  const saveBtn = h("button", { type: "button", class: "primary", onclick: () => save(area.value) }, "Save");
+  const delBtn = h("button", { type: "button", onclick: () => save("") }, "Delete");
+  const show = () => {
+    const rule = kind.value === "rule", now = rule ? over : old, locked = rule && !!over && !over.editable;
+    area.value = now ? now.text : "";
+    area.placeholder = rule ? "What this project does differently." : "What should the AI do with this entry?";
+    area.readOnly = locked; saveBtn.disabled = locked; delBtn.hidden = !now || locked; replaceLine.hidden = !rule;
+    hint.textContent = !rule ? "Listed on Apply." : locked ? "Written by hand in " + over.file + ". Open the file to edit." : "Kept in OVERRIDES.md. Cancel does not undo it.";
   };
-  const error = h("div", { class: "errmsg", role: "alert" });
-  const dlg = h("dialog", { class: "wide" }, h("h2", {}, "📝 " + label), h("div", { class: "dbody" }, area, error), h("div", { class: "actions-row" },
-    old ? h("button", { type: "button", onclick: () => save("") }, "Delete") : null,
-    h("button", { type: "button", onclick: () => dlg.close() }, "Cancel"),
-    h("button", { type: "button", class: "primary", onclick: () => save(area.value) }, "Save comment")));
+  const save = async text => {
+    try {
+      if (kind.value === "rule") S.data.overrides = await api("/api/override", { target, mode: replace.checked && canReplace ? "replace" : "append", text });
+      else S.data.comments = await api("/api/comment", { key, label, text });
+      dlg.close(); decorate(); renderFooter(); updateSave();
+    } catch (e) { error.textContent = e.message; }
+  };
+  const dlg = h("dialog", { class: "wide" }, h("h2", {}, "📝 " + label), h("div", { class: "dbody" }, target ? kind : null, area, replaceLine, hint, error),
+    h("div", { class: "actions-row" }, delBtn, h("button", { type: "button", onclick: () => dlg.close() }, "Cancel"), saveBtn));
   dlg.addEventListener("close", () => dlg.remove());
+  show();
   document.body.append(dlg); dlg.showModal(); area.focus();
 }
 // the list Apply shows first; false when the owner backs out
@@ -1109,15 +1136,17 @@ function rowButtons(main) {
     for (const row of table.querySelectorAll("tr")) {
       if (row.parentElement.tagName === "THEAD") { row.append(h("th", { class: "notes-cell" })); continue; }
       const key = row.dataset.key;
-      row.classList.toggle("commented", !!(key && mine[key]));
+      const over = key ? overrideOf(key) : null;
+      row.classList.toggle("commented", !!(key && (mine[key] || over)));
       const anchor = row.querySelector(":scope > td.lvl") || row.querySelector(":scope > td.name");   // null: a flow table, buttons go last
       const place = cell => anchor ? anchor.after(cell) : row.append(cell);
       if (!key) { place(h("td", { class: "notes-cell" })); continue; }
       const info = notes.get(key), kind = key.split(":")[0];
       place(h("td", { class: "notes-cell" },
         info ? h("span", { class: "info-mark", tabIndex: 0, title: "ℹ️ " + info.join("\n") }, "ℹ️") : null,
-        DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : ""), disabled: !!S.finished, "aria-label": "Comment on " + key,
-          title: mine[key] ? "📝 " + mine[key].text : "📝 Add a comment.\n🤖 A request for the AI.", onclick: () => commentDialog(key, rowLabel(row)) }, "📝"),
+        DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : over ? " has rule" : ""), disabled: !!S.finished, "aria-label": "Comment on " + key,
+          title: [mine[key] ? "📝 " + mine[key].text : "", over ? (over.mode === "replace" ? "🔁 Replaced here: " : "➕ Added here: ") + over.text : ""]
+            .filter(Boolean).join("\n") || "📝 Add a note.\n🤖 A request or a rule of this project.", onclick: () => commentDialog(key, rowLabel(row)) }, "📝"),
         FILE_KINDS.includes(kind) ? h("button", { type: "button", class: "rowbtn", disabled: !!S.finished, "aria-label": "Open file of " + key,
           title: "📂 Open the file.", onclick: () => openRowFile(key) }, "📂") : h("span", { class: "rowbtn blank" })));
     }
@@ -1184,7 +1213,11 @@ function render() {
   const sections = tops => tops.map(top => featureSection(top, partOf)).filter(Boolean);
   const last = DEFAULTS() ? [] : S.data.features.filter(t => t.id === "project");     // the project's own things sit at the bottom
   const secs = sections(S.data.features.filter(t => !last.includes(t)));
-  if (!DEFAULTS()) { secs.push(visualSection(), ...sections(last), infoSection()); }      // project-only UI (machine-wide visual switches, project facts) is hidden in defaults mode
+  if (!DEFAULTS()) {
+    const own = sections(last);
+    if (own.length) own[0].append(storageBlock(), localBlock());
+    secs.push(visualSection(), ...own, infoSection());
+  }      // project-only UI (machine-wide visual switches, project facts) is hidden in defaults mode
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
   renderHeader(); renderBanners();
@@ -1233,6 +1266,39 @@ const FILE_ABOUT = {
   "DEVIATIONS.md": "Where this project differs from the shared standards.",
 };
 
+// where the project keeps its files; a change is applied by Apply, which moves them
+const storageDirty = () => !!S.storage && S.storage !== S.data.project.storage;
+function storageBlock() {
+  const p = S.data.project;
+  const pick = h("select", { "aria-label": "Where the project files live", onchange: e => { S.storage = e.target.value; renderFooter(); updateSave(); } },
+    h("option", { value: "local" }, "local (in SocratexAI, this machine only)"), h("option", { value: "repo" }, "repo (inside the project, goes to git)"));
+  pick.value = S.storage || p.storage;
+  return subBlock("Project/storage", "📍", "Project files", "Where config and notes of this project live.", null,
+    h("table", { class: "rows" }, h("tbody", {}, h("tr", {}, h("td", { class: "name" }, "Storage"), h("td", {}, pick),
+      h("td", { class: "tok" }, "moved on Apply")))));
+}
+function localBlock() {
+  const shown = new Set(S.data.items.filter(i => i.kind === "rule").map(i => i.note_target || i.id));
+  const orphans = Object.entries(S.data.overrides || {}).filter(([id]) => !shown.has(id))
+    .map(([id, o]) => ({ name: "override: " + id, detail: o.text, key: "" }));
+  const rows = [...S.data.local, ...orphans].map(c => h("tr", {}, h("td", { class: "name" }, c.name), h("td", {}, c.detail),
+    h("td", {}, c.key ? h("button", { type: "button", title: "📂 Open the file.", "aria-label": "Open " + c.name, onclick: () => openRowFile(c.key) }, "📂") : null)));
+  return subBlock("Project/changes", "🔀", "Other local changes", "Changes that are not a switch or a note.", null,
+    rows.length ? h("table", { class: "rows" }, h("tbody", {}, rows)) : h("div", { class: "note" }, "None."));
+}
+async function moveStorage() {
+  try {
+    const plan = await api("/api/storage/plan", { to: S.storage });
+    const body = h("div", {}, h("pre", { class: "mono", style: "white-space:pre-wrap;max-height:50vh;overflow:auto" }, plan.lines.slice(0, -1).join("\n")),
+      h("div", { class: "sub" }, "Files are copied, checked, then removed from the old place." + (S.storage === "repo" ? " In the repo they can reach git." : "")));
+    if (!await confirmDialog("Move the project files?", body, "Move")) return false;
+    const r = await api("/api/storage/apply", { to: S.storage, plan_id: plan.id });
+    S.data.project.storage = S.storage; S.storage = null; S.notice = { kind: "ok", text: r.message };
+    renderFooter(); updateSave(); renderBanners();
+    return true;
+  } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; renderBanners(); return false; }
+}
+
 // read-only: what SocratexAI found and loads in this project, and where it keeps things
 function infoSection() {
   const i = S.data.info, p = S.data.project;
@@ -1250,7 +1316,6 @@ function infoSection() {
     table("places", "📍", "Places", [
       ...i.places.map(x => line(x.name, x.path)),
       line("Project size", i.size_gb.toFixed(2) + " GB", "📦 Everything in the project folder.\n📏 Smallest shown: 0.01 GB."),
-      line("Storage", p.storage, "local: in the SocratexAI folder.\nrepo: inside the project."),
       line("CLAUDE.local.md link", p.link, "📎 Without it the session start hook loads the compiled text."),
       line("Git repository", i.git ? "yes" : "no"),
       i.group ? line("Group", i.group) : null,
@@ -1343,7 +1408,8 @@ async function start() {
   initFilters();
   document.getElementById("save").onclick = async () => {
     if (DEFAULTS()) { if (await confirmDialog("Apply the defaults?", `Writes only the default of the changed entries to ${S.data.manifest.path} (backup first, no recompile). Changed: ${Object.keys(defaultsEntries()).join(", ") || "nothing"}.`, "Apply")) save(); return; }
-    if (commentCount() && !await reviewComments(S.dirty || optionsDirty())) return;
+    if (commentCount() && !await reviewComments(S.dirty || optionsDirty() || storageDirty())) return;
+    if (storageDirty() && !await moveStorage()) return;              // before the save, so the config lands in the new place
     if (optionsDirty() && !await reviewOptions()) return;             // tools first: saving the rest stops the server
     if (!S.dirty) return;
     if (await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), changeSummary()), "Save and compile")) save();

@@ -74,7 +74,7 @@ def save_task(base: Path, project: str, repo: Path) -> Path:
     return path
 
 
-def file_of(key: str, base: Path, items: list[dict], root: Path | None) -> Path | None:
+def file_of(key: str, base: Path, items: list[dict], root: Path | None, data_dir: Path | None = None) -> Path | None:
     """The file behind a row, None for a row without one. `items` are the rule and file rows of the page."""
     kind, _, ident = key.partition(":")
     path = None
@@ -82,6 +82,9 @@ def file_of(key: str, base: Path, items: list[dict], root: Path | None) -> Path 
         for row in items:
             if f"{row['scope']}/{row['id']}" == ident and row["kind"] == kind and not row["source"].startswith("("):
                 path = base / row["source"]                    # an absolute source stays absolute
+    elif kind == "local" and data_dir:                          # a file of the project data folder
+        found = (data_dir / ident).resolve()
+        path = found if found.is_relative_to(data_dir.resolve()) else None
     elif kind == "action":
         entry = action_registry.build(root)["actions"].get(ident)
         path = base / entry["file"] if entry else None
