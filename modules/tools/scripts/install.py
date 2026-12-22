@@ -66,6 +66,7 @@ CODEX = HOME_DIR / ".codex"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(SOCRATEX / "core"))
 
+import advice  # noqa: E402
 import generated  # noqa: E402
 import visual as visual_mod  # noqa: E402
 
@@ -678,6 +679,7 @@ def run(mode: str, auto: bool = False, reconfigure: bool = False) -> int:
             print("  " + line)
     if mode == "full":
         print_suggested_mods()
+    print("\n" + advice.CONFIGURE_HINT)
     return 0
 
 
@@ -693,6 +695,7 @@ def run_only(only: str) -> int:
     print("SocratexAI installed (" + only + "):" if report else "SocratexAI: nothing to change.")
     for line in report:
         print("  " + line)
+    print("\n" + advice.CONFIGURE_HINT)
     return 0
 
 

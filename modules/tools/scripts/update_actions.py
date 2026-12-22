@@ -26,6 +26,7 @@ from pathlib import Path
 SOCRATEX = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(SOCRATEX / "core"))
 
+import advice  # noqa: E402
 import knowledge  # noqa: E402
 
 LEDGER_SCHEMA = "socratex-actions-ledger/v1"
@@ -250,6 +251,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "apply":
         lines = apply(root, args.project, args.id, args.yes, args.dry_run)
         print("\n".join(lines))
+        if any(line.startswith("[ok") for line in lines):
+            print(advice.CONFIGURE_HINT)
         return 2 if lines[0].startswith("error:") else (1 if any(line.startswith("[failed") for line in lines) else 0)
     line = mark(root, args.project, args.id, args.result)
     print(line)

@@ -5,6 +5,7 @@
   "what": "The sox command line and the core resolver: layered config, adapters, preferences index, flow table, initializer, project audit and onboarding (sox project), named safety rules, generated install targets",
   "when": "Reading the effective config (with the checker overrides per stage) or the flow table at the start of a task, checking flow references and step dependencies, rotating or adopting state logs, migrating config schema versions, backing up the agent config, running the test suite, regenerating the index, planning or applying the agent config install (sox install), relaxing a safety rule, auditing or onboarding a project (check, init, explain)",
   "entry": [
+    "core/advice.py",
     "core/sox config show",
     "core/sox flow show",
     "core/sox flow check",

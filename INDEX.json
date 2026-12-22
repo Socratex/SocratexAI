@@ -9,6 +9,10 @@
   },
   "docs": [
     {
+      "path": "core/advice.py",
+      "what": "The one line advising `/sox configure`, printed after an install, an update and a project init."
+    },
+    {
       "path": "core/INIT.md",
       "what": "Small agent-facing entry point; routes to the flow table, effective config and rule documents without repeating them."
     },

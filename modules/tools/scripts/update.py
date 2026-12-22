@@ -17,7 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT / "core"))
 
+import advice  # noqa: E402
 import update_actions  # noqa: E402
 import subrepos  # noqa: E402
 
@@ -35,6 +37,8 @@ def update_self() -> int:
     pending = update_actions.brief_line(ROOT)
     if pending:
         print(pending)
+    if "Already up to date" not in done.stdout:
+        print(advice.CONFIGURE_HINT)
     return 0
 
 
