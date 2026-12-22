@@ -855,9 +855,9 @@ function modeSelect(key, label) {
 }
 // the owner's verdict on a tool, as the tool index (docs/IMPROVEMENTS.json) records it
 const VERDICTS = {
-  adopted: ["tag ok", "approved", "✅ Approved in the tool index."],
-  considering: ["tag info", "considering", "🤔 Still being considered."],
-  rejected: ["tag bad", "rejected", "⚠️ Rejected in the tool index.\n👎 Not recommended."],
+  adopted: ["tag ok", "approved", "✅ Approved."],
+  considering: ["tag info", "considering", "🤔 Considering."],
+  rejected: ["tag bad", "rejected", "❌ Rejected."],
 };
 // approved first, then considering, rejected, no verdict; by name inside each
 const VERDICT_ORDER = Object.keys(VERDICTS);
@@ -865,7 +865,7 @@ const verdictRank = r => (VERDICT_ORDER.indexOf(r.verdict) + 1) || VERDICT_ORDER
 const byVerdict = (a, b) => verdictRank(a) - verdictRank(b) || String(a.title).localeCompare(String(b.title), "en", { sensitivity: "base" });
 function verdictTags(r) {
   const v = VERDICTS[r.verdict];
-  return v ? [h("span", { class: v[0], title: v[2] }, v[1])] : [];
+  return v ? [h("span", { class: v[0], title: [v[2], ...(r.reason || [])].join("\n") }, v[1])] : [];
 }
 function optionTags(r) {
   const tips = [];

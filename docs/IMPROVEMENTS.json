@@ -1,7 +1,7 @@
 {
   "schema": "socratex-improvements/v1",
   "updated": "2026-12-22",
-  "usage": "Bare list of AI-workflow improvements for a receiving agent. Read all of it, do NOT apply in bulk. Ask the owner with one form which items fit (company policy, client NDA, repo, allowed hooks). Back up the configuration before any change (item 41). Do not copy secrets or private paths from this list. Details: AI-PRACTICES.md (findings log). Optional fields: keywords (lowercase strings; `sox ledger find` matches them first), scope (business or game; none = everywhere), verify (command that exits 0 when installed), install (how, needs consent). On a new computer run modules/tools/scripts/improvements_check.py after pull. Status field: adopted / rejected / considering (see status_legend). One file for every concept weighed, so check here before proposing a plugin or tool again.",
+  "usage": "Bare list of AI-workflow improvements for a receiving agent. Read all of it, do NOT apply in bulk. Ask the owner with one form which items fit (company policy, client NDA, repo, allowed hooks). Back up the configuration before any change (item 41). Do not copy secrets or private paths from this list. Details: AI-PRACTICES.md (findings log). Optional fields: keywords (lowercase strings; `sox ledger find` matches them first), scope (business or game; none = everywhere), verify (command that exits 0 when installed), install (how, needs consent). On a new computer run modules/tools/scripts/improvements_check.py after pull. Status field: adopted / rejected / considering (see status_legend). One file for every concept weighed, so check here before proposing a plugin or tool again. reason_uce (short lines, each one emoji and one thought) is the verdict tooltip in the configurator; every tool shown there needs it.",
   "legend": {
     "P": "port as is",
     "A": "adapt to the repo or company",
@@ -89,6 +89,10 @@
       "title": "/spec skill",
       "what": "Form interview that ends in a SPEC.md (goal, out of scope, decisions, acceptance criteria, edge cases, verification, risks). Only for tasks over about an hour, or touching architecture, data, payments, auth. Build in a fresh session from the spec; review against the spec in a separate context. Status: not yet field-tested.",
       "why": "Collects missing decisions before code and turns them into a checkable definition of done.",
+      "reason_uce": [
+        "📋 Collects missing decisions before code.",
+        "✅ Gives a checkable definition of done."
+      ],
       "status": "adopted",
       "expected_result": "",
       "result": "Built; not yet field-tested on a real task over 1 hour (open item).",
@@ -354,6 +358,10 @@
       "title": "prompt-analytics",
       "what": "Package prompt-analytics-for-claude-code (installed via uv tool install) analyses local logs. Reports: summary, by-context, overhead, ttl, context, sessions, prompts, model-category --whatif, by-file, recommend, burn-rate. categorize only with consent (calls a model, costs money). Always --format json and --since.",
       "why": "Measure before optimizing.",
+      "reason_uce": [
+        "📏 Measure before optimizing.",
+        "✅ Gave the first real numbers."
+      ],
       "status": "adopted",
       "expected_result": "Measure before optimizing.",
       "result": "Gave the first concrete numbers, such as the tool-output share.",
@@ -374,6 +382,10 @@
       "title": "usage-optimize skill",
       "what": "Runs the reports, maps signal to action, asks by form what to apply, then backs up and applies the answers, and saves a summary to audits/usage_<date>.md for trend comparison.",
       "why": "Turns measurements into a repeatable weekly routine.",
+      "reason_uce": [
+        "🔁 Turns measurements into a weekly routine.",
+        "🔍 Effect not measured yet."
+      ],
       "status": "adopted",
       "expected_result": "",
       "result": "Built; the weekly routine effect is not measured.",
@@ -853,6 +865,10 @@
       "title": "Memory review skill",
       "what": "Monthly clean-up of memory, scripts and skills with decisions by form; nothing is deleted, items move to a trash folder.",
       "why": "Memory index and instructions stay short and true.",
+      "reason_uce": [
+        "🧹 Keeps memory short and true.",
+        "🔍 No monthly run recorded yet."
+      ],
       "status": "adopted",
       "expected_result": "",
       "result": "Skill exists; no recorded monthly run yet.",
@@ -929,6 +945,10 @@
       "title": "Second-opinion plugin",
       "what": "The Codex plugin: /codex:review (independent opinion on a diff) and /codex:rescue (delegation). The auto-review gate is off because it eats limits. Use only if the company allows a second vendor and client data may be sent there.",
       "why": "Separates generation from evaluation across vendors.",
+      "reason_uce": [
+        "🤝 A second vendor checks the work.",
+        "✅ Installed and used."
+      ],
       "status": "adopted",
       "expected_result": "Independent second opinion on a diff.",
       "result": "Installed and used.",
@@ -967,6 +987,10 @@
       "title": "Serena",
       "what": "MCP for symbol navigation: only in repos with code where ripgrep is not enough. Disable when unused.",
       "why": "Each MCP server adds tool descriptions to every session.",
+      "reason_uce": [
+        "✅ Kept enabled.",
+        "💰 Each server adds cost to every session."
+      ],
       "status": "adopted",
       "note": "Owner kept Serena and Unity MCP enabled on 2026-11-15 (see item 'Disable unused MCP servers'); revisit Serena after a C# session.",
       "expected_result": "Symbol-level navigation with fewer tokens.",
@@ -988,6 +1012,10 @@
       "title": "Graphify",
       "what": "Dependency map of code (graphify affected/path/explain): only in a large code repo; the graph is a hint, not truth, always read the source. Do not port the owner's hook-guard hooks.",
       "why": "Useful navigation aid with a cost, valid only at scale.",
+      "reason_uce": [
+        "🧭 Useful map of a large codebase.",
+        "⚠️ Plain-language questions give noise."
+      ],
       "status": "adopted",
       "expected_result": "Dependency map without LLM cost for code.",
       "result": "Useful for affected/path/god-nodes on C#; natural-language query is noise; scenes and prefabs are not in the graph.",
@@ -1026,6 +1054,10 @@
       "title": "Rejected after evaluation",
       "what": "RTK (no proof of gain in an A/B test), TOON, Repomix, ast-grep as defaults; local models (Ollama; proposal parked, the \"billions of tokens of context\" claim is marketing); agent teams and dynamic multi-agent workflows; own plugin marketplace; status line and output styles; heavy spec-driven-development frameworks (SPEC.md is enough); multi-agent loops as default mode (about 20x more expensive in the Anthropic example).",
       "why": "Cost exceeded benefit or evidence was missing.",
+      "reason_uce": [
+        "💰 Cost higher than the benefit.",
+        "❌ No evidence it pays off as a default."
+      ],
       "status": "rejected",
       "note": "Local Ollama agent is PARKED (no disk space, nothing downloaded), not rejected: see item 'Local side agent'.",
       "expected_result": "RTK: fewer tokens; TOON: 30-60% on uniform tables.",
@@ -1143,6 +1175,10 @@
         "--depth=0"
       ],
       "why": "A second opinion on permissions and hooks catches what our guard and deny rules do not look at. Source: docs/AUDIT-pstack-ecc.md.",
+      "reason_uce": [
+        "🛡️ Second opinion on permissions and hooks.",
+        "🔍 Catches what our guard misses."
+      ],
       "status": "adopted",
       "expected_result": "Scans the agent setup for secrets, wildcard permissions and risky hooks.",
       "result": "Wanted for business projects; command name unverified, not installed here.",
@@ -1278,6 +1314,10 @@
       "title": "Rejected after pstack/ECC audit",
       "what": "Do not install ECC or pstack wholesale. Do not add a PLAYBOOKS file. Revised 2026-11-18 after reading the pstack files: a short proof-before-done rule (REVIEW) and explain-the-number (core/rules/MEASUREMENTS.md) were added; the first audit had only read READMEs. Details: docs/AUDIT-pstack-ecc.md.",
       "why": "Stops the same ideas from being proposed again.",
+      "reason_uce": [
+        "💡 Ideas already reviewed.",
+        "🚫 Listed so nobody proposes it again."
+      ],
       "status": "rejected",
       "expected_result": "",
       "result": "Prevents re-proposing the same ideas.",
@@ -1326,6 +1366,10 @@
       "decided": "owner",
       "what": "Doc-lookup MCP not installed.",
       "why": "No independent benchmark; adds little over model knowledge plus engine skills.",
+      "reason_uce": [
+        "❌ No independent benchmark.",
+        "🔁 Adds little over model knowledge."
+      ],
       "date": "2026-11-03",
       "source": "Narzedzia do optymalizacji tokenow",
       "expected_result": "Up-to-date library docs in context.",
@@ -1341,6 +1385,9 @@
       "decided": "owner",
       "what": "Second Unity MCP not wired.",
       "why": "Duplicates the official Unity MCP.",
+      "reason_uce": [
+        "🔁 Duplicate of the official Unity MCP."
+      ],
       "date": "2026-11-03",
       "source": "Narzedzia do optymalizacji tokenow",
       "expected_result": "",
@@ -1356,6 +1403,10 @@
       "decided": "owner",
       "what": "pip tool that renders a visual review graph for a diff, supports C#; started by hand through a .bat, not part of the finalizer.",
       "why": "Free, MIT; visual quality not yet judged by the owner.",
+      "reason_uce": [
+        "🆓 Free and open licence.",
+        "👀 Visual quality not judged yet."
+      ],
       "date": "2026-11-09",
       "source": "Wizualizacja grafu dla code review",
       "expected_result": "Visual graph of diff impact, supports C#.",
@@ -1393,6 +1444,10 @@
       "decided": "recommended",
       "what": "Closest match to the spatial review idea; paid Visual Studio add-in, trial suggested.",
       "why": "No decision; cost unknown.",
+      "reason_uce": [
+        "❓ Cost unknown.",
+        "🔍 Not tried."
+      ],
       "date": "2026-11-08",
       "source": "Wizualizacja grafu dla code review",
       "expected_result": "Dependency and quality graphs for .NET.",
@@ -1415,6 +1470,10 @@
       "decided": "recommended",
       "what": "3D impact view of a PR.",
       "why": "C# support not checked.",
+      "reason_uce": [
+        "🔍 Not tried.",
+        "❓ C# support unchecked."
+      ],
       "date": "2026-11-08",
       "source": "Wizualizacja grafu dla code review",
       "expected_result": "3D impact view of a PR.",
@@ -1610,6 +1669,10 @@
       "decided": "owner",
       "what": "skill_learn.py logs one sentence per correction in LEARNINGS.jsonl next to the skill; skill-reflect turns batches into owner-approved small edits of SKILL.md.",
       "why": "Cheap on tokens and the owner stays in the loop.",
+      "reason_uce": [
+        "💰 Cheap on tokens.",
+        "🙋 Owner stays in the loop."
+      ],
       "date": "2026-11-16",
       "source": "Usprawnienia AI z Opus",
       "expected_result": "Skills improve from corrections.",
@@ -2051,6 +2114,11 @@
       "decided": "owner",
       "what": "Built in: the main model consults a stronger one at key moments; fits Sonnet-works, Opus-advises.",
       "why": "Owner confirmed: try one session and compare usage with plain Sonnet plus the planner agent. Each call re-reads the transcript. Settings change needs backup and owner yes.",
+      "reason_uce": [
+        "🔍 One trial session pending.",
+        "💰 Each call re-reads the whole transcript.",
+        "⚠️ Needs a settings change."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "A stronger model advises at key moments, cheaper than running it throughout.",
@@ -2073,6 +2141,10 @@
       "decided": "inferred",
       "what": "Already available as anthropic-skills:skill-creator; use it for skill evals.",
       "why": "Nothing to install.",
+      "reason_uce": [
+        "✅ Already available.",
+        "🔍 Not used yet."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "Create and evaluate skills.",
@@ -2095,6 +2167,10 @@
       "decided": "owner",
       "what": "Makes the agent check cheaper options before writing code; needs Node hooks.",
       "why": "Not installed (needs Node hooks, costs context). The idea is taken as a rule: the laziness ladder in defaults/rules/CODE-STYLE.md (need it? reuse in repo, stdlib, library, own code last). Same effect from a file rule, no hooks. Sits next to 'borrow before inventing'.",
+      "reason_uce": [
+        "💡 Idea taken as a code-style rule.",
+        "🚫 Plugin itself not installed."
+      ],
       "date": "2026-11-29",
       "source": "Plugin review",
       "expected_result": "54% fewer lines, 22% fewer tokens, 20% lower cost, 27% less time.",
@@ -2117,6 +2193,11 @@
       "decided": "owner",
       "what": "Proxy wrapper (headroom wrap claude) claiming about 20% fewer tokens on coding work.",
       "why": "Owner confirmed: skip for now for now. Changes how sessions start and overlaps what token-efficient-code already does; RTK showed no gain in an earlier test. Measure first.",
+      "reason_uce": [
+        "⏸️ Skipped for now.",
+        "🔁 Overlaps token-efficient-code.",
+        "📏 Measure first."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "About 20% fewer tokens for coding agents, 60-95% for JSON.",
@@ -2140,6 +2221,11 @@
       "decided": "owner",
       "what": "Persistent memory plugin with a background compression model.",
       "why": "Rejected 2026-11-16. About 4k extra tokens per session, background calls eat plan limits, licence unclear (Apache vs AGPL in sources); own file memory covers it.",
+      "reason_uce": [
+        "💰 Adds tokens to every session.",
+        "⚠️ Licence unclear.",
+        "🔁 Our file memory covers it."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "About 10x token savings through progressive disclosure; persistent memory.",
@@ -2155,6 +2241,9 @@
       "decided": "owner",
       "what": "Meta-skill that logs skill-improvement observations.",
       "why": "Rejected 2026-11-16. Duplicates skill_learn plus skill-reflect; only the session-start activation hook is worth copying.",
+      "reason_uce": [
+        "🔁 Duplicates our skill learning."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "Turns session friction into skill improvements.",
@@ -2170,6 +2259,9 @@
       "decided": "owner",
       "what": "Interviews the user about a plan, one question at a time.",
       "why": "Rejected 2026-11-16. The spec skill already interviews with a recommended default per question.",
+      "reason_uce": [
+        "🔁 Our spec skill already interviews."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "Interviews you relentlessly before coding.",
@@ -2185,6 +2277,10 @@
       "decided": "owner",
       "what": "Large rule and skill bundle.",
       "why": "Rejected 2026-11-16 wholesale, borrow ideas (same verdict as ECC/pstack). Re-read 2026-11-18 from the pinned clone: still not installed (7 skills worth of text, 143 KB, one SessionStart hook); borrowed verification-before-completion, debugging hard stop and subagent statuses as short on-demand rules.",
+      "reason_uce": [
+        "🏋️ Too big to install whole.",
+        "💡 Best ideas borrowed as short rules."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "Structured workflow skills bundle.",
@@ -2200,6 +2296,10 @@
       "decided": "owner",
       "what": "Skills for working with Obsidian vaults.",
       "why": "Owner keeps it open 2026-11-16, together with Obsidian itself. Not researched; decide after Obsidian and the notes graph are judged.",
+      "reason_uce": [
+        "⏳ Waits for the Obsidian verdict.",
+        "🔍 Not researched."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "Skills for working with Obsidian vaults.",
@@ -2222,6 +2322,10 @@
       "decided": "owner",
       "what": "Official review plugin.",
       "why": "Rejected 2026-11-16. Built-in /code-review, the reviewer agent and /codex:review already cover it. Not researched.",
+      "reason_uce": [
+        "🔁 Built-in code review already covers it.",
+        "🔍 Not researched further."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "Official review plugin.",
@@ -2237,6 +2341,10 @@
       "decided": "owner",
       "what": "Recommends automations for a project.",
       "why": "Rejected 2026-11-16, setup is already heavy. At most one read-only run for comparison. Not researched.",
+      "reason_uce": [
+        "🏋️ Our setup is already heavy.",
+        "🔍 Not researched further."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "Recommends automations for a project.",
@@ -2252,6 +2360,10 @@
       "decided": "owner",
       "what": "Obsidian as a viewer/graph for the MD notes; pairs with Obsidian skills and the notes graph item.",
       "why": "Owner wants it considered (2026-11-16). Notes currently have no [[links]]; not researched.",
+      "reason_uce": [
+        "👤 Owner wants it.",
+        "🔍 Not researched yet."
+      ],
       "date": "2026-11-16",
       "source": "Plugin review",
       "expected_result": "keep",
@@ -2275,6 +2387,11 @@
       "decided": "owner",
       "what": "Skill that makes the model answer in clipped caveman-style fragments to cut output tokens.",
       "why": "Output tokens are a small share of cost (context re-reads dominate); UCE already gives short replies with structure. Clipped grammar lowers readability and can drop qualifiers that carry uncertainty. Could still be tried only for subagent-to-subagent text that no human reads.",
+      "reason_uce": [
+        "💰 Replies are a small part of the cost.",
+        "📖 Clipped grammar reads worse.",
+        "✂️ UCE already keeps replies short."
+      ],
       "date": "2026-11-16",
       "source": "Owner audit request",
       "expected_result": "Large cut in output tokens with no loss of content.",
@@ -2327,6 +2444,10 @@
       "decided": "owner",
       "what": "Ollama installed on the owner PC (signed installer from ollama.com) with the small chat model qwen3.5:4b, used only by the Nexus voice assistant (local project) for local conversation at zero Claude/Codex tokens. The big side-agent models (item 'Local side agent', gpt-oss 20B or Qwen3-Coder 30B) stay PARKED until phase 2 gets its own spec and a config backup.",
       "why": "Owner wants a local talking assistant that does not spend coding-agent limits; 4B fits next to Whisper on an 8 GB GPU, 9B (6.6-7.6 GB) would push Unity off the card.",
+      "reason_uce": [
+        "🗣️ Local talking assistant.",
+        "💰 Spends no coding-agent limits."
+      ],
       "date": "2026-11-16",
       "source": "Owner request, Nexus SPEC.md",
       "expected_result": "Spoken answers in PL and EN within about 8 s of the end of the question, GPU memory released after idle.",
@@ -2366,6 +2487,10 @@
       "decided": "recommended",
       "what": "Pattern: the main session (elephant) keeps all context and writes the design; fresh-context read-only subagents (goldfish) review it, so the author's assumptions do not leak into the review. Ships as a plugin for Claude Code, Codex, Gemini CLI.",
       "why": "Pattern is already ours: reviewer agent runs in a separate context (core/RULES.md routing). Plugin would add a fixed per-session cost. Only gap: a fresh reviewer for SPEC.md before implementation, not yet a rule.",
+      "reason_uce": [
+        "🔁 Our reviewer already runs in a separate context.",
+        "💰 Plugin adds a cost to every session."
+      ],
       "date": "2026-11-17",
       "source": "Usprawnienia AI ciag dalszy",
       "expected_result": "Less self-review bias.",
@@ -2404,6 +2529,10 @@
       "decided": "owner",
       "what": "Mod: one band above the prompt with 5h and 7d limits, context window, cache hit rate; SVG in the desktop app. MIT. Install: plugin usage-band@cc-usage-band.",
       "why": "Owner wanted a mod to compare with our flow-panel dots in the desktop app.",
+      "reason_uce": [
+        "👀 Visual mod to compare with our flow panel.",
+        "✅ Works in the desktop app."
+      ],
       "date": "2026-11-18",
       "source": "flow-panel session (competition compare)",
       "expected_result": "Shows limits and cache in the Code tab; compare against flow-panel.",
@@ -2426,6 +2555,10 @@
       "decided": "owner",
       "what": "Mod: side pane that explains why Claude asks an AskUserQuestion and where each option leads; prompt and answer history. MIT. Install: plugin qa-guide@claude-qamods. Uses model calls ($.model.complete/fork), so it may spend tokens.",
       "why": "Owner wanted a second visual mod in the desktop app to compare with flow-panel.",
+      "reason_uce": [
+        "👀 Second visual mod to compare.",
+        "🔍 Not judged yet."
+      ],
       "date": "2026-11-18",
       "source": "flow-panel session (competition compare)",
       "expected_result": "Pane explaining questions in the Code tab; check its token cost via /usage.",
@@ -2448,6 +2581,10 @@
       "decided": "claude",
       "what": "Claude Code plugin that generates a CLI harness (JSON output, REPL, SKILL.md) for software with a codebase; hub with ready CLIs (GIMP, Blender, etc).",
       "why": "Owner asked if it is legit or hype.",
+      "reason_uce": [
+        "📦 Real and popular repo.",
+        "🔍 Quality of its output untested."
+      ],
       "date": "2026-11-20",
       "source": "owner question",
       "expected_result": "Agent-driveable CLI for Blender/other desktop tools; only useful if it beats existing Blender MCP.",
@@ -2733,6 +2870,10 @@
       "source": "lot-map comparison session (livemap request)",
       "what": "Mod: a live work map in a pane beside the chat (stations for memory, files, shell, web, agents, skills, hooks; context ring; optional per-call context cost). MIT. Install: plugin lot-map@lot-map, then /lot-map.",
       "why": "Same mechanism as our flow-panel (a desktop-app mod); no network, no processes, no model calls per its PRIVACY.md and our grep of hooks/*.ts. Windows works. Follows the main branch, so read the diff before updating.",
+      "reason_uce": [
+        "🔒 No network and no model calls.",
+        "⚠️ Read the diff before updating."
+      ],
       "expected_result": "A second pane (tab) next to Flow in the desktop Code tab at zero token cost.",
       "result": "Installed (user scope) and opened with /lot-map 2026-11-26. Opens as a tab in the same plugin pane as Flow; tabs of one pane cannot be split up and down in this desktop version. Token cost not yet measured.",
       "result_evidence": "own: owner screenshot 2026-11-26 shows Flow and Work map tabs; code read static",
@@ -2889,6 +3030,10 @@
       "source": "Owner request after reviewing visual-explainer, archify, Understand-Anything",
       "what": "Own skill /explain: explains a change or a mechanism for the human reader in six named UCE sections (what, why, decisions, how, example, risks), business language without assumed domain knowledge, Mermaid diagrams where they help.",
       "why": "Need is human understanding of changes with less reading, not agent navigation. UCE shortens text but does not show structure or reasons. Own markdown skill avoids HTML token cost, npm dependencies and third-party supply-chain risk of visual-explainer and archify.",
+      "reason_uce": [
+        "🧠 Helps a human understand changes with less reading.",
+        "🪶 Own light skill avoids outside code."
+      ],
       "expected_result": "Owner understands a diff or flow from one short structured answer instead of reading the code.",
       "result": "Just added. Not measured. Compare against visual-explainer HTML pages after some use.",
       "result_evidence": "",
@@ -2962,6 +3107,10 @@
       "source": "Instagram collection ai (charles.bennett.ai), caption-level only",
       "what": "Free GitHub toolkit for spec-first work, about 150k stars. Commands: /specify (describe), /clarify (agent asks about gaps), /plan (tech stack), /tasks (ordered work), /implement. Works with Claude Code, Codex and 25+ agents.",
       "why": "Owner delegated the call (2026-12-12); re-reviewed by Claude. Duplicates our own /spec skill (item 4) and the flow stages (plan, tasks, implement), so installing it would double the process. Only idea worth borrowing: a dedicated clarify step before planning; compare with our one-form rule if /spec ever needs it. Reopen only with evidence that Spec Kit beats /spec on our work.",
+      "reason_uce": [
+        "🔁 Duplicates our spec skill and flow.",
+        "🏋️ Would double the process."
+      ],
       "expected_result": "Fewer builds of the wrong thing from vague prompts.",
       "result": "Rejected on overlap, not on quality.",
       "result_evidence": "",
@@ -3072,6 +3221,10 @@
       "source": "Instagram collection ai, caption-level only",
       "what": "Open-source repo (Donchitos/Claude-Code-Game-Studios): 49 agents and 74 skills with lead agents for Godot, Unity and Unreal Engine.",
       "why": "Owner delegated the call (2026-12-12); decided by Claude from caption-level evidence, reversible on request. Fits the idea of profiles/modules (gamedev) for SocratexAI. Do not install wholesale: 49 agents and 74 skills is the bloat the harness-audit item warns about. Mine it for the role split and per-engine skills, then build a slim gamedev profile.",
+      "reason_uce": [
+        "💡 Good source of role ideas.",
+        "🏋️ Too big to install whole."
+      ],
       "expected_result": "Ready-made gamedev roles per engine.",
       "result": "Not evaluated yet.",
       "result_evidence": "",
@@ -3738,6 +3891,9 @@
       "source": "https://github.com/anthropics/skills",
       "what": "Official Anthropic example skills (documents, design, MCP builder)",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3756,6 +3912,9 @@
       "source": "https://github.com/hesreallyhim/awesome-claude-code",
       "what": "Curated list of Claude Code skills, hooks, commands and tools",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3774,6 +3933,9 @@
       "source": "https://github.com/ComposioHQ/awesome-claude-skills",
       "what": "Curated list of Claude skills",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3792,6 +3954,9 @@
       "source": "https://github.com/bmad-code-org/BMAD-METHOD",
       "what": "Agile AI-driven development method with role agents and workflows",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3810,6 +3975,9 @@
       "source": "https://github.com/garrytan/gstack",
       "what": "Garry Tan's skill stack: roles, review, shipping workflow",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3828,6 +3996,9 @@
       "source": "https://github.com/Fission-AI/OpenSpec",
       "what": "Lightweight spec-driven development for AI coding assistants",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3846,6 +4017,9 @@
       "source": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
       "what": "Design intelligence skill for building UI/UX",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3864,6 +4038,9 @@
       "source": "https://github.com/vercel-labs/agent-skills",
       "what": "Vercel skills for React, web design and deployment",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3882,6 +4059,9 @@
       "source": "https://github.com/VoltAgent/awesome-claude-code-subagents",
       "what": "Catalog of specialist Claude Code subagents",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3900,6 +4080,9 @@
       "source": "https://github.com/wshobson/agents",
       "what": "Large collection of specialist subagents, skills and plugins",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -3918,6 +4101,9 @@
       "source": "skills/diagramize",
       "what": "A code change, plan or mechanism has to be explained to the human operator mostly as colored Mermaid diagrams, one per section, with telegraphic UCE lines only as supplement (/diagramize).",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "✅ In use."
+      ],
       "expected_result": "",
       "result": "In use.",
       "result_evidence": "",
@@ -3936,6 +4122,9 @@
       "source": "claude/mods/flow-panel",
       "what": "A side panel should show how work and the 5-hour limit flow between you, Claude, sub-agents and tools.",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "✅ In use."
+      ],
       "expected_result": "",
       "result": "In use.",
       "result_evidence": "",
@@ -3954,6 +4143,9 @@
       "source": "skills/self-audit",
       "what": "Project rule files (CLAUDE.md, AGENTS.md) should be trimmed of rules for mistakes the model no longer makes, with a backup of removed lines (/self-audit).",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "✅ In use."
+      ],
       "expected_result": "",
       "result": "In use.",
       "result_evidence": "",
@@ -3972,6 +4164,9 @@
       "source": "skills/token-efficient-code",
       "what": "Bounded code retrieval or CLI output reduction with locally installed RTK, ast-grep, Serena, Graphify, TOON or Repomix.",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "✅ In use."
+      ],
       "expected_result": "",
       "result": "In use.",
       "result_evidence": "",
@@ -3990,6 +4185,9 @@
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
       "what": "Optional, off by default: designing, placing or migrating business code in a project that chose the ADIV four-layer context architecture (defaults/rules/SOCRATEX-ARCHITECTURE.md).",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "✅ In use."
+      ],
       "expected_result": "",
       "result": "In use.",
       "result_evidence": "",
@@ -4008,6 +4206,9 @@
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
       "what": "Optional, off by default: writing or reviewing code in a project that chose explicit role-named style (defaults/rules/SOCRATEX-CODE-STYLE.md).",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "✅ In use."
+      ],
       "expected_result": "",
       "result": "In use.",
       "result_evidence": "",
@@ -4026,6 +4227,9 @@
       "source": "defaults/actions.json",
       "what": "After updating SocratexAI on a device: see which follow-up actions are pending per project and apply them (sox updates status / apply).",
       "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "✅ In use."
+      ],
       "expected_result": "",
       "result": "In use.",
       "result_evidence": "",
@@ -4044,6 +4248,9 @@
       "source": "https://github.com/t3dotgg/tstack",
       "what": "Theo's skill pack. Pull requests and agent workflows.",
       "why": "Owner asked to list the x-stack skill packs.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",
@@ -4062,6 +4269,9 @@
       "source": "https://github.com/manjunani/mstack",
       "what": "Skills that end in a script's verdict. Optional domain packs.",
       "why": "Owner asked to list the x-stack skill packs.",
+      "reason_uce": [
+        "🔍 Not evaluated yet."
+      ],
       "expected_result": "",
       "result": "Not evaluated.",
       "result_evidence": "",

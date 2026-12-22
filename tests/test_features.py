@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "core"))
 
+import extensions
 import features  # noqa: E402
 
 MARKER = re.compile(r"<!--\s*rule:\s*([a-z0-9._-]+)")
@@ -78,3 +79,10 @@ def test_a_broken_file_is_reported(tmp_path, change, message):
     target.write_text(json.dumps({**data, "entries": {}}), encoding="utf-8")
     with pytest.raises(features.FeaturesError, match=message):
         features.load(tmp_path)
+
+
+def test_every_tool_in_the_configurator_says_why_it_has_its_verdict():
+    reasons = extensions.ledger_reasons(ROOT)
+    for name, meta in extensions.load_manifests(ROOT).items():
+        if meta.get("ledger") is not None:
+            assert reasons.get(meta["ledger"]), name

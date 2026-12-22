@@ -238,6 +238,15 @@ def ledger_verdicts(root: Path | str | None = None) -> dict:
     return {item.get("id"): item.get("status", "") for item in data.get("items", [])}
 
 
+def ledger_reasons(root: Path | str | None = None) -> dict:
+    """{ledger id: short UCE lines saying why it has its verdict}; empty when the index cannot be read."""
+    try:
+        data, _ = _read_ledger(root)
+    except ExtensionError:
+        return {}
+    return {item.get("id"): item.get("reason_uce", []) for item in data.get("items", [])}
+
+
 def _write_ledger(root: Path | str | None, data: dict, eol: str) -> None:
     text = json.dumps(data, indent=2, ensure_ascii=False).replace("\n", eol)
     ledger_path(root).write_text(text, encoding="utf-8", newline="")
@@ -254,6 +263,7 @@ def add_ledger_entry(root: Path | str | None, name: str, url: str) -> int:
         "what": f"TODO: say what {name} does. Source: {url}",
         "date": today, "source": "sox ext add",
         "why": "TODO: why it was added",
+        "reason_uce": ["🔍 Not evaluated yet."],
         "expected_result": "TODO: what it promises",
         "result": "Not evaluated yet (trial entry created by `sox ext add`).",
         "result_evidence": "",
