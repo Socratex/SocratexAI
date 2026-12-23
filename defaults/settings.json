@@ -94,6 +94,18 @@
     },
     "panel.tui": {
       "default": true
+    },
+    "extension.prompt-analytics": {
+      "default": true
+    },
+    "extension.obsidian": {
+      "default": true
+    },
+    "extension.graphify": {
+      "default": true
+    },
+    "extension.serena": {
+      "default": true
     }
   }
 }
