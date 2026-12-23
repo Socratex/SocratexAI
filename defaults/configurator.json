@@ -653,11 +653,6 @@
       },
       {
         "kind": "extension",
-        "id": "socratex-naming",
-        "to": "code.style"
-      },
-      {
-        "kind": "extension",
         "id": "advisor-tool",
         "to": "communication.advisor"
       },
@@ -2507,74 +2502,18 @@
         "Stored names never change"
       ]
     },
-    "socratex-naming.intro": {
+    "socratex-naming.convention": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
-      "title": "🏷️ Socratex naming",
-      "description": "Come with SocratexCodeStyle and apply only when it is on.",
-      "tooltip": "📜 Come with SocratexCodeStyle and apply only when it is on.",
+      "default": "off",
+      "when": "naming classes, variables, methods or paths",
+      "title": "🏷️ Naming convention",
+      "description": "A name says whether a thing does work or only holds data.",
+      "tooltip": "📜 A name says whether a thing does work or only holds data.",
       "covers": [
-        "Optional part of the code style",
-        "Tell doers from data by name"
-      ]
-    },
-    "socratex-naming.language-independence": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-NAMING.md",
-      "title": "🌐 Language independence",
-      "description": "The rules cover names of classes, members and paths.",
-      "tooltip": "📜 The rules cover names of classes, members and paths.",
-      "covers": [
-        "Works in any programming language",
-        "Language details live in presets"
-      ]
-    },
-    "socratex-naming.the-rule": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-NAMING.md",
-      "title": "🧭 Role names",
-      "description": "A name ending in er or or says the class does work.",
-      "tooltip": "📜 A name ending in er or or says the class does work.",
-      "covers": [
-        "Endings er and or mean a role",
-        "Extra role words like Service",
-        "Framework endings and data exceptions",
-        "Everything else is data"
-      ]
-    },
-    "socratex-naming.pattern-for-a-guard": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-NAMING.md",
-      "title": "🤖 Guard test",
-      "tooltip": "📜 A ready pattern for an automated test of class name endings.",
-      "description": "A ready pattern for an automated test of class name endings.",
-      "covers": [
-        "How a test classifies names",
-        "What needs a written reason"
-      ]
-    },
-    "socratex-naming.limits": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-NAMING.md",
-      "title": "⚠️ Limits",
-      "description": "It checks only the ending. A reviewer checks the meaning.",
-      "tooltip": "📜 It checks only the ending. A reviewer checks the meaning.",
-      "covers": [
-        "Only the ending is checked",
-        "Manager and Helper allowed by default",
-        "No bare role word as class name"
-      ]
-    },
-    "socratex-naming.path-independence": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-NAMING.md",
-      "title": "🧭 Path independence",
-      "description": "A class name makes sense alone: not Payment/Handler.",
-      "tooltip": "📜 A class name makes sense alone: not Payment/Handler.",
-      "covers": [
-        "Name is clear without its folder",
-        "No two classes share a short name",
-        "Good and bad examples"
+        "A name ending in er or or is a role",
+        "Everything else is data",
+        "Applies to classes, variables, methods and paths"
       ]
     },
     "task-gating.intro": {
@@ -4028,19 +3967,6 @@
       "covers": [
         "Role names for classes",
         "Off by default, conflicts with base style"
-      ]
-    },
-    "extension.socratex-naming": {
-      "kind": "extension",
-      "source": "modules/extensions/socratex-naming.json",
-      "mode": "toggle",
-      "title": "🏷️ Naming convention",
-      "description": "A name says whether a thing does work or only holds data. Off by default.",
-      "default": false,
-      "covers": [
-        "A name ending in er or or is a role",
-        "Everything else is data",
-        "Applies to classes, variables, methods and paths"
       ]
     },
     "extension.spec": {

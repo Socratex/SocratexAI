@@ -424,7 +424,7 @@ def test_preference_indexes_point_to_existing_documents():
 def test_preferences_are_layered_config_with_provenance(shipped):
     root, project = shipped
     prefs = core.resolve(project, root)["values"]["preferences"]
-    assert prefs["code"]["files"] == ["defaults/rules/CODE-STYLE.md"]
+    assert prefs["code"]["files"] == ["defaults/rules/CODE-STYLE.md", "defaults/rules/SOCRATEX-NAMING.md"]
     assert prefs["commits"]["files"] == ["defaults/rules/COMMITS.md"]
     assert prefs["communication"]["files"] == ["defaults/STYLE.md"]
     write(project / ".socratex" / "config.json",
@@ -432,7 +432,7 @@ def test_preferences_are_layered_config_with_provenance(shipped):
     write(root / "local" / "overrides" / "config.json",
           {"schema_version": 1, "preferences": {"communication": {"files": {"$remove": ["defaults/STYLE.md"]}}}})
     result = core.resolve(project, root)
-    assert result["values"]["preferences"]["code"]["files"] == ["defaults/rules/CODE-STYLE.md", "docs/PROJECT-STYLE.md"]
+    assert result["values"]["preferences"]["code"]["files"] == ["defaults/rules/CODE-STYLE.md", "defaults/rules/SOCRATEX-NAMING.md", "docs/PROJECT-STYLE.md"]
     assert result["values"]["preferences"]["communication"]["files"] == []
     prov = result["provenance"]["preferences.code.files"]
     assert prov["layer"] == "project" and prov["overridden"][0]["layer"] == "defaults"

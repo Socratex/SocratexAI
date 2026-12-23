@@ -7,7 +7,7 @@ updated: 2026-12-14
 
 # 📖 SocratexNaming
 
-OPTIONAL. On by its own switch (extension `socratex-naming`); SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`, section Names) uses it too.
+OPTIONAL. Off until a preset or a project switches this rule on; SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`, section Names) uses it too.
 Goal: a reader sees from the name whether the thing DOES work (role) or only holds data.
 
 ## 🌐 Language independence

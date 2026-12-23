@@ -7,11 +7,10 @@ updated: 2026-12-14
 
 # 📖 SocratexNaming
 
-<!-- rule: socratex-naming.intro -->
-OPTIONAL. On by its own switch (extension `socratex-naming`); SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`, section Names) uses it too.
+<!-- rule: socratex-naming.convention -->
+OPTIONAL. Off until a preset or a project switches this rule on; SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`, section Names) uses it too.
 Goal: a reader sees from the name whether the thing DOES work (role) or only holds data.
 
-<!-- rule: socratex-naming.language-independence -->
 ## 🌐 Language independence
 - This document does not depend on a programming language. It talks about names: of classes (or types), variables, properties, parameters, methods and paths.
 - Code and names are English (core rule), so the role grammar is English: agent nouns end in `er` / `or`.
@@ -19,7 +18,6 @@ Goal: a reader sees from the name whether the thing DOES work (role) or only hol
 - Examples below use PascalCase type names and `/` as the path separator only as notation. Casing and separators follow the language (`payment_event_handler`, `PaymentEventHandler`); the rule is about the words.
 - "Class" means the language's named unit of behaviour or data (class, struct, record, MonoBehaviour, module).
 
-<!-- rule: socratex-naming.the-rule -->
 ## 🧭 The rule
 1. A name ending in `er` or `or` is a ROLE (agent noun).  
    Examples: `Controller`, `Handler`, `Writer`, `Reader`, `Validator`, `Calculator`, `Mapper`, `Logger`, `Timer`, `Planner`, `Checker`.
@@ -34,7 +32,6 @@ Goal: a reader sees from the name whether the thing DOES work (role) or only hol
 5. Everything else is data (DTO, value object, enum): fields and reading its own fields.
 6. `Check` is data (a result), `Checker` is the role.
 
-<!-- rule: socratex-naming.pattern-for-a-guard -->
 ## 🤖 Pattern for a guard test
 ```
 role      : name ends in er|or            minus the data exceptions
@@ -46,7 +43,6 @@ framework : name ends in one of preset roles.framework_suffixes
 - A role that is not covered needs a one-line reason in the project glossary.
 - The test runs in the language's own tooling (see the preset's `tools`); the lists come from the registry and the preset.
 
-<!-- rule: socratex-naming.limits -->
 ## ⚠️ Limits
 - The guard checks the ending only. Meaning is left to review.
 - `Manager`, `Helper`, `Util` are allowed (they match the role pattern). A project may ban them in its own glossary.
@@ -55,7 +51,6 @@ framework : name ends in one of preset roles.framework_suffixes
   As a variable, property or parameter a bare role word is fine when the class or method already says the object (`handler` in a class that has one handler).
 - A false positive goes on the data-exception list, never into a rename that makes the name worse.
 
-<!-- rule: socratex-naming.path-independence -->
 ## 🧭 Path independence
 - A class name must be understood without its namespace or folder: no `Payment/Handler`, no `Invoice/Service`.
 - The path adds grouping, not meaning. Move the file and the name still says what it is.
