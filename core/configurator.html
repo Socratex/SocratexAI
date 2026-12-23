@@ -130,6 +130,16 @@ input[type=checkbox]:checked { border-color: transparent; }
 input[type=checkbox]:checked::after { content: "\2713"; color: var(--ok); font-size: 14px; font-weight: 700; line-height: 1; }
 input[type=checkbox]:not(:checked) { border-color: var(--muted); }
 input[type=checkbox]:disabled { cursor: not-allowed; opacity: .5; }
+/* a row switch looks like the rule switches: two halves, the chosen one filled */
+td.check input[type=checkbox] { width: 52px; height: 21px; display: inline-grid; grid-template-columns: 1fr 1fr; place-content: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+td.check input[type=checkbox]::before, td.check input[type=checkbox]::after { display: grid; place-content: center; font-size: 12px; line-height: 1; color: var(--muted); font-weight: 700; }
+td.check input[type=checkbox]::before { content: "\2713"; border-right: 1px solid var(--line); }
+td.check input[type=checkbox]::after { content: "\274C"; opacity: .5; font-size: 10px; }
+td.check input[type=checkbox]:checked::before { background: var(--line); color: var(--ok); }
+td.check input[type=checkbox]:checked::after { content: "\274C"; opacity: .5; font-size: 10px; color: var(--muted); }
+td.check input[type=checkbox]:not(:checked)::after { background: var(--line); opacity: 1; }
+tr[data-changed] td.check input[type=checkbox]:checked::before { background: #17803d; color: #fff; }
+tr[data-changed] td.check input[type=checkbox]:not(:checked)::after { background: #b3261e; }
 .note { color: var(--muted); padding: var(--cell-y) 8px; font-size: 12.5px; }
 .stale { opacity: .6; }
 .level-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
@@ -1374,7 +1384,20 @@ function reviewComments(moreToApply) {
     document.body.append(dlg); dlg.showModal();
   });
 }
+// every row reads name first, switch second, like the rule rows
+function placeSwitches(main) {
+  for (const cell of main.querySelectorAll("tr[data-id] > td.check:first-child")) {
+    const name = cell.nextElementSibling;
+    if (name && name.matches("td.name")) { cell.classList.add("lvl"); name.after(cell); }
+  }
+}
+// a click on the half that is already chosen changes nothing
+document.addEventListener("click", e => {
+  const box = e.target;
+  if (e.detail && box.matches?.("td.check input[type=checkbox]") && (e.offsetX < box.offsetWidth / 2) !== box.checked) e.preventDefault();   // checked is already flipped here
+}, true);
 function rowButtons(main) {
+  placeSwitches(main);
   for (const el of main.querySelectorAll(".notes-cell, .notes-count")) el.remove();
   const notes = rowNotes(), mine = comments();
   for (const table of main.querySelectorAll("table")) {
