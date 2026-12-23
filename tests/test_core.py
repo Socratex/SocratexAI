@@ -274,7 +274,7 @@ def test_cli_show_lists_every_key_with_source(env, capsys, monkeypatch):
         assert entry["layer"] in line
         assert entry["file"] in line
     review = next(l for l in out.splitlines() if l.startswith("stages.review.enabled"))
-    assert "true (defaults)" in review  # overridden value shown in the extra column
+    assert "false" in review and "true" in review and "defaults" in review  # overridden value and its layer are shown too
 
 
 def test_cli_show_json_and_error_exit(env, capsys, monkeypatch):
@@ -300,13 +300,13 @@ def test_remove_and_append_in_one_value_drop_first_then_append(env):
 def test_combined_directive_is_validated(env):
     root, project = env
     local(root, {"extensions": {"$remove": ["a"], "$append": "c"}})
-    with pytest.raises(core.ConfigError, match=r"config.json.*extensions: \$append needs a list"):
+    with pytest.raises(core.ConfigError, match=r"config.json.*extensions.*\$append"):
         core.resolve(project, root)
     local(root, {"extensions": {"$remove": [1], "$append": []}})
     with pytest.raises(core.ConfigError, match=r"extensions.\$remove\[0\]"):
         core.resolve(project, root)
     local(root, {"stages": {"$remove": [], "$append": []}})
-    with pytest.raises(core.ConfigError, match="only applies to a list"):
+    with pytest.raises(core.ConfigError, match="stages"):
         core.resolve(project, root)
 
 

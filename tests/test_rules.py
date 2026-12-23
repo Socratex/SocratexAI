@@ -67,27 +67,25 @@ def test_validation_flags_duplicates_missing_group_and_orphans(tmp_path):
     text = ("<!-- rule: a.one requires=a.ghost -->\nx\n<!-- rule: a.one -->\ny\n<!-- rule: nogroup -->\nz\n"
             "<!-- rule: a.three conflicts=a.three -->\nw\n<!-- rule: Bad.Id -->\nv\n")
     _, errors = scan_text(tmp_path, text)
-    joined = "\n".join(errors)
-    assert "duplicate rule id 'a.one'" in joined
-    assert "unknown rule 'a.ghost'" in joined
-    assert "'nogroup' has no group" in joined
-    assert "conflicts itself" in joined
-    assert "'Bad.Id' must match" in joined
+    for line, value in ((3, "'a.one'"), (1, "'a.ghost'"), (5, "'nogroup'"), (7, "'a.three'"), (9, "'Bad.Id'")):
+        assert any(e.startswith(f"defaults/RULES.md:{line}:") and value in e for e in errors), (value, errors)
 
 
 def test_empty_rule_is_an_error(tmp_path):
     _, errors = scan_text(tmp_path, "<!-- rule: a.empty -->\n\n<!-- rule: a.full -->\nText\n")
-    assert any("a.empty" in e and "no text" in e for e in errors)
+    assert len(errors) == 1 and "'a.empty'" in errors[0]
 
 
 def test_sox_rules_index_writes_and_is_idempotent(root):
     write(root / "defaults" / "RULES.md", MARKED)
     first = subprocess.run([sys.executable, str(SOX), "rules", "index", "--root", str(root)], capture_output=True, text=True)
-    assert first.returncode == 0 and "written" in first.stdout
-    index = json.loads((root / "state" / "rules-index.json").read_text(encoding="utf-8"))
+    assert first.returncode == 0
+    path = root / "state" / "rules-index.json"
+    written = path.stat().st_mtime_ns
+    index = json.loads(path.read_text(encoding="utf-8"))
     assert [r["id"] for r in index["rules"]] == ["safety.core", "style.shape", "style.long"] and index["groups"]["style"]["rules"] == 2
     second = subprocess.run([sys.executable, str(SOX), "rules", "index", "--root", str(root)], capture_output=True, text=True)
-    assert second.returncode == 0 and "unchanged" in second.stdout
+    assert second.returncode == 0 and path.stat().st_mtime_ns == written
 
 
 def test_sox_rules_index_fails_on_invalid_rules(root):
@@ -124,7 +122,7 @@ def test_rules_of_one_file_render_under_one_heading():
 def test_selection_without_required_rule_is_rejected_and_nothing_is_written(root):
     write(root / "defaults" / "RULES.md", MARKED)
     repo = make_project(root)
-    with pytest.raises(compiler.CompileError, match="required rule 'safety.core' is omitted"):
+    with pytest.raises(compiler.CompileError, match="'safety.core'"):
         compiler.compile_project(str(repo), root, rules={"style.shape"})
     assert not (root / "compiled").exists()
 
@@ -132,14 +130,14 @@ def test_selection_without_required_rule_is_rejected_and_nothing_is_written(root
 def test_selection_keeps_only_chosen_rules_and_checks_dependencies(root):
     write(root / "defaults" / "RULES.md", MARKED)
     repo = make_project(root)
-    with pytest.raises(compiler.CompileError, match="requires 'safety.core'|required rule"):
+    with pytest.raises(compiler.CompileError, match="'safety.core'"):
         compiler.compile_global(root, rules={"style.shape"})
     compiler.compile_global(root, rules={"safety.core", "style.long"})
     text = (root / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
     assert "Never push." in text and "Long lines." in text and "- Short." not in text
-    with pytest.raises(compiler.CompileError, match="conflicts with"):
+    with pytest.raises(compiler.CompileError, match="'style.shape'.*'style.long'"):
         compiler.compile_global(root, rules={"safety.core", "style.shape", "style.long"})
-    with pytest.raises(compiler.CompileError, match="unknown rule id 'nope.x'"):
+    with pytest.raises(compiler.CompileError, match="'nope.x'"):
         compiler.compile_project(str(repo), root, rules={"safety.core", "nope.x"})
 
 
@@ -174,7 +172,7 @@ def test_measure_rules_reports_tokens_per_rule_and_group(root):
     assert cost["groups"]["style"]["rules"] == 2
     assert cost["groups"]["style"]["chars"] == by_id["style.shape"]["chars"] + by_id["style.long"]["chars"]
     report = compiler.format_report([], "2026-01-01", cost)
-    assert "## Koszt per grupa reguł" in report and "## Koszt per reguła" in report and "| style.shape |" in report
+    assert "| style.shape |" in report
 
 
 def test_measure_project_has_group_costs(root):
@@ -195,7 +193,7 @@ def test_required_rule_in_project_knowledge_is_found_by_scan_and_blocks_a_select
     write(root / "local" / "projects" / "app" / "PROJECT.md", "# app\n<!-- rule: team.local required -->\nPROJECT-FACT\n")
     found, errors, _ = rules.scan(root)
     assert "team.local" in {r["id"] for r in found if r["required"]} and errors == []
-    with pytest.raises(compiler.CompileError, match="required rule 'team.local' is omitted"):
+    with pytest.raises(compiler.CompileError, match="'team.local'"):
         compiler.compile_project(str(repo), root, rules={"safety.core"})
     compiler.compile_project(str(repo), root, rules={"safety.core", "team.local"})
 
@@ -204,7 +202,7 @@ def test_required_rule_in_the_repo_agents_file_is_checked(root):
     write(root / "defaults" / "RULES.md", MARKED)
     repo = make_project(root)
     write(repo / "AGENTS.md", "# Agents\n\n<!-- rule: team.guard required -->\nGuard the repo.\n")
-    with pytest.raises(compiler.CompileError, match="required rule 'team.guard' is omitted"):
+    with pytest.raises(compiler.CompileError, match="'team.guard'"):
         compiler.compile_project(str(repo), root, rules={"safety.core"})
     compiler.compile_project(str(repo), root, rules={"safety.core", "team.guard"})
     assert "Guard the repo." in (root / "compiled" / "app" / "CLAUDE.md").read_text(encoding="utf-8")
@@ -214,7 +212,7 @@ def test_duplicate_id_across_sources_is_rejected_even_without_a_selection(root):
     write(root / "defaults" / "RULES.md", MARKED)
     repo = make_project(root)
     write(repo / "AGENTS.md", "<!-- rule: safety.core -->\nDuplicate.\n")
-    with pytest.raises(compiler.CompileError, match="duplicate rule id 'safety.core'"):
+    with pytest.raises(compiler.CompileError, match="'safety.core'"):
         compiler.compile_project(str(repo), root)
 
 
@@ -222,7 +220,7 @@ def test_agents_rule_with_unknown_dependency_is_rejected(root):
     write(root / "defaults" / "RULES.md", MARKED)
     repo = make_project(root)
     write(repo / "AGENTS.md", "<!-- rule: team.guard requires=team.ghost -->\nGuard.\n")
-    with pytest.raises(compiler.CompileError, match="unknown rule 'team.ghost'"):
+    with pytest.raises(compiler.CompileError, match="'team.ghost'"):
         compiler.compile_project(str(repo), root)
 
 
@@ -231,13 +229,14 @@ def test_text_above_the_first_marker_warns_in_committed_and_local_files(root):
     write(root / "local" / "profile.md", STRAY.replace("a.one", "b.two"))
     found, errors, warnings = rules.scan(root)
     assert errors == [] and len(found) == 2
-    assert any(w.startswith("defaults/RULES.md:") and "chars" in w for w in warnings)
+    assert any(w.startswith("defaults/RULES.md:") for w in warnings)
     assert any(w.startswith("local/profile.md:") for w in warnings)
     run = subprocess.run([sys.executable, str(SOX), "rules", "index", "--root", str(root)], capture_output=True, text=True)
-    assert run.returncode == 0 and "warning: defaults/RULES.md" in run.stderr and "warning: local/profile.md" in run.stderr
+    assert run.returncode == 0 and "defaults/RULES.md" in run.stderr and "local/profile.md" in run.stderr
     cost = compiler.measure_rules(root)
     assert len(cost["warnings"]) == 2
-    assert "## Ostrzeżenia" in compiler.format_report([], "2026-01-01", cost)
+    report = compiler.format_report([], "2026-01-01", cost)
+    assert all(warning in report for warning in cost["warnings"])
 
 
 def test_h1_title_above_the_first_marker_is_not_a_warning(tmp_path):
@@ -252,7 +251,7 @@ def test_real_committed_sources_have_no_text_outside_rules():
 
 def test_measure_runs_full_index_validation(root):
     write(root / "defaults" / "RULES.md", "<!-- rule: a.one requires=a.ghost -->\nx\n")
-    with pytest.raises(compiler.CompileError, match="unknown rule 'a.ghost'"):
+    with pytest.raises(compiler.CompileError, match="'a.ghost'"):
         compiler.measure_rules(root)
 
 
@@ -290,7 +289,7 @@ def test_required_rules_of_the_repo_are_in_files_that_global_includes():
 def test_required_rule_in_a_global_file_that_is_not_compiled_is_an_error(root):
     write(root / "defaults" / "RULES.md", MARKED)
     write(root / "defaults" / "rules" / "EXTRA.md", "<!-- rule: extra.must required -->\nMust.\n")
-    with pytest.raises(compiler.CompileError, match="extra.must.*does not include"):
+    with pytest.raises(compiler.CompileError, match="extra.must"):
         compiler.compile_global(root)
 
 

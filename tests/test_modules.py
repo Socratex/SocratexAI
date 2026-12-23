@@ -108,7 +108,7 @@ def test_path_claimed_by_two_modules_fails(fake):
     fake(manifest("two", paths=["shared/file.py"]))
     fake(manifest("one", paths=["shared"]))
     _, errors = build_index.validate_manifests(fake.root)
-    assert any("overlaps" in e for e in errors)
+    assert any("shared" in e for e in errors)
 
 
 def test_unknown_requires_fails(fake):
@@ -120,7 +120,7 @@ def test_unknown_requires_fails(fake):
 def test_name_must_match_folder(fake):
     fake(manifest("demo"), folder="other")
     _, errors = build_index.validate_manifests(fake.root)
-    assert any("folder name" in e for e in errors)
+    assert any("'demo'" in e and "'other'" in e for e in errors)
 
 
 def test_load_modules_raises_on_broken_manifest(fake):

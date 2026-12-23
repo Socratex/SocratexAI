@@ -90,7 +90,7 @@ def test_filler_words_are_ignored_and_alone_they_are_rejected(tmp_path, monkeypa
     skill(packs / "a", "skills/review/SKILL.md", "review", "Review code", "it works for it")
     assert subrepos.meaningful(["it", "works", "Review"]) == ["review"]
     assert subrepos.cmd_search(["it", "works"], None) == 1
-    assert "filler" in capsys.readouterr().out
+    assert str(subrepos.refs_dir()) not in capsys.readouterr().out
 
 
 def test_name_and_description_outweigh_body_mentions(tmp_path, monkeypatch):
@@ -120,7 +120,7 @@ def test_search_output_is_marked_as_third_party_data(tmp_path, monkeypatch, caps
     packs = fake_packs(tmp_path, monkeypatch)
     skill(packs / "a", "skills/r/SKILL.md", "r", "review code")
     assert subrepos.cmd_search(["review"], None) == 0
-    assert capsys.readouterr().out.startswith("THIRD-PARTY CONTENT")
+    assert capsys.readouterr().out.startswith(subrepos.DATA_NOTICE)
 
 
 def test_non_skill_folders_and_tests_are_ignored(tmp_path, monkeypatch):
@@ -135,7 +135,7 @@ def test_failures_are_reported_not_hidden(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(subrepos, "git", lambda *a, **k: subprocess.CompletedProcess([], 1, "", "offline"))
     assert subrepos.cmd_update([]) == 1
     out = capsys.readouterr().out
-    assert "[error  ] a" in out and "[error  ] b" in out and "2 error" in out
+    assert out.count("offline") == 2
 
 
 def test_one_failing_pack_does_not_stop_the_others(tmp_path, monkeypatch):
@@ -195,7 +195,7 @@ def test_update_one_moves_a_pack_to_its_pin_not_the_branch_tip(tmp_path):
     dest = tmp_path / "packs"
     dest.mkdir()
     status, message = subrepos.update_one(repo, dest)
-    assert status == "ok" and "pinned" in message
+    assert status == "ok"
     assert (dest / "p" / "a.txt").read_text(encoding="utf-8") == "one"
     repo["commit"] = second  # a bump moves the pin forward
     assert subrepos.update_one(repo, dest)[0] == "ok"

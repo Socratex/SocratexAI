@@ -126,7 +126,10 @@ class FlowSessionVisibility(unittest.TestCase):
             self.entry("fork", **{"from": "root", "isFork": True}),
             self.entry("new", **{"from": "root", "cli": "", "created": 2}),
         )
-        self.assertEqual(got, [["cli-ok", "ok"], ["new", "new (starting)"]])
+        self.assertEqual([tile for tile, _ in got], ["cli-ok", "new"])
+        ok_title, starting_title = [title for _, title in got]
+        self.assertEqual(ok_title, "ok")
+        self.assertTrue(starting_title.startswith("new") and starting_title != "new", starting_title)
 
     def test_the_tree_is_recursive(self) -> None:
         got = run(

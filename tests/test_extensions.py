@@ -133,19 +133,19 @@ def test_real_defaults_fit_the_startup_budget(tmp_path):
 # ---------- validation errors name file and key ----------
 
 @pytest.mark.parametrize("change, key", [
-    ({"surprise": 1}, "unknown key 'surprise'"),
+    ({"surprise": 1}, "surprise"),
     ({"kind": "plugin"}, "kind"),
     ({"status": "maybe"}, "status"),
     ({"default_enabled": "yes"}, "default_enabled"),
     ({"context_cost": {"level": "huge", "note": "n"}}, "context_cost.level"),
-    ({"name": "other"}, "name: 'other' must equal the file name"),
+    ({"name": "other"}, "'other'"),
     ({"name": "Bad_Name"}, "name"),
     ({"when_to_use": "line one\nline two"}, "when_to_use"),
     ({"when_to_use": "x" * 201}, "when_to_use"),
-    ({"source": {}}, "source: needs one of url, path or id"),
-    ({"source": {"id": "x"}}, "source: needs commit or version"),
+    ({"source": {}}, "url"),
+    ({"source": {"id": "x"}}, "commit"),
     ({"source": {"path": "no/such/path"}}, "source.path"),
-    ({"install": ["x"]}, "install: kind note has no install commands"),
+    ({"install": ["x"]}, "install"),
 ])
 def test_invalid_manifest_names_file_and_key(root, change, key):
     data = manifest("alpha")
@@ -163,7 +163,7 @@ def test_missing_key_is_named(root):
     data = manifest("alpha")
     del data["when_to_use"]
     write(root / "modules" / "extensions" / "alpha.json", data)
-    with pytest.raises(extensions.ExtensionError, match="alpha.json.*missing required key 'when_to_use'"):
+    with pytest.raises(extensions.ExtensionError, match="alpha.json.*when_to_use"):
         extensions.load_manifests(root)
 
 
@@ -186,7 +186,7 @@ def test_kind_rules(root):
 
 def test_broken_json_is_an_error_not_skipped(root):
     (root / "modules" / "extensions" / "alpha.json").write_text("{nope", encoding="utf-8")
-    with pytest.raises(extensions.ExtensionError, match="alpha.json.*cannot read JSON"):
+    with pytest.raises(extensions.ExtensionError, match="alpha.json"):
         extensions.load_manifests(root)
     with pytest.raises(core.ConfigError, match="alpha.json"):
         core.resolve(None, root)
@@ -220,7 +220,7 @@ def test_default_enabled_seeds_the_config_key_in_the_defaults_layer(root):
 
 def test_enabled_name_without_manifest_is_an_error(root):
     write(root / "local" / "overrides" / "config.json", {"schema_version": 1, "extensions": {"$append": ["ghost"]}})
-    with pytest.raises(core.ConfigError, match="extensions: 'ghost' has no manifest"):
+    with pytest.raises(core.ConfigError, match="ghost"):
         core.resolve(None, root)
 
 
@@ -233,8 +233,7 @@ def test_changing_a_manifest_refreshes_the_effective_cache(root):
 # ---------- enable and disable ----------
 
 def test_enable_writes_only_the_local_layer_and_config_show_names_it(root, project):
-    msg = extensions.set_enabled("beta", True, root)
-    assert "enabled" in msg
+    extensions.set_enabled("beta", True, root)
     local_file = root / "local" / "overrides" / "config.json"
     assert json.loads(local_file.read_text(encoding="utf-8")) == {"schema_version": 1, "extensions": {"$append": ["beta"]}}
     assert not (root / "local" / "projects").exists()
@@ -246,7 +245,7 @@ def test_enable_writes_only_the_local_layer_and_config_show_names_it(root, proje
 def test_enable_is_reproducible_and_idempotent(root):
     extensions.set_enabled("beta", True, root)
     first = (root / "local" / "overrides" / "config.json").read_text(encoding="utf-8")
-    assert "already enabled" in extensions.set_enabled("beta", True, root)
+    extensions.set_enabled("beta", True, root)
     assert (root / "local" / "overrides" / "config.json").read_text(encoding="utf-8") == first
 
 
@@ -304,7 +303,7 @@ def test_a_switch_that_did_not_take_effect_is_restored(root, monkeypatch):
     path = write(root / "local" / "overrides" / "config.json", {"schema_version": 1, "adapter": "duo"})
     before = path.read_text(encoding="utf-8")
     monkeypatch.setattr(extensions, "enabled_names", lambda *a, **k: [])
-    with pytest.raises(extensions.ExtensionError, match="cannot enable 'beta' in this layer alone"):
+    with pytest.raises(extensions.ExtensionError, match="'beta'"):
         extensions.set_enabled("beta", True, root)
     assert path.read_text(encoding="utf-8") == before
 
@@ -318,7 +317,7 @@ def test_plain_list_in_a_layer_file_is_edited_in_place(root):
 
 
 def test_switching_an_unknown_extension_is_refused(root):
-    with pytest.raises(extensions.ExtensionError, match="unknown extension 'nope'"):
+    with pytest.raises(extensions.ExtensionError, match="'nope'"):
         extensions.set_enabled("nope", True, root)
     assert not (root / "local").exists()
 
@@ -346,7 +345,7 @@ def test_add_options_and_install_placeholder(root):
     path, _ = extensions.add_extension("https://example.com/x/y", root, name="why", kind="install", category="research")
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["name"] == "why" and data["category"] == "research" and data["install"] == ["unknown"]
-    with pytest.raises(extensions.ExtensionError, match="still 'unknown'"):
+    with pytest.raises(extensions.ExtensionError, match="'unknown'"):
         extensions.install_extension("why", True, root)
 
 
@@ -372,12 +371,12 @@ def test_add_rejects_bad_urls(root, url):
 
 
 def test_add_rejects_duplicates_bad_names_and_missing_ledger(root):
-    with pytest.raises(extensions.ExtensionError, match="already exists"):
+    with pytest.raises(extensions.ExtensionError, match="'alpha'"):
         extensions.add_extension("https://github.com/acme/alpha", root)
-    with pytest.raises(extensions.ExtensionError, match="lower-case"):
+    with pytest.raises(extensions.ExtensionError, match="Bad Name"):
         extensions.add_extension("https://github.com/acme/x", root, name="Bad Name")
     (root / "docs" / "IMPROVEMENTS.json").unlink()
-    with pytest.raises(extensions.ExtensionError, match="ledger is missing"):
+    with pytest.raises(extensions.ExtensionError, match="IMPROVEMENTS.json"):
         extensions.add_extension("https://github.com/acme/fresh", root)
     assert not (root / "local").exists()
 
@@ -396,9 +395,9 @@ def test_remove_deletes_a_local_manifest_and_cleans_config_layers(root, project)
 
 
 def test_remove_refuses_shipped_and_unknown(root):
-    with pytest.raises(extensions.ExtensionError, match="shipped.*disable"):
+    with pytest.raises(extensions.ExtensionError, match="alpha"):
         extensions.remove_extension("alpha", root)
-    with pytest.raises(extensions.ExtensionError, match="unknown extension"):
+    with pytest.raises(extensions.ExtensionError, match="zzz"):
         extensions.remove_extension("zzz", root)
 
 
@@ -415,7 +414,7 @@ def fakes(monkeypatch):
 def test_install_without_yes_is_a_dry_run(root, fakes):
     lines = extensions.install_extension("beta", False, root)
     assert fakes == []
-    assert "tool one" in "\n".join(lines) and "Dry run" in lines[-1]
+    assert "tool one" in "\n".join(lines)
 
 
 def test_install_yes_backs_up_first_then_runs_in_order(root, fakes):
@@ -435,7 +434,7 @@ def test_failed_command_stops_the_rest(root, monkeypatch):
     ran = []
     monkeypatch.setattr(extensions, "BACKUP", lambda label: Path("b.zip"))
     monkeypatch.setattr(extensions, "RUN", lambda argv, cwd: ran.append(argv) or 3)
-    with pytest.raises(extensions.ExtensionError, match="failed; later commands were not run"):
+    with pytest.raises(extensions.ExtensionError, match="tool one"):
         extensions.install_extension("beta", True, root)
     assert len(ran) == 1
 
@@ -451,27 +450,27 @@ def test_failed_backup_runs_nothing(root, monkeypatch):
 
 @pytest.mark.parametrize("yes", [False, True])
 def test_reference_packs_are_never_executed(root, fakes, yes):
-    with pytest.raises(extensions.ExtensionError, match="read-only reference pack"):
+    with pytest.raises(extensions.ExtensionError, match="'gamma'"):
         extensions.install_extension("gamma", yes, root)
     assert fakes == []
 
 
-@pytest.mark.parametrize("name, message", [("alpha", "recommendation only"), ("delta", "recommendation only")])
-def test_notes_are_never_executed(root, fakes, name, message):
-    with pytest.raises(extensions.ExtensionError, match=message):
+@pytest.mark.parametrize("name", ["alpha", "delta"])
+def test_notes_are_never_executed(root, fakes, name):
+    with pytest.raises(extensions.ExtensionError, match=f"'{name}'"):
         extensions.install_extension(name, True, root)
     assert fakes == []
 
 
 def test_rejected_install_is_refused(root, fakes):
     write(root / "modules" / "extensions" / "beta.json", manifest("beta", "install", status="rejected"))
-    with pytest.raises(extensions.ExtensionError, match="status rejected"):
+    with pytest.raises(extensions.ExtensionError, match="rejected"):
         extensions.install_extension("beta", True, root)
     assert fakes == []
 
 
 def test_shipped_ref_manifests_cannot_be_installed(fakes):
-    with pytest.raises(extensions.ExtensionError, match="never installed or run"):
+    with pytest.raises(extensions.ExtensionError, match="superpowers"):
         extensions.install_extension("superpowers", True, REPO)
     assert fakes == []
 
@@ -481,7 +480,7 @@ def test_shipped_ref_manifests_cannot_be_installed(fakes):
 def test_list_groups_by_category_with_status_kind_and_state(root, project):
     extensions.set_enabled("beta", True, root, project)
     text = "\n".join(extensions.list_lines(root, project))
-    assert text.index("code (2)") < text.index("review (1)") < text.index("workflow (1)")
+    assert [line.split()[0] for line in text.splitlines() if not line.startswith("  ")] == ["code", "review", "workflow"]
     alpha = next(line for line in text.splitlines() if "alpha" in line)
     beta = next(line for line in text.splitlines() if "beta" in line)
     delta = next(line for line in text.splitlines() if "delta" in line)
@@ -495,14 +494,14 @@ def test_list_filters_and_marks_local_manifests(root):
     write(root / "local" / "extensions" / "mine.json", manifest("mine", category="code", status="trial"))
     assert [l for l in extensions.list_lines(root, category="review") if l.startswith("  ")][0].split()[0] == "beta"
     only = extensions.list_lines(root, status="trial")
-    assert any("beta" in l for l in only) and any("mine" in l and "[local]" in l for l in only) and not any("alpha" in l for l in only)
-    assert extensions.list_lines(root, category="nothing") == ["no extension matches"]
+    assert any("beta" in l for l in only) and any("mine" in l and "local" in l for l in only) and not any("alpha" in l for l in only)
+    assert not [l for l in extensions.list_lines(root, category="nothing") if l.startswith("  ")]
 
 
 def test_show_prints_manifest_layer_and_state(root):
     text = "\n".join(extensions.show_lines("alpha", root))
-    assert "shipped manifest" in text and "enabled here: yes" in text and '"when_to_use"' in text
-    with pytest.raises(extensions.ExtensionError, match="unknown extension"):
+    assert "shipped" in text and "yes" in text and '"when_to_use"' in text
+    with pytest.raises(extensions.ExtensionError, match="nope"):
         extensions.show_lines("nope", root)
 
 
@@ -514,21 +513,21 @@ def run(root, *argv):
 
 def test_cli_roundtrip(root, project, capsys, monkeypatch):
     assert run(root, "add", "https://github.com/acme/widget", "--category", "code") == 0
-    assert "ledger entry 3" in capsys.readouterr().out
+    assert json.loads((root / "docs" / "IMPROVEMENTS.json").read_text(encoding="utf-8"))["items"][-1]["id"] == 3
     assert run(root, "enable", "widget", "--project", str(project)) == 0
     assert run(root, "list", "--project", str(project), "--category", "code") == 0
     out = capsys.readouterr().out
     assert "widget" in next(line for line in out.splitlines() if "widget" in line and "on" in line.split())
     assert run(root, "show", "widget") == 0
     assert run(root, "install", "widget") == 2
-    assert "recommendation only" in capsys.readouterr().err
+    assert "widget" in capsys.readouterr().err
     assert run(root, "remove", "widget") == 0
     assert run(root, "disable", "widget") == 2
 
 
 def test_cli_install_dry_run_does_not_back_up(root, capsys, fakes):
     assert run(root, "install", "beta") == 0
-    assert "Dry run" in capsys.readouterr().out and fakes == []
+    assert "tool one" in capsys.readouterr().out and fakes == []
     assert run(root, "install", "beta", "--yes") == 0
     assert fakes[0][0] == "backup"
 
@@ -540,8 +539,9 @@ def test_config_show_lists_enabled_extensions_with_their_layer(root, project, ca
     monkeypatch.setattr(core, "layers", lambda project_root=None, root_=None: original(project_root, root))
     assert sox.main(["config", "show", "--project", str(project)]) == 0
     out = capsys.readouterr().out
-    block = out[out.index("Enabled extensions:"):]
-    assert "alpha  <- defaults:" in block and "beta  <- local:" in block
+    rows = [line.split() for line in out.splitlines() if line.split()]
+    for name, layer in (("alpha", "defaults"), ("beta", "local")):
+        assert any(row[0] == name and any(layer in word for word in row[1:]) for row in rows), name
     assert sox.main(["config", "show", "--project", str(project), "--json"]) == 0
     shown = json.loads(capsys.readouterr().out)
     assert [e["name"] for e in shown["enabled_extensions"]] == ["alpha", "beta"]

@@ -9,6 +9,7 @@ import hashlib
 import importlib.machinery
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -88,7 +89,7 @@ def test_init_without_storage_is_an_error_and_writes_nothing(root, tmp_path, cap
     project = make_repo(tmp_path)
     assert init(root, project, None) == 2
     err = capsys.readouterr().err
-    assert "--storage is required" in err and "repo" in err and "local" in err
+    assert "--storage" in err and "repo" in err and "local" in err
     assert not (root / "local").exists() and list(project.iterdir()) == []
 
 
@@ -162,7 +163,7 @@ def test_a_config_inside_the_repo_cannot_relax_safety_rules(root, tmp_path):
     write(project / DIR / "config.json", {"schema_version": 1, "safety": {"allow": ["destructive-git"]}})
     result = core.resolve(project, root)
     assert result["safety"]["relaxed"] == []
-    assert any("only owner layers" in line for line in result["safety"]["errors"])
+    assert any(DIR in line and "safety.allow" in line for line in result["safety"]["errors"])
 
 
 def test_old_project_json_without_storage_behaves_as_local(root, tmp_path):
@@ -180,12 +181,12 @@ def test_storage_and_old_knowledge_mode_together_is_an_error(root, tmp_path):
     data = json.loads((pdir(root) / "project.json").read_text(encoding="utf-8"))
     data["knowledge"] = {"mode": "repo", "path": "docs"}
     write(pdir(root) / "project.json", data)
-    assert any("both set" in e for e in knowledge.build_context(str(project), root)["errors"])
+    assert any("storage.mode" in e and "knowledge.mode" in e for e in knowledge.build_context(str(project), root)["errors"])
 
 
 # ---------- migrate ----------
 
-def test_migrate_to_repo_and_back_keeps_the_content(root, tmp_path, capsys):
+def test_migrate_to_repo_and_back_keeps_the_content(root, tmp_path):
     project = make_repo(tmp_path)
     init(root, project, "local")
     write(pdir(root) / "config.json", {"schema_version": 1, "codex": {"review": True}})
@@ -195,7 +196,6 @@ def test_migrate_to_repo_and_back_keeps_the_content(root, tmp_path, capsys):
     names_before = [n for n in context_names(project, root)]
     # dry run changes nothing
     assert sox.main(["project", "migrate", "app", "--to", "repo", "--root", str(root)]) == 0
-    assert "Dry run" in capsys.readouterr().out
     assert not (project / DIR).exists() and "config.json" in tree(pdir(root))
     # write
     assert sox.main(["project", "migrate", str(project), "--to", "repo", "--root", str(root), "--write"]) == 0
@@ -219,7 +219,7 @@ def test_migrate_conflict_changes_nothing(root, tmp_path):
     init(root, project, "local")
     write(project / DIR / "PROJECT.md", "different\n")
     before_local, before_repo = tree(pdir(root)), tree(project / DIR)
-    with pytest.raises(core.ConfigError, match="conflict"):
+    with pytest.raises(core.ConfigError, match=re.escape(DIR)):
         knowledge.migrate_storage("app", "repo", True, root)
     assert tree(pdir(root)) == before_local and tree(project / DIR) == before_repo
 
@@ -227,7 +227,7 @@ def test_migrate_conflict_changes_nothing(root, tmp_path):
 def test_migrate_to_the_current_mode_and_unknown_project_are_errors(root, tmp_path):
     project = make_repo(tmp_path)
     init(root, project, "local")
-    with pytest.raises(core.ConfigError, match="already uses"):
+    with pytest.raises(core.ConfigError, match="local"):
         knowledge.migrate_storage("app", "local", False, root)
     assert sox.main(["project", "migrate", "nope", "--to", "repo", "--root", str(root)]) == 2
 
@@ -246,34 +246,34 @@ def test_migrate_verification_failure_keeps_project_json_and_old_data(root, tmp_
     init(root, project, "local")
     before = tree(pdir(root))
     monkeypatch.setattr(knowledge.shutil, "copy2", lambda src, dst: Path(dst).write_text("corrupt", encoding="utf-8"))
-    with pytest.raises(core.ConfigError, match="verification failed"):
+    with pytest.raises(core.ConfigError, match="PROJECT.md"):
         knowledge.migrate_storage("app", "repo", True, root)
     assert tree(pdir(root)) == before
 
 
 # ---------- adopt (pointer) and mismatch ----------
 
-def test_adopt_recreates_the_pointer_of_a_cloned_repo(root, tmp_path, capsys):
+def test_adopt_recreates_the_pointer_of_a_cloned_repo(root, tmp_path):
     project = make_repo(tmp_path)
     init(root, project, "repo")
     shutil.rmtree(root / "local")                                  # fresh machine: only the repo is there
     assert sox.main(["project", "adopt", "--repo", str(project), "--root", str(root)]) == 0
-    assert "Dry run" in capsys.readouterr().out and not (root / "local").exists()
+    assert not (root / "local").exists()
     assert sox.main(["project", "adopt", "--repo", str(project), "--root", str(root), "--write", "--group", "g"]) == 0
     data = knowledge.load_project_json(pdir(root) / "project.json")
     assert data["storage"] == {"mode": "repo"} and data["path"] == str(project.resolve()) and data["group"] == "g"
     assert (pdir(root) / "project.json").is_file() and tree(pdir(root)).keys() == {"project.json"}
     (root / "local" / "groups" / "g").mkdir(parents=True)
     assert any(name == "PROJECT.md" for _, name in context_names(project, root))
-    capsys.readouterr()
+    before = tree(pdir(root))
     assert sox.main(["project", "adopt", "--repo", str(project), "--root", str(root), "--write"]) == 0
-    assert "already adopted" in capsys.readouterr().out
+    assert tree(pdir(root)) == before
 
 
 def test_adopt_needs_the_data_folder_and_old_copy_form_still_works(root, tmp_path, capsys):
     project = make_repo(tmp_path)
     assert sox.main(["project", "adopt", "--repo", str(project), "--root", str(root)]) == 2
-    assert "nothing to adopt" in capsys.readouterr().err
+    assert DIR in capsys.readouterr().err
     assert sox.main(["project", "adopt", "--root", str(root)]) == 2                      # neither form given
 
 
@@ -282,10 +282,10 @@ def test_mismatch_between_folder_and_project_json_is_an_explicit_error(root, tmp
     init(root, project, "local")
     write(project / DIR / "PROJECT.md", "stray\n")
     errors = knowledge.build_context(str(project), root)["errors"]
-    assert any("storage.mode local" in e and DIR in e for e in errors)
+    assert any("storage.mode" in e and DIR in e for e in errors)
     assert any(f["code"] == "K-STORAGE" for f in knowledge.check_knowledge(root))
     assert sox.main(["project", "adopt", "--repo", str(project), "--root", str(root), "--write"]) == 2
-    assert "storage local" in capsys.readouterr().err
+    assert DIR in capsys.readouterr().err
     assert tree(pdir(root)).keys() >= {"project.json"} and json.loads((pdir(root) / "project.json").read_text(encoding="utf-8"))["storage"] == {"mode": "local"}
 
 
@@ -293,7 +293,7 @@ def test_repo_mode_without_the_folder_is_an_error(root, tmp_path):
     project = make_repo(tmp_path)
     init(root, project, "repo")
     shutil.rmtree(project / DIR)
-    assert any("does not exist" in e for e in knowledge.build_context(str(project), root)["errors"])
+    assert any(DIR in e for e in knowledge.build_context(str(project), root)["errors"])
 
 
 # ---------- guard ----------

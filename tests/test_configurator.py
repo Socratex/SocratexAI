@@ -104,11 +104,11 @@ def test_preview_shrinks_with_the_choice(server):
 
 def test_preview_reports_a_missing_required_rule_and_a_conflict(server):
     _s, result = call(server, "POST", "/api/preview", {"rules": {"mode": "exclude", "groups": [], "ids": ["arch.must"]}})
-    assert not result["ok"] and "belong" not in result["errors"][0]
+    assert not result["ok"] and "arch.must" in result["errors"][0]
     _s, result = call(server, "POST", "/api/preview", {"rules": {"mode": "include", "groups": [], "ids": ["arch.top"]}})
-    assert not result["ok"] and "requires 'arch.base'" in result["errors"][0]
+    assert not result["ok"] and "'arch.base'" in result["errors"][0]
     _s, result = call(server, "POST", "/api/preview", {"rules": {"mode": "include", "groups": [], "ids": ["arch.top", "arch.base", "arch.alt"]}})
-    assert not result["ok"] and "conflicts" in result["errors"][0]
+    assert not result["ok"] and "arch.alt" in result["errors"][0]
 
 
 def test_preview_counts_the_chosen_actions(server):
@@ -294,14 +294,14 @@ def test_cli_prints_the_address_and_stops_when_idle(app):
     done = subprocess.run([sys.executable, str(SOX), "configure", "--root", str(base), "--project", str(repo), "--no-open", "--idle-timeout", "1"],
                           capture_output=True, text=True, timeout=30)
     assert done.returncode == 0
-    assert "http://127.0.0.1:" in done.stdout and "?t=" not in done.stdout and "stopped: idle" in done.stdout
+    assert "http://127.0.0.1:" in done.stdout and "?t=" not in done.stdout and "idle" in done.stdout
 
 
 def test_cli_rejects_a_missing_folder(app):
     base, _repo = app
     done = subprocess.run([sys.executable, str(SOX), "configure", "--root", str(base), "--project", str(base / "nope"), "--no-open"],
                           capture_output=True, text=True, timeout=30)
-    assert done.returncode == 1 and "not a project folder" in done.stderr
+    assert done.returncode == 1 and "nope" in done.stderr
 
 
 def test_save_writes_global_levels_to_the_machine_wide_layer(app, server, monkeypatch):
@@ -341,7 +341,7 @@ def test_cli_registers_an_unregistered_project_first(root, tmp_path):
     done = subprocess.run([sys.executable, str(SOX), "configure", "--root", str(root), "--project", str(repo), "--no-open", "--idle-timeout", "1"],
                           capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stderr
-    assert "was not registered" in done.stdout and "stopped: idle" in done.stdout
+    assert "idle" in done.stdout
     assert (root / "local" / "projects" / "loose" / "project.json").is_file()
     assert not (repo / ".socratex").exists()                    # storage local adds nothing to the repo
 

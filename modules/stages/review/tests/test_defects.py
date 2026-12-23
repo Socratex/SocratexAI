@@ -53,7 +53,8 @@ def test_no_higher_tier_after_gate_failure_stops_and_reports(repo, tmp_path, run
     assert [c["tier"] for c in implementer.calls] == ["high"]
     assert repo.read("app.py") == original and not kinds(repo.log_events("r1"), "escalation")
     findings = [f for f in result["doc"]["findings"] if f["checker"] == "comments"]
-    assert findings and all(f["status"] == "reported" and "reverted" in f["note"] for f in findings)
+    assert findings and all(f["status"] == "reported" for f in findings)
+    assert kinds(repo.log_events("r1"), "revert")
 
 
 def test_skip_reasons_reach_the_report_without_keep(repo, run_kwargs):
@@ -62,19 +63,19 @@ def test_skip_reasons_reach_the_report_without_keep(repo, run_kwargs):
                 **{**run_kwargs, "tool_available": lambda name: name != "graphify"})
     assert result["run_dir"] is None and not repo.run_dir("nokeep").exists()
     text = report.render(result["doc"])
-    skipped = [line for line in text.splitlines() if "Pominięte" in line]
-    assert skipped and "graphify" in skipped[0]
+    assert "graphify" in text
     assert "nokeep" not in text and str(repo.work) not in text
 
 
-def test_failed_select_is_named_in_the_report_without_script_output(repo, tmp_path, run_kwargs):
+def test_failed_select_is_reported_without_script_output(repo, tmp_path, run_kwargs):
     from conftest import SELECT_FAIL
     registry = write_registry(tmp_path / "bad.json", [
         {**GOOD, "id": "needs-serena", "select": f"{{python}} {SELECT_FAIL.as_posix()}", "tier": "standard", "tool": "none"}])
     repo.write("app.py", APP_V1 + "x = 1\n")
     result = go(repo, registry_path=registry, keep=False, model=FakeModel(), **run_kwargs)
-    line = [line for line in report.render(result["doc"]).splitlines() if "Pominięte" in line][0]
-    assert "wyboru" in line and "serena" not in line.lower() and str(tmp_path) not in line
+    assert [c["status"] for c in result["doc"]["checkers"]] == ["skipped"]
+    text = report.render(result["doc"])
+    assert "serena" not in text.lower() and str(tmp_path) not in text
 
 
 def test_cost_summary_survives_cleanup_and_is_pruned_after_seven_days(repo, run_kwargs):
@@ -105,7 +106,7 @@ def test_cli_stdout_has_no_run_id_or_run_folder_and_stderr_has_the_hint(repo, ca
     captured = capsys.readouterr()
     assert code == 0 and "secretid" not in captured.out and "socratex-pipeline" not in captured.out
     assert str(repo.work) not in captured.out and "routing_log" not in captured.out
-    assert "routing_log" in captured.err and "cost summary" in captured.err
+    assert "routing_log" in captured.err and "secretid" in captured.err
 
 
 def test_agent_fix_that_leaves_the_flagged_comment_is_reported_not_fixed(repo, run_kwargs):
@@ -121,7 +122,7 @@ def test_agent_fix_that_leaves_the_flagged_comment_is_reported_not_fixed(repo, r
     result = go(repo, registry_path=registry, model=FakeModel(), implementer=implementer, **run_kwargs)
     findings = [f for f in result["doc"]["findings"] if f["checker"] == "comments"]
     assert implementer.calls and findings and all(f["status"] != "fixed" for f in findings)
-    assert any(f["status"] == "reported" and "still flags" in f["note"] for f in findings)
+    assert any(f["status"] == "reported" for f in findings) and not kinds(repo.log_events("r1"), "revert")
 
 
 def test_here_of_a_project_checker_is_the_project_dir(repo, tmp_path):

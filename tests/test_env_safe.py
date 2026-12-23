@@ -93,8 +93,8 @@ def test_compare(tmp_path):
     assert "APP_ENV=local -> prod" in out
     assert "DB_PASSWORD=<different>" in out
     assert "SAME_SECRET=<masked>" in out
-    assert "ONLY_A=1 <only in first>" in out
-    assert "ONLY_B=1 <only in second>" in out
+    first, second = (next(line for line in out if line.startswith(key)) for key in ("ONLY_A=1 ", "ONLY_B=1 "))
+    assert first.removeprefix("ONLY_A=1 ") != second.removeprefix("ONLY_B=1 ")
     assert "DB_PORT=3306" in out
     assert not any("one" in line or "two" in line for line in out if line.startswith("DB_PASSWORD"))
 

@@ -54,13 +54,13 @@ def compiled_files(root: Path) -> list[str]:
 
 def test_unknown_compile_field_is_rejected_with_a_readable_error(tmp_path):
     path = write(tmp_path / "config.json", {"schema_version": 1, "compile": {"rules": {"mode": "all", "bogus": 1}}})
-    with pytest.raises(core.ConfigError, match=r"unknown key 'compile\.rules\.bogus'"):
+    with pytest.raises(core.ConfigError, match=r"compile\.rules\.bogus"):
         core.load_layer_file(path)
     path = write(tmp_path / "config2.json", {"schema_version": 1, "compile": {"rules": {"mode": "some"}}})
-    with pytest.raises(core.ConfigError, match="not one of"):
+    with pytest.raises(core.ConfigError, match=r"compile\.rules\.mode"):
         core.load_layer_file(path)
     path = write(tmp_path / "config3.json", {"schema_version": 1, "compile": {"actions": {"enabled": "spec"}}})
-    with pytest.raises(core.ConfigError, match="expected array"):
+    with pytest.raises(core.ConfigError, match=r"compile\.actions\.enabled"):
         core.load_layer_file(path)
 
 
@@ -172,11 +172,11 @@ def test_required_rule_in_the_project_part_cannot_be_left_out(app):
     base, repo = app
     write(base / "local" / "projects" / "app" / "PROJECT.md", PROJECT + "\n<!-- rule: arch.must required -->\n## Must\nMUST-FACT\n")
     set_config(repo, {"mode": "include", "groups": ["style"]})
-    with pytest.raises(compiler.CompileError, match="required rule 'arch.must' is omitted"):
+    with pytest.raises(compiler.CompileError, match=r"'arch\.must'"):
         compiler.compile_project(str(repo), base)
     assert compiled_files(base) == []
     set_config(repo, {"mode": "exclude", "groups": ["arch"]})
-    with pytest.raises(compiler.CompileError, match="required rule 'arch.must' is omitted"):
+    with pytest.raises(compiler.CompileError, match=r"'arch\.must'"):
         compiler.compile_project(str(repo), base)
     set_config(repo, {"mode": "include", "groups": ["style", "arch"]})
     compiler.compile_project(str(repo), base)
@@ -186,7 +186,7 @@ def test_required_rule_in_the_project_part_cannot_be_left_out(app):
 def test_invalid_config_file_is_a_compile_error_naming_the_file(app):
     base, repo = app
     write(repo / ".socratex" / "config.json", {"schema_version": 1, "compile": {"rules": {"mode": "include", "group": ["x"]}}})
-    with pytest.raises(compiler.CompileError, match=r"config\.json.*unknown key 'compile\.rules\.group'"):
+    with pytest.raises(compiler.CompileError, match=r"config\.json.*compile\.rules\.group"):
         compiler.compile_project(str(repo), base)
     assert compiled_files(base) == []
 
@@ -214,7 +214,7 @@ def test_cli_rules_mode_flags_choose_rules_and_dry_run_writes_nothing(app):
     assert json.loads(done.stdout)["rules"] == ["arch.events", "arch.layers", "style.short"]
     assert compiled_files(base) == []
     done = sox(base, "--project", str(repo), "--rules-mode", "exclude", "--rule", "safety.rules")
-    assert done.returncode == 1 and "machine-wide" in done.stderr and compiled_files(base) == []
+    assert done.returncode == 1 and "safety.rules" in done.stderr and compiled_files(base) == []
     done = sox(base, "--project", str(repo), "--group", "arch")
     assert done.returncode == 2 and "--rules-mode" in done.stderr
 
@@ -224,7 +224,7 @@ def test_cli_snapshot_and_compare(app, tmp_path):
     folder = tmp_path / "snap"
     assert sox(base, "--snapshot", str(folder)).returncode == 0
     done = sox(base, "--compare", str(folder))
-    assert done.returncode == 0 and "no differences" in done.stdout
+    assert done.returncode == 0 and "app: " not in done.stdout
     write(base / "local" / "projects" / "app" / "PROJECT.md", PROJECT.replace("LAYERS-FACT", ""))
     done = sox(base, "--compare", str(folder))
     assert done.returncode == 1 and "app: - " in done.stdout
@@ -236,7 +236,8 @@ def test_measure_examples_report_an_error_row_for_an_unknown_project(app):
     base, _ = app
     rows = compiler.measure_examples(base)
     assert rows and all("error" in r for r in rows)
-    assert "błąd" in "\n".join(compiler.format_examples(rows))
+    report = "\n".join(compiler.format_examples(rows))
+    assert all(r["key"] in report and r["error"] in report for r in rows)
 
 
 # ---------- the real repository ----------

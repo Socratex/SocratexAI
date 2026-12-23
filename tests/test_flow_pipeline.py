@@ -47,6 +47,23 @@ def compiled_text(root: Path, repo: Path) -> str:
     return (root / "compiled" / repo.name / "CLAUDE.md").read_text(encoding="utf-8")
 
 
+def master_body() -> str:
+    """The last line of the master rule's own text: present exactly when that rule is compiled inline."""
+    text = (REPO / "defaults" / "rules" / "FLOW-PIPELINE.md").read_text(encoding="utf-8")
+    master = next(r for r in rule_atoms.parse_text(text)["rules"] if r["id"] == "flow.master")
+    return master["text"].strip().splitlines()[-1]
+
+
+def settings_block(root: Path, repo: Path) -> str:
+    lines = compiler.flow_settings_lines(str(repo), root)
+    assert lines
+    return "\n".join(lines)
+
+
+def resolved_settings(root: Path, repo: Path) -> dict:
+    return flowcfg.settings(core.resolve(repo, root)["values"])
+
+
 def step_file(root: Path, repo: Path, rule_id: str) -> Path:
     """Where the full text of an on-demand rule is written (compiled/<project>/rules/<id>.md)."""
     return root / "compiled" / repo.name / "rules" / f"{rule_id}.md"
@@ -81,9 +98,8 @@ def test_master_on_demand_is_one_short_note_without_the_steps(flow_root):
     repo = make_project(flow_root)
     project_config(flow_root, {"compile": {"load": {"ids": {"flow.translator": "off"}}}})
     text = compiled_text(flow_root, repo)
-    assert "Flow (on demand)" in text and "ask the owner whether to run Flow" in text
-    assert "Steps switched off here: translator." in text
-    assert "Flow settings" not in text and "flow.documentation-inject" not in text and "PRE-INTENTION" not in text
+    assert "/sox flow" in text and "translator" in text
+    assert "sox flow paths" not in text and "flow.documentation-inject" not in text and master_body() not in text
     assert not step_file(flow_root, repo, "flow.spec-file").exists()
 
 
@@ -91,7 +107,7 @@ def test_master_off_compiles_no_flow_text(flow_root):
     repo = make_project(flow_root)
     project_config(flow_root, {"compile": {"load": {"ids": {"flow.master": "off"}}}})
     text = compiled_text(flow_root, repo)
-    assert "Flow settings" not in text and "PRE-INTENTION" not in text and "Flow (master switch)" not in text
+    assert "sox flow" not in text and "flow." not in text and master_body() not in text
 
 
 def test_master_on_lists_the_steps_in_order_and_writes_their_text(flow_root):
@@ -105,9 +121,9 @@ def test_master_on_lists_the_steps_in_order_and_writes_their_text(flow_root):
     order = [index.index(i) for i in plain]
     assert order == sorted(order)                                               # in pipeline order
     assert "flow.design-{borrowed,roi,refactor,research,performance,careful}" in index and "flow.review-{security,performance,architecture,style}" in index
-    assert "Flow (master switch)" in text and "Flow settings (project):" in text and "small tasks: skip" in text
+    assert master_body() in text and settings_block(flow_root, repo) in text
+    assert resolved_settings(flow_root, repo)["small_tasks"] == "skip"
     assert "docs/tasks/_intentions/{date}_{name}/INTENTION.md" in text
-    assert "PRE-INTENTION survey" in step_file(flow_root, repo, "flow.pre-intention-survey").read_text(encoding="utf-8")
     assert len(text) <= compiler.LIMIT                                           # the whole pipeline still fits the hook limit
 
 
@@ -124,7 +140,7 @@ def test_master_off_switches_every_step_off_even_when_steps_are_on(flow_root):
     repo = make_project(flow_root)
     project_config(flow_root, {"compile": {"load": {"ids": {"flow.translator": "always"}}}})
     text = compiled_text(flow_root, repo)
-    assert "flow.translator" not in text and "Translator" not in text
+    assert "translator" not in text.lower()
 
 
 def test_all_steps_off_still_compiles(flow_root):
@@ -132,15 +148,18 @@ def test_all_steps_off_still_compiles(flow_root):
     off = {i: "off" for i in flow_ids() if i != "flow.master"}
     project_config(flow_root, {"compile": {"load": {"ids": {"flow.master": "always", **off}}}})
     text = compiled_text(flow_root, repo)
-    assert "Flow (master switch)" in text and "Flow settings (project):" in text and "flow.documentation-inject" not in text
+    assert master_body() in text and settings_block(flow_root, repo) in text and "flow.documentation-inject" not in text
 
 
 def test_project_setting_overrides_the_group_setting(flow_root):
     repo = make_project(flow_root)
     write(flow_root / "local" / "groups" / "g1" / "config.json", {"schema_version": 1, **MASTER_ON, "flow": {"small_tasks": "ask"}})
-    assert "small tasks: ask" in compiled_text(flow_root, repo)
-    project_config(flow_root, {"flow": {"small_tasks": "lite"}})
-    assert "small tasks: lite" in compiled_text(flow_root, repo)
+    for expected, project_layer in (("ask", None), ("lite", {"flow": {"small_tasks": "lite"}})):
+        if project_layer:
+            project_config(flow_root, project_layer)
+        text = compiled_text(flow_root, repo)
+        assert resolved_settings(flow_root, repo)["small_tasks"] == expected
+        assert settings_block(flow_root, repo) in text
 
 
 # ---------- settings ----------
@@ -160,16 +179,19 @@ def test_config_schema_rejects_a_wrong_flow_value(tmp_path):
     assert core.load_layer_file(ok)["flow"]["small_tasks"] == "lite"
 
 
-def test_doc_channels_auto_and_configured_lines(flow_root):
+def test_doc_channels_auto_and_configured(flow_root):
     repo = make_project(flow_root)
     project_config(flow_root, {**MASTER_ON, "flow": {"doc_channels": "auto"}})
-    assert "documentation channels: auto" in compiled_text(flow_root, repo)
+    auto = compiled_text(flow_root, repo)
+    assert resolved_settings(flow_root, repo)["doc_channels"] == "auto" and settings_block(flow_root, repo) in auto
     project_config(flow_root, MASTER_ON)
-    assert "configured, none listed" in compiled_text(flow_root, repo)
+    none_listed = compiled_text(flow_root, repo)
+    assert resolved_settings(flow_root, repo)["doc_channels"] == "configured" and settings_block(flow_root, repo) in none_listed
+    assert none_listed != auto
     write(flow_root / "local" / "projects" / "app" / flowcfg.CHANNELS_NAME, {
         "schema": flowcfg.CHANNELS_SCHEMA, "channels": [{"name": "jira", "kind": "skill", "ref": "jira-read", "mode": "read"}]})
     text = compiled_text(flow_root, repo)
-    assert "jira: skill `jira-read`, read" in text
+    assert "`jira-read`" in text and settings_block(flow_root, repo) in text
 
 
 # ---------- file paths ----------
@@ -262,7 +284,7 @@ def test_save_writes_flow_settings_and_files(flow_root):
     assert config["flow"] == {"small_tasks": "ask", "doc_channels": "configured"}
     assert json.loads((folder / flowcfg.FILES_NAME).read_text(encoding="utf-8"))["files"]["spec"]["where"] == "none"
     text = (flow_root / "compiled" / "app" / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "small tasks: ask" in text and "docs: folder `docs/`, both" in text and "spec: not written" in text
+    assert "`docs/`" in text and settings_block(flow_root, repo) in text
     again = sess.state()["flow"]
     assert again["settings"]["small_tasks"] == "ask" and again["files"]["spec"]["where"] == "none" and again["channels"][0]["name"] == "docs"
 
@@ -358,6 +380,6 @@ def test_a_group_or_layer_level_never_turns_flow_on(flow_root, load):
     repo = make_project(flow_root)
     project_config(flow_root, {"compile": {"load": load}})
     text = compiled_text(flow_root, repo)
-    assert "Flow settings" not in text and "Flow (master switch)" not in text
+    assert "sox flow paths" not in text and master_body() not in text
     assert not step_file(flow_root, repo, "flow.spec-file").exists()
     assert not flowcfg.master_on({"compile": {"load": load}}, flow_root)

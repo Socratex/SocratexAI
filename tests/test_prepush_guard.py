@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -55,7 +56,7 @@ def test_a_name_in_an_added_line_blocks_without_printing_it(repo):
     base = run(work, "rev-parse", "HEAD").stdout.strip()
     tip = commit(work, "b.txt", "see ACME-Corp ticket\n")
     done = guard(work, env, "--hook", "origin", stdin=f"refs/heads/main {tip} refs/heads/main {base}\n")
-    assert done.returncode == 1 and "b.txt: pattern 1" in done.stderr
+    assert done.returncode == 1 and re.search(r"b\.txt\D*\b1\b", done.stderr)
     assert "acme" not in done.stderr.lower().replace("acme-corp", "") and "ACME-Corp" not in done.stderr
 
 
@@ -64,7 +65,7 @@ def test_a_name_in_a_commit_message_blocks(repo):
     base = run(work, "rev-parse", "HEAD").stdout.strip()
     tip = commit(work, "b.txt", "fine\n", message="fix PRJ-12 thing")
     done = guard(work, env, "--hook", "origin", stdin=f"refs/heads/main {tip} refs/heads/main {base}\n")
-    assert done.returncode == 1 and "commit message: pattern 2" in done.stderr
+    assert done.returncode == 1 and re.search(r"\b2\b", done.stderr) and "PRJ-12" not in done.stderr
 
 
 def test_a_new_branch_scans_what_the_remote_lacks(repo):

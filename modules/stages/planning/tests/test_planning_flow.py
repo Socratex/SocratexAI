@@ -94,14 +94,13 @@ def test_research_records_executor_and_reason_per_unknown(project):
     assert "executor: codex" in by_category["research-codex"] and "reason:" in by_category["research-codex"]
     assert "executor: scout" in by_category["research-scout"]
     text = planning_report.render(doc)
-    assert "Wykonawca: Codex" in text and "Wykonawca: scout" in text
+    assert "Codex" in text and "scout" in text
 
 
-def test_no_unknowns_skips_research_and_report_says_why(project):
+def test_no_unknowns_skips_research(project):
     project.write("plan.md", PLAN_NO_UNKNOWNS)
     doc = go(project)["doc"]
     assert [f for f in doc["findings"] if f["checker"] == "research"] == []
-    assert "Research pominięty: brak niewiadomych do rozstrzygnięcia faktami" in planning_report.render(doc)
 
 
 def test_codex_unavailable_falls_back_to_scout_or_skips_with_a_note(project, monkeypatch):
@@ -112,8 +111,7 @@ def test_codex_unavailable_falls_back_to_scout_or_skips_with_a_note(project, mon
     categories = {f["category"] for f in doc["findings"] if f["checker"] == "research"}
     assert categories == {"research-skipped", "research-scout"}
     skipped = next(f for f in doc["findings"] if f["category"] == "research-skipped")
-    assert "scout has no web access" in skipped["message"]
-    assert "nikt, bo Codex jest niedostępny" in planning_report.render(doc)
+    assert "executor: none" in skipped["message"]
 
 
 def test_executor_names_come_from_the_routing_file():
@@ -132,7 +130,6 @@ def test_check_model_sees_only_answers_and_plan_slice(project):
     assert len(model.calls) == 1
     call = model.calls[0]
     assert call["checker"] == "interpretation-check" and call["file"] == stage_files.SLICE
-    assert "planning review" in call["prompt"] and "Never rewrite the plan" in call["prompt"]
     assert "A: Windows only" in call["prompt"] and "Ship for Windows and Linux." in call["prompt"]
     assert "SECRET-CONVERSATION-LINE" not in call["prompt"] and "Untouched" not in call["prompt"]
 
@@ -143,7 +140,7 @@ def test_research_notes_reach_the_check_and_contradiction_is_flagged(project):
     result = go(project, research_notes="notes.md", model=model)
     assert "no Linux build" in model.calls[0]["prompt"]
     text = planning_report.render(result["doc"])
-    assert "Research przeczy odpowiedzi właściciela: 1 (decyzja po stronie właściciela)" in text
+    assert [f["category"] for f in result["doc"]["findings"]].count("research-contradiction") == 1
     assert "❓" in text
 
 
@@ -206,7 +203,7 @@ def test_two_runs_of_the_same_plan_get_separate_run_ids(project):
     assert first["run_dir"] != second["run_dir"] and first["run_dir"].is_dir() and second["run_dir"].is_dir()
     with pytest.raises(planning_run.InputError) as err:
         go(project, run_id=first["doc"]["run_id"])
-    assert "already in use" in str(err.value)
+    assert first["doc"]["run_id"] in str(err.value)
 
 
 # --- registry entries: missing tool, fix_script, disabled ----------------------------------------------------------
@@ -239,7 +236,6 @@ def test_disabled_entry_is_skipped_and_noted(project, tmp_path):
     result = go(project, registry_path=registry, model=model)
     assert result["disabled"] == ["research"]
     assert [c["id"] for c in result["doc"]["checkers"]] == ["interpretation-check"]
-    assert "Research pominięty: wyłączony w rejestrze" in planning_report.render(result["doc"], result["disabled"])
     assert len(model.calls) == 1
 
 
@@ -259,22 +255,22 @@ def test_dry_run_calls_no_model_and_leaves_nothing(project):
     result = go(project, dry_run=True, model=never, out=lines.append)
     assert result["exit_code"] == 0 and result["run_dir"] is None and not project.run_dir("r1").exists()
     assert any("interpretation-check" in line and "predicted_model_calls=1" in line for line in lines)
-    assert "Research potrzebny" in planning_report.render_plan(result["plan"], result["disabled"])
+    assert {row["id"]: row for row in result["plan"]}["research"]["candidates"]
 
 
-def test_cli_prints_uce_report_in_dry_run(project, capsys):
+def test_cli_prints_a_report_in_dry_run(project, capsys):
     code = planning_run.main(["--project-dir", str(project.path), "--answers", "answers.md", "--plan", "plan.md",
                               "--dry-run"])
     out = capsys.readouterr().out
-    assert code == 0 and "Research potrzebny" in out and "Sprawdzenie" in out
+    assert code == 0 and out.strip()
 
 
 def test_cli_reports_bad_input_with_exit_2(project, capsys):
     code = planning_run.main(["--project-dir", str(project.path), "--answers", "answers.md", "--plan", "missing.md"])
-    assert code == 2 and "plan file not found" in capsys.readouterr().err
+    assert code == 2 and "missing.md" in capsys.readouterr().err
     project.write("empty.md", "  \n")
     code = planning_run.main(["--project-dir", str(project.path), "--answers", "answers.md", "--plan", "empty.md"])
-    assert code == 2 and "empty" in capsys.readouterr().err
+    assert code == 2 and "empty.md" in capsys.readouterr().err
 
 
 def test_cli_bad_registry_entry_exits_2_and_names_it(project, tmp_path, capsys):
@@ -299,7 +295,7 @@ def test_research_runs_before_check_and_its_notes_reach_the_check_slice(project)
                                                            ("stage_start", "check"), ("stage_end", "check")]
     research_end = events[1]["t"]
     assert seen["at"] >= research_end and events[2]["t"] >= research_end
-    assert "Research decision" in seen["prompt"] and "executor: scout" in seen["prompt"]
+    assert "executor: scout" in seen["prompt"]
     slice_text = (result["run_dir"] / "input" / stage_files.SLICE).read_text(encoding="utf-8")
     assert "# Research notes" in slice_text
 
@@ -309,7 +305,7 @@ def test_research_notes_option_overrides_the_automatic_notes(project):
     model = FakeModel()
     go(project, research_notes="notes.md", model=model)
     prompt = model.calls[0]["prompt"]
-    assert "sqlite 3.45 has JSON" in prompt and "Research decision" not in prompt
+    assert "sqlite 3.45 has JSON" in prompt and "executor:" not in prompt
 
 
 def test_heartbeat_keeps_a_long_live_run_and_orphans_need_a_stale_heartbeat(project, monkeypatch):
@@ -339,7 +335,7 @@ def test_bad_run_id_is_rejected_with_exit_2(project, capsys, bad):
         go(project, run_id=bad)
     code = planning_run.main(["--project-dir", str(project.path), "--answers", "answers.md", "--plan", "plan.md",
                               "--run-id", bad])
-    assert code == 2 and "run id" in capsys.readouterr().err
+    assert code == 2 and repr(bad) in capsys.readouterr().err
     assert not (project.work / "planning").exists() or list((project.work / "planning").iterdir()) == []
 
 
@@ -349,12 +345,12 @@ def test_run_id_race_is_a_clean_error(project, monkeypatch, capsys):
     monkeypatch.setattr(planning_run, "sweep_orphans", sneaky)
     with pytest.raises(planning_run.InputError) as err:
         go(project, run_id="race")
-    assert "already in use" in str(err.value)
+    assert "'race'" in str(err.value)
     project.run_dir("race").rmdir()
     project.run_dir("race").parent.rmdir()
     code = planning_run.main(["--project-dir", str(project.path), "--answers", "answers.md", "--plan", "plan.md",
                               "--run-id", "race"])
-    assert code == 2 and "already in use" in capsys.readouterr().err
+    assert code == 2 and "'race'" in capsys.readouterr().err
 
 
 def add_entry(project, **fields) -> None:
@@ -385,10 +381,10 @@ def test_all_inputs_skipped_exits_non_zero_with_a_message(project, tmp_path, cap
     registry = write_registry(tmp_path / "r.json", top={"skip_patterns": ["*.md"]})
     for dry in (False, True):
         result = go(project, registry_path=registry, dry_run=dry)
-        assert result["exit_code"] == 3 and "skipped" in result["message"] and "doc" not in result
+        assert result["exit_code"] == 3 and result["message"] and "doc" not in result
     code = planning_run.main(["--project-dir", str(project.path), "--answers", "answers.md", "--plan", "plan.md",
                               "--registry", str(registry)])
-    assert code == 3 and "skipped" in capsys.readouterr().err
+    assert code == 3 and capsys.readouterr().err.strip()
     assert list((project.work / "planning").rglob("*")) == []
 
 

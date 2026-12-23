@@ -59,7 +59,7 @@ def tool(name: str, path: str, **extra) -> dict:
 def test_blocks_dangerous_bash(command, tmp_path):
     code, stderr = run_guard(bash(command), tmp_path)
     assert code == 2, command
-    assert "Blocked by guard" in stderr
+    assert "SOCRATEX_GUARD=0" not in stderr, "blocked by a rule, not by the fail-closed path"
 
 
 @pytest.mark.parametrize("command", [

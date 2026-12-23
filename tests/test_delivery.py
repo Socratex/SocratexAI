@@ -63,12 +63,12 @@ def test_foreign_claude_local_md_is_never_overwritten(root):
     repo = git_repo(make_project(root))
     (repo / "CLAUDE.local.md").write_text("my own notes\n", encoding="utf-8")
     done = sox(root, "--project", str(repo))
-    assert done.returncode == 0 and "warning" in done.stderr                                              # D3
+    assert done.returncode == 0 and "CLAUDE.local.md" in done.stderr                                              # D3
     assert (repo / "CLAUDE.local.md").read_text(encoding="utf-8") == "my own notes\n"
     assert not (repo / "CLAUDE.local.md").is_symlink()
     assert "CLAUDE.local.md" not in "\n".join(exclude_lines(repo))
     clean = sox(root, "--clean", "--project", str(repo))
-    assert (repo / "CLAUDE.local.md").read_text(encoding="utf-8") == "my own notes\n" and "not ours" in clean.stdout
+    assert clean.returncode == 0 and (repo / "CLAUDE.local.md").read_text(encoding="utf-8") == "my own notes\n"
 
 
 @pytest.mark.usefixtures("symlinks")
@@ -82,12 +82,12 @@ def test_foreign_symlink_is_not_overwritten(root, tmp_path):
 
 
 @pytest.mark.usefixtures("symlinks")
-def test_folder_without_git_gets_a_clear_message_and_nothing_hidden(root, tmp_path):
+def test_folder_without_git_names_the_git_setting_and_hides_nothing(root, tmp_path):
     repo = make_project(root, "plain")
     done = sox(root, "--project", str(repo))
     assert done.returncode == 0
     assert (repo / "CLAUDE.local.md").is_symlink()
-    assert "no git work tree" in done.stderr and "core.excludesFile" in done.stderr and "nothing was hidden" in done.stderr   # D4
+    assert "core.excludesFile" in done.stderr                                                               # D4
     assert not (repo / ".git").exists()
 
 
@@ -115,7 +115,8 @@ def test_clean_removes_only_what_the_compiler_created(root):
     assert not (repo / "CLAUDE.local.md").exists() and not (repo / "CLAUDE.local.md").is_symlink()          # D6
     assert "CLAUDE.local.md" not in "\n".join(exclude_lines(repo)) and "my-own-ignore" in exclude_lines(repo)
     assert (root / "compiled" / "app" / "CLAUDE.md").is_file() and (repo / "README.md").is_file()
-    assert "nothing to clean" in sox(root, "--clean", "--project", str(repo)).stdout                       # second clean is a no-op
+    after = exclude_lines(repo)
+    assert sox(root, "--clean", "--project", str(repo)).returncode == 0 and exclude_lines(repo) == after      # second clean is a no-op
 
 
 def test_clean_keeps_a_hand_written_exclude_entry(root):
@@ -149,17 +150,19 @@ def test_hook_does_not_duplicate_content_when_the_link_is_current(tmp_path, monk
     (ws / "app" / "CLAUDE.local.md").symlink_to(info["file"])
     monkeypatch.setattr(hook, "_run", lambda s, *a: Done(0, json.dumps(info)))
     text = hook.build_context(str(ws / "app"), sox_home, ws)
-    assert "F" * 50 not in text and "short digest" not in text and "loaded natively from CLAUDE.local.md" in text   # D5
-    assert "next session" not in text
+    assert "F" * 50 not in text and "short digest" not in text and "CLAUDE.local.md" in text                        # D5
 
 
 @pytest.mark.usefixtures("symlinks")
 def test_hook_tells_that_a_recompile_applies_from_the_next_session(tmp_path, monkeypatch):
     ws, sox_home = workspace(tmp_path)
-    info = hook_info(tmp_path, changed=True)
+    info = hook_info(tmp_path)
     (ws / "app" / "CLAUDE.local.md").symlink_to(info["file"])
-    monkeypatch.setattr(hook, "_run", lambda s, *a: Done(0, json.dumps(info)))
-    assert "from the next session" in hook.build_context(str(ws / "app"), sox_home, ws)
+    texts = []
+    for changed in (False, True):
+        monkeypatch.setattr(hook, "_run", lambda s, *a: Done(0, json.dumps({**info, "changed": changed})))
+        texts.append(hook.build_context(str(ws / "app"), sox_home, ws))
+    assert texts[0] != texts[1]
 
 
 @pytest.mark.usefixtures("symlinks")

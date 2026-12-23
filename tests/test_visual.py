@@ -174,15 +174,16 @@ def test_unknown_element_and_non_boolean_are_refused(box):
 def test_non_canonical_settings_are_refused_untouched(box):
     box.settings.write_text(json.dumps(SETTINGS).replace("{root}", "x"), encoding="utf-8")
     before = box.settings.read_bytes()
-    with pytest.raises(visual.VisualError, match="canonical"):
+    with pytest.raises(visual.VisualError, match=box.settings.name.replace(".", r"\.")):
         visual.apply({"lot_map": False}, box)
     assert box.settings.read_bytes() == before and box.calls == []
 
 
 def test_plan_id_mismatch_is_refused(box):
-    with pytest.raises(visual.VisualError, match="state changed"):
+    before = box.settings.read_bytes()
+    with pytest.raises(visual.VisualError):
         visual.apply({"lot_map": False}, box, expect_id="0000")
-    assert box.calls == []
+    assert box.settings.read_bytes() == before and box.calls == []
 
 
 def test_cli_default_is_plan_only(box, capsys, monkeypatch):

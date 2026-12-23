@@ -26,8 +26,8 @@ RULES = ("<!-- rule: safety.rules required -->\n## Safety\n- Never push.\n\n"
          "<!-- rule: routing.core required -->\n## Model routing\n- Route cheap.\n\n"
          "<!-- rule: core.misc -->\n## Other\n- Misc.\n\n"
          "<!-- rule: core.extra requires=core.misc -->\n## Extra\n- Extra.\n")
-OFF_NOTE = "Do not apply these machine-wide rules"
-ON_NOTE = "Apply these machine-wide rules again in this project"
+OFF_NOTE = "(config) switched off"
+ON_NOTE = "(config) switched on"
 
 
 @pytest.fixture()
@@ -136,7 +136,7 @@ def test_missing_preset_is_an_error_that_names_the_file(app):
 def test_preset_name_in_project_json_cannot_leave_the_folder(app):
     base, repo = app
     use_preset(base, "../overrides/config")
-    with pytest.raises(core.ConfigError, match="preset"):
+    with pytest.raises(core.ConfigError, match="overrides/config"):
         core.resolve(repo, base)
 
 
@@ -175,7 +175,7 @@ def test_project_turning_a_rule_back_on_gets_the_reverse_note(app):
     assert ON_NOTE in text and "- core.misc: Other" in text and "- core.extra: Extra" in text
     assert OFF_NOTE not in text
     digest = (base / "compiled" / "app" / "DIGEST.md").read_text(encoding="utf-8")
-    assert digest.startswith(ON_NOTE)
+    assert 0 <= digest.find("- core.misc: Other") < digest.find("Never push.")     # the note comes before the core blocks
 
 
 def test_named_preset_that_does_not_switch_the_rule_off_gets_the_reverse_note(app):
@@ -259,7 +259,7 @@ def test_delete_is_refused_for_socratexai_the_starred_and_a_used_preset(app):
         presets.delete("p1", base)
     use_preset(base, "socratex")
     presets.star("p1", base)
-    with pytest.raises(core.ConfigError, match="default"):
+    with pytest.raises(core.ConfigError, match="Work"):
         presets.delete("p1", base)
     assert path.is_file()
     presets.star("socratex", base)
@@ -308,10 +308,11 @@ def test_migrate_moves_preference_keys_into_a_starred_preset_without_changing_th
     compiler.compile_project(str(repo), base)
     before = text_of(base), global_of(base), core.resolve(repo, base)["values"]
     ident = presets.migrate(base)
-    assert presets.starred(base) == ident and presets.label(ident, base) == "Mine"
+    name = presets.label(ident, base)
+    assert presets.starred(base) == ident and name != presets.SOCRATEX_NAME
     local = json.loads((base / "local" / "overrides" / "config.json").read_text(encoding="utf-8"))
     assert local == layer(adapter="duo", visual={"lot_map": False}, compile={"global_load": {"ids": {"core.misc": "on-demand"}}})
-    assert json.loads(presets.path(ident, base).read_text(encoding="utf-8")) == layer(name="Mine", risk_rules=["a"],
+    assert json.loads(presets.path(ident, base).read_text(encoding="utf-8")) == layer(name=name, risk_rules=["a"],
                                                                                      compile=load_off("core.extra"))
     compiler.compile_global(base, force=True)
     compiler.compile_project(str(repo), base, force=True)

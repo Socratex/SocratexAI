@@ -68,15 +68,15 @@ def test_required_rule_can_be_lowered_by_its_own_id(app):
     assert levels["safety.rules"] == "off" and levels["routing.core"] == "always"
 
 
-@pytest.mark.parametrize("load, message", [
-    ({"ids": {"nope.nope": "off"}}, "not part of this part's sources"),
-    ({"groups": {"nope": "off"}}, "unknown rule group"),
-    ({"layers": {"nope": "off"}}, "unknown layer"),
-    ({"ids": {"domain.money": "sometimes"}}, "must be one of"),
+@pytest.mark.parametrize("load, named", [
+    ({"ids": {"nope.nope": "off"}}, "nope.nope"),
+    ({"groups": {"nope": "off"}}, "load.groups.*'nope'"),
+    ({"layers": {"nope": "off"}}, "load.layers.*'nope'"),
+    ({"ids": {"domain.money": "sometimes"}}, "domain.money.*'sometimes'"),
 ])
-def test_unknown_names_and_levels_are_errors(app, load, message):
+def test_unknown_names_and_levels_are_errors(app, load, named):
     base, repo = app
-    with pytest.raises(compiler.CompileError, match=message):
+    with pytest.raises(compiler.CompileError, match=named):
         compiler.compile_project(str(repo), base, load=load)
 
 
@@ -111,7 +111,7 @@ def test_old_include_exclude_config_still_works_with_levels(app):
 def test_config_load_section_is_validated_by_the_schema(app):
     base, repo = app
     write(repo / ".socratex" / "config.json", {"schema_version": 1, "compile": {"load": {"ids": {"domain.money": "later"}}}})
-    with pytest.raises(compiler.CompileError, match="config"):
+    with pytest.raises(compiler.CompileError, match="config.json"):
         compiler.compile_project(str(repo), base)
 
 
@@ -192,13 +192,13 @@ def test_a_project_switches_a_per_project_rule_off_with_a_note(app, monkeypatch)
     assert "core.misc" not in project_text(base)
 
 
-@pytest.mark.parametrize("ident, level, message", [
-    ("core.misc", "on-demand", "can only be 'off'"),
-    ("routing.core", "off", "belongs to the machine-wide rules"),
+@pytest.mark.parametrize("ident, level, named", [
+    ("core.misc", "on-demand", "'core.misc'.*'on-demand'"),
+    ("routing.core", "off", "'routing.core'"),
 ])
-def test_only_on_or_off_and_only_for_per_project_rules(app, monkeypatch, ident, level, message):
+def test_only_on_or_off_and_only_for_per_project_rules(app, monkeypatch, ident, level, named):
     base, repo = app
     plain = compiler.builtin_levels
     monkeypatch.setattr(compiler, "builtin_levels", lambda root=None: {**plain(root), "per_project": {"core.misc"}})
-    with pytest.raises(compiler.CompileError, match=message):
+    with pytest.raises(compiler.CompileError, match=named):
         compiler.compile_project(str(repo), base, load={"ids": {ident: level}})

@@ -101,13 +101,13 @@ def test_valid_conditions(cond):
 
 
 @pytest.mark.parametrize("cond,text", [
-    ({"nope": 1}, "unknown fact 'nope'"),
-    ({"task_size": "huge"}, "'huge' is not one of"),
-    ({"unclear_requirements": "yes"}, "true or false"),
+    ({"nope": 1}, "'nope'"),
+    ({"task_size": "huge"}, "'huge'"),
+    ({"unclear_requirements": "yes"}, "unclear_requirements"),
     ({"attempts_on_tier": 2}, "gte"),
-    ({"any": []}, "non-empty"),
-    ({"touches": []}, "empty list"),
-    ("always", "must be an object"),
+    ({"any": []}, "any"),
+    ({"touches": []}, "touches"),
+    ("always", "object"),
 ])
 def test_invalid_conditions(cond, text):
     errors = core.check_condition(cond, FACTS)
@@ -150,7 +150,7 @@ def test_missing_stage_role_rule_tool_name_file_and_step(repo):
         step("e", {}, ["rule:project:docs/x.md"])))
     errors = core.check_flow(project, root)
     assert len(errors) == 4
-    for sid, word in (("a", "stage 'nope'"), ("b", "role 'ghost'"), ("c", "rule path"), ("d", "tool path")):
+    for sid, word in (("a", "'nope'"), ("b", "'ghost'"), ("c", "missing.md"), ("d", "missing.py")):
         assert any(str(path) in e and f"step {sid}:" in e and word in e for e in errors)
 
 
@@ -168,11 +168,10 @@ def test_grammar_errors_name_file_and_step(repo):
         step("a", {"bogus": 1}), step("b", {}, ["gate:slow"]), step("c", {}, ["run:thing"]),
         step("d", {}, []), step("a")))
     errors = core.check_flow(project, root)
-    text = "\n".join(errors)
     assert all(str(path) in e for e in errors)
-    for needle in ("step a: when: unknown fact 'bogus'", "step b: gate 'slow'", "step c: action 'run:thing'",
-                   "step d: then is empty", "step a: duplicate id"):
-        assert needle in text
+    for sid, value in (("a", "'bogus'"), ("b", "'slow'"), ("c", "run:thing"), ("d", "then")):
+        assert any(f"step {sid}:" in e and value in e for e in errors), sid
+    assert sum("step a:" in e for e in errors) == 2          # the unknown fact and the duplicate id
 
 
 def test_schema_errors_name_file_and_key(repo):
@@ -185,7 +184,7 @@ def test_schema_errors_name_file_and_key(repo):
 def test_missing_flow_file_is_an_error(repo):
     root, project = repo
     (root / "defaults" / "flow.json").unlink()
-    assert "flow table is missing" in core.check_flow(project, root)[0]
+    assert "flow.json" in core.check_flow(project, root)[0]
 
 
 def test_cli_flow_check_exit_codes(repo, capsys, monkeypatch):
@@ -195,7 +194,7 @@ def test_cli_flow_check_exit_codes(repo, capsys, monkeypatch):
     write(root / "defaults" / "flow.json", flow_doc(step("broken", {}, ["stage:nope"])))
     assert sox.main(["flow", "check"]) == 1
     err = capsys.readouterr().err
-    assert "flow.json" in err and "step broken" in err
+    assert "flow.json" in err and "step broken" in err and "nope" in err
 
 
 def test_cli_flow_show_and_match(repo, capsys, monkeypatch):
@@ -226,7 +225,7 @@ def test_remove_ignores_missing_and_delete_is_strict(repo):
     write(root / "local" / "overrides" / "flow.json", override(remove=["second", "ghost"]))
     assert ids(root) == ["first", "third"]
     write(root / "local" / "overrides" / "flow.json", override(delete=["ghost"]))
-    with pytest.raises(core.FlowError, match="step ghost: \\$delete"):
+    with pytest.raises(core.FlowError, match=r"step ghost:.*\$delete"):
         core.load_flow(None, root)
     write(root / "local" / "overrides" / "flow.json", override(delete=["third"]))
     assert ids(root) == ["first", "second"]
@@ -242,10 +241,10 @@ def test_append_default_end_and_before_after(repo):
 def test_append_existing_id_and_unknown_anchor_are_errors(repo):
     root, project = repo
     write(root / "local" / "overrides" / "flow.json", override(append=[step("first")]))
-    with pytest.raises(core.FlowError, match="step first: id already exists"):
+    with pytest.raises(core.FlowError, match="step first:"):
         core.load_flow(None, root)
     write(root / "local" / "overrides" / "flow.json", override(append=[{**step("n"), "after": "ghost"}]))
-    with pytest.raises(core.FlowError, match="step n: before/after names unknown step 'ghost'"):
+    with pytest.raises(core.FlowError, match="step n:.*'ghost'"):
         core.load_flow(None, root)
 
 
@@ -280,7 +279,7 @@ def test_override_with_broken_step_names_file_and_step(repo):
 def test_override_top_level_typo_is_an_error(repo):
     root, project = repo
     write(root / "local" / "overrides" / "flow.json", {"schema": "socratex-flow/v1", "step": {}})
-    with pytest.raises(core.FlowError, match="unknown key 'step'"):
+    with pytest.raises(core.FlowError, match="'step'"):
         core.load_flow(None, root)
 
 
@@ -365,15 +364,16 @@ def test_yolo_adds_only_safety_allow_on_top_of_duo(shipped):
 def test_missing_adapter_file_is_an_error(shipped):
     root, project = shipped
     (root / "defaults" / "adapters" / "solo.json").unlink()
-    with pytest.raises(core.ConfigError, match="solo.json.*no file"):
+    with pytest.raises(core.ConfigError, match="solo.json"):
         core.resolve(project, root)
 
 
 def test_bad_adapter_value_reports_the_enum_not_a_missing_file(shipped):
     root, project = shipped
     set_adapter(project, "turbo")
-    with pytest.raises(core.ConfigError, match="turbo.*not one of"):
+    with pytest.raises(core.ConfigError, match="turbo") as err:
         core.resolve(project, root)
+    assert "solo" in str(err.value) and "turbo.json" not in str(err.value)          # lists the allowed values
 
 
 def test_adapter_file_typo_and_directive_are_errors(shipped):
@@ -491,4 +491,5 @@ def test_legacy_profile_key_is_an_alias_for_adapter_with_a_warning(shipped, caps
     result = core.resolve(project, root)
     assert result["values"]["adapter"] == "solo" and "profile" not in result["values"]
     assert result["provenance"]["adapter"]["layer"] == "local"
-    assert "`profile` was renamed to `adapter`" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "profile" in err and "adapter" in err

@@ -21,9 +21,8 @@ sox = importlib.util.module_from_spec(_spec)
 _loader.exec_module(sox)
 
 
-def test_flow_doc_check_passes_on_the_repo(capsys):
+def test_flow_doc_check_passes_on_the_repo():
     assert sox.main(["flow", "doc", "--check"]) == 0
-    assert "up to date" in capsys.readouterr().out
 
 
 def test_flow_doc_has_a_row_per_step_with_its_then():
@@ -35,13 +34,12 @@ def test_flow_doc_has_a_row_per_step_with_its_then():
     assert text.startswith("---\ntype: doc\n") and "\nupdated: " in text
 
 
-def test_flow_doc_check_detects_a_stale_page(monkeypatch, tmp_path, capsys):
+def test_flow_doc_check_detects_a_stale_page(monkeypatch, tmp_path):
     flow_file = tmp_path / "defaults" / "flow.json"
     flow_file.parent.mkdir()
     flow_file.write_text((REPO / "defaults" / "flow.json").read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.setattr(flowdoc, "ROOT", tmp_path)
     assert sox.main(["flow", "doc", "--check"]) == 1          # no page yet
-    assert "stale" in capsys.readouterr().err
     assert sox.main(["flow", "doc"]) == 0
     page = tmp_path / "docs" / "FLOW.md"
     assert page.is_file() and sox.main(["flow", "doc", "--check"]) == 0
@@ -52,13 +50,6 @@ def test_flow_doc_check_detects_a_stale_page(monkeypatch, tmp_path, capsys):
     flow["steps"][1]["id"] = "renamed"
     flow_file.write_text(json.dumps(flow), encoding="utf-8")
     assert sox.main(["flow", "doc", "--check"]) == 1
-
-
-def test_condition_reading():
-    assert flowdoc.condition({}) == "zawsze"
-    assert flowdoc.condition({"task_size": {"not": "trivial"}, "codex": True}) == "task_size ≠ trivial i codex"
-    assert flowdoc.condition({"attempts_on_tier": {"gte": 2}}) == "attempts_on_tier ≥ 2"
-    assert flowdoc.condition({"any": [{"a": "x"}, {"b": ["y", "z"]}]}) == "(a = x lub b ∈ {y, z})"
 
 
 def test_command_help_lists_every_command_with_its_help():

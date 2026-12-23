@@ -139,7 +139,7 @@ def test_project_file_cannot_relax_and_is_reported(world):
     assert guard(bash("git reset --hard"), root, project)[0] == 2
     result = core.resolve(project, root)
     assert result["safety"]["relaxed"] == []
-    assert any("project file is ignored" in line for line in result["safety"]["errors"])
+    assert any(".socratex" in line and "safety.allow" in line for line in result["safety"]["errors"])
     assert "safety" not in result["values"]
 
 
@@ -148,7 +148,7 @@ def test_project_file_cannot_select_a_relaxing_adapter(world):
     project_file(project, {"adapter": "yolo"})
     result = core.resolve(project, root)
     assert result["safety"]["relaxed"] == [] and "allow" not in result["values"].get("safety", {})
-    assert any("selected by the project file" in line for line in result["safety"]["errors"])
+    assert any("yolo.json" in line and ".socratex" in line for line in result["safety"]["errors"])
     assert guard(bash("git reset --hard"), root, project)[0] == 2
 
 
@@ -181,7 +181,7 @@ PROTECTED = ["core/safety.json", "core/safety.schema.json", "local/overrides/con
 def test_agent_cannot_edit_safety_files(world, relative, name):
     root, project = world
     code, err = guard(tool(name, root / relative), root, project)
-    assert code == 2 and "defines or relaxes safety rules" in err
+    assert code == 2 and "SOCRATEX_GUARD_ALLOW_SAFETY_EDIT" in err and relative in err.replace("\\", "/")
 
 
 @pytest.mark.parametrize("relative", ["local/projects/p/PROJECT.md", "local/projects/p/DEVIATIONS.md", "local/projects/p/rules/r.md",
@@ -217,7 +217,7 @@ def test_agent_cannot_edit_a_project_socratex_config(world):
 def test_agent_cannot_write_safety_files_from_bash(world, command):
     root, project = world
     code, err = guard(bash(command.replace("{root}", root.as_posix()).replace("{project}", project.as_posix())), root, project)
-    assert code == 2 and "safety" in err
+    assert code == 2 and "SOCRATEX_GUARD_ALLOW_SAFETY_EDIT" in err
 
 
 @pytest.mark.parametrize("command", [
@@ -255,22 +255,20 @@ def run_show(world, monkeypatch, capsys, *extra):
 
 
 def test_config_show_starts_with_the_relaxed_rules_block(world, monkeypatch, capsys):
-    out = run_show(world, monkeypatch, capsys)
-    assert out.splitlines()[:2] == ["Relaxed safety rules:", "  none"]
+    assert json.loads(run_show(world, monkeypatch, capsys, "--json"))["safety"]["relaxed"] == []
     root, _ = world
     owner(root, {"adapter": "yolo"})
     lines = run_show(world, monkeypatch, capsys).splitlines()
-    assert lines[0] == "Relaxed safety rules:"
-    assert lines[1].startswith("  destructive-git  <- adapter: ") and lines[1].endswith("yolo.json")
+    assert lines[1].split()[0] == "destructive-git" and "adapter" in lines[1] and lines[1].endswith("yolo.json")
     assert {l.split()[0] for l in lines[1:4]} == {"destructive-git", "secret-files", "ledger-dumps"}
 
 
 def test_config_show_reports_a_project_file_relaxation_as_an_error(world, monkeypatch, capsys):
     _, project = world
     project_file(project, {"safety": {"allow": ["git-add-all"]}})
-    lines = run_show(world, monkeypatch, capsys).splitlines()
-    assert lines[1] == "  none"
-    assert lines[2].startswith("  error: ") and "project file is ignored" in lines[2]
+    assert json.loads(run_show(world, monkeypatch, capsys, "--json"))["safety"]["relaxed"] == []
+    head = run_show(world, monkeypatch, capsys).splitlines()[:3]                  # the error is shown in the first block
+    assert any(".socratex" in line and "safety.allow" in line for line in head)
 
 
 def read_log(root):
@@ -304,4 +302,4 @@ def test_ignored_project_relaxation_is_logged_once(world):
     core.write_effective(project, root)
     core.write_effective(project, root)
     log = read_log(root)
-    assert len(log) == 1 and log[0]["event"] == "rejected" and "project file is ignored" in log[0]["detail"]
+    assert len(log) == 1 and log[0]["event"] == "rejected" and ".socratex" in log[0]["detail"]

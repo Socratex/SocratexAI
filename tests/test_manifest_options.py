@@ -93,7 +93,7 @@ def test_a_bad_option_entry_is_refused_by_the_loader(app):
 def test_an_option_without_a_record_is_reported_and_one_with_a_record_starts_at_the_base_value(app):
     base, _repo = app
     write(base / "modules" / "extensions" / "alpha.json", ext_file("alpha", default_enabled=True))
-    assert any("'extension.alpha' exists but has no record" in line for line in check.problems(base))
+    assert any("'extension.alpha'" in line for line in check.problems(base))
     write(base / "modules" / "extensions" / "alpha.json", ext_file("alpha", title="Alpha", description="D.", section="other.unsorted"))
     assert manifest.light(base)["extension.alpha"]["default"] is False                # off until the settings say otherwise
     assert not any("extension.alpha" in line for line in check.problems(base))

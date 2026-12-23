@@ -28,7 +28,7 @@ from test_actions import META, manifest_of, skill  # noqa: E402
 from test_compiler import make_project, root, write  # noqa: E402,F401
 from test_configurator import call  # noqa: E402
 from test_extensions import manifest as extension  # noqa: E402
-from test_presets import RULES, layer, load_off, named_preset, project_config, use_preset  # noqa: E402
+from test_presets import OFF_NOTE, ON_NOTE, RULES, layer, load_off, named_preset, project_config, use_preset  # noqa: E402
 
 
 @pytest.fixture()
@@ -162,7 +162,7 @@ def test_assign_writes_only_the_preset_field_and_compiles(app, session):
     digest = session.preset_view({"preset": "work"})["hashes"]["project_json"]
     result = session.preset_assign({"preset": "work", "hash": digest})
     assert read(path) == {**before, "preset": "work"} and result["assigned"] == "work"
-    assert "Do not apply these machine-wide rules" in (base / "compiled" / "app" / "CLAUDE.md").read_text(encoding="utf-8")
+    assert OFF_NOTE in (base / "compiled" / "app" / "CLAUDE.md").read_text(encoding="utf-8")
     with pytest.raises(configurator.ApiError) as caught:                      # the old hash is stale now
         session.preset_assign({"preset": "socratex", "hash": digest})
     assert caught.value.status == 409
@@ -186,7 +186,7 @@ def test_preset_save_writes_only_the_preset_and_recompiles_its_users(app, sessio
     assert saved["compile"] == {"load": {"ids": {"core.misc": "off"}}, "actions": {"switches": {"see-edge": True}}}
     assert saved["extensions"] == {"$append": ["alpha"]} and saved["hooks"] == {"uce_check": False}
     assert saved["flow"]["files"]["spec"]["where"] == "none"
-    assert "Do not apply" in (base / "compiled" / "other" / "CLAUDE.md").read_text(encoding="utf-8")
+    assert OFF_NOTE in (base / "compiled" / "other" / "CLAUDE.md").read_text(encoding="utf-8")
     assert not (base / "compiled" / "app").exists() and not config_of(base).exists()
     assert not (base / "local" / "overrides" / "config.json").exists()
     assert items(result["block"])["rule:core.misc"]["preset"]["own"] is True
@@ -219,8 +219,8 @@ def test_default_off_change_recompiles_every_project(app, session):
     use_preset(base, "work", "other")
     result = save_preset(session, "star", {"rule:core.misc": "off"})
     assert sorted(r["project"] for r in result["results"]) == ["app", "other"]
-    assert "Apply these machine-wide rules again" in (base / "compiled" / "other" / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "Do not apply" in (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
+    assert ON_NOTE in (base / "compiled" / "other" / "CLAUDE.md").read_text(encoding="utf-8")
+    assert OFF_NOTE in (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
 
 
 def test_a_failing_project_is_reported_and_keeps_its_old_text(app, session):
@@ -384,7 +384,7 @@ def test_opening_the_page_migrates_the_old_default_preset(app):
     write(base / "local" / "overrides" / "config.json", layer(adapter="duo", risk_rules=["a"]))
     block = configurator.Session(repo, base).preset_view({"preset": "socratex"})
     mine = block["starred"]
-    assert [p["name"] for p in block["presets"]] == ["SocratexAI", "Mine"] and block["assigned"] == mine
+    assert [p["id"] for p in block["presets"]] == ["socratex", mine] and block["assigned"] == mine
     assert read(base / "local" / "overrides" / "config.json") == layer(adapter="duo")
 
 
@@ -398,7 +398,7 @@ def test_star_recompiles_what_it_affects(app, session):
     assert sorted(r["project"] for r in result["results"]) == ["app", "other"]        # `other` notes what the star switches off
     assert all(r["ok"] for r in result["results"]) and result["block"]["starred"] == "work"
     assert result["block"]["followers"] == ["app"]
-    assert "Do not apply" in (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
+    assert OFF_NOTE in (base / "compiled" / "_GLOBAL" / "CLAUDE.md").read_text(encoding="utf-8")
     with pytest.raises(configurator.ApiError) as caught:
         session.preset_star({"preset": "socratex", "hash": block["hashes"]["star"]})
     assert caught.value.status == 409

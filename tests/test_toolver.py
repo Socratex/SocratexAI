@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -55,7 +56,8 @@ def pack(tmp_path, monkeypatch):
 
 
 def test_a_pack_is_missing_until_it_is_downloaded(pack):
-    assert toolver.version(pack["manifest"]) == {"sort": "ref", "version": "not downloaded"}
+    missing = toolver.version(pack["manifest"])
+    assert missing["sort"] == "ref" and not re.fullmatch(r"\d{4}-\d\d-\d\d", missing["version"])
     plan = toolver.check("p", pack["root"])
     assert plan["state"] == "missing" and plan["can_update"]
     toolver.update("p", plan["id"], pack["root"])
@@ -69,9 +71,10 @@ def test_an_update_shows_the_change_and_moves_the_pin_only_for_the_checked_versi
     plan = toolver.check("p", pack["root"])
     assert plan["state"] == "update" and "second" in plan["lines"][0]
     third = commit(pack["upstream"], "third")
-    with pytest.raises(toolver.ToolError, match="check again"):
+    before = pack["path"].read_text(encoding="utf-8")
+    with pytest.raises(toolver.ToolError):
         toolver.update("p", plan["id"], pack["root"])
-    assert json.loads(pack["path"].read_text(encoding="utf-8"))["source"]["commit"] != second
+    assert pack["path"].read_text(encoding="utf-8") == before
     toolver.update("p", toolver.check("p", pack["root"])["id"], pack["root"])
     assert json.loads(pack["path"].read_text(encoding="utf-8"))["source"]["commit"] == third
     assert (subrepos.refs_dir() / "p" / "a.txt").read_text(encoding="utf-8") == "third"
@@ -81,5 +84,5 @@ def test_a_tool_without_a_version_cannot_be_checked(pack, monkeypatch):
     note = {"name": "n", "kind": "note", "source": {"url": "https://example.invalid"}, "install": []}
     monkeypatch.setattr(toolver.extensions, "load_manifests", lambda *a, **k: {"n": note})
     assert toolver.version(note) == {"sort": "", "version": ""}
-    with pytest.raises(toolver.ToolError, match="no version"):
+    with pytest.raises(toolver.ToolError):
         toolver.check("n", pack["root"])

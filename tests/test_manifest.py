@@ -60,25 +60,25 @@ def test_the_shipped_catalog_is_consistent_and_its_settings_are_canonical():
 
 def test_the_loader_rejects_a_missing_source_file(root):
     put(root, {"core.x": {"kind": "rule", "source": "defaults/NOPE.md"}})
-    with pytest.raises(manifest.ManifestError, match="source 'defaults/NOPE.md' does not exist"):
+    with pytest.raises(manifest.ManifestError, match="defaults/NOPE.md"):
         manifest.load(root)
 
 
-@pytest.mark.parametrize("entry, message", [
-    ({"kind": "rule", "default": "sometimes"}, "default must be one of"),
-    ({"kind": "rule", "editable": "no"}, "expected boolean"),
-    ({"kind": "action", "default": "yes"}, "action default must be true or false"),
-    ({"kind": "rule", "colour": "red"}, "unknown key"),
+@pytest.mark.parametrize("entry, field", [
+    ({"kind": "rule", "default": "sometimes"}, "default"),
+    ({"kind": "rule", "editable": "no"}, "editable"),
+    ({"kind": "action", "default": "yes"}, "default"),
+    ({"kind": "rule", "colour": "red"}, "colour"),
 ])
-def test_the_validator_names_the_problem(root, entry, message):
+def test_the_validator_names_the_problem(root, entry, field):
     put(root, {"core.x": entry})
-    with pytest.raises(manifest.ManifestError, match=message):
+    with pytest.raises(manifest.ManifestError, match=rf"core\.x.*{field}"):
         manifest.load(root, check_sources=False)
 
 
 def test_invalid_json_of_the_settings_names_the_path(root):
     write(root / manifest.PATH, "{nope")
-    with pytest.raises(manifest.ManifestError, match="not valid JSON"):
+    with pytest.raises(manifest.ManifestError, match=re.escape(manifest.PATH)):
         manifest.load(root)
 
 
@@ -128,17 +128,17 @@ def test_removing_a_thing_needs_only_its_own_place_and_check_reports_the_leftove
     catalog.set_setting(base, "extension.one", default=True)
     (base / "modules" / "extensions" / "one.json").unlink()
     assert "extension.one" not in manifest.load(base, check_sources=False)["entries"]
-    assert [line for line in check.problems(base) if "extension.one" in line] == [
-        f"{manifest.PATH}: setting 'extension.one' points to an unknown id"]
+    left = [line for line in check.problems(base) if "extension.one" in line]
+    assert len(left) == 1 and left[0].startswith(f"{manifest.PATH}: ")
 
 
 @pytest.mark.parametrize("record, expected", [
-    ({"kind": "rule", "description": "D.", "section": "other.unsorted"}, "has no title"),
-    ({"kind": "rule", "title": "T", "section": "other.unsorted"}, "has no description"),
-    ({"kind": "rule", "title": "T", "description": "D."}, "has no section"),
-    ({"kind": "rule", **TEXT, "section": "no.such"}, "section 'no.such' does not exist"),
-    ({"kind": "rule", **TEXT, "verdict": {"status": "kept"}}, "verdict has no reason"),
-    ({"kind": "thing"}, "'kind' must be one of"),
+    ({"kind": "rule", "description": "D.", "section": "other.unsorted"}, "title"),
+    ({"kind": "rule", "title": "T", "section": "other.unsorted"}, "description"),
+    ({"kind": "rule", "title": "T", "description": "D."}, "section"),
+    ({"kind": "rule", **TEXT, "section": "no.such"}, "'no.such'"),
+    ({"kind": "rule", **TEXT, "verdict": {"status": "kept"}}, "verdict"),
+    ({"kind": "thing"}, "'kind'"),
 ])
 def test_check_names_the_file_and_the_field(app, record, expected):
     base, _repo = app
@@ -151,7 +151,7 @@ def test_check_reports_a_repeated_id_and_a_broken_record_leaves_the_rest_usable(
     write(base / "claude" / "sox.json", {"schema": records.SCHEMA, "entries": {"core.misc": {"kind": "rule"}}})
     write(base / "skills" / "bad" / "sox.json", "{nope")
     found = check.problems(base)
-    assert any("claude/sox.json: id 'core.misc' is already used by defaults/sox.json" == line for line in found), found
+    assert any(line.startswith("claude/sox.json: ") and "'core.misc'" in line and "defaults/sox.json" in line for line in found), found
     assert any(line.startswith("skills/bad/sox.json: ") for line in found)
     assert "safety.rules" in manifest.load(base, check_sources=False)["entries"]
 
@@ -202,7 +202,7 @@ def test_a_choice_for_a_not_editable_id_is_ignored_and_reported(app):
     plain = {i["id"]: i["level"] for i in compiler.leveled_global(base, None, {"layers": {}, "groups": {}, "ids": {}}) if "id" in i}
     leveled = {i["id"]: i["level"] for i in compiler.leveled_global(base, None, own, builtin) if "id" in i}
     assert leveled[target] == plain[target] != "off"
-    assert any(target in note and "not editable" in note for note in builtin["notes"])
+    assert any(target in note for note in builtin["notes"])
 
 
 def test_a_required_rule_stays_always_even_when_the_manifest_says_editable(app):

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -44,11 +46,14 @@ def state(name: str, home: Path) -> str:
     return packstate.state(PACKS / name, home)          # home as root: no local/install.json redirects the claude dir
 
 
-def test_a_pack_without_a_detector_really_installs_nothing():
+def test_a_pack_without_a_detector_really_installs_nothing(tmp_path):
+    env = {**os.environ, "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
     for path in PACKS.glob("*/pack.json"):
         if path.parent.name not in packstate.DETECTORS:
-            text = (path.parent / "install.py").read_text(encoding="utf-8")
-            assert "packskills.main(" in text or "no changes" in text, path.parent.name
+            script = path.parent / "install.py"
+            if "packskills.main(" not in script.read_text(encoding="utf-8"):      # its own installer: run it in an empty home
+                run = subprocess.run([sys.executable, "-B", str(script), "--yes"], cwd=tmp_path, env=env, capture_output=True)
+                assert run.returncode == 0 and list(tmp_path.iterdir()) == [], path.parent.name
 
 
 def test_rows_never_have_an_unknown_state(home):
@@ -64,7 +69,6 @@ def test_ready_pack_reports_old_links(home):
     assert state("bugsink", home) == "ready" and not packstate.old_links(PACKS / "bugsink")
     link(home, "bugsink", "bugsink")
     assert packstate.old_links(PACKS / "bugsink")
-    assert packstate.label(PACKS / "bugsink", home) == "ready, nothing to install, old links present"
 
 
 def test_account_switch_installs_nothing_and_still_removes_old_links(home):

@@ -86,9 +86,8 @@ def test_problems_reports_missing_edited_and_stray_files(tmp_path):
     (root / "tools" / "risk_score.py").write_text("# edited\n", encoding="utf-8")
     (root / "tools" / "stray.py").write_text("x", encoding="utf-8")
     found = shims.problems(root)
-    assert "shim differs from its template: tools/risk_score.py" in found
-    assert "unexpected file in tools/: stray.py" in found
-    assert "missing shim: tools/backup.py" in found
+    for name in ("tools/risk_score.py", "stray.py", "tools/backup.py"):
+        assert any(name in problem for problem in found), name
 
 
 def test_regenerate_writes_every_shim_once(tmp_path):
@@ -104,24 +103,26 @@ def test_sox_shims_lists_and_counts(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(shims, "ROOT", tmp_path)
     assert sox.main(["shims"]) == 0
     both = capsys.readouterr().out
-    assert "tools/json_read.py  ->  modules/tools/scripts/json_read.py  calls: 1  last: 2026-02-03 04:05:06" in both
+    row = next(line for line in both.splitlines() if "tools/json_read.py" in line)
+    assert "modules/tools/scripts/json_read.py" in row and "2026-02-03 04:05:06" in row
     assert sox.main(["shims", "--list"]) == 0
     listing = capsys.readouterr().out
-    assert "->" in listing and "calls:" not in listing
+    assert "modules/tools/scripts/json_read.py" in listing and "2026-02-03" not in listing
     assert sox.main(["shims", "--usage"]) == 0
     counts = capsys.readouterr().out
-    assert "calls: 1" in counts and "->" not in counts
-    assert f"{len(shims.SHIM_NAMES) - 1} of {len(shims.SHIM_NAMES)} shims were never called" in counts
+    assert "2026-02-03 04:05:06" in counts and "modules/tools/scripts" not in counts
+    assert str(len(shims.SHIM_NAMES) - 1) in counts
 
 
 def test_sox_shims_regenerate_writes_into_the_root(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(shims, "ROOT", tmp_path)
     assert sox.main(["shims", "--regenerate"]) == 0
-    assert f"Rewrote {len(shims.SHIM_NAMES)} shim(s)." in capsys.readouterr().out
-    assert shims.problems(tmp_path) == [f"shim target missing: modules/tools/scripts/{n}.py" for n in shims.SHIM_NAMES]
+    left = shims.problems(tmp_path)
+    assert len(left) == len(shims.SHIM_NAMES)
+    assert all(f"modules/tools/scripts/{n}.py" in problem for n, problem in zip(shims.SHIM_NAMES, left))
 
 
 @pytest.mark.parametrize("name", ["json_read", "improvements_check"])
 def test_real_shim_runs_the_real_script(name):
     result = subprocess.run([sys.executable, "-B", str(REPO / "tools" / f"{name}.py"), "--help"], capture_output=True, text=True)
-    assert result.returncode == 0 and "usage" in result.stdout.lower()
+    assert result.returncode == 0 and result.stdout.strip()

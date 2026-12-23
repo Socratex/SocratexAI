@@ -52,7 +52,7 @@ def test_append_keeps_both_rules(app):
 
 def test_a_machine_wide_rule_can_only_be_appended_to(app):
     base = _add(app, "<!-- rule: arch.local overrides=safety.rules mode=replace -->")
-    with pytest.raises(compiler.CompileError, match="machine-wide"):
+    with pytest.raises(compiler.CompileError, match="'safety.rules'"):
         compiler.project_sources(str(app[1]), base)
 
 
@@ -63,13 +63,13 @@ def test_appending_to_a_machine_wide_rule_is_fine(app):
 
 def test_an_unknown_target_is_an_error(app):
     base = _add(app, "<!-- rule: arch.local overrides=arch.nope mode=append -->")
-    with pytest.raises(compiler.CompileError, match="not part of this project"):
+    with pytest.raises(compiler.CompileError, match="'arch.nope'"):
         compiler.project_sources(str(app[1]), base)
 
 
 def test_an_override_placed_before_its_target_is_an_error(app):
     base = _add(app, "<!-- rule: arch.local overrides=arch.alt mode=replace -->", first=True)
-    with pytest.raises(compiler.CompileError, match="comes before"):
+    with pytest.raises(compiler.CompileError, match="'arch.local'.*'arch.alt'"):
         compiler.project_sources(str(app[1]), base)
 
 
@@ -81,7 +81,7 @@ def test_validate_rejects_a_required_target_for_replace_and_an_override_chain():
             {"id": "a.three", "source": "s", "line": 3, "group": "a", "text": "x", "required": False, "shared": False, "requires": [],
              "conflicts": [], "overrides": "a.two", "mode": "append"}]
     errors = rules.validate(base)
-    assert any("required rule 'a.one'" in e for e in errors) and any("itself an override" in e for e in errors)
+    assert any("'a.two'" in e and "'a.one'" in e for e in errors) and any("'a.three'" in e and "'a.two'" in e for e in errors)
 
 
 def _rows(base: Path, repo: Path) -> dict[str, dict]:

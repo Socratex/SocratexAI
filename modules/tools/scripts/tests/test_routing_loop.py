@@ -184,15 +184,19 @@ class RoutingStatsTests(unittest.TestCase):
 
     def test_failing_cheap_tier_is_moved_up(self):
         entries = [entry(tier="cheap", first_pass=i < 5) for i in range(10)]
-        self.assertIn("move default from cheap to standard", " ".join(stats.tier_proposals(entries)))
+        [proposal] = stats.tier_proposals(entries)
+        self.assertIn("cheap", proposal)
+        self.assertIn("standard", proposal)
 
     def test_high_tier_is_never_proposed_to_go_top(self):
         entries = [entry(tier="high", first_pass=False) for _ in range(10)]
-        self.assertFalse(any("to top" in proposal for proposal in stats.tier_proposals(entries)))
+        self.assertEqual(stats.tier_proposals(entries), [])
 
     def test_reliable_standard_tier_is_offered_cheaper(self):
         entries = [entry() for _ in range(10)]
-        self.assertIn("try cheap instead of standard", " ".join(stats.tier_proposals(entries)))
+        [proposal] = stats.tier_proposals(entries)
+        self.assertIn("cheap", proposal)
+        self.assertIn("standard", proposal)
 
     def test_high_tier_share_warning(self):
         entries = [entry(tier="high")] * 3 + [entry()] * 7
@@ -201,11 +205,13 @@ class RoutingStatsTests(unittest.TestCase):
     def test_regression_after_light_proposes_learned_rule(self):
         entries = [entry(task="aaa111", level="LIGHT", areas=["src/app/core"]),
                    entry(task="bbb222", type="debug", regression_of="aaa111")]
-        self.assertIn("add learned rule 'src/app/core/*'", " ".join(stats.risk_proposals(entries)))
+        self.assertIn("'src/app/core/*'", " ".join(stats.risk_proposals(entries)))
 
     def test_lower_effort_with_same_result_is_proposed(self):
         entries = [entry(effort="medium")] * 10 + [entry(effort="high")] * 10
-        self.assertIn("effort medium does as well as high", " ".join(stats.effort_proposals(entries)))
+        [proposal] = stats.effort_proposals(entries)
+        self.assertIn("medium", proposal)
+        self.assertIn("high", proposal)
 
     def test_broken_log_line_is_skipped(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -214,7 +220,9 @@ class RoutingStatsTests(unittest.TestCase):
             self.assertEqual(len(stats.load(target)), 1)
 
     def test_markdown_report_without_data(self):
-        self.assertIn("None yet", stats.to_markdown(stats.summarize([])))
+        summary = stats.summarize([])
+        self.assertIsNone(summary["first_pass_rate"])
+        self.assertTrue(stats.to_markdown(summary))
 
 
 if __name__ == "__main__":

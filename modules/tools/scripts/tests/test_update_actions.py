@@ -55,32 +55,34 @@ class ActionsTest(unittest.TestCase):
         self.assertEqual(set(rows), {"SocratexAI", "alpha", "gone"})
         self.assertEqual(rows["alpha"]["actions"][0]["state"], "pending")
         self.assertEqual(actions.pending_projects(self.root), ["SocratexAI", "alpha"])
-        self.assertIn("2 projects have pending", actions.brief_line(self.root))
+        self.assertRegex(actions.brief_line(self.root), r"\b2\b")
 
     def test_missing_project_is_listed_and_skipped(self):
         self.assertFalse(self.rows()["gone"]["on_device"])
         lines = actions.apply(self.root, "gone", None, True, False)
-        self.assertIn("not on this device", lines[0])
+        self.assertIn("gone", lines[0])
         self.assertFalse(actions.ledger_file(self.root).exists())
 
     def test_apply_runs_and_records(self):
-        lines = actions.apply(self.root, "alpha", None, False, False)
-        self.assertTrue(lines[0].startswith("[ok"))
+        actions.apply(self.root, "alpha", None, False, False)
         record = actions.load_ledger(self.root)["projects"]["alpha"][OK_ID]
         self.assertEqual((record["result"], record["note"]), ("ok", "done it"))
-        self.assertEqual(actions.apply(self.root, "alpha", None, False, False), ["nothing to do"])
+        ledger = actions.load_ledger(self.root)
+        self.assertEqual(len(actions.apply(self.root, "alpha", None, False, False)), 1)
+        self.assertEqual(actions.load_ledger(self.root), ledger)
         self.assertEqual(actions.pending_projects(self.root), ["SocratexAI"])
 
     def test_consent_needs_yes(self):
         self.write_actions([action(ASK_ID, "print('x')", consent=True)])
         lines = actions.apply(self.root, "alpha", None, False, False)
-        self.assertIn("needs --yes", lines[0])
+        self.assertIn("--yes", lines[0])
         self.assertFalse(actions.ledger_file(self.root).exists())
-        self.assertTrue(actions.apply(self.root, "alpha", None, True, False)[0].startswith("[ok"))
+        actions.apply(self.root, "alpha", None, True, False)
+        self.assertEqual(actions.load_ledger(self.root)["projects"]["alpha"][ASK_ID]["result"], "ok")
 
     def test_dry_run_changes_nothing(self):
         lines = actions.apply(self.root, "alpha", None, True, True)
-        self.assertTrue(lines[0].startswith("[dry-run]"))
+        self.assertIn(OK_ID, lines[0])
         self.assertFalse(actions.ledger_file(self.root).exists())
 
     def test_failed_action_is_retried_and_never_stops_others(self):
@@ -88,14 +90,14 @@ class ActionsTest(unittest.TestCase):
         code = f"import sys,pathlib; p=pathlib.Path(r'{marker}'); sys.exit(0 if p.exists() else (print('boom'), 1)[1])"
         self.write_actions([action(BAD_ID, code), action(OK_ID, "print('fine')")])
         lines = actions.apply(self.root, "alpha", None, True, False)
-        self.assertTrue(lines[0].startswith("[failed"))
-        self.assertTrue(lines[1].startswith("[ok"))
+        self.assertIn(BAD_ID, lines[0])
+        self.assertIn(OK_ID, lines[1])
         ledger = actions.load_ledger(self.root)["projects"]["alpha"]
         self.assertEqual((ledger[BAD_ID]["result"], ledger[BAD_ID]["note"]), ("failed", "boom"))
+        self.assertEqual(ledger[OK_ID]["result"], "ok")
         marker.write_text("x", encoding="utf-8")
         lines = actions.apply(self.root, "alpha", None, True, False)
         self.assertEqual(len(lines), 1)
-        self.assertTrue(lines[0].startswith("[ok"))
         self.assertEqual(actions.load_ledger(self.root)["projects"]["alpha"][BAD_ID]["result"], "ok")
 
     def test_mark_and_ledger_roundtrip(self):
@@ -107,8 +109,10 @@ class ActionsTest(unittest.TestCase):
         self.assertEqual(actions.load_ledger(self.root), data)
         self.assertFalse(path.with_suffix(".tmp").exists())
         self.assertEqual(self.rows()["alpha"]["actions"][0]["state"], "skipped")
-        self.assertTrue(actions.mark(self.root, "alpha", "nope", "ok").startswith("error"))
-        self.assertTrue(actions.mark(self.root, "nobody", OK_ID, "ok").startswith("error"))
+        before = path.read_text(encoding="utf-8")
+        self.assertIn("nope", actions.mark(self.root, "alpha", "nope", "ok"))
+        self.assertIn("nobody", actions.mark(self.root, "nobody", OK_ID, "ok"))
+        self.assertEqual(path.read_text(encoding="utf-8"), before)
 
     def test_project_by_folder_and_context_line(self):
         self.assertIn(OK_ID, actions.context_line(self.root, str(self.repo)))

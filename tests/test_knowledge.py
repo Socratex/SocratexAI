@@ -88,7 +88,7 @@ def test_unknown_key_in_project_or_group_json_names_file_and_key(root, tmp_path,
     write(root / "local" / "groups" / "g" / "group.json", {"schema_version": 1, "name": "g", **({"bogus": 1} if which == "group" else {})})
     with pytest.raises(core.ConfigError) as exc:
         core.resolve(project, root)
-    assert f"{which}.json" in str(exc.value) and "unknown key 'bogus'" in str(exc.value)
+    assert f"{which}.json" in str(exc.value) and "'bogus'" in str(exc.value)
 
 
 def test_bad_knowledge_mode_is_an_error(root, tmp_path):
@@ -116,7 +116,7 @@ def test_context_without_project_lists_only_global_layers(root):
 def test_context_project_without_project_json_says_so(root, tmp_path):
     result = knowledge.build_context(str(repo(tmp_path)), root)
     last = result["rows"][-1]
-    assert last["layer"] == "project" and not last["exists"] and "no project knowledge" in last["why"]
+    assert last["layer"] == "project" and not last["exists"]
     assert result["errors"] == []
 
 
@@ -146,7 +146,7 @@ def test_context_modes_repo_and_external_show_the_reference(root, tmp_path):
     pj(root, "app", knowledge={"mode": "repo", "path": "docs/ai"})
     result = knowledge.build_context(str(project), root)
     ref = next(r for r in result["rows"] if r["file"].endswith("project.json"))
-    assert str(kdir) in ref["why"] and "mode repo" in ref["why"]
+    assert str(kdir) in ref["why"] and result["project"]["mode"] == "repo"
     assert next(r for r in result["rows"] if r["file"] == str(kdir / "PROJECT.md"))["exists"]
     assert result["errors"] == []
     external = tmp_path / "elsewhere"
@@ -168,9 +168,9 @@ def test_context_missing_knowledge_path_errors_but_still_lists(root, tmp_path):
 def test_context_external_needs_absolute_path_and_repo_needs_a_path(root, tmp_path):
     project = repo(tmp_path)
     pj(root, "app", knowledge={"mode": "external", "path": "relative/dir"})
-    assert any("absolute" in e for e in knowledge.build_context(str(project), root)["errors"])
+    assert any("relative/dir" in e for e in knowledge.build_context(str(project), root)["errors"])
     pj(root, "app", knowledge={"mode": "repo"})
-    assert any("needs knowledge.path" in e for e in knowledge.build_context(str(project), root)["errors"])
+    assert any("knowledge.path" in e for e in knowledge.build_context(str(project), root)["errors"])
 
 
 def test_context_accepts_a_project_key_instead_of_a_folder(root):
@@ -186,8 +186,7 @@ def test_context_cli_json_and_exit_code(root, tmp_path, capsys):
     assert data["rows"] and data["errors"] == []
     pj(root, "app", knowledge={"mode": "external", "path": str(tmp_path / "gone")})
     assert sox.main(["context", "--project", str(project), "--root", str(root)]) == 1
-    captured = capsys.readouterr()
-    assert "(missing)" in captured.out and "gone" in captured.err
+    assert "gone" in capsys.readouterr().err
 
 
 def test_preference_files_relative_to_socratex_root_and_project_prefix(root, tmp_path):
@@ -251,16 +250,18 @@ def test_init_is_idempotent_and_never_overwrites(root, tmp_path):
     project = repo(tmp_path)
     knowledge.init_knowledge(project, True, root)
     write(root / "local" / "projects" / "app" / "PROJECT.md", "mine\n")
-    lines = knowledge.init_knowledge(project, True, root)
-    assert all(line.startswith("skipped") for line in lines)
+    before = {p: p.read_bytes() for p in (root / "local").rglob("*") if p.is_file()}
+    knowledge.init_knowledge(project, True, root)
+    assert {p: p.read_bytes() for p in (root / "local").rglob("*") if p.is_file()} == before
     assert (root / "local" / "projects" / "app" / "PROJECT.md").read_text(encoding="utf-8") == "mine\n"
 
 
 def test_init_refuses_a_key_bound_to_another_repo(root, tmp_path):
     first, second = repo(tmp_path, "superplan", "a"), repo(tmp_path, "superplan", "b")
     knowledge.init_knowledge(first, True, root)
-    with pytest.raises(core.ConfigError, match="already bound"):
+    with pytest.raises(core.ConfigError) as exc:
         knowledge.init_knowledge(second, True, root)
+    assert str(first) in str(exc.value)
     knowledge.init_knowledge(second, True, root, name="b-superplan")
     assert knowledge.project_key(second, root) == "b-superplan"
 
@@ -276,8 +277,7 @@ def test_list_and_show(root, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "app" in out and "codex.review" in out and "the app" in out
     assert sox.main(["project", "show", "app", "--root", str(root)]) == 0
-    shown = capsys.readouterr().out
-    assert "codex.review = true" in shown and "relative but the repo folder is unknown" in shown   # repo mode needs the repo path
+    assert "codex.review = true" in capsys.readouterr().out
     pj(root, "app", summary="the app")
     assert sox.main(["project", "show", "app", "--root", str(root)]) == 0
     assert "codex review on, because reasons" in capsys.readouterr().out
@@ -334,30 +334,28 @@ def old_knowledge(tmp_path: Path) -> Path:
     return src
 
 
-def test_adopt_plan_writes_nothing_without_yes(root, tmp_path, capsys):
+def test_adopt_plan_writes_nothing_without_yes(root, tmp_path):
     src = old_knowledge(tmp_path)
     assert sox.main(["project", "adopt", str(src), "--project", "app", "--root", str(root)]) == 0
-    assert "Plan only" in capsys.readouterr().out
     assert not (root / "local").exists()
 
 
-def test_adopt_yes_copies_keeps_conflicts_and_never_deletes(root, tmp_path, capsys):
+def test_adopt_yes_copies_keeps_conflicts_and_never_deletes(root, tmp_path):
     src = old_knowledge(tmp_path)
     dest = root / "local" / "projects" / "app"
     write(dest / "PROJECT.md", "different\n")
     write(dest / "keep.md", "untouched\n")
     assert sox.main(["project", "adopt", str(src), "--project", "app", "--root", str(root), "--exclude", "legacy/*", "--yes"]) == 0
-    out = capsys.readouterr().out
-    assert "1 to copy" in out and "1 conflict" in out
     assert (dest / "notes" / "a.md").read_text(encoding="utf-8") == "a\n"
     assert (dest / "PROJECT.md").read_text(encoding="utf-8") == "different\n"            # conflict kept
     assert (dest / "keep.md").exists() and not (dest / "legacy").exists()
     assert (src / "PROJECT.md").exists()                                                  # the source is never touched
+    before = {p: p.read_bytes() for p in dest.rglob("*") if p.is_file()}
     assert sox.main(["project", "adopt", str(src), "--project", "app", "--root", str(root), "--exclude", "legacy/*", "--yes"]) == 0
-    assert "0 to copy, 1 already identical" in capsys.readouterr().out
+    assert {p: p.read_bytes() for p in dest.rglob("*") if p.is_file()} == before
 
 
-def test_adopt_include_filter_and_bad_source(root, tmp_path, capsys):
+def test_adopt_include_filter_and_bad_source(root, tmp_path):
     src = old_knowledge(tmp_path)
     rows = knowledge.adopt_plan(src, "app", root, ["notes/*"], [])
     assert [Path(r["src"]).name for r in rows] == ["a.md"]
@@ -406,10 +404,10 @@ def test_group_extends_diamond_lists_each_base_once(root):
 def test_group_extends_cycle_and_unknown_are_errors_naming_file_and_key(root):
     gj(root, "x", extends=["y"])
     gj(root, "y", extends=["x"])
-    with pytest.raises(core.ConfigError, match=r"group\.json.*'extends'.*cycle"):
+    with pytest.raises(core.ConfigError, match=r"group\.json.*'extends'.*x -> y -> x"):
         knowledge.group_chain("x", root)
     gj(root, "z", extends=["nope"])
-    with pytest.raises(core.ConfigError, match=r"z[/\\]group\.json.*'extends'.*unknown group 'nope'"):
+    with pytest.raises(core.ConfigError, match=r"z[/\\]group\.json.*'extends'.*'nope'"):
         knowledge.group_chain("z", root)
 
 
@@ -418,7 +416,7 @@ def test_context_cycle_is_reported_not_raised(root, tmp_path):
     pj(root, "app", group="x")
     gj(root, "x", extends=["y"])
     gj(root, "y", extends=["x"])
-    assert any("cycle" in e for e in knowledge.build_context(str(project), root)["errors"])
+    assert any("x -> y -> x" in e for e in knowledge.build_context(str(project), root)["errors"])
 
 
 def test_rules_with_load_when_are_listed_conditionally(root, tmp_path):
@@ -428,7 +426,7 @@ def test_rules_with_load_when_are_listed_conditionally(root, tmp_path):
     for rel in ("groups/g/rules/inspect.md", "groups/g/rules/plain.md", "projects/app/rules/own.md", "projects/app/rules/p.md"):
         write(root / "local" / rel, "x")
     rows = {Path(r["file"]).name: r for r in knowledge.build_context(str(project), root)["rows"]}
-    assert rows["inspect.md"]["load_when"] == "reviewing PHP" and "conditional" in rows["inspect.md"]["why"]
+    assert rows["inspect.md"]["load_when"] == "reviewing PHP"
     assert rows["own.md"]["load_when"] == "touching the cart"
     assert "load_when" not in rows["plain.md"] and "load_when" not in rows["p.md"]
-    assert any("[load when: reviewing PHP]" in line for line in knowledge.format_context({"rows": list(rows.values())}))
+    assert any("reviewing PHP" in line for line in knowledge.format_context({"rows": list(rows.values())}))

@@ -73,8 +73,9 @@ def test_preset_is_validated_and_reported():
 def test_show_lines_lists_conflict_and_override():
     sel = {"architecture": {"use": "all"}, "style": {"use": "all"},
            "overrides": {"architecture.layers.x": {"value": 1, "why": "test"}}}
-    text = "\n".join(standards.show_lines(sel))
-    assert "CONFLICT" in text and "override architecture.layers.x" in text
+    lines = standards.show_lines(sel)
+    assert any("architecture.layers" in line and "style.role-folders" in line for line in lines)
+    assert any("architecture.layers.x" in line and "test" in line for line in lines)
 
 
 def test_opt_in_modules_are_left_out_of_use_all_and_switched_on_by_also():

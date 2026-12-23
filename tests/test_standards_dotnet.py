@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -45,9 +46,10 @@ def test_test_command_and_hook(tmp_path):
 def test_fix_without_solution_skips_both_steps(tmp_path):
     preset = standards.load_preset("csharp-unity")
     report = standards_dotnet.fix(preset, tmp_path, ["A.cs"])
-    assert "no solution file" in report[0] and "no solution file" in report[1]
-    assert standards_dotnet.fix(preset, tmp_path, ["A.cs"], ["socratex-style", "project-style"]) == ["socratex-style: disabled", "project-style: disabled"]
-    assert standards_dotnet.fix(preset, tmp_path, ["a.js"]) == ["no C# files to fix"]
+    disabled = standards_dotnet.fix(preset, tmp_path, ["A.cs"], ["socratex-style", "project-style"])
+    for step, unsolved, off in zip(("socratex-style", "project-style"), report, disabled, strict=True):
+        assert unsolved.startswith(step) and off.startswith(step) and unsolved != off
+    assert len(standards_dotnet.fix(preset, tmp_path, ["a.js"])) == 1
 
 
 def test_editorconfig_carries_explicit_types_and_braces():
@@ -130,10 +132,10 @@ def test_assembly_direction_flags_back_references(tmp_path):
     _asmdef(tmp_path / "Unity/Assets/Ed/Ed.asmdef", "Ed", editor=True, guid="eeee")
     _asmdef(tmp_path / "Unity/Assets/Rt/Rt.asmdef", "Rt", refs=["GUID:eeee"])
     _asmdef(tmp_path / "Unity/Assets/Pure/Pure.asmdef", "Pure", refs=["Rt"], no_engine=True)
-    messages = " | ".join(f["message"] for f in standards_dotnet.assembly_direction(preset, tmp_path))
-    assert "engine project" in messages and "UnityEngine.CoreModule" in messages
-    assert "runtime assembly Rt references editor-only assembly Ed" in messages
-    assert "engine-free assembly Pure references engine assembly Rt" in messages
+    messages = [f["message"] for f in standards_dotnet.assembly_direction(preset, tmp_path)]
+    assert len(messages) == 4
+    for pattern in (r"Lib\.csproj", r"UnityEngine\.CoreModule", r"\bRt\b.*\bEd\b", r"\bPure\b.*\bRt\b"):
+        assert any(re.search(pattern, message) for message in messages), pattern
 
 
 def test_assembly_direction_accepts_engine_to_library(tmp_path):
