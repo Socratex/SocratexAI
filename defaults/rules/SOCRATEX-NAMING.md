@@ -8,7 +8,7 @@ updated: 2026-12-14
 # 📖 SocratexNaming
 
 <!-- rule: socratex-naming.intro -->
-OPTIONAL. Part of SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`, section Names). Applies with it.
+OPTIONAL. On by its own switch (extension `socratex-naming`); SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`, section Names) uses it too.
 Goal: a reader sees from the name whether the thing DOES work (role) or only holds data.
 
 <!-- rule: socratex-naming.language-independence -->

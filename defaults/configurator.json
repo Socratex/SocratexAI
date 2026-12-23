@@ -58,7 +58,7 @@
         "id": "communication",
         "title": "Communication",
         "icon": "💬",
-        "summary": "💬 How the agent writes to you.\n❓ How it asks questions.",
+        "summary": "💬 How the agent writes to you.\n🧠 How it reasons.\n❓ How it asks questions.",
         "children": [
           {
             "id": "communication.style",
@@ -77,35 +77,27 @@
             "title": "Asking questions",
             "summary": "❓ When to ask you.\n💬 How to write questions to other people.",
             "icon": "❓"
-          }
-        ]
-      },
-      {
-        "id": "thinking",
-        "title": "Thinking",
-        "icon": "🧠",
-        "summary": "🧠 How the agent reasons.",
-        "children": [
+          },
           {
-            "id": "thinking.epistemics",
+            "id": "communication.epistemics",
             "title": "Epistemic style",
             "summary": "🔬 Facts apart from guesses.\n🚫 No made-up sources.",
             "icon": "🔬"
           },
           {
-            "id": "thinking.problem-first",
+            "id": "communication.problem-first",
             "title": "Problem first",
             "summary": "🎯 Name the problem before solving it.\n💡 Reuse what exists.",
             "icon": "🎯"
           },
           {
-            "id": "thinking.measurements",
+            "id": "communication.measurements",
             "title": "Measurements",
             "summary": "📏 How to measure and report a number.",
             "icon": "📏"
           },
           {
-            "id": "thinking.advisor",
+            "id": "communication.advisor",
             "title": "Advisor",
             "summary": "🧑‍⚖️ Guesses your decision from your written principles.",
             "icon": "🧑‍⚖️"
@@ -421,6 +413,16 @@
     "map": [
       {
         "kind": "hook",
+        "id": "uce_check",
+        "to": "communication.style"
+      },
+      {
+        "kind": "hook",
+        "id": "session_compiled",
+        "to": "workflow.core"
+      },
+      {
+        "kind": "hook",
         "id": "*",
         "to": "safety.hooks"
       },
@@ -532,7 +534,7 @@
       {
         "kind": "profile",
         "id": "advisor",
-        "to": "thinking.advisor"
+        "to": "communication.advisor"
       },
       {
         "kind": "profile",
@@ -657,8 +659,13 @@
       },
       {
         "kind": "extension",
+        "id": "socratex-naming",
+        "to": "code.naming"
+      },
+      {
+        "kind": "extension",
         "id": "advisor-tool",
-        "to": "thinking.advisor"
+        "to": "communication.advisor"
       },
       {
         "kind": "extension",
@@ -698,7 +705,7 @@
       {
         "kind": "extension",
         "category": "research",
-        "to": "thinking.epistemics"
+        "to": "communication.epistemics"
       },
       {
         "kind": "extension",
@@ -770,31 +777,31 @@
       },
       {
         "id": "core.epistemics",
-        "to": "thinking.epistemics"
+        "to": "communication.epistemics"
       },
       {
         "id": "work.no-hallucination",
-        "to": "thinking.epistemics"
+        "to": "communication.epistemics"
       },
       {
         "id": "core.doing-the-work",
-        "to": "thinking.problem-first"
+        "to": "communication.problem-first"
       },
       {
         "id": "roi.*",
-        "to": "thinking.problem-first"
+        "to": "communication.problem-first"
       },
       {
         "id": "workflow-details.doing-the-work",
-        "to": "thinking.problem-first"
+        "to": "communication.problem-first"
       },
       {
         "id": "workflow-details.expertise-synergy",
-        "to": "thinking.problem-first"
+        "to": "communication.problem-first"
       },
       {
         "id": "measurements.*",
-        "to": "thinking.measurements"
+        "to": "communication.measurements"
       },
       {
         "id": "code-style.*",
@@ -1147,7 +1154,7 @@
     "style.why": {
       "kind": "rule",
       "source": "defaults/STYLE.md",
-      "title": "🎯 Why short replies",
+      "title": "🎯 Intent",
       "description": "You skim and do not read, so every line starts with an emoji and is read at a glance.",
       "tooltip": "📜 You skim and do not read, so every line starts with an emoji and is read at a glance.",
       "per_project": true,
@@ -1177,12 +1184,12 @@
       "kind": "rule",
       "source": "defaults/STYLE.md",
       "title": "✍️ Four hard rules",
-      "description": "One thought per line. No numbers that change nothing. Plain words. Facts only.",
-      "tooltip": "📜 One thought per line. No numbers that change nothing. Plain words. Facts only.",
+      "description": "One thought per line. Talk like a person: no exact metadata. Plain words. Facts only.",
+      "tooltip": "📜 One thought per line. Talk like a person: no exact metadata. Plain words. Facts only.",
       "per_project": true,
       "covers": [
         "One thought per line",
-        "No numbers that change nothing",
+        "No ids, line or plan numbers, exact counts",
         "Plain everyday words",
         "Telegraphic facts, no filler"
       ]
@@ -4027,6 +4034,19 @@
       "covers": [
         "Role names for classes",
         "Off by default, conflicts with base style"
+      ]
+    },
+    "extension.socratex-naming": {
+      "kind": "extension",
+      "source": "modules/extensions/socratex-naming.json",
+      "mode": "toggle",
+      "title": "🏷️ Naming convention",
+      "description": "A name says whether a thing does work or only holds data. Off by default.",
+      "default": false,
+      "covers": [
+        "A name ending in er or or is a role",
+        "Everything else is data",
+        "Applies to classes, variables, methods and paths"
       ]
     },
     "extension.spec": {

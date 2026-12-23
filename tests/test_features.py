@@ -36,8 +36,8 @@ def test_actions_profiles_packs_and_extensions_have_their_own_matching():
     assert features.feature_of("spec", "", data, "action") == "tools.commands"
     assert features.feature_of("spec", "", data, "extension", "workflow") == "workflow.core"
     assert features.feature_of("teams-sync", "", data, "pack") == "tools.commands"
-    assert features.feature_of("advisor", "", data, "profile") == "thinking.advisor"
-    assert features.feature_of("advisor-tool", "", data, "extension", "harness") == "thinking.advisor"
+    assert features.feature_of("advisor", "", data, "profile") == "communication.advisor"
+    assert features.feature_of("advisor-tool", "", data, "extension", "harness") == "communication.advisor"
     assert features.feature_of("anything", "", data, "extension", "list") == "tools.use"
     assert features.feature_of("spec", "", data) != features.feature_of("spec", "", data, "action")   # a rule id never matches an action entry
 

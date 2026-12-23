@@ -28,14 +28,14 @@ Emoji is dropped only in machine text (code, JSON, logs) and where it would brea
 1. One thought per line. Two thoughts = two lines. A bullet may hold several thoughts, each on its own line inside the same bullet (line break, not a sub-bullet). End the line with two spaces so Markdown keeps the break.  
    A bullet = one point (a mental "and this"). Details of a point = soft breaks inside it. A clarification of one thought = short parentheses on that line.  
    An enumeration (two or more items) goes one item per line inside its bullet (soft breaks), never as a comma list and never as separate bullets.
-2. No numbers that say nothing. Keep a number only when it changes a decision. Never ids, hashes, line numbers, item numbers, file paths.
+2. Talk like a person, not a bot. No exact metadata: ids, hashes, line numbers, plan or item numbers, exact counts, file paths. Nobody remembers them. Say what the thing is; give a figure or a name only when the owner needs it to act or decide.
 3. Plain language. A short everyday word, not a term. Not "heuristic" but "rule of thumb".
 4. Telegraphic but simple. Concrete facts only: subject, verb, thing. No filler phrases ("it should be noted that", "in order to", "therefore"), no linking words of argument, no hedging, no expanded sentences. A clarification or side note goes in parentheses, short.
 
 ## 🔍 Self-check
 - Could a tired reader get each line in one glance? If not, split or simplify.
 - Does the line need a term the owner would have to look up? Replace it.
-- Is a number or name only there for completeness? Delete it.
+- Would you say this id, number or name to a person face to face? If not, drop it.
 - Every line has an emoji at the start (a continuation line inside a bullet has none).
 - Can the line be shorter without losing meaning? Cut it.
 
