@@ -5,7 +5,8 @@
     {
       "id": "lot_map",
       "title": "🗺️ Work map (lot-map)",
-      "covers": ["Tool calls, agents and hooks", "Sits above Flow"],
+      "extension": "lot-map",
+      "covers": ["⚖️ Useful view; third-party code that sees every tool input."],
       "kind": "plugin",
       "plugin_id": "lot-map@sox-local",
       "settings_key": "enabledPlugins[\"lot-map@sox-local\"]; pluginConfigs[\"lot-map@sox-local\"]",
@@ -18,7 +19,8 @@
     {
       "id": "flow_panel",
       "title": "📊 Flow with dots (flow-panel)",
-      "covers": ["Work moving between you and agents", "Five-hour limit"],
+      "extension": "flow-panel",
+      "covers": ["⚖️ Shows limits and work live, at no token cost."],
       "kind": "mod",
       "mod_dir": "claude/mods/flow-panel",
       "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/flow-panel)",
@@ -31,7 +33,8 @@
     {
       "id": "usage_band",
       "title": "📏 Limits bar (usage-band)",
-      "covers": ["Five-hour and seven-day limits", "Context size and cache hits"],
+      "extension": "cc-usage-band",
+      "covers": ["⚖️ Useful at a glance; third-party code, check before updating."],
       "kind": "plugin",
       "plugin_id": "usage-band@cc-usage-band",
       "settings_key": "enabledPlugins[\"usage-band@cc-usage-band\"]",
@@ -39,6 +42,19 @@
       "description": "Line above the prompt with the 5-hour and 7-day limits, context size and cache hits.",
       "depends": [],
       "install": ["claude plugin marketplace add JetsonChan/CC-Usage-Band", "claude plugin install usage-band@cc-usage-band"]
+    },
+    {
+      "id": "qa_guide",
+      "title": "🙋 Question guide (qa-guide)",
+      "extension": "qa-guide",
+      "covers": ["⚖️ Helps with choices; may spend tokens."],
+      "kind": "plugin",
+      "plugin_id": "qa-guide@claude-qamods",
+      "settings_key": "enabledPlugins[\"qa-guide@claude-qamods\"]",
+      "default": false,
+      "description": "Side pane that explains why Claude asks a question and where each answer leads.",
+      "depends": [],
+      "install": ["claude plugin marketplace add aieo-product/claude_qamods", "claude plugin install qa-guide@claude-qamods"]
     },
     {
       "id": "side_stack",

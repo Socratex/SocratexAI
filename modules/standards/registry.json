@@ -3,13 +3,11 @@
   "standards": {
     "architecture": {
       "title": "SocratexArchitecture (ADIV)",
-      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "extension": "socratex-architecture"
+      "doc": "defaults/rules/SOCRATEX-ARCHITECTURE.md"
     },
     "style": {
       "title": "SocratexCodeStyle + SocratexNaming",
-      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "extension": "socratex-code-style"
+      "doc": "defaults/rules/SOCRATEX-CODE-STYLE.md"
     }
   },
   "modules": [

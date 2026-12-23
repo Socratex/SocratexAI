@@ -4238,52 +4238,6 @@
       ]
     },
     {
-      "id": 200,
-      "tag": "?",
-      "area": "Plugins, MCP, tools",
-      "title": "socratex-architecture",
-      "status": "adopted",
-      "decided": "owner",
-      "date": "2026-12-22",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "what": "Optional, off by default: designing, placing or migrating business code in a project that chose the ADIV four-layer context architecture (defaults/rules/SOCRATEX-ARCHITECTURE.md).",
-      "why": "Every tool in the configurator carries a verdict.",
-      "reason_uce": [
-        "💡 Layered architecture rules for business code.",
-        "✅ Own standard.",
-        "⏸️ Off unless a project wants it."
-      ],
-      "expected_result": "",
-      "result": "In use.",
-      "result_evidence": "",
-      "keywords": [
-        "socratex-architecture"
-      ]
-    },
-    {
-      "id": 201,
-      "tag": "?",
-      "area": "Plugins, MCP, tools",
-      "title": "socratex-code-style",
-      "status": "adopted",
-      "decided": "owner",
-      "date": "2026-12-22",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "what": "Optional, off by default: writing or reviewing code in a project that chose explicit role-named style (defaults/rules/SOCRATEX-CODE-STYLE.md).",
-      "why": "Every tool in the configurator carries a verdict.",
-      "reason_uce": [
-        "💡 Explicit naming style rules.",
-        "✅ Own standard.",
-        "⏸️ Off unless a project wants it."
-      ],
-      "expected_result": "",
-      "result": "In use.",
-      "result_evidence": "",
-      "keywords": [
-        "socratex-code-style"
-      ]
-    },
-    {
       "id": 202,
       "tag": "?",
       "area": "Plugins, MCP, tools",
@@ -4352,6 +4306,29 @@
       "result_evidence": "",
       "keywords": [
         "mstack"
+      ]
+    },
+    {
+      "id": 205,
+      "tag": "?",
+      "area": "Plugins, MCP, tools",
+      "title": "create-advisor",
+      "status": "adopted",
+      "decided": "owner",
+      "date": "2026-12-23",
+      "source": "skills/create-advisor",
+      "what": "A new advisor is needed: a helper that predicts how one person or role would decide, from their principles (/create-advisor).",
+      "why": "Every tool in the configurator carries a verdict.",
+      "reason_uce": [
+        "💡 Builds a new advisor from written principles.",
+        "✅ Own skill.",
+        "🔍 Not used yet."
+      ],
+      "expected_result": "",
+      "result": "Not used yet.",
+      "result_evidence": "",
+      "keywords": [
+        "create-advisor"
       ]
     }
   ]

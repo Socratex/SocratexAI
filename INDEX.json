@@ -439,6 +439,12 @@
       "what": "Monthly clean-up of agent memory, scripts, skills and rules. Use on /memory-review or when the owner asks to tidy memory or tools."
     },
     {
+      "name": "create-advisor",
+      "path": "skills/create-advisor",
+      "for": "claude+codex",
+      "what": "Make a new advisor variant from a person's principles. Use on /create-advisor, 'new advisor', 'stwórz doradcę'."
+    },
+    {
       "name": "self-audit",
       "path": "skills/self-audit",
       "for": "claude+codex",

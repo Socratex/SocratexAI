@@ -7,7 +7,7 @@ updated: 2026-12-12
 
 # 🧱 SocratexCodeStyle
 
-OPTIONAL. Not part of the core rules. It applies only to a project that enabled the extension `socratex-code-style` (`sox ext enable socratex-code-style` in the project config layer) or whose own rules name it. Where it conflicts with `CODE-STYLE.md` ("names expose business meaning"), this document wins for that project; the project's own rules still win over both.
+OPTIONAL. Not part of the core rules. It applies only where this rule is switched on, or where the project's own rules name it. Where it conflicts with `CODE-STYLE.md` ("names expose business meaning"), this document wins for that project; the project's own rules still win over both.
 
 Origin: owner decisions from a backend code review (2026-12-09). The rules are language-independent: names are written as in the language (`createOrder`, `create_order`), the rule is about the words. Everything specific to one language (role suffix lists, analyser tools, refactor tooling notes) lives in its preset, `modules/standards/presets/<lang>.json`. PHP is the first preset, C# with Unity the next.
 
@@ -54,7 +54,7 @@ Preferences that follow from it (use them for any case the rules below do not co
 ## 📁 Layout
 - **Vertical slices by feature, role folders inside**: `<Module>/<Slice>/{Controller,Service,Handler,Repository/Read,Repository/Write,Writer,Validator,Calculator,Policy,Dto,Command,Provider,Middleware}/`. Role folders are the welcome, often required, order inside a slice; a folder never replaces the name. The class name is complete without its path (noun + role, see SOCRATEX-NAMING), the suffix says what the class does, and data classes are named just as plainly. When a role folder exists, the class suffix must match it (`Handler/PaymentEventHandler`). The guard test checks mainly that every class name is complete (no bare role word, no missing suffix), and only secondarily the folder.
 - Classes used by several slices live in `<Module>/Shared/<Role>/`.
-- With the optional `socratex-architecture` extension the four layers (`Application`, `Domain`, `Infrastructure`, `View`) sit above these role folders and replace the `Repository/Read|Write` split (`defaults/rules/SOCRATEX-ARCHITECTURE.md`).
+- With the layered architecture rule switched on, the four layers (`Application`, `Domain`, `Infrastructure`, `View`) sit above these role folders and replace the `Repository/Read|Write` split (`defaults/rules/SOCRATEX-ARCHITECTURE.md`).
 - Commands, providers and middleware live in their slice and are registered in the bootstrap lists.
 
 ## 🧱 Formatting (module `formatting`)

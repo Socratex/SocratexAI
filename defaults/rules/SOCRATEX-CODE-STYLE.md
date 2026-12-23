@@ -7,12 +7,11 @@ updated: 2026-12-12
 
 # 🧱 SocratexCodeStyle
 
-<!-- rule: socratex-code-style.intro -->
-OPTIONAL. Not part of the core rules. It applies only to a project that enabled the extension `socratex-code-style` (`sox ext enable socratex-code-style` in the project config layer) or whose own rules name it. Where it conflicts with `CODE-STYLE.md` ("names expose business meaning"), this document wins for that project; the project's own rules still win over both.
+<!-- rule: socratex-code-style.explicit -->
+OPTIONAL. Not part of the core rules. It applies only where this rule is switched on, or where the project's own rules name it. Where it conflicts with `CODE-STYLE.md` ("names expose business meaning"), this document wins for that project; the project's own rules still win over both.
 
 Origin: owner decisions from a backend code review (2026-12-09). The rules are language-independent: names are written as in the language (`createOrder`, `create_order`), the rule is about the words. Everything specific to one language (role suffix lists, analyser tools, refactor tooling notes) lives in its preset, `modules/standards/presets/<lang>.json`. PHP is the first preset, C# with Unity the next.
 
-<!-- rule: socratex-code-style.what-readable-means -->
 ## 👁️ What readable means (the idea behind every rule below)
 Code is readable when a glance at a name or a path, without opening the file, answers four questions:
 1. **What kind of thing is it?** Service, handler, data, validator... (the suffix and the folder say it; a bare noun is data).
@@ -28,12 +27,10 @@ Preferences that follow from it (use them for any case the rules below do not co
 - **Structure is not behaviour.** Tests describe what the system does and must survive a full reshuffle of classes and folders.
 - **A named box inside a class is not hidden code**: where the language has traits, partial classes or mixins, they group methods so you see the groups; the class stays one class for callers and the IDE.
 
-<!-- rule: socratex-code-style.principle -->
 ## 🎯 Principle
 - Explicit over elegant. A reader sees what a call does and whether it reads or writes, without opening the class.
 - Domain language lives in data and docs, not in the names of behaviour. A business term is fine as the object of a verb (`cancelOrder`), not as the verb or as a metaphor (`leave`, `record`, `Journal`, `Trail`, `Receipt`).
 
-<!-- rule: socratex-code-style.names -->
 ## 🏷️ Names
 - **A class name ends in its role**: the name says the class DOES work (it is not data). A role is a word ending in `er`/`or` or a listed extra role (`Service`, `Repository`, `Client`, `Policy`, `Command`, `Factory`...). Data exceptions, framework suffixes and the guard regex: `SOCRATEX-NAMING.md`. A new extra role needs a one-line reason in the project glossary.
 - **A bare noun is plain data** (DTO, value object, enum): fields and reading its own fields, nothing else. A noun that is really a service gets the suffix.
@@ -42,7 +39,6 @@ Preferences that follow from it (use them for any case the rules below do not co
 - **Variables, properties and parameters follow the same grammar.** A plain noun is data, a plural noun is a group of data, a role noun is something that does work. An object that holds behaviour is named by what it does in THIS class, ending in its role word, singular: a short qualifier plus the role (`jsonMapper` for a `ServiceAnswerJsonMapper` inside a controller, `holdEndCalculator`, `readRepository`). Not the whole class name when the context already says it, not a bare plural (`answers` for a mapper reads as a list of answers), not a metaphor (`journal`, `store`, `flow`, `calendar`, `transport`). The qualifier is the shortest word that keeps the name unique inside the class and says the job; two dependencies of one class get distinct qualifiers. A plural name is only for a real collection of data. A guard test checks constructor properties and parameters: type ends in a role suffix, name must end with that role word.
 - `Handler` only for entry points driven from outside (message, schedule, job): `handlePaymentEvent`. `Service` for everything a person triggers: `createOrder`.
 
-<!-- rule: socratex-code-style.structure -->
 ## 🧩 Structure
 - **No empty wrappers.** A class that only forwards one call is deleted.
 - **A write is a plain service method**, one per operation (`OrderService.createOrder(draft, actor)`). The service owns the transaction and calls repositories with explicit names. No command objects, no shared change executor, no base class.
@@ -56,14 +52,12 @@ Preferences that follow from it (use them for any case the rules below do not co
 - **Refusals**: a service call that can say "no" returns one shared answer object (`ServiceAnswer.ok(value)` / `ServiceAnswer.refused(ErrorCode.X)`). No refusal unions, no per-feature refusal enums, no exceptions for ordinary refusals. A result with several real states (paid, retry, needs review) stays an enum inside its result object, named `...Status`.
 - **Data classes are split by direction**: `Dto/Input` (request data), `Dto/View` (what screens and the API return), `Dto/Row` (database rows), `Dto/Domain` (internal values). The suffix still says the kind.
 
-<!-- rule: socratex-code-style.layout -->
 ## 📁 Layout
 - **Vertical slices by feature, role folders inside**: `<Module>/<Slice>/{Controller,Service,Handler,Repository/Read,Repository/Write,Writer,Validator,Calculator,Policy,Dto,Command,Provider,Middleware}/`. Role folders are the welcome, often required, order inside a slice; a folder never replaces the name. The class name is complete without its path (noun + role, see SOCRATEX-NAMING), the suffix says what the class does, and data classes are named just as plainly. When a role folder exists, the class suffix must match it (`Handler/PaymentEventHandler`). The guard test checks mainly that every class name is complete (no bare role word, no missing suffix), and only secondarily the folder.
 - Classes used by several slices live in `<Module>/Shared/<Role>/`.
-- With the optional `socratex-architecture` extension the four layers (`Application`, `Domain`, `Infrastructure`, `View`) sit above these role folders and replace the `Repository/Read|Write` split (`defaults/rules/SOCRATEX-ARCHITECTURE.md`).
+- With the layered architecture rule switched on, the four layers (`Application`, `Domain`, `Infrastructure`, `View`) sit above these role folders and replace the `Repository/Read|Write` split (`defaults/rules/SOCRATEX-ARCHITECTURE.md`).
 - Commands, providers and middleware live in their slice and are registered in the bootstrap lists.
 
-<!-- rule: socratex-code-style.formatting -->
 ## 🧱 Formatting (module `formatting`)
 Owner goals (2026-12-14): as explicit and deterministic as possible, the smallest possible diff for any change, and easy for an AI to read. Language-independent; the language preset says which tool enforces which line.
 - **One way to write each construct.** The formatter's output is the file; no hand layout.
@@ -74,7 +68,6 @@ Owner goals (2026-12-14): as explicit and deterministic as possible, the smalles
 - **Plain layout for readers.** No clever formatting; line breaks follow the structure of the code.
 Enforcement: the language formatter for what it can do, checkers for the rest (the preset lists them); the review is the real test.
 
-<!-- rule: socratex-code-style.comments -->
 ## 💬 Comments
 - Every comment is UCE (see `defaults/STYLE.md`), without emoji: telegraphic, no fluff, line breaks.
 - One thought per line. A new thought is a new line. No run-on paragraphs.
@@ -96,12 +89,10 @@ Example:
 // Unknown outcome is read before any retry.
 ```
 
-<!-- rule: socratex-code-style.tests -->
 ## 🧪 Tests
 - Tests describe features and behaviour, not classes. They do not mirror the slice layout and do not depend on the architecture.
 - Architecture guard tests (suffix equals role folder, banned method names, no forwarding classes) are the only structural tests; keep them in their own folder.
 
-<!-- rule: socratex-code-style.applying-it-to-existing -->
 ## 🔁 Applying it to existing code (refactor)
 - No behaviour change: names, folders and call shapes move; logic does not. A deliberate logic fix is named in its commit body.
 - Write the target style down first, settle every real choice with the owner as short code variants side by side, then cut the work into chunks that do not touch the same files.

@@ -7,7 +7,7 @@ updated: 2026-12-14
 
 # 🏛️ SocratexArchitecture (ADIV)
 
-OPTIONAL. Not part of the core rules. It applies only to a project that enabled the extension `socratex-architecture` (`sox ext enable socratex-architecture` in the project config layer) or whose own rules name it. The project's own rules win. Existing code keeps its layout unless the owner asks for a migration.
+OPTIONAL. Not part of the core rules. It applies only where this rule is switched on, or where the project's own rules name it. The project's own rules win. Existing code keeps its layout unless the owner asks for a migration.
 
 Origin: a pragmatic compromise of Herberto Graça's "Explicit Architecture" (DDD, hexagonal, onion, clean, CQRS put together; https://herbertograca.com/2017/11/16/explicit-architecture-01-ddd-hexagonal-onion-clean-cqrs-how-i-put-it-all-together/): ports in the core, adapters outside, four folders instead of the full ring model.
 

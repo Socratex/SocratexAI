@@ -1,7 +1,7 @@
 ---
 type: doc
 title: SocratexDev advisor profile
-description: The owner's personal advisor profile: principles, biases, eval scores, rule and results; raw data is gitignored
+description: Predicts how Socratex would decide a question, from their written principles
 updated: 2026-12-15
 ---
 

@@ -199,6 +199,7 @@
       "properties": {
         "lot_map": {"type": "boolean"},
         "flow_panel": {"type": "boolean"},
+        "qa_guide": {"type": "boolean"},
         "usage_band": {"type": "boolean"},
         "side_stack": {"type": "boolean"},
         "task_bar": {"type": "boolean"}

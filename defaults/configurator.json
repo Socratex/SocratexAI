@@ -2220,282 +2220,34 @@
         "How findings are reported"
       ]
     },
-    "socratex-architecture.intro": {
+    "socratex-architecture.layers": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🏛️ Socratex architecture",
-      "description": "Apply only to projects that switched on the socratex-architecture extension.",
-      "tooltip": "📜 Apply only to projects that switched on the socratex-architecture extension.",
+      "when": "designing, placing or moving business code",
+      "title": "🏛️ Layered architecture (ADIV)",
+      "description": "Business code is split into four layers: Application, Domain, Infrastructure, View.",
+      "tooltip": "📜 Business code is split into four layers: Application, Domain, Infrastructure, View.",
+      "default": "off",
       "covers": [
-        "Optional, only for projects that enable it",
-        "Where the idea comes from",
-        "How it relates to the code style"
+        "Where each kind of class goes",
+        "Which layer may import which",
+        "How to start or migrate a project",
+        "Costly to move existing code to it"
       ]
     },
-    "socratex-architecture.the-four-layers": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🧱 Four layers",
-      "description": "Domain, Application, Infrastructure and View: what each holds and may use.",
-      "tooltip": "📜 Domain, Application, Infrastructure and View: what each holds and may use.",
-      "covers": [
-        "Application, Domain, Infrastructure and View",
-        "What each layer holds",
-        "Who may depend on whom"
-      ]
-    },
-    "socratex-architecture.layout": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "📁 Folder layout",
-      "tooltip": "📜 How contexts and layers map to folders.",
-      "description": "How contexts and layers map to folders.",
-      "covers": [
-        "Folders by business context, then layer",
-        "Shared and common code",
-        "When to add subfolders"
-      ]
-    },
-    "socratex-architecture.where-each-kind-of": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🗺️ Class placement",
-      "description": "A table from kind of class to layer.",
-      "tooltip": "📜 A table from kind of class to layer.",
-      "covers": [
-        "Which layer each class type goes to",
-        "How to choose the layer and subfolder"
-      ]
-    },
-    "socratex-architecture.import-rules": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🔒 Import rules",
-      "description": "Domain imports nothing from outer layers. A test checks this.",
-      "tooltip": "📜 Domain imports nothing from outer layers. A test checks this.",
-      "covers": [
-        "Which layers may import which",
-        "Rules between business contexts",
-        "Test that guards these rules"
-      ]
-    },
-    "socratex-architecture.read-path": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "📖 Read path",
-      "description": "A read handler may return view data without building domain objects.",
-      "tooltip": "📜 A read handler may return view data without building domain objects.",
-      "covers": [
-        "Queries may skip the domain model",
-        "Reads never change data"
-      ]
-    },
-    "socratex-architecture.anti-corruption": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🛡️ Anti-corruption layer",
-      "description": "Names and shapes of other systems stop in Infrastructure.",
-      "tooltip": "📜 Names and shapes of other systems stop in Infrastructure.",
-      "covers": [
-        "Foreign data shapes stay at the edge",
-        "One translator per external system"
-      ]
-    },
-    "socratex-architecture.domain-events": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "📣 Domain events",
-      "description": "InvoicePaid, never PayInvoice. An optional module.",
-      "tooltip": "📜 InvoicePaid, never PayInvoice. An optional module.",
-      "covers": [
-        "Past-tense business events",
-        "Changing one is a migration"
-      ]
-    },
-    "socratex-architecture.aggregates": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🧺 Aggregates",
-      "description": "Outside code loads and changes the group only through its root object. An optional module.",
-      "tooltip": "📜 Outside code loads and changes the group only through its root object. An optional module.",
-      "covers": [
-        "Entities that change together",
-        "One root and one save",
-        "Other groups referenced by id"
-      ]
-    },
-    "socratex-architecture.composition": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🧩 Composition",
-      "description": "Each context may have its own routes file and setup code.",
-      "tooltip": "📜 Each context may have its own routes file and setup code.",
-      "covers": [
-        "Routes and wiring per context",
-        "Where commands and handlers go",
-        "Tests independent of folders"
-      ]
-    },
-    "socratex-architecture.new-project-or-new": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🚀 New context",
-      "description": "Begin by naming the business areas, not technical modules.",
-      "tooltip": "📜 Begin by naming the business areas, not technical modules.",
-      "covers": [
-        "Name the business areas",
-        "Create only needed folders",
-        "Guard test first",
-        "Where shared code goes"
-      ]
-    },
-    "socratex-architecture.migrating-existing-code": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🔁 Code migration",
-      "description": "Only move and rename. Behaviour and stored names stay the same.",
-      "tooltip": "📜 Only move and rename. Behaviour and stored names stay the same.",
-      "covers": [
-        "Moves and renames only",
-        "Map of every class first",
-        "Script instead of hand edits"
-      ]
-    },
-    "socratex-architecture.with-socratexcodestyle": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-ARCHITECTURE.md",
-      "title": "🔗 With SocratexCodeStyle",
-      "description": "Classes keep role suffixes. No Read or Write subfolders.",
-      "tooltip": "📜 Classes keep role suffixes. No Read or Write subfolders.",
-      "covers": [
-        "Class name endings stay",
-        "Banned names and shared helpers apply"
-      ]
-    },
-    "socratex-code-style.intro": {
+    "socratex-code-style.explicit": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "✍️ Socratex code style",
-      "description": "Apply only to projects that switched on the socratex-code-style extension.",
-      "tooltip": "📜 Apply only to projects that switched on the socratex-code-style extension.",
+      "when": "writing or reviewing code in the explicit style",
+      "title": "✍️ Explicit code style",
+      "description": "Every class name says its job, so a reader sees what a call does.",
+      "tooltip": "📜 Every class name says its job, so a reader sees what a call does.",
+      "default": "off",
       "covers": [
-        "Optional, only for projects that enable it",
-        "Works in every programming language"
-      ]
-    },
-    "socratex-code-style.what-readable-means": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "👁️ Readability",
-      "description": "A name or path answers four questions without opening the file.",
-      "tooltip": "📜 A name or path answers four questions without opening the file.",
-      "covers": [
-        "Name shows the kind of thing",
-        "Name shows read or write",
-        "One way to do each thing",
-        "Long plain names over short clever ones"
-      ]
-    },
-    "socratex-code-style.principle": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "🎯 Principle",
-      "description": "You see what a call does, and whether it reads or writes, without opening the class.",
-      "tooltip": "📜 You see what a call does, and whether it reads or writes, without opening the class.",
-      "covers": [
-        "Explicit over elegant",
-        "Business words for data, not behaviour"
-      ]
-    },
-    "socratex-code-style.names": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "🏷️ Names",
-      "description": "A class that does work ends in its role, such as Service or Repository.",
-      "tooltip": "📜 A class that does work ends in its role, such as Service or Repository.",
-      "covers": [
-        "Class names end in their role",
-        "Bare nouns are data",
-        "Methods are verb plus object",
-        "Same rule for variables",
-        "Handler versus Service"
-      ]
-    },
-    "socratex-code-style.structure": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "🧩 Structure",
-      "description": "Delete a class that only passes one call on.",
-      "tooltip": "📜 Delete a class that only passes one call on.",
-      "covers": [
-        "No empty wrapper classes",
-        "Services for writes, split by area",
-        "Separate read and write repositories",
-        "Interfaces at system boundaries",
-        "Shared clock, money and refusal objects",
-        "Data classes split by direction"
-      ]
-    },
-    "socratex-code-style.layout": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "📁 Layout",
-      "description": "Each feature has its own folder with subfolders per role.",
-      "tooltip": "📜 Each feature has its own folder with subfolders per role.",
-      "covers": [
-        "Folders by feature, then role",
-        "Shared classes folder",
-        "Fit with the four layers"
-      ]
-    },
-    "socratex-code-style.formatting": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "🧱 Formatting",
-      "description": "One fixed layout, so changes stay small and AI reads it easily.",
-      "tooltip": "📜 One fixed layout, so changes stay small and AI reads it easily.",
-      "covers": [
-        "The formatter decides",
-        "Smallest possible diff",
-        "One list element per line",
-        "Explicit variable types",
-        "Always braces"
-      ]
-    },
-    "socratex-code-style.comments": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "💬 Comments",
-      "description": "Short and plain, one point per line, no emoji.",
-      "tooltip": "📜 Short and plain, one point per line, no emoji.",
-      "covers": [
-        "Telegraphic, one thought per line",
-        "Says why, not what",
-        "No commented-out code"
-      ]
-    },
-    "socratex-code-style.tests": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "🧪 Tests",
-      "description": "Tests follow features and do not copy the folder layout.",
-      "tooltip": "📜 Tests follow features and do not copy the folder layout.",
-      "covers": [
-        "Tests describe behaviour",
-        "Only structure guard tests are structural"
-      ]
-    },
-    "socratex-code-style.applying-it-to-existing": {
-      "kind": "rule",
-      "source": "defaults/rules/SOCRATEX-CODE-STYLE.md",
-      "title": "🔁 Refactoring existing code",
-      "description": "Move and rename only. Logic does not change.",
-      "tooltip": "📜 Move and rename only. Logic does not change.",
-      "covers": [
-        "No behaviour change",
-        "Agree the target style first",
-        "Automatic refactoring tools",
-        "Stored names never change"
+        "Names say the role, no domain metaphors",
+        "Reading and writing are visibly apart",
+        "Layout, formatting, comments and tests",
+        "Conflicts with the base style on naming"
       ]
     },
     "socratex-naming.convention": {
@@ -3387,11 +3139,10 @@
       "source": "modules/extensions/advisor-tool.json",
       "mode": "toggle",
       "title": "🧑‍⚖️ advisor-tool",
-      "description": "At key moments the main model asks a stronger one for advice. Built in: `claude --advisor opus`.",
+      "description": "At key moments the main model asks a stronger one for advice. Built into Claude Code: `claude --advisor opus`.",
       "default": false,
       "covers": [
-        "Stronger model gives advice at key points",
-        "Built into Claude Code, not tested here"
+        "⚖️ Promising for cheap work with strong advice; not tried yet."
       ]
     },
     "extension.agentshield": {
@@ -3399,12 +3150,10 @@
       "source": "modules/extensions/agentshield.json",
       "mode": "toggle",
       "title": "🛡️ agentshield",
-      "description": "Scans your agent setup for secrets, wide permissions and risky hooks or MCP servers. Business projects only.",
+      "description": "Scans your agent setup for secrets, wide permissions and risky hooks or MCP servers.",
       "default": false,
       "covers": [
-        "Secrets and wide permissions",
-        "Risky hooks and MCP servers",
-        "Business projects, offline scan only"
+        "⚖️ Worth it for business code; only the offline scan is safe."
       ]
     },
     "extension.anthropic-code-review": {
@@ -3412,11 +3161,10 @@
       "source": "modules/extensions/anthropic-code-review.json",
       "mode": "toggle",
       "title": "🔍 anthropic-code-review",
-      "description": "Anthropic's official code review plugin.",
+      "description": "Anthropic's plugin that reviews code changes.",
       "default": false,
       "covers": [
-        "Anthropic review plugin",
-        "Rejected: already covered"
+        "⚖️ The built-in review and our reviewer agent already do this."
       ]
     },
     "extension.anthropic-skills": {
@@ -3424,11 +3172,10 @@
       "source": "modules/extensions/anthropic-skills.json",
       "mode": "toggle",
       "title": "📚 anthropic-skills",
-      "description": "Anthropic's example skills for documents, design and building MCP servers. To read, not loaded.",
+      "description": "Anthropic's example skills for documents, design and building MCP servers.",
       "default": false,
       "covers": [
-        "Examples for documents, design and MCP",
-        "Reference only, never run"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.ast-grep": {
@@ -3436,11 +3183,10 @@
       "source": "modules/extensions/ast-grep.json",
       "mode": "toggle",
       "title": "🌳 ast-grep",
-      "description": "Searches code by its syntax shape, for example every call of one pattern. Not on by default.",
+      "description": "Searches code by its syntax shape, for example every call of one pattern.",
       "default": false,
       "covers": [
-        "Search by code shape",
-        "Not a default, does not resolve types"
+        "⚖️ Gains did not justify the cost; plain text search is enough."
       ]
     },
     "extension.awesome-claude-code": {
@@ -3451,8 +3197,7 @@
       "description": "A list of Claude Code add-ons to browse.",
       "default": false,
       "covers": [
-        "List of skills, hooks, commands and tools",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.awesome-claude-skills": {
@@ -3463,8 +3208,7 @@
       "description": "A list of Claude skills to browse.",
       "default": false,
       "covers": [
-        "List of Claude skills",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.bmad-method": {
@@ -3472,11 +3216,10 @@
       "source": "modules/extensions/bmad-method.json",
       "mode": "toggle",
       "title": "👥 bmad-method",
-      "description": "A development method where agents play team roles. To read, not loaded.",
+      "description": "A development method where agents play team roles.",
       "default": false,
       "covers": [
-        "Role agents and workflows",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.caveman": {
@@ -3487,8 +3230,7 @@
       "description": "Makes the model answer in clipped fragments to use fewer tokens.",
       "default": false,
       "covers": [
-        "Very short answers to save tokens",
-        "Rejected"
+        "⚖️ Saves very little and replies get harder to read."
       ]
     },
     "extension.cc-usage-band": {
@@ -3499,9 +3241,7 @@
       "description": "Shows usage limits, context size and cache hits in a line above the prompt.",
       "default": false,
       "covers": [
-        "Five-hour and seven-day limits",
-        "Context size and cache hits",
-        "Third-party plugin"
+        "⚖️ Useful at a glance; third-party code, check before updating."
       ]
     },
     "extension.claude-code-setup": {
@@ -3509,11 +3249,10 @@
       "source": "modules/extensions/claude-code-setup.json",
       "mode": "toggle",
       "title": "⚙️ claude-code-setup",
-      "description": "Anthropic plugin that suggests automations for your project.",
+      "description": "Anthropic's plugin that suggests automations for your project.",
       "default": false,
       "covers": [
-        "Suggests automations for a project",
-        "Rejected: setup already heavy"
+        "⚖️ Our setup is already heavy enough."
       ]
     },
     "extension.claude-mem": {
@@ -3524,8 +3263,7 @@
       "description": "Saves memory between sessions, compressed by a model in the background.",
       "default": false,
       "covers": [
-        "Memory between sessions",
-        "Rejected"
+        "⚖️ Adds tokens and background calls; our file memory covers it."
       ]
     },
     "extension.cli-anything": {
@@ -3536,8 +3274,7 @@
       "description": "Builds a command line tool for a codebase so an agent can drive it.",
       "default": false,
       "covers": [
-        "Generates a command line tool for software",
-        "Not installed, untested"
+        "⚖️ Looks real and could drive desktop apps; not tried."
       ]
     },
     "extension.code-review-graph": {
@@ -3548,8 +3285,7 @@
       "description": "Draws a graph of a change for review. You start it by hand. Supports C#.",
       "default": false,
       "covers": [
-        "Visual graph of a change",
-        "Started by hand, supports C#"
+        "⚖️ Free and working; usefulness of the picture still to judge."
       ]
     },
     "extension.codelayers": {
@@ -3560,8 +3296,7 @@
       "description": "Shows in 3D what a pull request affects.",
       "default": false,
       "covers": [
-        "3D view of pull request impact",
-        "Not tried"
+        "⚖️ Interesting idea; C# support unchecked, not tried."
       ]
     },
     "extension.codex": {
@@ -3572,9 +3307,7 @@
       "description": "Asks OpenAI Codex for a second opinion on a change or hands it routine work.",
       "default": false,
       "covers": [
-        "Second opinion on a change",
-        "Delegate routine work",
-        "Code goes to another vendor"
+        "⚖️ Good independent check; your code goes to a second vendor."
       ]
     },
     "extension.context7": {
@@ -3582,11 +3315,10 @@
       "source": "modules/extensions/context7.json",
       "mode": "toggle",
       "title": "📖 context7",
-      "description": "Looks up library documentation. Not installed.",
+      "description": "Looks up library documentation.",
       "default": false,
       "covers": [
-        "Library documentation lookup",
-        "Not installed, rejected"
+        "⚖️ Adds little over what the model already knows."
       ]
     },
     "extension.coplaydev-unity-mcp": {
@@ -3594,11 +3326,10 @@
       "source": "modules/extensions/coplaydev-unity-mcp.json",
       "mode": "toggle",
       "title": "🎮 coplaydev-unity-mcp",
-      "description": "Second way to control Unity. Not set up, because the official one does the same.",
+      "description": "A second way to control Unity.",
       "default": false,
       "covers": [
-        "Second Unity connection",
-        "Rejected as duplicate"
+        "⚖️ Duplicates the official Unity connection."
       ]
     },
     "extension.diagramize": {
@@ -3609,8 +3340,7 @@
       "description": "Explains a change with colored diagrams and short notes (/diagramize).",
       "default": true,
       "covers": [
-        "Colored diagrams of a change",
-        "Short notes only as support"
+        "⚖️ Own skill; fast way to see how something works."
       ]
     },
     "extension.ecc": {
@@ -3618,11 +3348,10 @@
       "source": "modules/extensions/ecc.json",
       "mode": "toggle",
       "title": "🧰 ecc",
-      "description": "A large set of agent tooling. To read for ideas, not loaded.",
+      "description": "A large set of agents, skills, commands and hooks.",
       "default": false,
       "covers": [
-        "Large set of agents, skills and hooks",
-        "Reference only"
+        "⚖️ Too heavy to install; a few ideas borrowed."
       ]
     },
     "extension.elephant-goldfish": {
@@ -3633,8 +3362,7 @@
       "description": "One main session keeps the whole picture while fresh agents do the work.",
       "default": false,
       "covers": [
-        "Main session keeps context, agents work",
-        "Rejected"
+        "⚖️ Our planner and reviewer agents already do this."
       ]
     },
     "extension.explain": {
@@ -3645,8 +3373,7 @@
       "description": "Explains a change in plain business words with diagrams (/explain).",
       "default": true,
       "covers": [
-        "Six plain business sections",
-        "Diagrams where they help"
+        "⚖️ Own skill; readable without digging through code."
       ]
     },
     "extension.flow-panel": {
@@ -3657,9 +3384,7 @@
       "description": "Side panel showing work moving between you and agents, and your 5-hour limit.",
       "default": false,
       "covers": [
-        "Work moving between you and agents",
-        "Five-hour limit",
-        "Costs no tokens"
+        "⚖️ Shows limits and work live, at no token cost."
       ]
     },
     "extension.game-studios": {
@@ -3667,11 +3392,10 @@
       "source": "modules/extensions/game-studios.json",
       "mode": "toggle",
       "title": "🎮 game-studios",
-      "description": "Agents and skills arranged as a game studio team. To read, not loaded.",
+      "description": "Agents and skills arranged as a game studio team.",
       "default": false,
       "covers": [
-        "Game studio agents and skills",
-        "Reference only"
+        "⚖️ Too big to install; source of ideas for a game profile."
       ]
     },
     "extension.graphify": {
@@ -3682,8 +3406,7 @@
       "description": "Builds a map of a large codebase to show what depends on what.",
       "default": false,
       "covers": [
-        "Dependency map of a big codebase",
-        "A hint, check the source"
+        "⚖️ Helps only on big code bases; verify hints in the source."
       ]
     },
     "extension.grill-me": {
@@ -3694,8 +3417,7 @@
       "description": "Questions you about your plan, one question at a time.",
       "default": false,
       "covers": [
-        "Plan questions one at a time",
-        "Rejected: duplicates spec"
+        "⚖️ The spec skill already interviews you."
       ]
     },
     "extension.gstack": {
@@ -3703,11 +3425,10 @@
       "source": "modules/extensions/gstack.json",
       "mode": "toggle",
       "title": "📚 gstack",
-      "description": "Garry Tan's skills for roles, review and releasing. To read, not loaded.",
+      "description": "Garry Tan's skills for roles, review and releasing.",
       "default": false,
       "covers": [
-        "Roles, review and release skills",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.mstack": {
@@ -3715,11 +3436,10 @@
       "source": "modules/extensions/mstack.json",
       "mode": "toggle",
       "title": "📚 mstack",
-      "description": "Skills whose result is decided by a script. To read, not loaded.",
+      "description": "Skills whose result is decided by a script.",
       "default": false,
       "covers": [
-        "Skills judged by a script",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.tstack": {
@@ -3727,11 +3447,10 @@
       "source": "modules/extensions/tstack.json",
       "mode": "toggle",
       "title": "📚 tstack",
-      "description": "Theo's skills for pull requests and agent work. To read, not loaded.",
+      "description": "Theo's skills for pull requests and agent work.",
       "default": false,
       "covers": [
-        "Pull request and agent workflows",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.headroom": {
@@ -3739,11 +3458,10 @@
       "source": "modules/extensions/headroom.json",
       "mode": "toggle",
       "title": "💰 headroom",
-      "description": "Wraps Claude in a proxy that claims to use about 20% fewer tokens.",
+      "description": "Runs Claude behind a proxy that compresses context.",
       "default": false,
       "covers": [
-        "Proxy around Claude",
-        "Saving is the maker's claim, unmeasured"
+        "⚖️ Claimed 20% saving unproven; measure first."
       ]
     },
     "extension.lot-map": {
@@ -3754,9 +3472,7 @@
       "description": "Side pane with a live map of tool calls, agents, skills and hooks.",
       "default": false,
       "covers": [
-        "Live map of tool calls and agents",
-        "No model calls",
-        "Third-party, sees every tool input"
+        "⚖️ Useful view; third-party code that sees every tool input."
       ]
     },
     "extension.memory-review": {
@@ -3767,8 +3483,7 @@
       "description": "Monthly clean-up of memory, scripts, skills and rules (/memory-review).",
       "default": true,
       "covers": [
-        "Monthly clean-up",
-        "Memory, scripts, skills and rules"
+        "⚖️ Keeps memory and rules short and true."
       ]
     },
     "extension.ndepend": {
@@ -3776,11 +3491,10 @@
       "source": "modules/extensions/ndepend.json",
       "mode": "toggle",
       "title": "🗺️ ndepend",
-      "description": "Paid Visual Studio add-in that shows code and changes as a map.",
+      "description": "Visual Studio add-in that shows code and changes as a map.",
       "default": false,
       "covers": [
-        "Code and changes as a map",
-        "Paid, not tried"
+        "⚖️ Closest to a visual review map; paid and not tried."
       ]
     },
     "extension.obsidian": {
@@ -3791,8 +3505,7 @@
       "description": "Links related notes in local/ so you can browse them in Obsidian.",
       "default": false,
       "covers": [
-        "Links between notes in local/",
-        "Browse them in Obsidian"
+        "⚖️ Cheap and useful for notes; the app costs no tokens."
       ]
     },
     "extension.obsidian-skills": {
@@ -3800,11 +3513,10 @@
       "source": "modules/extensions/obsidian-skills.json",
       "mode": "toggle",
       "title": "🗒️ obsidian-skills",
-      "description": "Skills for working with Obsidian note folders. Listed, not set up.",
+      "description": "Skills for working with Obsidian note folders.",
       "default": false,
       "covers": [
-        "Skills for Obsidian folders",
-        "Not set up"
+        "⚖️ Waits until the notes graph in Obsidian proves useful."
       ]
     },
     "extension.ollama": {
@@ -3812,11 +3524,10 @@
       "source": "modules/extensions/ollama.json",
       "mode": "toggle",
       "title": "🦙 ollama",
-      "description": "Runs models on your own computer. Used only by the Nexus voice assistant.",
+      "description": "Runs models on your own computer, used by the Nexus voice assistant.",
       "default": false,
       "covers": [
-        "Local models without token cost",
-        "Used by the Nexus voice assistant"
+        "⚖️ Free local chat; Polish quality of small models is weak."
       ]
     },
     "extension.openspec": {
@@ -3824,11 +3535,10 @@
       "source": "modules/extensions/openspec.json",
       "mode": "toggle",
       "title": "📝 openspec",
-      "description": "A light way to write a spec before coding. To read, not loaded.",
+      "description": "A light way to write a spec before coding.",
       "default": false,
       "covers": [
-        "Light spec-first method",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.ponytail": {
@@ -3839,8 +3549,7 @@
       "description": "Makes the agent consider a cheaper solution before writing code.",
       "default": false,
       "covers": [
-        "Check cheaper options before coding",
-        "Idea already in the code style"
+        "⚖️ Good idea, taken as a code rule without the plugin."
       ]
     },
     "extension.prompt-analytics": {
@@ -3851,9 +3560,7 @@
       "description": "Shows token use and cost from your Claude Code logs.",
       "default": false,
       "covers": [
-        "Token use and cost",
-        "Overhead and burn rate",
-        "Some commands cost money"
+        "⚖️ Gives measured numbers; some commands cost money."
       ]
     },
     "extension.pstack": {
@@ -3861,11 +3568,10 @@
       "source": "modules/extensions/pstack.json",
       "mode": "toggle",
       "title": "📚 pstack",
-      "description": "Skills that put care before speed. To read for ideas, not loaded.",
+      "description": "Skills that put care before speed.",
       "default": false,
       "covers": [
-        "Care-first playbooks and skills",
-        "Reference only"
+        "⚖️ Too heavy to install; a few ideas borrowed."
       ]
     },
     "extension.qa-guide": {
@@ -3873,11 +3579,10 @@
       "source": "modules/extensions/qa-guide.json",
       "mode": "toggle",
       "title": "🙋 qa-guide",
-      "description": "Side pane that explains why Claude asks a question and what each answer leads to.",
+      "description": "Side pane that explains why Claude asks a question and where each answer leads.",
       "default": false,
       "covers": [
-        "Why Claude asks each question",
-        "Where each answer leads"
+        "⚖️ Helps with choices; may spend tokens."
       ]
     },
     "extension.repomix": {
@@ -3885,11 +3590,10 @@
       "source": "modules/extensions/repomix.json",
       "mode": "toggle",
       "title": "📦 repomix",
-      "description": "Packs many files into one to hand them to another tool. Not on by default.",
+      "description": "Packs many files into one to hand them to another tool.",
       "default": false,
       "covers": [
-        "Packs many files into one",
-        "Not a default"
+        "⚖️ Gains did not justify the cost; rare manual use only."
       ]
     },
     "extension.rtk": {
@@ -3897,11 +3601,10 @@
       "source": "modules/extensions/rtk.json",
       "mode": "toggle",
       "title": "✂️ rtk",
-      "description": "Shortens long git, search and build output. Not on by default.",
+      "description": "Shortens long git, search and build output.",
       "default": false,
       "covers": [
-        "Shortens git, search and build output",
-        "No proven gain"
+        "⚖️ No proven saving in our comparison test."
       ]
     },
     "extension.serena": {
@@ -3912,8 +3615,7 @@
       "description": "Finds and edits code by function or class name, when text search is not enough.",
       "default": false,
       "covers": [
-        "Find code by function or class name",
-        "Adds to every session's start cost"
+        "⚖️ Worth it on big code bases; adds cost to every session."
       ]
     },
     "extension.skill-creator": {
@@ -3924,8 +3626,7 @@
       "description": "Anthropic's tool to create and test a skill.",
       "default": false,
       "covers": [
-        "Create and test a skill",
-        "From Anthropic"
+        "⚖️ Already available, nothing to install."
       ]
     },
     "extension.skill-reflect": {
@@ -3936,32 +3637,7 @@
       "description": "Turns logged skill mistakes into small fixes you approve (/skill-reflect).",
       "default": true,
       "covers": [
-        "Logged skill mistakes",
-        "Small edits you approve"
-      ]
-    },
-    "extension.socratex-architecture": {
-      "kind": "extension",
-      "source": "modules/extensions/socratex-architecture.json",
-      "mode": "toggle",
-      "title": "🏛️ socratex-architecture",
-      "description": "Four-layer architecture rules for business code. Off by default.",
-      "default": true,
-      "covers": [
-        "Four layers for business code",
-        "Off by default, costly to adopt"
-      ]
-    },
-    "extension.socratex-code-style": {
-      "kind": "extension",
-      "source": "modules/extensions/socratex-code-style.json",
-      "mode": "toggle",
-      "title": "✍️ socratex-code-style",
-      "description": "Code style where every class name says its job. Off by default.",
-      "default": true,
-      "covers": [
-        "Role names for classes",
-        "Off by default, conflicts with base style"
+        "⚖️ Cheap way to improve skills; you stay in control."
       ]
     },
     "extension.spec": {
@@ -3972,8 +3648,7 @@
       "description": "Interviews you before big or risky work and writes SPEC.md.",
       "default": true,
       "covers": [
-        "Questions before big work",
-        "Result in SPEC.md"
+        "⚖️ Prevents costly rework on big tasks."
       ]
     },
     "extension.spec-kit": {
@@ -3981,11 +3656,10 @@
       "source": "modules/extensions/spec-kit.json",
       "mode": "toggle",
       "title": "📝 spec-kit",
-      "description": "GitHub's toolkit for writing a spec before coding. To read, not loaded.",
+      "description": "GitHub's toolkit for writing a spec before coding.",
       "default": false,
       "covers": [
-        "GitHub's spec-first toolkit",
-        "Reference only"
+        "⚖️ Overlaps our spec skill and flow."
       ]
     },
     "extension.superpowers": {
@@ -3993,11 +3667,10 @@
       "source": "modules/extensions/superpowers.json",
       "mode": "toggle",
       "title": "🦸 superpowers",
-      "description": "Skills for a coding process: ideas, plan, tests first, review. To read, not loaded.",
+      "description": "Skills for a coding process: ideas, plan, tests first, review.",
       "default": false,
       "covers": [
-        "Brainstorm, plan, tests, review",
-        "Reference only"
+        "⚖️ Too heavy to install; three ideas borrowed."
       ]
     },
     "extension.task-observer": {
@@ -4008,8 +3681,7 @@
       "description": "Notes how skills could be better while you work.",
       "default": false,
       "covers": [
-        "Notes on better skills",
-        "Rejected as duplicate"
+        "⚖️ Duplicates our skill learning."
       ]
     },
     "extension.token-efficient-code": {
@@ -4020,8 +3692,7 @@
       "description": "Reads less code and output, using tools installed on your computer.",
       "default": true,
       "covers": [
-        "Less code and output read",
-        "Uses locally installed tools"
+        "⚖️ Own skill; lowers cost on code work."
       ]
     },
     "extension.toon": {
@@ -4029,11 +3700,10 @@
       "source": "modules/extensions/toon.json",
       "mode": "toggle",
       "title": "🗜️ toon",
-      "description": "Sends lists of similar records in a shorter format. Not on by default.",
+      "description": "Sends lists of similar records in a shorter format.",
       "default": false,
       "covers": [
-        "Shorter format for similar records",
-        "Not a default"
+        "⚖️ Gains did not justify the cost."
       ]
     },
     "extension.ui-ux-pro-max": {
@@ -4041,11 +3711,10 @@
       "source": "modules/extensions/ui-ux-pro-max.json",
       "mode": "toggle",
       "title": "🎨 ui-ux-pro-max",
-      "description": "A design skill for screens and interfaces. To read, not loaded.",
+      "description": "A design skill for screens and interfaces.",
       "default": false,
       "covers": [
-        "Design knowledge for interfaces",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.usage-optimize": {
@@ -4056,8 +3725,7 @@
       "description": "Shows what Claude Code work costs and how to stay within limits (/usage-optimize).",
       "default": true,
       "covers": [
-        "Cost, tokens and limits",
-        "Uses prompt-analytics"
+        "⚖️ Turns measurements into a simple routine."
       ]
     },
     "extension.vercel-agent-skills": {
@@ -4065,11 +3733,10 @@
       "source": "modules/extensions/vercel-agent-skills.json",
       "mode": "toggle",
       "title": "🌐 vercel-agent-skills",
-      "description": "Vercel's skills for React, web design and deployment. To read, not loaded.",
+      "description": "Vercel's skills for React, web design and deployment.",
       "default": false,
       "covers": [
-        "React, web design and deployment",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.voltagent-subagents": {
@@ -4077,11 +3744,10 @@
       "source": "modules/extensions/voltagent-subagents.json",
       "mode": "toggle",
       "title": "👥 voltagent-subagents",
-      "description": "A catalog of specialist subagents. To read, not loaded.",
+      "description": "A catalog of specialist subagents.",
       "default": false,
       "covers": [
-        "Catalog of specialist subagents",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "extension.wshobson-agents": {
@@ -4089,11 +3755,10 @@
       "source": "modules/extensions/wshobson-agents.json",
       "mode": "toggle",
       "title": "👥 wshobson-agents",
-      "description": "Many specialist subagents, skills and plugins. To read, not loaded.",
+      "description": "Many specialist subagents, skills and plugins.",
       "default": false,
       "covers": [
-        "Many subagents, skills and plugins",
-        "Reference only"
+        "⚖️ Not evaluated yet; kept only to read for ideas."
       ]
     },
     "profile.advisor": {
@@ -4622,8 +4287,18 @@
       "description": "Removes rules for mistakes the model no longer makes, keeping a backup (/self-audit).",
       "default": true,
       "covers": [
-        "Rules the model no longer needs",
-        "Backup of removed lines"
+        "⚖️ Keeps rule files short; you approve every removal."
+      ]
+    },
+    "extension.create-advisor": {
+      "kind": "extension",
+      "source": "modules/extensions/create-advisor.json",
+      "mode": "toggle",
+      "title": "🧑‍⚖️ create-advisor",
+      "description": "Makes a new advisor from someone's principles (/create-advisor).",
+      "default": false,
+      "covers": [
+        "⚖️ Own skill; not used in practice yet."
       ]
     },
     "extension.update-actions": {
@@ -4634,8 +4309,7 @@
       "description": "After a SocratexAI update, shows and runs what each project still needs.",
       "default": true,
       "covers": [
-        "Pending actions per project",
-        "Applies them, some need your yes"
+        "⚖️ Stops updates from being half applied."
       ]
     },
     "self-audit": {
@@ -4657,6 +4331,27 @@
         "Check rules in CLAUDE.md and AGENTS.md",
         "Back up, then delete with your yes",
         "Restore rules that are needed again"
+      ]
+    },
+    "create-advisor": {
+      "kind": "action",
+      "source": "skills/create-advisor/SKILL.md",
+      "title": "🧑‍⚖️ /sox create-advisor",
+      "summary": "Make a new advisor from someone's principles.",
+      "aliases": {
+        "en": [
+          "create advisor",
+          "new advisor"
+        ],
+        "pl": [
+          "stworz doradce",
+          "nowy doradca"
+        ]
+      },
+      "covers": [
+        "Asks whose decisions to predict",
+        "Writes the principles you confirm",
+        "Adds a variant to the advisor selector"
       ]
     }
   }

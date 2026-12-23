@@ -82,7 +82,8 @@ def profiles(root: Path | None = None) -> dict[str, dict]:
             continue
         front = _front(path / "README.md")
         variants = variants_of(path)
-        found[path.name] = {"summary": front.get("description") or "No description.", "variants": variants}
+        about = {v: _front(path / v / "README.md").get("description", "") for v in variants}
+        found[path.name] = {"summary": front.get("description") or "No description.", "variants": variants, "variant_about": about}
     return found
 
 
@@ -138,7 +139,7 @@ def rows(state: dict, root: Path | None = None) -> list[dict]:
     out = []
     chosen = state["profile_variants"]
     for name, meta in profiles(root).items():
-        out.append({"kind": "profile", "id": name, "title": name, "summary": meta["summary"], "variants": meta["variants"], "source": "SocratexAI",
+        out.append({"kind": "profile", "id": name, "title": name, "summary": meta["summary"], "variants": meta["variants"], "variant_about": meta["variant_about"], "source": "SocratexAI",
                     "group": stem(name), "enabled": name in on["profiles"], "origin": _origin(state["profiles"], name),
                     "control": "toggle", "category": "profile", "variant": chosen["values"].get(name, ""),
                     "variant_origin": "project" if name in chosen["set"] else "default"})

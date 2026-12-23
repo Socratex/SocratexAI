@@ -1191,9 +1191,10 @@ function hookRow(r) {
     h("td", { class: "badges" }, optionTags(r), locked ? h("span", { class: "tag req", title: r.locked }, "owner only") : null));
 }
 function variantPicker(r) {
-  const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "🧩 Variant the profile's tools use.\n(none): the folder they run in.",
+  const about = v => (r.variant_about || {})[v] || (v ? "No description." : "No variant: the tools use the folder they run in.");
+  const pick = h("select", { "aria-label": `Variant of ${r.id}`, title: "🧩 " + about(O.variants[r.id]),
     onchange: e => { O.variants[r.id] = e.target.value; O.result = null; renderOptions(); } },
-    ["", ...r.variants].map(v => h("option", { value: v, selected: v === O.variants[r.id] }, v || "(none)")));
+    ["", ...r.variants].map(v => h("option", { value: v, title: about(v), selected: v === O.variants[r.id] }, v || "(none)")));
   return h("div", { class: "sub" }, "Variant: ", pick);
 }
 // defaults mode: one row per extension, profile or hook with the default a project gets and the `editable` flag of its entry
@@ -1758,8 +1759,8 @@ function render() {
   const offered = key => tab !== "preset" || !!S.chain.get(key)?.presettable;
   // a pack whose skills are actions is listed once, as its actions; its own row only while old links wait for Remove
   const doubled = r => r.kind === "pack" && r.state === "ready" && !r.old_links && !S.data.actions.error && S.data.actions.all.some(a => a.source === "pack:" + r.id);
-  // a pack that Visual already switches is not listed twice
-  const inVisual = r => (r.kind === "pack" && r.id === "panel-stack") || (r.kind === "extension" && r.id === "flow-panel");
+  // what Visual already switches (machine-wide) is not listed twice
+  const inVisual = r => (r.kind === "pack" && r.id === "panel-stack") || (r.kind === "extension" && !S.data.visual.error && S.data.visual.rows.some(v => v.extension === r.id));
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
                           opts: S.data.options.rows.filter(r => r.feature === id && !doubled(r) && !inVisual(r)).sort(byVerdict) });

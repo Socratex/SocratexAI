@@ -372,6 +372,7 @@ def merge_list(base: list, extra: list) -> list:
 
 def visual_switches() -> dict[str, bool]:
     """The machine-wide `visual` config (sox visual): what the owner switched off must not be turned back on by an install."""
+    import core
     import visual
     try:
         return visual.wanted(SOCRATEX)
