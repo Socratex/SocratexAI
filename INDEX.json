@@ -669,6 +669,22 @@
       "what": "Compiler: turns the SocratexAI layers into plain instruction files under compiled/ (see docs/specs/compiled-config/SPEC.md)."
     },
     {
+      "path": "core/config_base.py",
+      "what": "What the parts of the configurator server share: its error and small helpers. Standard library only."
+    },
+    {
+      "path": "core/config_catalog.py",
+      "what": "The catalog of the configurator: one row per thing the page draws. Standard library only."
+    },
+    {
+      "path": "core/config_state.py",
+      "what": "What the configurator page reads: where the project is, the state and the preview. Standard library only."
+    },
+    {
+      "path": "core/config_writes.py",
+      "what": "Everything the configurator writes: saves, presets, packs and notes. Standard library only."
+    },
+    {
       "path": "core/configurator.py",
       "what": "Configurator: `sox configure` serves one local page that edits the `compile` section of a project's config JSON"
     },

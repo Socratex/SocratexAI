@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SETUP</title>
+<meta name="sox-cache" content="__SOX_CACHE__" data-project="__SOX_PROJECT__">
+<style>
+__SOX_STYLE__</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>SETUP</h1>
+    <span id="project" class="chip project"></span>
+    <span class="grow"></span>
+    <button id="collapse" class="hbtn" type="button" aria-expanded="false" title="📂 Show or hide the header.">&#9660;</button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Layer being edited" hidden></nav>
+  <div class="tabinfo" id="tabinfo" hidden></div>
+  <div class="filters">
+    <input id="search" type="search" placeholder="Search…" aria-label="Search rows" title="🔎 Shows only matching rows.
+⌨️ Esc clears.">
+    <fieldset id="show" title="🟣 Only rows that differ from the SocratexAI default.">show:
+      <label><input type="radio" name="show" id="show-all" checked> all</label>
+      <label><input type="radio" name="show" id="only-changed"> changed</label></fieldset>
+  </div>
+  <div class="head-body" id="head-body" hidden>
+    <div id="meta"></div>
+  </div>
+</header>
+<p id="no-match" class="note" hidden>Nothing matches.</p>
+<main id="main"><p>Loading...</p></main>
+<footer>
+  <div id="banners"></div>
+  <div class="foot">
+    <div class="left">
+      <button id="save" class="primary" type="button" disabled>Apply</button>
+      <button id="reload" type="button" disabled>Cancel</button>
+    </div>
+    <div id="stats" aria-live="polite"></div>
+    <div class="right">
+      <div class="setmenu">
+        <button id="set" type="button" disabled aria-haspopup="true" aria-expanded="false">Set&hellip; &#9652;</button>
+        <div id="set-list" class="menu" role="menu" hidden>
+          <button id="alloff-global" type="button" role="menuitem" title="🚫 Every global rule off.&#10;⚠️ Hits every project.&#10;🔒 Required rows stay.">All off (global)</button>
+          <button id="alloff-project" type="button" role="menuitem" title="🚫 Every rule off in this tab's layer.&#10;🔒 Required rows stay.">All off (this layer)</button>
+          <button id="default-global" type="button" role="menuitem" title="↩️ Global rules back to default levels.&#10;⚠️ Hits every project.">Default (global)</button>
+          <button id="default-project" type="button" role="menuitem" title="↩️ Drops this layer's rule levels.&#10;✅ They are inherited again.">Reset rule levels (this layer)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+<script>
+__SOX_SCRIPT__</script>
+</body>
+</html>

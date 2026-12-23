@@ -111,7 +111,7 @@ def test_the_state_is_the_defaults_without_project_choices(defaults_server):
     assert state["load"] == {"layers": {}, "groups": {}, "ids": {}}
     assert {i["id"] for i in state["items"] if i["kind"] == "rule"} <= set(manifest.load(REPO)["entries"]) | {"core.misc", "routing.core", "safety.rules"}
     assert "beta" in {a["id"] for a in state["actions"]["all"]}
-    page = Path(configurator.PAGE).read_text(encoding="utf-8")
+    page = configurator.page_source().decode("utf-8")
     assert "Editing SocratexAI defaults, not a project" in page
 
 

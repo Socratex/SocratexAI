@@ -19,6 +19,7 @@ sys.path.insert(0, str(REPO / "core"))
 import catalog  # noqa: E402
 import check  # noqa: E402
 import compiler  # noqa: E402
+import configurator  # noqa: E402
 import manifest  # noqa: E402
 import records  # noqa: E402
 import rules as rule_atoms  # noqa: E402
@@ -258,13 +259,13 @@ def test_every_name_of_the_page_starts_with_one_emoji():
 def test_every_hover_has_a_blank_line_and_a_list_of_what_is_inside():
     lists = {i: e.get("covers", []) for i, e in manifest.load(REPO)["entries"].items()}
     assert [i for i, items in lists.items() if not items or any(not x.strip() or "\n" in x or len(x.split()) > 12 for x in items)] == []
-    page = (REPO / "core" / "configurator.html").read_text(encoding="utf-8")
+    page = configurator.page_source().decode("utf-8")
     assert 'filter(Boolean).join("\\n\\n")' in page
 
 
 def test_the_page_code_names_no_concrete_thing():
     """The page draws what the server sends: an id written into its code is an exception nobody will find when the thing moves."""
-    page = (REPO / "core" / "configurator.html").read_text(encoding="utf-8")
+    page = configurator.page_source().decode("utf-8")
     ids = set()
     for ident, entry in records.collect(REPO)[0].items():
         name = ident.split(".", 1)[-1] if entry["kind"] in ("extension", "pack", "panel", "profile", "hook") else ident
