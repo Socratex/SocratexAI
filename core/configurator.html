@@ -1090,6 +1090,7 @@ const O = { draft: null, error: null, result: null, packBusy: "", tools: {} };
 function loadOptions() { loadOptionValues(); O.error = null; }
 function loadOptionValues() {
   const o = S.data.options;
+  o.rows = o.rows.filter(r => r.kind !== "hook" || r.wired);      // a hook nothing runs gets no switch
   O.draft = {};
   for (const key of ["extensions", "profiles"]) if (o.lists[key]) O.draft[key] = { mode: o.lists[key].mode, enabled: new Set(o.lists[key].enabled) };
   O.hooks = {}; O.variants = {};
@@ -1137,7 +1138,6 @@ function optionTags(r) {
   if (other.length) out.push(h("span", { class: "tag", title: "🔀 Only one of these can be on.\n🚫 Turning this on turns off: " + other.map(x => `${x.title} (${x.kind})`).join(", ") }, "one of"));
   if (r.kind === "hook") {
     out.push(h("span", { class: "tag", title: "⚡ Claude Code event this hook reacts to." }, r.event));
-    if (!r.wired) out.push(h("span", { class: "tag", title: "⚠️ `sox install` does not add this hook.\n✍️ Add it by hand to use it." }, "not wired"));
   }
   return out.concat(tips);
 }
