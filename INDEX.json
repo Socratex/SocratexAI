@@ -9,10 +9,6 @@
   },
   "docs": [
     {
-      "path": "core/advice.py",
-      "what": "The one line advising `/sox configure`, printed after an install, an update and a project init."
-    },
-    {
       "path": "core/INIT.md",
       "what": "Small agent-facing entry point; routes to the flow table, effective config and rule documents without repeating them."
     },
@@ -170,7 +166,7 @@
     },
     {
       "path": "codex/AGENTS.md",
-      "what": "Codex additions to the shared core; modules/tools/scripts/install.py concatenates core rules, this file and the local profile into ~/.codex/AGENTS.md."
+      "what": "Codex additions to the shared core; modules/tools/scripts/install.py compiles the core rules, this file and the local profile into ~/.codex/AGENTS.md by load level."
     },
     {
       "path": "templates/project/AGENTS.md",
@@ -210,15 +206,15 @@
     },
     {
       "path": "docs/specs/compiled-config/VISUAL.md",
-      "what": "Jak działa sekcja Visual (machine-wide) i sox visual: co przełącza, jakie klucze zmienia, jak wyłączyć lot-map zostawiając kropki Flow"
+      "what": "Jak działa sekcja Visual i sox visual: co przełącza, jakie klucze zmienia, jak wyłączyć lot-map zostawiając kropki Flow"
     },
     {
       "path": "docs/specs/configurator-presets/SPEC.md",
-      "what": "Konfigurator: zakładki GLOBAL, PRESET i PROJECT; presety to własne preferencje użytkownika, projekt nadpisuje wybrany preset (status: accepted)."
+      "what": "GLOBAL, PRESET i PROJECT w jednym widoku; presety to własne preferencje użytkownika, projekt nadpisuje wybrany preset."
     },
     {
       "path": "docs/specs/configure-default/SPEC.md",
-      "what": "One JSON manifest describes the whole configurator page and the install step; Set default in the configurator edits its defaults; configure renders it and compiles the owner's choices."
+      "what": "One JSON manifest describes the whole configurator page and the install step; configure-default edits its defaults; configure renders it and compiles the owner's choices."
     },
     {
       "path": "docs/specs/flow-pipeline/SPEC.md",
@@ -255,6 +251,10 @@
     {
       "path": "docs/specs/self-improvement-loop/SPEC.md",
       "what": "Gdy agent trafi na blokadę albo właściciel narzeka na brak możliwości, agent sprawdza listę usprawnień i podpowiada pasujące narzędzie."
+    },
+    {
+      "path": "docs/specs/single-source/SPEC.md",
+      "what": "Opis każdej rzeczy przy niej samej, ustawienia osobno, strażnicy i podział strony oraz serwera."
     }
   ],
   "data": [
@@ -415,6 +415,12 @@
       "what": "Read-only review of one pull request or branch diff, security first, performance second. Use on \"CR\", \"code review\", \"review this PR\" with a link, number or branch. Draft findings by severity, never posted."
     },
     {
+      "name": "create-advisor",
+      "path": "skills/create-advisor",
+      "for": "claude+codex",
+      "what": "Create a new advisor variant, a helper that predicts how one person or role would decide, from their written principles. Use on /create-advisor, \"create advisor\", \"new advisor\", \"stwórz doradcę\", \"nowy advisor\". Not for switching an existing advisor on (use /sox configure)."
+    },
+    {
       "name": "diagramize",
       "path": "skills/diagramize",
       "for": "claude+codex",
@@ -430,19 +436,13 @@
       "name": "flow",
       "path": "skills/flow",
       "for": "claude+codex",
-      "what": "Run the Flow pipeline for a task - documentation inject, translator, surveys, INTENTION, SPEC and PLAN files, design checks, build, tests, review checks, review, documentation update, SUMMARY. Use on /sox flow, when the owner asks for the full gated way of working, or when the Flow master switch is on and the task is non-trivial."
+      "what": "Run the Flow pipeline for a task - documentation inject, translator, surveys, INTENTION, SPEC and PLAN files, design checks, build, tests, review checks, review, documentation update, SUMMARY. Use on /sox flow, when the owner asks for the full gated way of working, when the owner said yes to the Flow offer for a big task, or when Flow is always on and the task is non-trivial."
     },
     {
       "name": "memory-review",
       "path": "skills/memory-review",
       "for": "claude+codex",
       "what": "Monthly clean-up of agent memory, scripts, skills and rules. Use on /memory-review or when the owner asks to tidy memory or tools."
-    },
-    {
-      "name": "create-advisor",
-      "path": "skills/create-advisor",
-      "for": "claude+codex",
-      "what": "Make a new advisor variant from a person's principles. Use on /create-advisor, 'new advisor', 'stwórz doradcę'."
     },
     {
       "name": "self-audit",
@@ -645,6 +645,10 @@
       "what": "Action registry: the SocratexAI skills as actions of the one `sox` skill (docs/specs/compiled-config/SPEC.md, phase 4)."
     },
     {
+      "path": "core/advice.py",
+      "what": "The advice printed after an install, an update or a project init: open the configurator."
+    },
+    {
       "path": "core/compiler.py",
       "what": "Compiler: turns the SocratexAI layers into plain instruction files under compiled/ (see docs/specs/compiled-config/SPEC.md)."
     },
@@ -689,6 +693,10 @@
       "what": "Project knowledge hub: layout of local/projects and local/groups, project keys, `sox context` and `sox project ...`."
     },
     {
+      "path": "core/layerview.py",
+      "what": "The layers behind the PRESET and PROJECT tabs of the configurator (docs/specs/configurator-presets/SPEC.md)."
+    },
+    {
       "path": "core/manifest.py",
       "what": "The configurator manifest: defaults/configurator.json is the one data source of what the configurator shows."
     },
@@ -701,20 +709,32 @@
       "what": "Options of the configurator: profiles, extensions and packs with their state, their source and how a project changes them."
     },
     {
-      "path": "core/pack.py",
-      "what": "`sox pack list|show|install|remove|run`: optional packs under packs/<name>/ (zero lines in the always-loaded core)."
+      "path": "core/overridefile.py",
+      "what": "The override notes of a project: rules/OVERRIDES.md in the project data folder, one rule block per overridden rule."
     },
     {
-      "path": "core/packstate.py",
-      "what": "Real state of an optional pack on this machine (ready, installed, not installed, not for this system), from files and links only."
+      "path": "core/pack.py",
+      "what": "`sox pack list|show|install|remove|run`: optional packs under packs/<name>/ (zero lines in the always-loaded core)."
     },
     {
       "path": "core/packskills.py",
       "what": "Shared install/remove for packs that only link skills into ~/.claude/skills (pack.json key `skills`)."
     },
     {
+      "path": "core/packstate.py",
+      "what": "Real state of an optional pack on this machine, read from files and links only (no subprocess, no network)."
+    },
+    {
+      "path": "core/presets.py",
+      "what": "Presets: the user's own preference layer between the SocratexAI defaults and a project (docs/specs/configurator-presets/SPEC.md)."
+    },
+    {
       "path": "core/project_check.py",
       "what": "`sox project check | init | explain`: audit a project against the current SocratexAI setup and onboard it."
+    },
+    {
+      "path": "core/rownotes.py",
+      "what": "Per-row helpers of the configurator: the file behind a row, opening it, the owner's comments and the task made of them."
     },
     {
       "path": "core/rules.py",
@@ -743,6 +763,10 @@
     {
       "path": "core/targets.py",
       "what": "Generated install targets: targets/claude/* and targets/codex/* (build output, gitignored, never edited by hand)."
+    },
+    {
+      "path": "core/toolver.py",
+      "what": "Version and updates of an outside tool, for the configurator."
     },
     {
       "path": "core/visual.py",
@@ -777,8 +801,12 @@
       "what": "Tests for the configurator server (core/configurator.py, phase 5): state, preview, save, security checks, shutdown."
     },
     {
+      "path": "tests/test_configurator_load.py",
+      "what": "Tests of loading in parts: the read memo of one request, the slow parts outside /api/state, the page's cache scope and"
+    },
+    {
       "path": "tests/test_configure_default.py",
-      "what": "`sox configure --defaults` and Set default (core/configurator.py, core/actions.py, core/manifest.py)."
+      "what": "`sox configure --defaults` and saving the SocratexAI preset (core/configurator.py, core/actions.py, core/manifest.py)."
     },
     {
       "path": "tests/test_core.py",
@@ -853,6 +881,10 @@
       "what": "Tests for core/pack.py: list, plan-only default, unknown pack."
     },
     {
+      "path": "tests/test_packstate.py",
+      "what": "Tests for core/packstate.py: every pack has a known state, read from a temp HOME (the real ~/.claude is never touched)."
+    },
+    {
       "path": "tests/test_paths.py",
       "what": "No living file may point to a path the restructure removed or moved (history in docs/specs and the shims excepted)."
     },
@@ -861,8 +893,20 @@
       "what": "The pre-push guard blocks new commits that carry names from a private pattern file."
     },
     {
+      "path": "tests/test_preset_api.py",
+      "what": "Tests for the preset API of the configurator (docs/specs/configurator-presets/SPEC.md, stage 2)."
+    },
+    {
+      "path": "tests/test_presets.py",
+      "what": "Tests for configurator presets (docs/specs/configurator-presets/SPEC.md, stage 1: core and compiler)."
+    },
+    {
       "path": "tests/test_project_check.py",
       "what": "Tests for `sox project check | init | explain` (core/project_check.py, defaults/project-check.json). Fixtures live in temp dirs."
+    },
+    {
+      "path": "tests/test_rownotes.py",
+      "what": "Tests for the row buttons of the configurator (core/rownotes.py): file lookup, opening, comments, tasks."
     },
     {
       "path": "tests/test_rules.py",
@@ -895,6 +939,10 @@
     {
       "path": "tests/test_targets.py",
       "what": "Tests for generated targets (markers, hand-edit detection), `sox install --plan/--check/--yes` and startup.load_rules."
+    },
+    {
+      "path": "tests/test_toolver.py",
+      "what": "Versions and updates of outside tools (core/toolver.py). Upstreams are local git repos: no test touches the network."
     },
     {
       "path": "tests/test_visual.py",
@@ -1020,6 +1068,7 @@
         "core/safety.schema.json",
         "core/targets.py",
         "core/project_check.py",
+        "core/advice.py",
         "defaults/project-check.json",
         "core/project-check.schema.json"
       ]
