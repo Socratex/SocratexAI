@@ -15,6 +15,7 @@ import hashlib
 import html
 import json
 import os
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -36,6 +37,7 @@ import toolver
 import options
 import overridefile
 import presets
+import records
 import rownotes
 import rules as rule_atoms
 import visual
@@ -47,6 +49,9 @@ IDLE_TIMEOUT = 15 * 60            # seconds without any request
 HEARTBEAT_TIMEOUT = 150           # seconds without a ping once the page has pinged (hidden tabs throttle timers to ~1/min)
 SAVED_GRACE = 3                   # the server stops this long after a successful save (the page shows the result first)
 BYE_GRACE = 3                     # a page that said bye is gone unless a new request arrives (a reload) within this time
+# POST routes that write nothing: everything else is refused while a record file is broken
+READ_ROUTES = {"/api/open", "/api/preview", "/api/visual/plan", "/api/options/plan", "/api/tool/check", "/api/pack/plan",
+               "/api/storage/plan", "/api/preset/view"}
 PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/preset/new": "preset_new", "/api/preset/delete": "preset_delete",
                  "/api/preset/rename": "preset_rename", "/api/preset/star": "preset_star",
                  "/api/preset/from-project": "preset_from_project",
@@ -139,6 +144,7 @@ class Session:
         locked = manifest.locked_ids(self.root)
         known = set(self._rule_entries()) if self.defaults else set()
         texts = manifest.texts(self.root)
+        records_of, file_titles = manifest.light(self.root), tree.get("file_titles", {})
         for scope, items in (("global", wide), ("project", mine)):
             for item in items:
                 if item["text"] is None or item["source"] in ("(config) actions", "(config) flow"):
@@ -164,6 +170,11 @@ class Session:
                         row["replaces_feature"] = target
                 else:
                     row.update({"kind": "file", "id": item.get("id", item["file"]), "title": item["why"]})
+                    name = re.split(r"[\\/]", row["source"])[-1]
+                    if name in file_titles:
+                        row["file_title"] = file_titles[name]
+                record = records_of.get(row["id"], {}) if row["kind"] == "rule" else {}
+                row.update({k: record[k] for k in ("master", "writes_file", "why_on") if record.get(k)})
                 if scope == "global" and row["id"] in soft:
                     off = (chosen.get("ids") or {}).get(row["id"]) == "off"
                     row.update({"scope": "project", "per_project": True, "switch": True, "default_level": "always",
@@ -209,6 +220,7 @@ class Session:
         section = ((values.get("compile") or {}).get("actions")) or {}
         rows, tree = [], features.load(self.root)
         texts = manifest.action_entries(self.root)
+        manifests = extensions.load_manifests(self.root)
         if self.defaults:                          # the defaults page shows what a project without a choice gets
             enabled, section = [i for i, a in index["actions"].items() if a["default"]], {}
         for ident, entry in index["actions"].items():
@@ -218,7 +230,8 @@ class Session:
             line = lines[1] if len(lines) > 1 else ""
             learned = rownotes.learnings(self.base / entry["file"])
             notes = [f"📚 {len(learned)} logged corrections.", *("• " + _short(t) for t in learned[-3:])] if learned else []
-            rows.append({"notes": notes, "id": ident, "title": texts.get(ident, {}).get("title", ""), "covers": texts.get(ident, {}).get("covers", []), "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
+            twin = {"twin": ident} if ident in manifests else {}
+            rows.append({**twin, "notes": notes, "id": ident, "title": texts.get(ident, {}).get("title", ""), "covers": texts.get(ident, {}).get("covers", []), "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
                          "trigger": entry["trigger"], "editable": entry["editable"], "chars": len(line) + 1 if line else 0,
                          "tokens": compiler.tokens(len(line) + 1) if line else 0,
                          "feature": features.feature_of(ident, "", tree, "action", self.root)})
@@ -423,7 +436,8 @@ class Session:
                    "link": "linked" if delivery._ours(link, compiler.compiled_dir(self.root)) else
                    ("foreign file" if link.exists() or link.is_symlink() else "none")}
         acts = self._actions()
-        return {**({} if self.defaults else {"presets": self._block(self._assigned())}), "visual": self.visual_state(), "info": {} if self.defaults else self.project_info(),
+        return {"broken": records.collect(self.root)[1],
+                **({} if self.defaults else {"presets": self._block(self._assigned())}), "visual": self.visual_state(), "info": {} if self.defaults else self.project_info(),
                 "comments": {"items": {}, "prompt": ""} if self.defaults else self.comments_state(),
                 "overrides": {} if self.defaults else self.overrides_state(),
                 "local": [] if self.defaults else self.local_changes(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
@@ -538,9 +552,31 @@ class Session:
                 rows = [self._default_row(r) for r in rows if r["kind"] != "pack"]
             for row in rows:
                 row["feature"] = features.feature_of(row["id"], "", tree, row["kind"], self.root)
+            self._mark_listed_elsewhere(rows)
             return {"lists": lists, "rows": rows, "error": None}
         except (options.OptionsError, ext_errors(), compiler.CompileError, ValueError) as exc:     # ValueError: a broken defaults/hooks.json
             return {"lists": {}, "rows": [], "error": str(exc)}
+
+    def _mark_listed_elsewhere(self, rows: list[dict]) -> None:
+        """`hidden` on a row the page must not draw a second switch for: "action" (the action of the same name switches it,
+        project mode only), "pack" (its skills are listed as actions), "visual" (the Visual section switches it)."""
+        actions = self._actions()
+        sources = {a["source"] for a in actions["all"]}
+        twins = set() if self.defaults else {a["twin"] for a in actions["all"] if "twin" in a}
+        try:
+            elements = visual.inventory(self.visual_paths.root)
+        except (visual.VisualError, core.ConfigError):
+            elements = []
+        shown = not self.visual_state()["error"]
+        in_visual = {("pack", e["pack"]) for e in elements if e.get("pack")}
+        in_visual |= {("extension", e["extension"]) for e in elements if shown and e.get("extension")}
+        for row in rows:
+            if row["kind"] == "extension" and row["id"] in twins:
+                row["hidden"] = "action"
+            elif (row["kind"], row["id"]) in in_visual:
+                row["hidden"] = "visual"
+            elif row["kind"] == "pack" and row["state"] == "ready" and not row["old_links"] and "pack:" + row["id"] in sources:
+                row["hidden"] = "pack"
 
     def _default_row(self, row: dict) -> dict:
         """Defaults mode: the row carries its entry id, the default it shows and whether projects may change it."""
@@ -1543,6 +1579,10 @@ class _Handler(BaseHTTPRequestHandler):
             self._error(exc)
 
     def _post(self, path: str, body: object) -> None:
+        if path not in READ_ROUTES:                        # a broken record hides its thing: saving now could drop its setting
+            broken = records.collect(self.server.session.root)[1]
+            if broken:
+                raise ApiError(409, "a record file is broken: fix it before anything is saved", broken)
         session = self._session()
         if path == "/api/open":
             self._json(200, session.open_row(body))

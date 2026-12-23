@@ -85,6 +85,7 @@ per_project: true
 - Warn before work that will burn unusual usage (large sweeps, long retry loops) and offer a cheaper scoped option.
 
 <!-- rule: routing.core
+why_on: Without it expensive model tiers can run unasked.
 title: 🤖 Model routing
 description: The main session plans and checks. It hands bigger work to cheaper subagents.
 section: agents.routing
@@ -98,6 +99,7 @@ required: true
 - Top tier only after an explained owner yes. Delegate one level deep, and check the result before reporting.
 
 <!-- rule: safety.rules
+why_on: Without it no rule against destructive git, reading secrets or touching others' work.
 title: 🔒 Safety
 description: Never touch other people's uncommitted work, run destructive git or change agent config without a yes.
 section: safety.rules

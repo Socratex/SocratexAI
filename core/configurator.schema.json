@@ -14,7 +14,8 @@
         "fallback": {"type": "string"},
         "features": {"type": "array", "items": {"type": "object"}},
         "unlisted": {"type": "object"},
-        "rows": {"type": "object"}
+        "rows": {"type": "object"},
+        "file_titles": {"type": "object"}
       }
     },
     "entries": {
@@ -30,6 +31,9 @@
           "default": {},
           "editable": {"type": "boolean"},
           "per_project": {"type": "boolean"},
+          "master": {"type": "boolean"},
+          "writes_file": {"type": "boolean"},
+          "why_on": {"type": "string"},
           "when": {"type": "string"},
           "required": {"type": "boolean"},
           "shared": {"type": "boolean"},

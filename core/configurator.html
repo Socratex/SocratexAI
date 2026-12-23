@@ -533,13 +533,13 @@ function levelWith(r, seen) {
   if (r.required) return (r.scope === "global" ? S.gload : S.load).ids[r.id] ?? "always";   // only its own id moves a core rule
   const L = r.scope === "global" ? S.gload : S.load;
   // the master, and a machine-wide rule's project switch, are moved by their own id only
-  const own = r.id === "flow.master" || r.per_project ? (L.ids[r.id] ?? r.default_level)
+  const own = r.master || r.per_project ? (L.ids[r.id] ?? r.default_level)
     : L.ids[r.id] ?? (r.kind === "rule" ? L.groups[r.group] : undefined) ?? L.layers[r.layer] ?? r.default_level;
   // like the compiler: a rule whose required rule is off is off too. The Flow master is the exception here: the page keeps
   // showing each step's own configured level (Flow off only switches the pipeline off; the compiler already skips the steps).
   if (own !== "off" && r.requires?.length && !seen.has(r)) {
     seen.add(r);
-    const off = r.requires.some(d => { const m = S.data.items.find(i => i.kind === "rule" && i.id === d); return d !== FLOW_MASTER && m && m !== r && levelWith(m, seen) === "off"; });
+    const off = r.requires.some(d => { const m = S.data.items.find(i => i.kind === "rule" && i.id === d); return m && !m.master && m !== r && levelWith(m, seen) === "off"; });
     seen.delete(r);
     if (off) return "off";
   }
@@ -547,13 +547,8 @@ function levelWith(r, seen) {
 }
 const DEFAULTS = () => !!S.data && S.data.mode === "defaults";       // `sox configure --defaults`: edits the SocratexAI defaults, not a project
 const levelLocked = r => !r.inline || (r.editable === false && !DEFAULTS());   // a row that is not editable has no control
-// core rules may be switched off, with a warning that says what is lost
-const WHY = {
-  "routing.core": "Without it expensive model tiers can run unasked.",
-  "safety.rules": "Without it no rule against destructive git, reading secrets or touching others' work.",
-  "safety.config-changes": "Without it agent settings can change with no backup and no yes.",
-};
-const why = r => WHY[r.id] || "Core rule. Meant to stay on.";
+// core rules may be switched off, with a warning that says what is lost (the rule's record: `why_on`)
+const why = r => r.why_on || "Core rule. Meant to stay on.";
 const isWeakened = r => r.required && r.inline && levelOf(r) !== "always";
 const warnMark = rows => {
   const bad = rows.filter(isWeakened);
@@ -617,7 +612,7 @@ function problems() {
   const ids = new Set(active.map(r => r.id));
   for (const r of active) {
     for (const c of r.conflicts) if (ids.has(c)) out.push({ id: r.id, text: `${r.id} conflicts with ${c}, and both are included.` });
-    for (const d of r.requires) if (d !== FLOW_MASTER && !ids.has(d)) out.push({ id: r.id, text: `${r.id} requires ${d}, which is not included.` });
+    for (const d of r.requires) if (d !== masterRule()?.id && !ids.has(d)) out.push({ id: r.id, text: `${r.id} requires ${d}, which is not included.` });
   }
   for (const r of mine()) if (r.required && !isIn(r)) out.push({ id: r.id, text: `Required rule ${r.id} cannot be left out.` });
   return out;
@@ -703,7 +698,7 @@ function renderHeader() {
   renderFooter(); updateSave();
 }
 // switches: every on/off item on the page (rules by load level, actions, options, visual switches). always on / on demand: sub-features by their highest level.
-const isDormant = r => (r.requires || []).includes(FLOW_MASTER) && flowIsOff();       // configured, but its feature is switched off
+const isDormant = r => (r.requires || []).includes(masterRule()?.id) && flowIsOff();       // configured, but its feature is switched off
 const levelNow = r => isDormant(r) ? "off" : levelOf(r);                              // what really loads
 function featureStats() {
   let total = 0, on = 0, always = 0, demand = 0;
@@ -798,6 +793,7 @@ function renderBanners() {
   const list = (kind, title, lines) => items.push(h("div", { class: "banner " + kind, role: kind === "bad" ? "alert" : "status" }, h("b", {}, title),
     lines.length ? h("ul", {}, lines.map(l => h("li", {}, l))) : null));
   if (S.stale && !S.notice) list("warn", "Showing remembered data while the files are read. You can browse; changes are disabled.", []);
+  if (S.data.broken?.length) list("bad", "A record file is broken: nothing is saved until it is fixed.", S.data.broken);
   if (S.data.preset_error) list("bad", S.data.preset_error, []);
   const core = coreBox();
   if (core) items.push(core);
@@ -838,12 +834,12 @@ function originBadge(r) {
 }
 function tags(r) {
   const out = [];
-  if (r.kind === "rule" && r.scope === "project" && (r.custom || r.id.startsWith("flow."))) out.push(originBadge(r));
-  if (FLOW_FILE_STEPS.has(r.id) && levelOf(r) === "off" && S.data.items.some(i => i.id === "flow.master" && levelOf(i) !== "off"))
+  if (r.kind === "rule" && r.scope === "project" && (r.custom || pipelineOf(r.feature))) out.push(originBadge(r));
+  if (r.writes_file && levelOf(r) === "off" && masterRule() && !flowIsOff())
     out.push(h("span", { class: "tag warn", title: "📄 This step writes a file.\n💬 While off, nothing is saved.\n🧠 Next step reads the chat." }, "in session only"));
   // needs / conflicts: only when something is actually wrong. The Flow master is obvious: every step is off while it is.
   const ruleOn = id => { const m = S.data.items.find(i => i.kind === "rule" && i.id === id); return !!m && levelOf(m) !== "off"; };
-  const missing = (r.requires || []).filter(x => x !== FLOW_MASTER && !ruleOn(x));
+  const missing = (r.requires || []).filter(x => x !== masterRule()?.id && !ruleOn(x));
   if (missing.length && isIn(r)) out.push(h("span", { class: "tag warn", title: "🔗 Needs these rules.\n🚫 They are off." }, "needs " + missing.join(", ")));
   const clash = (r.conflicts || []).filter(ruleOn);
   if (clash.length && isIn(r)) out.push(h("span", { class: "tag warn", title: "⛔ Cannot run together with these.\n⚠️ They are on." }, "conflicts " + clash.join(", ")));
@@ -882,15 +878,12 @@ function ruleName(r) {
   return `${icon} ${last[0].toUpperCase() + last.slice(1)}`;
 }
 const fileName = r => r.source.split(/[\\/]/).pop();
-// A whole-file row shows a short name; the file name stays in its tooltip.
-const FILE_NAMES = { "(config) extensions": "🧩 Enabled extensions", "profile.md": "👤 Owner profile", "INDEX.json": "🗺️ Project map",
-  "project.json": "⚙️ Project settings", "PROJECT.md": "📁 Project facts", "DOMAIN.md": "🏢 Business reasons",
-  "DEVIATIONS.md": "🔀 Project deviations", "AGENTS.md": "📜 Repo rules", "GROUP.md": "🏢 Group facts" };
+// A whole-file row shows a short name (`file_title` from the server); the file name stays in its tooltip.
 const capital = name => name && name[0].toUpperCase() + name.slice(1);
-const fileTitle = r => FILE_NAMES[fileName(r)] || iconed(capital(r.title || fileName(r)), "📄");
-const FLOW_MASTER = "flow.master";
-const flowIsOff = () => { const m = S.data.items.find(i => i.id === FLOW_MASTER); return !!m && levelOf(m) === "off"; };
-const FLOW_FILE_STEPS = new Set(["flow.intention-file", "flow.spec-file", "flow.plan-file", "flow.summary-file"]);
+const fileTitle = r => r.file_title || iconed(capital(r.title || fileName(r)), "📄");
+const masterRule = () => S.data.items.find(i => i.master);            // the switch of the whole pipeline
+const flowIsOff = () => { const m = masterRule(); return !!m && levelOf(m) === "off"; };
+const pipelineOf = feature => !!S.data.features.find(t => feature?.startsWith(t.id + "."))?.pipeline;
 
 // ---------- Flow settings panel (small tasks, where the files go, documentation channels) ----------
 function flowSelect(values, current, label, onpick) {
@@ -1010,12 +1003,12 @@ function masterSwitch(r) {
   return box;
 }
 function ruleSub(child, part, parent) {
-  const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
+  const rules = part.rules.filter(r => !r.master);                  // the master lives in the section header
   return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
-    rules.length ? h("span", { class: "pair" }, warnMark(rules), child.id.startsWith("flow.") ? flowCount(rules) : null,
+    rules.length ? h("span", { class: "pair" }, warnMark(rules), pipelineOf(child.id) ? flowCount(rules) : null,
       ruleControl(rules, `Load level of everything in ${child.title}`)) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
-    child.id === "flow.mode" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
+    child.panel === "flow" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
 }
 function kindSub(parent, icon, title, summary, rows, rowFn) {
   if (!rows.length) return null;
@@ -1037,7 +1030,7 @@ function sectionBody(parent, ruleChildren, actions, hooks, options, keepFolds) {
   const lone = !keepFolds && ruleChildren.length + [actions, hooks, options].filter(x => x.length).length === 1;
   const flat = size => lone || size < FOLD_FROM;
   for (const [child, part] of ruleChildren) {
-    if (child.id !== "flow.mode" && flat(part.rules.length)) loose("rule", part.rules.map(ruleRow));
+    if (!child.panel && flat(part.rules.length)) loose("rule", part.rules.map(ruleRow));
     else folds.push(ruleSub(child, part, parent));
   }
   for (const [icon, title, summary, rows, rowFn] of [
@@ -1073,7 +1066,6 @@ function flowCount(steps) {
 }
 
 // what you use instead of set: skill commands and packs, one plain table right under Tools
-const TOOL_SUBS = ["tools.commands"];
 function toolRows(parts) {
   const rows = parts.flatMap(([, p]) => [...p.actions.map(actionRow), ...p.opts.map(optionRow)]);
   return rows.length ? [h("table", { class: "rows loose" }, h("tbody", {}, rows))] : [];
@@ -1089,15 +1081,15 @@ function sectionControl(top, rules, actions, opts) {
 function featureSection(top, partOf) {
   const parts = top.children.map(c => [c, partOf(c.id)]);
   const rules = parts.flatMap(([, p]) => p.rules), actions = parts.flatMap(([, p]) => p.actions), opts = parts.flatMap(([, p]) => p.opts);
-  const flowSettings = top.id === "flow" && SCOPE !== "global:";   // Flow settings belong to the preset and the project
-  const ruleChildren = parts.filter(([c, p]) => p.rules.length || (c.id === "flow.mode" && flowSettings));
+  const flowSettings = top.pipeline && SCOPE !== "global:";   // Flow settings belong to the preset and the project
+  const ruleChildren = parts.filter(([c, p]) => p.rules.length || (c.panel === "flow" && flowSettings));
   if (!rules.length && !actions.length && !opts.length && !flowSettings) return null;
   const hooks = opts.filter(r => r.kind === "hook");
-  const master = top.id === "flow" ? rules.find(r => r.id === "flow.master") : null;
-  const used = parts.filter(([c, p]) => TOOL_SUBS.includes(c.id) && (p.actions.length || p.opts.length));
-  const set = parts.filter(([c]) => !TOOL_SUBS.includes(c.id));
+  const master = rules.find(r => r.master);
+  const used = parts.filter(([c, p]) => c.tools && (p.actions.length || p.opts.length));
+  const set = parts.filter(([c]) => !c.tools);
   return det(top.title, false,
-    h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Always. On demand. Off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), warnMark(rules), h("span", { class: "grow" }),
+    h("summary", { title: (top.summary || "") + (top.hint ? "\n" + top.hint : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), warnMark(rules), h("span", { class: "grow" }),
       master ? flowCount(rules.filter(r => r !== master)) : null,
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
       master ? masterSwitch(master) : used.length && actions.length ? onOffCount([...actions.map(actionRow)]) : top.split ? null : sectionControl(top, rules, actions, opts)),
@@ -1110,7 +1102,7 @@ function actionRow(x) {
   return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-key": "action:" + x.id, "data-id": x.id, "data-changed": S.actions.has(x.id) !== !!x.default ? "1" : null },
     h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
       title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
-      disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); switchTwin(x.id, e.target.checked); S.actionsDirty = true; changed(); render(); } })),
+      disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); switchTwin(x.twin, e.target.checked); S.actionsDirty = true; changed(); render(); } })),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: tip("⚡ " + x.summary, x.covers, x.source ? "📍 " + x.source : "") }, x.title || "⚡ /sox " + x.id)), h("div", { class: "errmsg" })),
     h("td", { class: DEFAULTS() ? "tok" : "tok cost" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger"));
 }
@@ -1118,16 +1110,15 @@ function actionRow(x) {
 // ---------- options: profiles, extensions, packs ----------
 const O = { draft: null, error: null, result: null, packBusy: "", tools: {} };
 function loadOptions() { loadOptionValues(); O.error = null; }
-// an action and an extension of the same name are one thing to the person: the action's row switches both
-const twinAction = id => !S.data.actions.error && S.data.actions.all.some(a => a.id === id);
+// an action and an extension of the same name are one thing to the person (`twin`): the action's row switches both
 function switchTwin(id, on) {
-  const list = O.draft.extensions;
+  const list = id && O.draft.extensions;
   if (list) on ? list.enabled.add(id) : list.enabled.delete(id);
 }
 function loadOptionValues() {
   const o = S.data.options;
   o.rows = o.rows.filter(r => r.kind !== "hook" || r.wired);      // a hook nothing runs gets no switch
-  if (!DEFAULTS()) o.rows = o.rows.filter(r => !(r.kind === "extension" && twinAction(r.id)));   // one switch: the action's
+  o.rows = o.rows.filter(r => r.hidden !== "action");               // one switch: the action's
   O.draft = {};
   for (const key of ["extensions", "profiles"]) if (o.lists[key]) O.draft[key] = { mode: o.lists[key].mode, enabled: new Set(o.lists[key].enabled) };
   O.hooks = {}; O.variants = {};
@@ -1757,13 +1748,9 @@ function render() {
   const tab = CHAIN() ? S.tab : "";
   // the preset tab lists only what a preset can set
   const offered = key => tab !== "preset" || !!S.chain.get(key)?.presettable;
-  // a pack whose skills are actions is listed once, as its actions; its own row only while old links wait for Remove
-  const doubled = r => r.kind === "pack" && r.state === "ready" && !r.old_links && !S.data.actions.error && S.data.actions.all.some(a => a.source === "pack:" + r.id);
-  // what Visual already switches (machine-wide) is not listed twice
-  const inVisual = r => (r.kind === "pack" && r.id === "panel-stack") || (r.kind === "extension" && !S.data.visual.error && S.data.visual.rows.some(v => v.extension === r.id));
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
-                          opts: S.data.options.rows.filter(r => r.feature === id && !doubled(r) && !inVisual(r)).sort(byVerdict) });
+                          opts: S.data.options.rows.filter(r => r.feature === id && !r.hidden).sort(byVerdict) });
   // A section may show under GLOBAL and under the layer tabs, an element under one side: GLOBAL only what has to apply to the
   // whole machine (machine-wide rules, installed packs, locked hooks); the rest is what a preset or a project config stores
   const half = machine => id => {

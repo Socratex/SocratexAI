@@ -21,6 +21,7 @@
           "setting_key": {"type": "string"},
           "settings_key": {"type": "string"},
           "extension": {"type": "string"},
+          "pack": {"type": "string"},
           "stack_name": {"type": "string"},
           "toggle": {"type": "boolean"},
           "default": {"type": "boolean"},

@@ -260,3 +260,16 @@ def test_every_hover_has_a_blank_line_and_a_list_of_what_is_inside():
     assert [i for i, items in lists.items() if not items or any(not x.strip() or "\n" in x or len(x.split()) > 12 for x in items)] == []
     page = (REPO / "core" / "configurator.html").read_text(encoding="utf-8")
     assert 'filter(Boolean).join("\\n\\n")' in page
+
+
+def test_the_page_code_names_no_concrete_thing():
+    """The page draws what the server sends: an id written into its code is an exception nobody will find when the thing moves."""
+    page = (REPO / "core" / "configurator.html").read_text(encoding="utf-8")
+    ids = set()
+    for ident, entry in records.collect(REPO)[0].items():
+        name = ident.split(".", 1)[-1] if entry["kind"] in ("extension", "pack", "panel", "profile", "hook") else ident
+        if "." in name or "-" in name:                          # one plain word ("flow", "toon") is also an ordinary word
+            ids |= {ident, name}
+    quoted = {m for m in re.findall(r"""["'`]([A-Za-z0-9_.-]+)["'`]""", page)}
+    css = set(re.findall(r"class(?:Name)?[:=]\s*[\"']([A-Za-z0-9_ -]+)[\"']", page))
+    assert sorted(quoted & ids - {c for value in css for c in value.split()}) == []

@@ -6,6 +6,7 @@ updated: 2026-12-20
 ---
 
 <!-- rule: flow.master
+master: true
 title: 🧭 Flow pipeline
 description: When on, every non-trivial task goes through the steps below in order.
 section: flow.mode
@@ -60,6 +61,7 @@ requires: ["flow.master"]
 - End when the problem is one clear sentence.
 
 <!-- rule: flow.intention-file
+writes_file: true
 title: 🎯 4. Intention file
 description: An INTENTION file: the problem, the wanted result, your answers and what is left out.
 section: flow.intake
@@ -165,6 +167,7 @@ requires: ["flow.master"]
 - Repeat until the owner accepts the SPEC.
 
 <!-- rule: flow.spec-file
+writes_file: true
 title: 📝 8. Spec file
 description: A SPEC file: goal, what is left out, decisions, acceptance criteria and phases.
 section: flow.spec
@@ -188,6 +191,7 @@ requires: ["flow.master"]
 - Ask about order, risks and what to touch first, only where the SPEC leaves a real choice.
 
 <!-- rule: flow.plan-file
+writes_file: true
 title: 🗺️ 10. Plan file
 description: A PLAN file from the accepted spec, with the tests of each phase listed first.
 section: flow.spec
@@ -336,6 +340,7 @@ requires: ["flow.master"]
 - Update the documentation in the same channels step 1 read from (write or both mode). Only what changed in behaviour, contracts or decisions.
 
 <!-- rule: flow.summary-file
+writes_file: true
 title: 🏁 20. Summary file
 description: A SUMMARY file: what was asked, how it was done and where the proof is.
 section: flow.close

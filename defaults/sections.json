@@ -11,15 +11,29 @@
     "global.profile": "communication.language",
     "global.config-extensions": "tools.use"
   },
+  "file_titles": {
+    "(config) extensions": "🧩 Enabled extensions",
+    "profile.md": "👤 Owner profile",
+    "INDEX.json": "🗺️ Project map",
+    "project.json": "⚙️ Project settings",
+    "PROJECT.md": "📁 Project facts",
+    "DOMAIN.md": "🏢 Business reasons",
+    "DEVIATIONS.md": "🔀 Project deviations",
+    "AGENTS.md": "📜 Repo rules",
+    "GROUP.md": "🏢 Group facts"
+  },
   "features": [
     {
       "id": "flow",
+      "pipeline": true,
+      "hint": "🔌 Always. On demand. Off.",
       "title": "FLOW",
       "icon": "🧭",
       "summary": "🧭 Fixed steps for a task.\n📋 Goal. Spec. Plan. Build. Check. Review.",
       "children": [
         {
           "id": "flow.mode",
+          "panel": "flow",
           "title": "General",
           "summary": "⚙️ Turns Flow on or off.\n📋 Small tasks. Where files and docs go.",
           "icon": "⚙️"
@@ -261,7 +275,7 @@
           "icon": "🧰"
         },
         {
-          "id": "tools.commands",
+          "id": "tools.commands", "tools": true,
           "title": "Commands",
           "summary": "⚡ Things you run. The switch: may the agent use it.",
           "icon": "⚡"

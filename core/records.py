@@ -24,7 +24,7 @@ EXTENSION_GLOB = "modules/extensions/*.json"
 KINDS = ("rule", "action", "extension", "profile", "hook", "flow-setting", "plugin", "pack", "panel")
 MODES = {"extension": "toggle", "profile": "toggle", "hook": "switch", "flow-setting": "choice"}
 TOOLTIP_MARKS = {"rule": "\U0001F4DC ", "file": "\U0001F4C4 "}     # a rule in a document; a whole file as one rule
-RULE_KEYS = ("title", "description", "tooltip", "section", "covers", "when", "per_project", "verdict")
+RULE_KEYS = ("title", "description", "tooltip", "section", "covers", "when", "per_project", "verdict", "master", "writes_file", "why_on")
 EXTENSION_KEYS = ("title", "description", "section", "covers", "verdict")
 FACT_KEYS = ("required", "shared", "switch", "requires", "conflicts")
 

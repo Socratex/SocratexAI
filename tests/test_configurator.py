@@ -337,3 +337,12 @@ def test_cli_registers_an_unregistered_project_first(root, tmp_path):
     assert "was not registered" in done.stdout and "stopped: idle" in done.stdout
     assert (root / "local" / "projects" / "loose" / "project.json").is_file()
     assert not (repo / ".socratex").exists()                    # storage local adds nothing to the repo
+
+
+def test_a_broken_record_file_is_shown_and_nothing_is_saved(app, server):
+    base, _repo = app
+    write(base / "defaults" / "sox.json", "{broken")
+    status, state = call(server, "GET", "/api/state")
+    assert status == 200 and any("defaults/sox.json" in line for line in state["broken"])
+    status, answer = call(server, "POST", "/api/save", {"rules": ALL, "actions": [], "explicit": False})
+    assert status == 409 and any("defaults/sox.json" in line for line in answer["details"])

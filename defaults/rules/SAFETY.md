@@ -6,6 +6,7 @@ updated: 2026-11-16
 ---
 
 <!-- rule: safety.config-changes
+why_on: Without it agent settings can change with no backup and no yes.
 title: 🔒 Config change safety
 description: Settings, hooks, permissions and tools change only after a backup and your yes.
 section: safety.rules
