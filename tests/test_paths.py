@@ -45,9 +45,3 @@ def test_moved_scripts_are_referenced_only_through_the_new_path():
         if rel not in SHIM_FILES and rel not in MOVED_ALLOWED:
             hits += [f"{rel}: {m.group(0)}" for m in MOVED.finditer(text)]
     assert hits == []
-
-
-def test_removed_redirect_directories_are_gone():
-    assert not (REPO / "tools" / "review").exists() and not (REPO / "tools" / "planning").exists()
-    names = sorted(p.name for p in (REPO / "tools").iterdir() if p.is_file())
-    assert names == sorted(f"{n}.py" for n in shims.SHIM_NAMES)

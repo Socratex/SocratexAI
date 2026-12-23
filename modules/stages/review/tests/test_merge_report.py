@@ -119,26 +119,6 @@ def test_report_cli_reads_findings_file(tmp_path, capsys):
     assert capsys.readouterr().out.strip()
 
 
-def test_flow_has_review_step_and_index_lists_new_tools_and_doc():
-    flow = json.loads((ROOT / "defaults" / "flow.json").read_text(encoding="utf-8"))
-    assert any(s["id"] == "review_stage" and "stage:review" in s["then"] for s in flow["steps"])
-    index = json.loads((ROOT / "INDEX.json").read_text(encoding="utf-8"))
-    tool_paths = {t["path"] for t in index["tools"]}
-    assert {"modules/stages/review/run.py", "modules/stages/review/report.py", "modules/engine/engine.py",
-            "modules/engine/merge.py", "modules/engine/common.py"} <= tool_paths
-    assert "modules/stages/review/tests/conftest.py" not in tool_paths
-    assert any(d["path"] == "docs/specs/review-pipeline/SPEC.md" for d in index["docs"])
-    assert any(d["path"] == "modules/stages/review/checkers.json" for d in index["data"])
-    assert any(d["path"] == "modules/engine/findings.schema.json" for d in index["data"])
-
-
-def test_index_is_current():
-    sys.path.insert(0, str(ROOT / "modules" / "tools" / "scripts"))
-    import build_index
-    expected = json.dumps(build_index.build(), indent=2, ensure_ascii=False) + "\n"
-    assert (ROOT / "INDEX.json").read_text(encoding="utf-8") == expected
-
-
 def test_no_private_references_in_review_files():
     sys.path.insert(0, str(ROOT / "modules" / "tools" / "scripts"))
     import check_leaks

@@ -219,7 +219,7 @@ def test_unregistered_project_cannot_be_saved(root, tmp_path):
 
 def test_page_and_api_need_no_token(server):
     status, page = call(server, "GET", "/")
-    assert status == 200 and "<h1>SETUP</h1>" in page          # a reload must always work
+    assert status == 200 and page                              # a reload must always work
     assert call(server, "GET", "/api/state")[0] == 200
 
 

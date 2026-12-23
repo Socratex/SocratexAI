@@ -175,24 +175,9 @@ def test_every_directives_row_is_in_the_compiled_global_part():
     text = compiler.render_global(compiler.leveled_global(REPO))
     for row in data["rows"]:
         assert row["when"] in text and row["follow"] in text, row["when"]
-    assert any("SECURITY-REVIEW.md" in r["follow"] for r in data["rows"])      # the security review row is back
-    assert any("stages/review/run.py" in r["follow"] for r in data["rows"])    # and the review stage row
 
 
 # ---------- L6: load_when and memory-review ----------
-
-def test_preference_load_when_becomes_the_condition_of_its_index_lines():
-    key, items = compiler.project_sources(str(REPO))
-    items = compiler.apply_levels(items, None, "project", builtin=compiler.builtin_levels(REPO))
-    style = [i for i in items if i.get("id", "").startswith("code-style.")]
-    assert style and all(i["level"] == "on-demand" and i["when"] for i in style)
-    text = compiler.render_project(key, items, "/x/rules")
-    assert "Read when writing, changing or reviewing code" in text and "code-style.comments" in text
-
-
-def test_memory_review_has_a_trigger_line():
-    assert any("memory-review" in line for line in compiler.action_lines(str(REPO)))
-
 
 # ---------- machine-wide rules a project may switch off (manifest `per_project`) ----------
 

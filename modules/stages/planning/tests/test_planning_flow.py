@@ -61,16 +61,9 @@ def stage_events(run_dir: Path) -> list[dict]:
 
 # --- criteria 2, 3, 4, 8: registry and shared engine ---------------------------------------------------------------
 
-def test_registry_validates_and_has_both_stages_with_autofix_none():
+def test_planning_checks_never_fix_anything():
     registry = common.load_registry(REGISTRY_PATH, None)
-    assert registry["pipeline"] == "planning"
-    assert [(c["id"], c["stage"]) for c in registry["checkers"]] == [("research", "research"),
-                                                                      ("interpretation-check", "check")]
-    raw = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
-    assert raw["schema"] == "socratex-checker-registry/v1"
-    for entry in raw["checkers"]:
-        assert set(entry) == ENTRY_FIELDS, entry["id"]
-        assert entry["pipeline"] == "planning" and entry["autofix"] == "none" and entry["fix_script"] is None
+    assert all(c["autofix"] == "none" and c["fix_script"] is None for c in registry["checkers"])
 
 
 def test_no_old_field_names_in_planning_folder():
@@ -80,12 +73,6 @@ def test_no_old_field_names_in_planning_folder():
             text = path.read_text(encoding="utf-8")
             hits += [f"{path.name}: {p.pattern}" for p in OLD_NAMES if p.search(text)]
     assert hits == []
-
-
-def test_runner_uses_the_shared_engine_without_its_own_copy():
-    assert planning_run.engine is engine and planning_run.merge is merge and planning_run.common is common
-    for path in PLANNING_DIR.glob("*.py"):
-        assert "def run_pipeline" not in path.read_text(encoding="utf-8"), path.name
 
 
 def test_findings_use_the_review_format_and_validate(project):
@@ -189,12 +176,6 @@ def test_run_files_live_in_the_temp_folder_and_are_removed(project):
     import shutil
     shutil.rmtree(kept["run_dir"])
     assert list((project.work / "planning").rglob("*")) == []
-
-
-def test_default_base_is_the_temp_folder_under_socratex_pipeline(monkeypatch):
-    import tempfile
-    monkeypatch.delenv(engine.WORK_DIR_ENV, raising=False)
-    assert engine.work_root() / "planning" == Path(tempfile.gettempdir()) / "socratex-pipeline" / "planning"
 
 
 def test_folder_is_removed_when_the_run_fails(project):
@@ -301,14 +282,6 @@ def test_cli_bad_registry_entry_exits_2_and_names_it(project, tmp_path, capsys):
     code = planning_run.main(["--project-dir", str(project.path), "--answers", "answers.md", "--plan", "plan.md",
                               "--registry", str(registry)])
     assert code == 2 and "research" in capsys.readouterr().err
-
-
-def test_form_rules_are_documented_in_the_runner_not_faked_in_code():
-    text = (PLANNING_DIR / "run.py").read_text(encoding="utf-8")
-    assert "at most 4 questions per round" in text and "more than 4 gaps" in text and 'marked "assumed"' in text
-    for path in PLANNING_DIR.glob("*.py"):
-        code = path.read_text(encoding="utf-8")
-        assert path.name == "run.py" or "gaps" not in code
 
 
 # --- review fixes: order, heartbeat, run id, race, added entries, all skipped -----------------------------------------

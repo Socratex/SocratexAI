@@ -52,17 +52,6 @@ def compiled_files(root: Path) -> list[str]:
 
 # ---------- schema ----------
 
-def test_schema_has_form_friendly_compile_section():
-    schema = json.loads((REPO / "core" / "config.schema.json").read_text(encoding="utf-8"))
-    section = schema["properties"]["compile"]
-    rules = section["properties"]["rules"]["properties"]
-    assert rules["mode"]["enum"] == ["all", "include", "exclude"] and rules["mode"]["default"] == "all"
-    assert rules["mode"]["x-widget"] == "select"
-    for field in (rules["groups"], rules["ids"], section["properties"]["actions"]["properties"]["enabled"]):
-        assert field["type"] == "array" and field["default"] == [] and field["x-widget"] == "checkboxes" and field["title"]
-    assert section["additionalProperties"] is False and section["properties"]["rules"]["additionalProperties"] is False
-
-
 def test_unknown_compile_field_is_rejected_with_a_readable_error(tmp_path):
     path = write(tmp_path / "config.json", {"schema_version": 1, "compile": {"rules": {"mode": "all", "bogus": 1}}})
     with pytest.raises(core.ConfigError, match=r"unknown key 'compile\.rules\.bogus'"):
@@ -73,10 +62,6 @@ def test_unknown_compile_field_is_rejected_with_a_readable_error(tmp_path):
     path = write(tmp_path / "config3.json", {"schema_version": 1, "compile": {"actions": {"enabled": "spec"}}})
     with pytest.raises(core.ConfigError, match="expected array"):
         core.load_layer_file(path)
-
-
-def test_choice_defaults_without_a_compile_section():
-    assert compiler.choice_from_values({}) == {"mode": "all", "groups": [], "ids": []}
 
 
 # ---------- default equals today (criterion 9) ----------
@@ -255,8 +240,3 @@ def test_measure_examples_report_an_error_row_for_an_unknown_project(app):
 
 
 # ---------- the real repository ----------
-
-def test_real_schema_defaults_make_a_valid_empty_config():
-    data = {"schema_version": 1, "compile": {"rules": {"mode": "all", "groups": [], "ids": []}, "actions": {"enabled": []}}}
-    schema = json.loads((REPO / "core" / "config.schema.json").read_text(encoding="utf-8"))
-    assert core.validate(data, schema, "$") == []

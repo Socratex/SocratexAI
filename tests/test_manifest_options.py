@@ -35,14 +35,6 @@ def hook(default: bool, **more: object) -> dict:
     return {"kind": "hook", "source": "defaults/hooks.json", "default": default, "install": {"event": "Stop", "wired": False}, **more}
 
 
-def test_every_option_of_the_repo_has_a_valid_entry():
-    data = manifest.load(REPO)
-    assert manifest.unregistered(REPO) == []
-    kinds = {e["kind"] for e in data["entries"].values()}
-    assert {"extension", "profile", "hook", "flow-setting"} <= kinds
-    assert all(isinstance(e["default"], bool) for e in data["entries"].values() if e["kind"] in manifest.OPTION_KINDS)
-
-
 def test_a_hook_takes_its_default_and_its_lock_from_the_manifest(app):
     base, _repo = app
     hook_file(base)

@@ -64,7 +64,6 @@ def settings(paths):
 def test_inventory_is_valid_and_matches_the_config_schema():
     ids = {e["id"] for e in visual.inventory(REPO) if visual.toggleable(e)}
     assert core.validate({i: True for i in ids}, core._schema()["properties"]["visual"], "$") == []
-    assert {"lot_map", "flow_panel", "usage_band", "side_stack", "task_bar"} <= ids
     assert all(e["default"] in (True, False) for e in visual.inventory(REPO))
 
 

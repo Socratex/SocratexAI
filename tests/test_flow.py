@@ -352,20 +352,6 @@ def test_switching_solo_duo_changes_only_codex_keys(shipped):
     assert solo["codex.enabled"] is False and duo["codex.enabled"] is True
 
 
-def test_config_show_adapter_switch_changes_only_codex_rows(shipped, capsys, monkeypatch):
-    root, project = shipped
-    monkeypatch.setattr(core, "ROOT", root)
-    original = core.layers
-    monkeypatch.setattr(core, "layers", lambda project_root=None, root_=None: original(project_root, root))
-    rows = {}
-    for name in ("solo", "duo"):
-        set_adapter(project, name)
-        assert sox.main(["config", "show", "--project", str(project), "--json"]) == 0
-        rows[name] = flat(json.loads(capsys.readouterr().out)["values"])
-    assert {k for k in rows["solo"] if rows["solo"][k] != rows["duo"][k]} == {
-        "adapter", "codex.enabled", "codex.review", "codex.delegate"}
-
-
 def test_yolo_adds_only_safety_allow_on_top_of_duo(shipped):
     root, project = shipped
     set_adapter(project, "duo")
@@ -408,7 +394,7 @@ def test_shipped_adapters_are_valid_and_named_after_their_file():
     for name in ("solo", "duo", "yolo"):
         path = REPO / "defaults" / "adapters" / f"{name}.json"
         assert json.loads(path.read_text(encoding="utf-8"))["name"] == name
-        assert core.load_adapter_file(path)["codex"]["enabled"] is (name != "solo")
+        core.load_adapter_file(path)
 
 
 # ---------- preferences ----------

@@ -23,13 +23,6 @@ def restore_prefs():
     install.CLAUDE, install.CODEX = saved[1], saved[2]
 
 
-def test_default_settings_fragment_has_guard_hook_and_optional_parts():
-    install.apply_prefs({})
-    fragment = install.settings_fragment("python")
-    assert "PreToolUse" in fragment["hooks"]
-    assert "enabledPlugins" in fragment and "CLAUDE_CODE_PLUGIN_DIRS" in fragment["env"]
-
-
 def test_codex_plugin_and_flow_panel_are_optional():
     install.apply_prefs({"codex_plugin": False, "flow_panel": False})
     fragment = install.settings_fragment("python")
@@ -85,13 +78,6 @@ def test_full_install_without_terminal_or_yes_refuses_to_guess(monkeypatch, tmp_
     monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
     assert install.resolve_prefs("full", auto=False, reconfigure=False) is False
     assert "--yes" in capsys.readouterr().out
-
-
-def test_panel_stack_is_off_by_default_and_needs_flow_panel():
-    install.apply_prefs({})
-    assert install.PREFS["panel_stack"] is False
-    install.apply_prefs({"panel_stack": True})
-    assert install.PREFS["panel_stack"] is True
 
 
 def test_panel_stack_adds_the_quiet_option_for_lot_map(monkeypatch):

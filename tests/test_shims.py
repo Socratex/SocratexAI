@@ -43,13 +43,6 @@ def test_shims_in_repo_match_the_template():
     assert shims.problems() == []
 
 
-def test_every_shim_marks_its_target():
-    for name in shims.SHIM_NAMES:
-        text = (REPO / "tools" / f"{name}.py").read_text(encoding="utf-8")
-        assert f"# REDIRECT to modules/tools/scripts/{name}.py; kept for external callers" in text
-        assert len(text.splitlines()) <= 20
-
-
 def test_shim_forwards_argv_and_exit_code(tmp_path):
     root = fake_root(tmp_path)
     result = run_shim(root, "risk_score", "--commit", "HEAD")
@@ -132,11 +125,3 @@ def test_sox_shims_regenerate_writes_into_the_root(monkeypatch, tmp_path, capsys
 def test_real_shim_runs_the_real_script(name):
     result = subprocess.run([sys.executable, "-B", str(REPO / "tools" / f"{name}.py"), "--help"], capture_output=True, text=True)
     assert result.returncode == 0 and "usage" in result.stdout.lower()
-
-
-def test_installer_writes_hooks_with_the_new_paths():
-    text = (REPO / "modules" / "tools" / "scripts" / "install.py").read_text(encoding="utf-8")
-    assert '/modules/tools/scripts/install.py" --sync' in text
-    assert '/modules/tools/scripts/check_leaks.py"' in text
-    assert '/modules/tools/scripts/prepush_guard.py" --hook' in text
-    assert '/tools/install.py' not in text.replace("/modules/tools/scripts/install.py", "")

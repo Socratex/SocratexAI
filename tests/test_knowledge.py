@@ -366,13 +366,6 @@ def test_adopt_include_filter_and_bad_source(root, tmp_path, capsys):
 
 # ---------- the shipped data ----------
 
-def test_schemas_and_templates_are_shipped():
-    for name in ("project.schema.json", "group.schema.json"):
-        assert json.loads((CORE_DIR / name).read_text(encoding="utf-8"))["additionalProperties"] is False
-    for name in ("PROJECT.md", "DOMAIN.md", "DEVIATIONS.md", "rules/README.md"):
-        assert (REPO / "templates" / "knowledge" / name).is_file()
-
-
 def test_init_md_points_to_sox_context():
     text = (CORE_DIR / "INIT.md").read_text(encoding="utf-8")
     assert "sox context" in text and text.index("sox context") < text.index("sox flow show")

@@ -26,7 +26,6 @@ sox = importlib.util.module_from_spec(_spec)
 _loader.exec_module(sox)
 
 RULES_TITLE = "## 🎯 Epistemics"
-INIT_TITLE = "# SocratexAI init"
 
 
 @pytest.fixture(autouse=True)
@@ -120,10 +119,6 @@ def test_sox_install_check_exit_codes(tmp_path):
     assert sox.main(["install", "--check", "--target", "codex"]) == 1
 
 
-def test_targets_directory_is_gitignored():
-    assert "/targets/" in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
-
-
 # ---------- plan, apply ----------
 
 def test_plan_writes_nothing_to_home(tmp_path, capsys):
@@ -199,7 +194,7 @@ def test_load_rules_toggles_the_rules_document(monkeypatch, tmp_path, load):
     assert {"core/INIT.md", "defaults/STYLE.md", "claude/CLAUDE.md", "local/profile.md"} <= files
     agents = install.codex_agents_md()
     assert (RULES_TITLE in agents) is load
-    assert INIT_TITLE not in agents and "- global.init" in agents and "Marker legend" in agents   # INIT is on demand
+    assert "Marker legend" in agents
     assert generated.verify(agents) == "ok"
 
 

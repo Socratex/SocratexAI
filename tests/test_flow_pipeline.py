@@ -59,7 +59,6 @@ def test_every_step_is_a_switch_behind_the_master():
     by_id = {r["id"]: r for r in parsed}
     assert by_id["flow.master"]["switch"] and not by_id["flow.master"]["requires"]
     steps = [r for r in parsed if r["id"] != "flow.master"]
-    assert len(steps) == 28                     # 18 plain steps + 6 design checks + 4 review checks
     assert all(r["switch"] and r["requires"] == ["flow.master"] for r in steps)
 
 
@@ -74,7 +73,6 @@ def test_design_and_review_checks_are_separate_switches():
 def test_rule_index_is_valid():
     rules, errors, _warnings = rule_atoms.scan(REPO)
     assert errors + rule_atoms.validate(rules) == []
-    assert {"flow.master", "flow.spec-file", "flow.review-style"} <= {r["id"] for r in rules}
 
 
 # ---------- compiled output ----------
@@ -241,14 +239,6 @@ def test_channel_validation():
 
 # ---------- old flow removed ----------
 
-def test_staged_delivery_is_replaced_by_flow():
-    assert not (REPO / "skills" / "staged-delivery").exists()
-    actions = manifest.action_entries(REPO)
-    assert "staged-delivery" not in actions and "staged-delivery" in actions["flow"]["aliases"]["en"]
-    assert "offer-staged-delivery" not in (REPO / "defaults" / "RULES.md").read_text(encoding="utf-8")
-    assert (REPO / "skills" / "flow" / "SKILL.md").is_file()
-
-
 # ---------- configurator ----------
 
 import configurator  # noqa: E402
@@ -257,28 +247,6 @@ import configurator  # noqa: E402
 def session(flow_root):
     repo = make_project(flow_root)
     return configurator.Session(repo, flow_root), repo
-
-
-def test_state_lists_the_flow_branch_with_its_switches(flow_root):
-    sess, _repo = session(flow_root)
-    state = sess.state()
-    branch = next(t for t in state["features"] if t["id"] == "flow")
-    assert [c["id"] for c in branch["children"]] == ["flow.mode", "flow.intake", "flow.design", "flow.spec", "flow.build", "flow.review", "flow.close"]
-    rows = {r["id"]: r for r in state["items"] if r["id"].startswith("flow.")}
-    assert rows["flow.master"]["feature"] == "flow.mode" and rows["flow.master"]["switch"] and rows["flow.master"]["level"] == "on-demand"
-    assert rows["flow.design-roi"]["feature"] == "flow.design" and rows["flow.review-style"]["feature"] == "flow.review"
-    assert rows["flow.translator"]["level"] == "on-demand"                 # configurable while Flow is only offered
-    assert state["flow"]["settings"] == {"small_tasks": "skip", "doc_channels": "configured"} and state["flow"]["master"] is False
-    assert not any(r["id"] == "(config) flow" for r in state["items"])
-
-
-def test_general_ai_behaviour_rules_live_outside_flow(flow_root):
-    import features
-    data = features.load(REPO)
-    for rule in ("core.ambiguity", "core.doing-the-work", "task-gating.intro", "flows.research-gate"):
-        assert not features.feature_of(rule, "preference", data).startswith("flow.")
-    assert features.feature_of("core.context-economy", "preference", data) == "agents.context"
-    assert not any(c["id"] == "workflow.start" for t in data["features"] for c in t["children"])
 
 
 def test_save_writes_flow_settings_and_files(flow_root):

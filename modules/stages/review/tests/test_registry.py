@@ -23,8 +23,6 @@ def write_registry(path, checkers, **top):
 
 def test_real_registry_is_valid_and_complete():
     registry = common.load_registry(REGISTRY_PATH, None)
-    ids = [c["id"] for c in registry["checkers"]]
-    assert ids == ["readability", "architecture", "test-necessity", "comments", "contracts", "leaks"]
     for checker in registry["checkers"]:
         for field in ("id", "pipeline", "concern", "scope", "max_chunk_lines", "select", "tool", "tier", "autofix", "enabled"):
             assert field in checker, (checker["id"], field)

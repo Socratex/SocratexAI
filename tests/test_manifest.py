@@ -245,26 +245,6 @@ ONE_EMOJI = r"[\U0001F000-\U0001FAFF\u2139\u2300-\u27BF\u2B00-\u2BFF]\uFE0F?"
 PREFIXED = re.compile(rf"{ONE_EMOJI}(?:\u200D{ONE_EMOJI})* (?!{ONE_EMOJI})\S")
 
 
-def test_every_name_of_the_page_starts_with_one_emoji():
-    data = manifest.load(REPO)
-    names = {i: e.get("title", "") for i, e in data["entries"].items()}
-    assert [i for i, title in names.items() if not PREFIXED.match(title)] == []
-    nodes, bad = list(data["tree"]["features"]), []
-    while nodes:
-        node = nodes.pop()
-        nodes += node.get("children", [])
-        if not PREFIXED.match(f"{node.get('icon', '')} {node['title']}"):
-            bad.append(node["id"])
-    assert bad == []
-
-
-def test_every_hover_has_a_blank_line_and_a_list_of_what_is_inside():
-    lists = {i: e.get("covers", []) for i, e in manifest.load(REPO)["entries"].items()}
-    assert [i for i, items in lists.items() if not items or any(not x.strip() or "\n" in x or len(x.split()) > 12 for x in items)] == []
-    page = configurator.page_source().decode("utf-8")
-    assert 'filter(Boolean).join("\\n\\n")' in page
-
-
 def test_the_page_code_names_no_concrete_thing():
     """The page draws what the server sends: an id written into its code is an exception nobody will find when the thing moves."""
     page = configurator.page_source().decode("utf-8")

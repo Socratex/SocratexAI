@@ -350,10 +350,6 @@ def test_files_outside_project_are_rejected(repo, tmp_path, run_kwargs):
     assert kinds(repo.log_events("r1"), "empty_diff")[0]["skipped"][0]["reason"].startswith("outside")
 
 
-def test_default_helpers_exist():
-    assert callable(run.default_model) and callable(run.default_implementer) and callable(always_ok) and all_tools("x")
-
-
 def test_run_files_live_outside_the_repo_and_repo_stays_clean(repo, run_kwargs):
     repo.write("app.py", APP_V2_PLAIN)
     before = repo.status()

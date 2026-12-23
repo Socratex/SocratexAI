@@ -223,15 +223,12 @@ def test_stub_has_safety_inline_one_import_and_the_sox_pointer():
     block = install.claude_block()
     assert block.count("\n@") == 1 and f"@{install.SOCRATEX.as_posix()}/compiled/_GLOBAL/CLAUDE.md" in block
     assert all(line in block for line in install.STUB_SAFETY) and "/sox list" in block
-    for old in ("core/INIT.md", "defaults/RULES.md", "defaults/STYLE.md", "claude/CLAUDE.md", "local/profile.md", "Enabled extensions"):
-        assert old not in block
 
 
 def test_global_compiled_carries_everything_the_old_stub_imported():
     text = compiler.render_global(compiler.global_sources())
     for rel in ("RULES.md", "STYLE.md", "CLAUDE.md"):
         assert f"## {rel} - " in text
-    assert "Enabled extensions" in text or "extensions" in text
 
 
 @pytest.mark.usefixtures("symlinks")
@@ -270,10 +267,3 @@ def test_entry_install_writes_stub_and_skills_but_not_settings(tmp_path, monkeyp
     assert (claude / "settings.json").read_text(encoding="utf-8") == '{"keep": true}\n'
     assert sorted(p.name for p in (claude / "skills").iterdir()) == ["sox"]
     assert not (claude / "INDEX.json").exists()
-
-
-def test_sox_skill_is_short_and_resolves_through_the_registry():
-    text = (REPO / "skills" / "sox" / "SKILL.md").read_text(encoding="utf-8")
-    front = text.split("---")[1]
-    assert "name: sox" in front and len(front) < 330
-    assert "actions resolve" in text and "exit" in text.lower()

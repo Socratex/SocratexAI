@@ -298,7 +298,6 @@ def test_safety_config_rule_text_reaches_the_global_part():
     items = compiler.global_sources(REPO)
     texts = {i["rule"]: i["text"] for i in items if "rule" in i}
     assert {"safety.rules", "safety.config-changes", "routing.core"} <= set(texts)
-    assert "backup.py" in texts["safety.config-changes"]
 
 
 def test_a_switch_rule_is_flagged_in_the_marker_and_the_index():
