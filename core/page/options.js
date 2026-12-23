@@ -40,7 +40,7 @@ function setOption(r, on) {
 const VERDICTS = {
   adopted: ["tag ok", "approved", "✅ Approved."],
   considering: ["tag info", "considering", "🤔 Considering."],
-  rejected: ["tag bad", "rejected", "❌ Rejected."],
+  rejected: ["tag bad", "rejected", "✗ Rejected."],
 };
 // approved first, then considering, rejected, no verdict; by name inside each
 const VERDICT_ORDER = Object.keys(VERDICTS);

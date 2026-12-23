@@ -23,7 +23,7 @@
   "verdict": {
     "id": 69,
     "reason": [
-      "❌ No independent benchmark.",
+      "✗ No independent benchmark.",
       "🔁 Adds little over model knowledge."
     ],
     "tag": "N",

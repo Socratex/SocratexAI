@@ -5,12 +5,12 @@ const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, 
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false,
             tab: "project", project: "", view: "socratex", block: null, chain: new Map(), draft: { set: {}, reset: new Set() }, saving: false,
             stale: false, busy: 0, writing: 0, seq: 0, cache: new Map(), details: new Map() };
-const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "❌ Not loaded." };
+const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "✗ Not loaded." };
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
 const tick = () => h("span", { class: "tick" }, "✓");   // the same small green check as the checkboxes
 const cross = () => h("span", { class: "cross" }, "✗");   // thin pair of the check
-const LEVEL_ICON = { "always": "✔️", "on-demand": "💤", "off": "❌" };   // short face of a level; the name is in the tooltip
+const LEVEL_ICON = { "always": "✔️", "on-demand": "💤", "off": "✗" };   // short face of a level; the name is in the tooltip
 let previewTimer = 0;
 const OPEN = new Map();           // details key -> open; survives re-rendering
 const PALETTE = ["#2457d6", "#17803d", "#8a4fd6", "#c2650a", "#0e8a8a", "#c2306b", "#a38100"];
@@ -35,7 +35,7 @@ function h(tag, attrs, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === false || v == null) continue;
     if (k === "class") el.className = v;
-    else if (k === "title" && typeof v === "string") el.title = tipLines(/^[\p{Extended_Pictographic}\u2B50-\u2BFF]/u.test(v) || !v ? v : "ℹ️ " + v);
+    else if (k === "title" && typeof v === "string") el.title = tipLines(/^[\p{Extended_Pictographic}\u2717\u2B50-\u2BFF]/u.test(v) || !v ? v : "ℹ️ " + v);
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (k in el && k !== "list") el[k] = v;
     else el.setAttribute(k, v === true ? "" : v);

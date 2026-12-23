@@ -122,7 +122,7 @@ function renderBanners() {
   const open = items.filter(el => !CLOSED.has(el.textContent));
   for (const el of open) {
     const key = el.textContent;
-    el.append(h("button", { type: "button", class: "close", title: "✖️ Close.", "aria-label": "Close the notification", onclick: () => {
+    el.append(h("button", { type: "button", class: "close", title: "✗ Close.", "aria-label": "Close the notification", onclick: () => {
       if (S.notice && el.dataset.from === "notice") S.notice = null;
       else if (el.dataset.from === "options") O.result = null;
       else CLOSED.add(key);

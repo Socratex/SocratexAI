@@ -85,8 +85,8 @@ function infoSection() {
       line(name, `${count(scope, "always")} rules at start, ${count(scope, "on-demand")} on request, ${count(scope, "off")} off`))),
     table("files", "🔎", "Detected files", i.files.map(f => {
       const name = f.file.split("/").pop(), [short, ...items] = (FILE_ABOUT[name] || f.why).split(". ").map(x => x.replace(/\.$/, ""));
-      const hover = tip(`📄 ${short}.`, items.length ? items : [short], f.found ? "✅ Found." : "❌ Not found. Skipped.");
-      return line((f.found ? "✅ " : "❌ ") + name, h("span", { title: hover }, f.file), hover);
+      const hover = tip(`📄 ${short}.`, items.length ? items : [short], f.found ? "✅ Found." : "✗ Not found. Skipped.");
+      return line((f.found ? "✅ " : "✗ ") + name, h("span", { title: hover }, f.file), hover);
     })),
     table("places", "📍", "Places", [
       ...i.places.map(x => line(iconed(x.name, "📍"), x.path)),

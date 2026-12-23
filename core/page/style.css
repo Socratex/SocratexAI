@@ -130,12 +130,12 @@ input[type=checkbox]:disabled { cursor: not-allowed; opacity: .5; }
 td.check input[type=checkbox] { width: 52px; height: 21px; display: inline-grid; grid-template-columns: 1fr 1fr; place-content: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
 td.check input[type=checkbox]::before, td.check input[type=checkbox]::after { display: grid; place-content: center; font-size: 12px; line-height: 1; color: var(--muted); font-weight: 700; }
 td.check input[type=checkbox]::before { content: "\2713"; border-right: 1px solid var(--line); }
-td.check input[type=checkbox]::after { content: "\274C"; opacity: .5; font-size: 10px; }
+td.check input[type=checkbox]::after { content: "\2717"; color: var(--bad); }
 td.check input[type=checkbox]:checked::before { background: var(--line); color: var(--ok); }
-td.check input[type=checkbox]:checked::after { content: "\274C"; opacity: .5; font-size: 10px; color: var(--muted); }
-td.check input[type=checkbox]:not(:checked)::after { background: var(--line); opacity: 1; }
+td.check input[type=checkbox]:checked::after { content: "\2717"; color: var(--bad); }
+td.check input[type=checkbox]:not(:checked)::after { background: var(--line); }
 tr[data-changed] td.check input[type=checkbox]:checked::before { background: #17803d; color: #fff; }
-tr[data-changed] td.check input[type=checkbox]:not(:checked)::after { background: #b3261e; }
+tr[data-changed] td.check input[type=checkbox]:not(:checked)::after { background: #b3261e; color: #fff; }
 .note { color: var(--muted); padding: var(--cell-y) 8px; font-size: 12.5px; }
 .stale { opacity: .6; }
 .level-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }

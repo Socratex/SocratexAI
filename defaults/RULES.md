@@ -72,6 +72,19 @@ per_project: true
 - Code is 100% English (identifiers, comments, UI strings, logs, prompts). Documents and talk use the language from `local/profile.md`. Commit messages: simple English.
 - Data that scripts read lives in JSON; text that people and models read lives in Markdown with YAML frontmatter (`type`, `title`, `description`, `updated`).
 
+<!-- rule: core.swarming
+title: 🐝 Swarming
+description: Independent steps of a task go to separate subagents at the same time, also outside Flow.
+section: workflow.core
+covers: ["Find steps that do not depend on each other", "Run them in parallel and check results", "One writer per file", "Small tasks stay in the main session"]
+switch: true
+per_project: true
+-->
+## 🐝 Swarming
+- Parallel by default, also outside Flow: before a task with several steps, mark which steps do not depend on each other and do not touch the same files. Each of those gets its own subagent at the same time; dependent steps run in order.
+- One writer per file. A task under about 5 tool calls stays in the main session.
+- Merge the results yourself and check them before reporting.
+
 <!-- rule: core.context-economy
 title: 💰 Context economy
 description: Read only what the next decision needs. Never load large raw output.
