@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Self
 
 import actions as action_registry
 import compiler
@@ -49,9 +48,9 @@ class State:
             raise ApiError(400, str(exc)) from exc
         self.home = not defaults and action_registry.is_home(self.repo, self.root) if home is None else home
         self._size: float | None = None
-        self._siblings: dict[str, Self] = {}
+        self._siblings: dict[str, State] = {}
 
-    def sibling(self, key: str) -> Self:
+    def sibling(self, key: str) -> State:
         """The session of another registered project. The client names a key only; the folder comes from its project.json."""
         if key == self.key:
             return self
