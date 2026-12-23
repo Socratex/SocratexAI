@@ -1,5 +1,5 @@
 {
-    "_note": "Fragment merged into ~/.claude/settings.json by modules/tools/scripts/install.py. Keys here win; other keys in the user's file are kept. {SOCRATEX_HOME} and {PYTHON} are replaced at install time. Hooks and plugins are not here: their install data is in defaults/configurator.json (entries hook.*, plugin.*), read through core/installdata.py.",
+    "_note": "Fragment merged into ~/.claude/settings.json by modules/tools/scripts/install.py. Keys here win; other keys in the user's file are kept. {SOCRATEX_HOME} and {PYTHON} are replaced at install time. Hooks and plugins are not here: their install data is in defaults/settings.json (entries hook.*, plugin.*), read through core/installdata.py.",
     "env": {
         "SOCRATEX_HOME": "{SOCRATEX_HOME}",
         "SOCRATEX_REFS": "{REFS_DIR}",

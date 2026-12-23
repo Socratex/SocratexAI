@@ -205,10 +205,10 @@ def test_reset_removes_the_key_and_the_value_follows_the_layer_below(app, sessio
 
 def test_socratexai_is_view_only_outside_the_socratexai_project(app, session):
     base, _repo = app
-    manifest_before = (base / "defaults" / "configurator.json").read_bytes()
+    manifest_before = (base / "defaults" / "settings.json").read_bytes()
     with pytest.raises(configurator.ApiError) as caught:
         save_preset(session, "socratex", {"action:spec": False})
-    assert caught.value.status == 403 and (base / "defaults" / "configurator.json").read_bytes() == manifest_before
+    assert caught.value.status == 403 and (base / "defaults" / "settings.json").read_bytes() == manifest_before
 
 
 def test_default_off_change_recompiles_every_project(app, session):

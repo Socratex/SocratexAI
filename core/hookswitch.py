@@ -1,4 +1,4 @@
-"""Run-time switch of a hook (defaults/hooks.json lists the hooks, config key `hooks`, default in defaults/configurator.json).
+"""Run-time switch of a hook (defaults/hooks.json lists the hooks, config key `hooks`, default in defaults/settings.json).
 
 A hook that has a switch asks `enabled(name, project, root)` before it does anything. The answer comes from the merged config
 (defaults, machine-wide overrides, group, project): `hooks.<name>: false` turns it off. With no answer the default of its entry

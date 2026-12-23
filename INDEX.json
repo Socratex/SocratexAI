@@ -280,7 +280,7 @@
     },
     {
       "path": "core/flow-files.schema.json",
-      "what": "Schema of flow-files.json (project data folder), id socratex-flow-files/v1: where each Flow pipeline file is written (the defaults live in defaults/configurator.json, entries flow-setting.files.<kind>). core/flowcfg.py validate_policy is the executable check; tests keep the two in step."
+      "what": "Schema of flow-files.json (project data folder), id socratex-flow-files/v1: where each Flow pipeline file is written (the defaults live in defaults/settings.json, entries flow-setting.files.<kind>). core/flowcfg.py validate_policy is the executable check; tests keep the two in step."
     },
     {
       "path": "core/flow.schema.json",
@@ -359,10 +359,6 @@
       "what": "Shipped default values of the layered config (lowest layer, read by core/core.py)"
     },
     {
-      "path": "defaults/configurator.json",
-      "what": "socratex-configurator/v1"
-    },
-    {
       "path": "defaults/flow.json",
       "what": "The only place with the order of work steps: if (facts) then (stage, role, rule, gate, tool, ask). Facts and grammar: core/flow.schema.json"
     },
@@ -377,6 +373,10 @@
     {
       "path": "defaults/sections.json",
       "what": "socratex-sections/v1"
+    },
+    {
+      "path": "defaults/settings.json",
+      "what": "socratex-settings/v1"
     },
     {
       "path": "defaults/sox.json",
@@ -698,7 +698,7 @@
     },
     {
       "path": "core/hookswitch.py",
-      "what": "Run-time switch of a hook (defaults/hooks.json lists the hooks, config key `hooks`, default in defaults/configurator.json)."
+      "what": "Run-time switch of a hook (defaults/hooks.json lists the hooks, config key `hooks`, default in defaults/settings.json)."
     },
     {
       "path": "core/installdata.py",
@@ -882,7 +882,7 @@
     },
     {
       "path": "tests/test_manifest_options.py",
-      "what": "Extensions, profiles, hooks and flow settings in defaults/configurator.json (spec phase 4): the entries are the one source of"
+      "what": "Extensions, profiles, hooks and flow settings in defaults/settings.json (spec phase 4): the entries are the one source of"
     },
     {
       "path": "tests/test_modules.py",

@@ -3,7 +3,7 @@
 
 A pack has pack.json (name, what, when, skills), README.md and optional install.py / remove.py that take --plan (default,
 prints every change) or --yes (does it). What an install does (scripts, entry, changes_config, installs) is the `install` object
-of its entry `pack.<name>` in defaults/configurator.json (core/installdata.py); a pack without one is refused. A pack that
+of its entry `pack.<name>` in defaults/settings.json (core/installdata.py); a pack without one is refused. A pack that
 changes agent configuration or systemd is backed up first (modules/tools/scripts/backup.py); the agent passes --yes only after the owner's explicit yes in chat. Stdlib only.
 """
 

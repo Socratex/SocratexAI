@@ -3,7 +3,8 @@
 Spec: docs/specs/single-source/SPEC.md. Three inputs, one catalog {schema, tree, entries}:
 - records (core/records.py): the description of each thing, kept next to the thing;
 - defaults/sections.json: the section tree (names, icons, order) and where rows without a record go;
-- defaults/configurator.json: only `default` and `editable` of entries, written by the configurator page.
+- defaults/settings.json: only `default` and `editable`, only where they differ from the base value; written by the
+  configurator page.
 An absent `default` means the built-in value (BASE_DEFAULTS, or the source of a rule or skill); an absent `editable` means
 true. The server is the only reader; the page never reads sources itself. Stdlib only."""
 
@@ -19,9 +20,10 @@ import core
 import records
 
 ROOT = Path(__file__).resolve().parents[1]
-PATH = "defaults/configurator.json"
+PATH = "defaults/settings.json"
 SECTIONS_PATH = "defaults/sections.json"
-SCHEMA = "socratex-configurator/v1"
+SCHEMA = "socratex-configurator/v1"              # the catalog
+SETTINGS_SCHEMA = "socratex-settings/v1"         # the settings file
 SCHEMA_FILE = Path(__file__).resolve().parent / "configurator.schema.json"
 KINDS = records.KINDS
 INSTALL_KINDS = ("hook", "plugin", "pack")        # carry an `install` object (core/installdata.py); a hook is also an option
@@ -162,7 +164,7 @@ def _option_problems(ident: str, entry: dict) -> list[str]:
 
 
 def read_settings(root: Path | None = None) -> dict[str, dict]:
-    """{id: {default?, editable?}} of defaults/configurator.json; a bare checkout has none. Raises ManifestError."""
+    """{id: {default?, editable?}} of defaults/settings.json; a bare checkout has none. Raises ManifestError."""
     try:
         text = path(root).read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -411,7 +413,7 @@ def apply_defaults(root: Path | None, changes: dict, expect_hash: str, hard_lock
     and an unknown id, key or value is an error before anything is written. A backup of the old file goes first.
     Raises ManifestError (message starts with 'conflict:' when the file changed since the page loaded)."""
     target = path(root)
-    text = target.read_text(encoding="utf-8") if target.is_file() else dumps({"schema": SCHEMA, "entries": {}})
+    text = target.read_text(encoding="utf-8") if target.is_file() else dumps({"schema": SETTINGS_SCHEMA, "entries": {}})
     if file_hash(root) != expect_hash:
         raise ManifestError("conflict: the manifest changed on disk since the page loaded; reload the page")
     data = parse(text)
@@ -511,6 +513,6 @@ def _builtin(ident: str, entry: dict, root: Path | None) -> object:
 def _backup(target: Path, base: Path) -> Path:
     folder = base / "state" / "manifest-backups"
     folder.mkdir(parents=True, exist_ok=True)
-    out = folder / f"configurator-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    out = folder / f"settings-{time.strftime('%Y%m%d-%H%M%S')}.json"
     shutil.copy2(target, out)
     return out

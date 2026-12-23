@@ -1687,7 +1687,7 @@ async function switchProject(key) {
 async function saveDefaultGlobal() {
   if (!await confirmDialog("Save as the default global config?", h("div", {},
     h("p", {}, "📦 The rule levels on the GLOBAL tab, Visual switches, unsaved changes included, become what a new SocratexAI install gets."),
-    h("p", {}, "📝 Writes defaults/configurator.json. Commit and push them to share."),
+    h("p", {}, "📝 Writes defaults/settings.json. Commit and push them to share."),
     h("p", {}, "💻 Installed packs have no shipped default. This machine's settings are not written.")), "Save default")) return;
   await presetCall(async () => {
     const r = await api("/api/global/default", { global_load: S.gload, visual: V.choice, hash: S.data.manifest.hash });
@@ -1991,7 +1991,7 @@ async function writeLayer() {
   if (S.tab === "preset") {
     const affected = affectedProjects(), shipped = S.view === "socratex";
     if (!await confirmDialog(shipped ? "Save the SocratexAI defaults?" : `Save preset "${nameOf(S.view)}"?`, h("div", {}, listing(draftLines()),
-      shipped ? h("p", {}, "📌 Writes defaults/configurator.json (backup first). Commit it to share.") : "",
+      shipped ? h("p", {}, "📌 Writes defaults/settings.json (backup first). Commit it to share.") : "",
       h("b", {}, affected.length ? `Recompiles ${affected.length} project(s):` : "No project uses it; nothing is recompiled."), listing(affected)),
       shipped ? "Save defaults" : "Save preset")) return null;
     const r = await api("/api/preset/save", { preset: S.view, set, reset, hash: seen.preset });

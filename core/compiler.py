@@ -342,7 +342,7 @@ def load_from_values(values: dict) -> dict:
 
 @core.memoized
 def builtin_levels(root: Path | None = None) -> dict:
-    """The rule entries of defaults/configurator.json: {ids: {id: level}, when: {id: condition}, locked: [id], notes: []} that
+    """The rule entries of defaults/settings.json: {ids: {id: level}, when: {id: condition}, locked: [id], notes: []} that
     replace the plain default for single rules. `locked` ids have `editable: false`; `notes` collects ignored project choices."""
     try:
         data = manifest.rule_levels(root)
@@ -355,7 +355,7 @@ def builtin_levels(root: Path | None = None) -> dict:
 def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set[str] = frozenset(),
                  builtin: dict | None = None) -> list[dict]:
     """Copies of the inline items with `id`, `level` and `when`. Precedence: config ids, groups, layers, then the built-in
-    table (defaults/configurator.json), then the plain default; `required` rules stay always (an explicit id below always is
+    table (defaults/settings.json), then the plain default; `required` rules stay always (an explicit id below always is
     an error). Unknown layers, groups and ids are errors, so a typo cannot pass; naming a machine-wide id in a project
     choice is an error too."""
     builtin = builtin or {"ids": {}, "when": {}}
@@ -401,7 +401,7 @@ def apply_levels(items: list[dict], load: dict | None, scope: str, wide_ids: set
         if item["id"] in locked:
             if item["id"] in load["ids"]:
                 builtin.setdefault("notes", []).append(
-                    f"ignored the choice '{load['ids'][item['id']]}' for '{item['id']}': it is not editable (defaults/configurator.json)")
+                    f"ignored the choice '{load['ids'][item['id']]}' for '{item['id']}': it is not editable (defaults/settings.json)")
             level = builtin["ids"].get(item["id"]) or default_level(item, scope)
         elif item["id"] == "flow.master":          # the master is switched by its own id only: a group or layer level never turns Flow on
             level = load["ids"].get(item["id"]) or builtin["ids"].get(item["id"]) or default_level(item, scope)

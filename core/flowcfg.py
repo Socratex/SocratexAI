@@ -40,7 +40,7 @@ class FlowCfgError(Exception):
 # ---------- settings from the config ----------
 
 def defaults(root: Path | None = None) -> dict:
-    """{small_tasks, doc_channels, files: {kind: {where, path, commit}}}: the flow-setting entries of defaults/configurator.json."""
+    """{small_tasks, doc_channels, files: {kind: {where, path, commit}}}: the flow-setting entries of defaults/settings.json."""
     try:
         return manifest.flow_defaults(root)
     except manifest.ManifestError as exc:

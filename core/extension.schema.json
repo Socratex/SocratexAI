@@ -72,7 +72,7 @@
     },
     "default_enabled": {
       "type": "boolean",
-      "description": "Only for the owner's private manifests (local/extensions): a shipped extension has its default in defaults/configurator.json."
+      "description": "Only for the owner's private manifests (local/extensions): a shipped extension has its default in defaults/settings.json."
     },
     "context_cost": {
       "type": "object",

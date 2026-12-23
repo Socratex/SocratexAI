@@ -100,7 +100,7 @@
         },
         "load": {
           "title": "Load levels",
-          "description": "How each rule reaches the session (SPEC decision 21). always: full text in compiled. on-demand: one index line in compiled, the full text in compiled/<project>/rules/<id>.md, read when its condition holds. off: not compiled at all. The most specific key wins: ids, then groups, then layers, then the built-in table (defaults/configurator.json). Required rules (safety, routing) are always. Without this section the defaults rebuild 3.1.",
+          "description": "How each rule reaches the session (SPEC decision 21). always: full text in compiled. on-demand: one index line in compiled, the full text in compiled/<project>/rules/<id>.md, read when its condition holds. off: not compiled at all. The most specific key wins: ids, then groups, then layers, then the built-in table (defaults/settings.json). Required rules (safety, routing) are always. Without this section the defaults rebuild 3.1.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -111,7 +111,7 @@
         },
         "global_load": {
           "title": "Load levels of the machine-wide rules",
-          "description": "Same as load, but for the machine-wide (_GLOBAL) rules every project shares; read from the machine-wide config layers only (local/overrides). Layer name: global. How each rule reaches the session (SPEC decision 21). always: full text in compiled. on-demand: one index line in compiled, the full text in compiled/<project>/rules/<id>.md, read when its condition holds. off: not compiled at all. The most specific key wins: ids, then groups, then layers, then the built-in table (defaults/configurator.json). Required rules (safety, routing) are always. Without this section the defaults rebuild 3.1.",
+          "description": "Same as load, but for the machine-wide (_GLOBAL) rules every project shares; read from the machine-wide config layers only (local/overrides). Layer name: global. How each rule reaches the session (SPEC decision 21). always: full text in compiled. on-demand: one index line in compiled, the full text in compiled/<project>/rules/<id>.md, read when its condition holds. off: not compiled at all. The most specific key wins: ids, then groups, then layers, then the built-in table (defaults/settings.json). Required rules (safety, routing) are always. Without this section the defaults rebuild 3.1.",
           "type": "object",
           "additionalProperties": false,
           "properties": {

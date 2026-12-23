@@ -9,7 +9,7 @@ Kinds: `ref` read-only reference pack (never run), `install` plugin/MCP/mod/skil
 only with `install --yes`, after a backup), `note` recommendation only.
 
 Enabling is plain config: the config key `extensions` is the list of enabled names (core.py seeds it from every manifest
-with a default of true in defaults/configurator.json, then the layers' $append/$remove apply). `enable` and `disable` edit that key in one layer file.
+with a default of true in defaults/settings.json, then the layers' $append/$remove apply). `enable` and `disable` edit that key in one layer file.
 
 Stdlib only. Used by core/core.py, core/sox and modules/tools/scripts/subrepos.py.
 """
@@ -151,7 +151,7 @@ def load_manifests(root: Path | str | None = None, kinds: tuple[str, ...] | None
 @core.memoized
 def default_enabled(root: Path | str | None = None) -> list[str]:
     """Names enabled by default, sorted: the base value of the config key `extensions`. The default of a shipped extension is its
-    entry in defaults/configurator.json; the owner's private manifest (local layer, no entry) carries its own `default_enabled`,
+    entry in defaults/settings.json; the owner's private manifest (local layer, no entry) carries its own `default_enabled`,
     and so does a bare checkout without a manifest."""
     import manifest
     try:

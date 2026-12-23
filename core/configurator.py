@@ -73,7 +73,7 @@ class Session:
         self.repo = Path(repo).expanduser().resolve()
         if not self.repo.is_dir():
             raise ApiError(400, f"{repo} is not a project folder")
-        self.defaults = defaults                  # `sox configure --defaults`: edits defaults/configurator.json, never a project
+        self.defaults = defaults                  # `sox configure --defaults`: edits defaults/settings.json, never a project
         if defaults and not action_registry.is_home(self.repo, root):
             raise ApiError(403, f"configure --defaults works only in the SocratexAI project (the repo folder is the SocratexAI root); "
                                 f"{self.repo} is not it")
@@ -460,7 +460,7 @@ class Session:
         except manifest.ManifestError as exc:
             raise ApiError(409 if str(exc).startswith("conflict:") else 422, str(exc)) from exc
         return {**result, "hash": manifest.file_hash(self.root),
-                "message": "Defaults written to defaults/configurator.json. Nothing was recompiled: a project gets a changed default at its next compile."}
+                "message": "Defaults written to defaults/settings.json. Nothing was recompiled: a project gets a changed default at its next compile."}
 
     # ----- visual switches (machine-wide, phase 7) -----
 

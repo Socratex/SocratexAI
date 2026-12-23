@@ -1,5 +1,5 @@
 {
-  "purpose": "Schema of flow-files.json (project data folder), id socratex-flow-files/v1: where each Flow pipeline file is written (the defaults live in defaults/configurator.json, entries flow-setting.files.<kind>). core/flowcfg.py validate_policy is the executable check; tests keep the two in step.",
+  "purpose": "Schema of flow-files.json (project data folder), id socratex-flow-files/v1: where each Flow pipeline file is written (the defaults live in defaults/settings.json, entries flow-setting.files.<kind>). core/flowcfg.py validate_policy is the executable check; tests keep the two in step.",
   "type": "object",
   "required": [
     "schema"

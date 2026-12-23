@@ -1,6 +1,6 @@
 """Install data of the configurator manifest (spec docs/specs/configure-default/SPEC.md, phase 5).
 
-Entries of kind `hook`, `plugin` and `pack` in defaults/configurator.json carry an `install` object: what `sox install` and
+Entries of kind `hook`, `plugin` and `pack` in defaults/settings.json carry an `install` object: what `sox install` and
 `sox pack` do for them. This module only reads it; the installer (modules/tools/scripts/install.py) and core/pack.py apply it.
   hook:   {event, wired, matcher?, timeout?, script?}   wired = `sox install` puts it into ~/.claude/settings.json
   plugin: {pref?, marketplaces?, enabled?, plugin_dir?, plugin_configs?, when?, suggest?}

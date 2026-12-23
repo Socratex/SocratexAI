@@ -456,7 +456,7 @@ def resolve(project_root: Path | str | None = None, root: Path | None = None, pr
         _merge(values, prov, {"extensions": base_extensions[1]}, "defaults", base_extensions[0]["file"], "")
     base_profiles = _profile_base(root)
     if base_profiles:
-        _merge(values, prov, {"profiles": base_profiles}, "defaults", "defaults/configurator.json", "")
+        _merge(values, prov, {"profiles": base_profiles}, "defaults", "defaults/settings.json", "")
     for layer, data in loaded:
         sources.append({"layer": layer["name"], "file": str(layer["path"]), "sha256": file_hash(layer["path"])})
         merge_layer(values, prov, data, layer["name"], str(layer["path"]))
@@ -474,7 +474,7 @@ def resolve(project_root: Path | str | None = None, root: Path | None = None, pr
 
 
 def _extension_base(root: Path | None) -> tuple[dict, list[str]] | None:
-    """The lowest `extensions` value: every extension with default true in defaults/configurator.json (None when the root has no manifests)."""
+    """The lowest `extensions` value: every extension with default true in defaults/settings.json (None when the root has no manifests)."""
     import extensions
     root = Path(root) if root else ROOT
     if not extensions.has_manifests(root):
@@ -485,7 +485,7 @@ def _extension_base(root: Path | None) -> tuple[dict, list[str]] | None:
 
 
 def _profile_base(root: Path | None) -> list[str]:
-    """The lowest `profiles` value: the profile entries of defaults/configurator.json with default true."""
+    """The lowest `profiles` value: the profile entries of defaults/settings.json with default true."""
     import manifest
     try:
         return sorted(n for n, on in manifest.option_defaults("profile", root).items() if on)
@@ -513,23 +513,23 @@ def _enforce_locked(values: dict, root: Path | None) -> list[str]:
                     chosen.remove(name)
                 else:
                     continue
-                notes.append(f"ignored the choice for {kind} '{name}': it is not editable (defaults/configurator.json)")
+                notes.append(f"ignored the choice for {kind} '{name}': it is not editable (defaults/settings.json)")
             if chosen != before:
                 values[key] = chosen
         hooks = values.get("hooks")
         for name in sorted(manifest.option_locked("hook", root)):
             if isinstance(hooks, dict) and name in hooks:
                 del hooks[name]
-                notes.append(f"ignored the choice for hook '{name}': it is not editable (defaults/configurator.json)")
+                notes.append(f"ignored the choice for hook '{name}': it is not editable (defaults/settings.json)")
         flow, defaults = values.get("flow"), manifest.flow_defaults(root)
         for name in sorted(manifest.flow_locked(root) & {"small_tasks", "doc_channels"}):
             if isinstance(flow, dict) and name in flow and flow[name] != defaults[name]:
                 flow[name] = defaults[name]
-                notes.append(f"ignored the choice for flow setting '{name}': it is not editable (defaults/configurator.json)")
+                notes.append(f"ignored the choice for flow setting '{name}': it is not editable (defaults/settings.json)")
         if isinstance(flow, dict) and isinstance(flow.get("files"), dict):
             for name in sorted(manifest.flow_locked(root)):
                 if name.startswith("files.") and flow["files"].pop(name[len("files."):], None) is not None:
-                    notes.append(f"ignored the choice for flow setting '{name}': it is not editable (defaults/configurator.json)")
+                    notes.append(f"ignored the choice for flow setting '{name}': it is not editable (defaults/settings.json)")
     except manifest.ManifestError:
         pass                                               # a broken manifest is reported by the commands that read it whole
     return notes

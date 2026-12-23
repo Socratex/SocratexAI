@@ -1,6 +1,6 @@
 {
   "schema": "socratex-hooks/v1",
-  "note": "Inventory of the Claude Code hooks SocratexAI ships. `switch` true: the hook reads config key hooks.<name> at run time (default in defaults/configurator.json). `switch` false: part of the safety layer, only the owner changes it by hand. Where a hook is wired (event, matcher, timeout) is its `install` data in defaults/configurator.json.",
+  "note": "Inventory of the Claude Code hooks SocratexAI ships. `switch` true: the hook reads config key hooks.<name> at run time (default in defaults/settings.json). `switch` false: part of the safety layer, only the owner changes it by hand. Where a hook is wired (event, matcher, timeout) is its `install` data in defaults/settings.json.",
   "hooks": [
     {
       "name": "guard",

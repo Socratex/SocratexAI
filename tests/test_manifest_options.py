@@ -1,4 +1,4 @@
-"""Extensions, profiles, hooks and flow settings in defaults/configurator.json (spec phase 4): the entries are the one source of
+"""Extensions, profiles, hooks and flow settings in defaults/settings.json (spec phase 4): the entries are the one source of
 their defaults and of `editable`; the run-time readers, the config resolver and the server follow them. Temp layouts only."""
 
 from __future__ import annotations

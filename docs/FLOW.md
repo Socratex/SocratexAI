@@ -97,7 +97,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox check` | check every thing and setting: missing fields, unknown sections, repeated ids, orphaned settings |
 | `sox visual list` | every visual element with its real state (on, off, not-installed) and the config value |
 | `sox visual apply` | make settings.json match the config section `visual` (default: only show the plan) |
-| `sox actions index` | join skills and the action entries of defaults/configurator.json, validate, write state/actions-index.json; exit 1 on errors |
+| `sox actions index` | join skills and the action entries of defaults/settings.json, validate, write state/actions-index.json; exit 1 on errors |
 | `sox actions list` | actions enabled in a project |
 | `sox actions resolve` | map a phrase to an action: exit 2 unknown, 3 ambiguous, 4 disabled |
 | `sox context` | ordered list of files to read for a project, general to most important |

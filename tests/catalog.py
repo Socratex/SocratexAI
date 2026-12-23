@@ -1,6 +1,6 @@
 """Test helper: lay out a catalog {tree, entries} the way the repo stores it, in a temp root.
 
-Records go to defaults/sox.json, `default` and `editable` to defaults/configurator.json, the tree to defaults/sections.json."""
+Records go to defaults/sox.json, `default` and `editable` to defaults/settings.json, the tree to defaults/sections.json."""
 
 from __future__ import annotations
 

@@ -1002,7 +1002,7 @@ def build_parser() -> argparse.ArgumentParser:
     configure_cmd.add_argument("--storage", choices=knowledge.STORAGE_MODES, default="local",
                                help="where `sox project init` keeps the data when the project is not registered yet (default local: nothing is added to the repo)")
     configure_cmd.add_argument("--defaults", action="store_true",
-                               help="edit the SocratexAI defaults (defaults/configurator.json) instead of a project; only in the SocratexAI project")
+                               help="edit the SocratexAI defaults (defaults/settings.json) instead of a project; only in the SocratexAI project")
     configure_cmd.add_argument("--idle-timeout", type=float, default=15 * 60, help="stop after this many seconds without requests (default 900)")
     check_cmd = top.add_parser("check", help="check every thing and setting: missing fields, unknown sections, repeated ids, orphaned settings")
     check_cmd.add_argument("--root", help=argparse.SUPPRESS)
@@ -1017,7 +1017,7 @@ def build_parser() -> argparse.ArgumentParser:
     visual_apply.add_argument("--root", help=argparse.SUPPRESS)
     actions_cmd = top.add_parser("actions", help="skill actions behind the one `sox` skill: build the index, list, resolve a phrase")
     actions_sub = actions_cmd.add_subparsers(dest="action", required=True)
-    actions_index = actions_sub.add_parser("index", parents=[root_opt_rules], help="join skills and the action entries of defaults/configurator.json, validate, write state/actions-index.json; exit 1 on errors")
+    actions_index = actions_sub.add_parser("index", parents=[root_opt_rules], help="join skills and the action entries of defaults/settings.json, validate, write state/actions-index.json; exit 1 on errors")
     actions_index.add_argument("--json", action="store_true")
     actions_list = actions_sub.add_parser("list", parents=[root_opt_rules], help="actions enabled in a project")
     actions_list.add_argument("--project", help="project repo folder (default: the current folder)")

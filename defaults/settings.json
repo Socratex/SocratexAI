@@ -1,0 +1,96 @@
+{
+  "schema": "socratex-settings/v1",
+  "note": "Only what differs from the base value of a thing (default, editable); written by the configurator page. Descriptions live next to each thing.",
+  "entries": {
+    "core.layers-and-where-to": {
+      "default": "on-demand"
+    },
+    "core.finishing": {
+      "default": "on-demand"
+    },
+    "style.example": {
+      "default": "on-demand"
+    },
+    "style.diagnostics": {
+      "default": "on-demand"
+    },
+    "style.full-analysis": {
+      "default": "on-demand"
+    },
+    "socratex-architecture.layers": {
+      "default": "off"
+    },
+    "socratex-code-style.explicit": {
+      "default": "off"
+    },
+    "claude.session-start": {
+      "default": "on-demand"
+    },
+    "claude.hooks": {
+      "default": "on-demand"
+    },
+    "claude.tools": {
+      "default": "on-demand"
+    },
+    "global.init": {
+      "default": "on-demand"
+    },
+    "account-switch": {
+      "editable": false
+    },
+    "bugsink": {
+      "default": false
+    },
+    "jira-batch": {
+      "default": false
+    },
+    "see-edge": {
+      "default": false
+    },
+    "jira-sync": {
+      "default": false
+    },
+    "extension.diagramize": {
+      "default": true
+    },
+    "extension.explain": {
+      "default": true
+    },
+    "extension.memory-review": {
+      "default": true
+    },
+    "extension.skill-reflect": {
+      "default": true
+    },
+    "extension.spec": {
+      "default": true
+    },
+    "extension.token-efficient-code": {
+      "default": true
+    },
+    "extension.usage-optimize": {
+      "default": true
+    },
+    "hook.guard": {
+      "editable": false
+    },
+    "hook.logguard": {
+      "editable": false
+    },
+    "extension.self-audit": {
+      "default": true
+    },
+    "extension.update-actions": {
+      "default": true
+    },
+    "panel.flow_panel": {
+      "default": true
+    },
+    "panel.usage_band": {
+      "default": true
+    },
+    "panel.tui": {
+      "default": true
+    }
+  }
+}

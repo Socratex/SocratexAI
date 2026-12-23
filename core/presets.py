@@ -1,6 +1,6 @@
 """Presets: the user's own preference layer between the SocratexAI defaults and a project (docs/specs/configurator-presets/SPEC.md).
 
-    socratex    the shipped SocratexAI defaults (defaults/configurator.json); no preset file
+    socratex    the shipped SocratexAI defaults (defaults/settings.json); no preset file
     <id>        local/presets/<id>.json: preference keys and the display `name`; the id (a UUID) never changes
 One preset is starred (local/overrides/presets.json, `default`; without that file SocratexAI). A project picks another with
 `preset` in local/projects/<key>/project.json; no field means the starred one, and so do folders without a project.

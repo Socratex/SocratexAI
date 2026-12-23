@@ -1,7 +1,7 @@
 """Action registry: the SocratexAI skills as actions of the one `sox` skill (docs/specs/compiled-config/SPEC.md, phase 4).
 
 Sources: skills found under skills/, claude/skills/ and packs/*/skills/ (summary, instruction file, source) joined with the
-action entries of defaults/configurator.json (aliases, synonyms, trigger, default, editable, projects; core/manifest.py). `sox actions index` validates and writes state/actions-index.json.
+action entries of defaults/settings.json (aliases, synonyms, trigger, default, editable, projects; core/manifest.py). `sox actions index` validates and writes state/actions-index.json.
 `resolve` maps free text to one action: exact alias (also with trailing arguments), then synonyms, never a guess.
 An action is available in a project when the config layers enable it (`compile.actions.enabled`); without that key the
 defaults apply: actions of core skills and of packs whose default is "enabled". Stdlib only."""

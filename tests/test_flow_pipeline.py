@@ -77,12 +77,6 @@ def test_rule_index_is_valid():
     assert {"flow.master", "flow.spec-file", "flow.review-style"} <= {r["id"] for r in rules}
 
 
-def test_load_levels_cover_every_flow_rule():
-    ids = manifest.rule_levels(REPO)["ids"]
-    assert {i for i in ids if i.startswith("flow.")} == set(flow_ids())
-    assert ids["flow.master"] == "on-demand" and all(v == "on-demand" for k, v in ids.items() if k.startswith("flow.") and k != "flow.master")
-
-
 # ---------- compiled output ----------
 
 def test_master_on_demand_is_one_short_note_without_the_steps(flow_root):

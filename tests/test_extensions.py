@@ -93,13 +93,13 @@ def test_every_shipped_manifest_passes_json_schema():
 
 
 def name_default(name):
-    """The default of a shipped extension: its entry in defaults/configurator.json."""
+    """The default of a shipped extension: its entry in defaults/settings.json."""
     import manifest
     return manifest.option_defaults("extension", REPO)[name]
 
 
 def test_shipped_extension_files_carry_no_default():
-    """The default of a shipped extension lives in defaults/configurator.json only (spec phase 4); a private one keeps its own."""
+    """The default of a shipped extension lives in defaults/settings.json only (spec phase 4); a private one keeps its own."""
     import manifest
     for name, meta in extensions.load_manifests(REPO).items():
         if meta["_layer"] == "shipped":
