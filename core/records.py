@@ -47,6 +47,7 @@ def files(root: Path | None = None) -> list[Path]:
     return found + sorted(p for p in base.glob(EXTENSION_GLOB) if p.name != "module.json")
 
 
+@core.memoized
 def stamp(root: Path | None = None) -> tuple:
     """Cache key: changes when any record file is added, removed or edited."""
     out = []
@@ -64,12 +65,14 @@ def _tooltip(record: dict, mark: str) -> None:
         record["tooltip"] = TOOLTIP_MARKS[mark] + record["description"]
 
 
-def _from_document(path: Path, base: Path) -> dict[str, dict]:
+def _from_document(path: Path, base: Path, problems: list[str]) -> dict[str, dict]:
     out = {}
     for atom in rule_atoms.parse_text(path.read_text(encoding="utf-8"))["rules"]:
         block = atom["record"]
         if not block:
             continue
+        for key in sorted(set(block) - set(RULE_KEYS) - set(FACT_KEYS)):     # "requird: true" must not pass as silence
+            problems.append(f"{_rel(path, base)}: '{atom['id']}': unknown key '{key}' in the rule block")
         record = {"kind": "rule", "source": _rel(path, base), **{k: block[k] for k in RULE_KEYS if k in block}}
         record.update({k: atom[k] for k in FACT_KEYS if atom[k]})
         _tooltip(record, "rule")
@@ -135,7 +138,7 @@ def collect(root: Path | None = None) -> tuple[dict[str, dict], list[str], dict[
         rel = _rel(path, base)
         reader = _from_document if path.suffix == ".md" else _from_record_file if path.name == "sox.json" else _from_extension
         try:
-            found = reader(path, base)
+            found = reader(path, base, problems) if reader is _from_document else reader(path, base)
         except (OSError, ValueError, rule_atoms.RuleError) as exc:
             problems.append(f"{rel}: {exc}")
             continue

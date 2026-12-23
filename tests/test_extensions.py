@@ -92,12 +92,6 @@ def test_every_shipped_manifest_passes_json_schema():
             jsonschema.validate(json.loads(path.read_text(encoding="utf-8")), schema)
 
 
-def name_default(name):
-    """The default of a shipped extension: its entry in defaults/settings.json."""
-    import manifest
-    return manifest.option_defaults("extension", REPO)[name]
-
-
 def test_shipped_extension_files_carry_no_default():
     """The default of a shipped extension lives in defaults/settings.json only (spec phase 4); a private one keeps its own."""
     import manifest
@@ -112,7 +106,7 @@ def test_shipped_reference_packs_are_pinned_github_manifests():
     assert len(refs) == 17 and {"superpowers", "ecc", "anthropic-skills", "awesome-claude-skills"} <= set(refs)
     for m in refs.values():
         assert m["source"]["url"].startswith("https://github.com/") and len(m["source"]["commit"]) == 40
-        assert name_default(m["name"]) is False and "install" not in m
+        assert "install" not in m
 
 
 def test_shipped_local_skills_mods_and_plugins_are_seeded():

@@ -242,7 +242,7 @@ def _own_entry(meta: dict) -> dict:
     """The verdict of a manifest in the ledger's entry format."""
     verdict = dict(meta["verdict"])
     status = meta["status"] if meta["status"] in ("adopted", "rejected") else "considering"
-    return {"title": meta.get("title") or meta["name"], **verdict, "reason_uce": verdict.pop("reason"), "status": status}
+    return {"title": meta.get("title") or meta["name"], "what": meta["when_to_use"], **verdict, "reason_uce": verdict.pop("reason"), "status": status}
 
 
 def ledger_items(root: Path | str | None = None) -> list[dict]:

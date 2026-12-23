@@ -35,7 +35,6 @@
     "decided": "owner",
     "date": "2026-12-22",
     "source": "skills/token-efficient-code",
-    "what": "Bounded code retrieval or CLI output reduction with locally installed RTK, ast-grep, Serena, Graphify, TOON or Repomix.",
     "why": "Every tool in the configurator carries a verdict.",
     "expected_result": "",
     "result": "In use.",

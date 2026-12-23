@@ -195,15 +195,7 @@
       "title": "Visual (machine-wide)",
       "description": "Which visual Claude elements are on (panel records, `sox visual list`). Machine-wide: set in the owner's local override layer. A switch only enables or disables, it never installs. Not set: the inventory default (the state of the owner's machine).",
       "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "lot_map": {"type": "boolean"},
-        "flow_panel": {"type": "boolean"},
-        "qa_guide": {"type": "boolean"},
-        "usage_band": {"type": "boolean"},
-        "side_stack": {"type": "boolean"},
-        "task_bar": {"type": "boolean"}
-      }
+      "additionalProperties": {"type": "boolean"}
     },
     "project_check": {
       "type": "object",

@@ -106,7 +106,9 @@ def new_extension(base: Path) -> None:
 
 def new_panel(base: Path) -> None:
     write(base / "claude" / "panels" / "one" / "sox.json", {"schema": records.SCHEMA, "entries": {"panel.one": {
-        "kind": "panel", "title": "One", "description": "D."}}})
+        "kind": "panel", "title": "One", "description": "D.",
+        "element": {"kind": "plugin", "plugin_id": "one@local", "settings_key": "enabledPlugins[\"one@local\"]",
+                    "depends": [], "install": []}}}})
 
 
 @pytest.mark.parametrize("add, ident", [(new_rule, "extra.one"), (new_skill, "one"), (new_extension, "extension.one"),
@@ -274,3 +276,16 @@ def test_the_page_code_names_no_concrete_thing():
     quoted = {m for m in re.findall(r"""["'`]([A-Za-z0-9_.-]+)["'`]""", page)}
     css = set(re.findall(r"class(?:Name)?[:=]\s*[\"']([A-Za-z0-9_ -]+)[\"']", page))
     assert sorted(quoted & ids - {c for value in css for c in value.split()}) == []
+
+
+def test_a_misspelt_key_of_a_rule_block_is_named(app):
+    base, _repo = app
+    write(base / "defaults" / "rules" / "typo.md", "<!-- rule: typo.one\ntitle: T\ndescription: D.\nrequird: true\n-->\n## T\nBODY\n")
+    assert any("defaults/rules/typo.md" in line and "requird" in line for line in check.problems(base))
+
+
+@pytest.mark.parametrize("broken", ["skills/spec/sox.json", "modules/extensions/one.json"])
+def test_the_check_names_a_broken_file_instead_of_crashing(app, broken):
+    base, _repo = app
+    write(base / broken, "{broken")
+    assert any(broken.split("/")[-2 if broken.endswith("sox.json") else -1] in line for line in check.problems(base))

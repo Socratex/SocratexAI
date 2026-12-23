@@ -35,7 +35,6 @@
     "decided": "owner",
     "date": "2026-12-22",
     "source": "skills/self-audit",
-    "what": "Project rule files (CLAUDE.md, AGENTS.md) should be trimmed of rules for mistakes the model no longer makes, with a backup of removed lines (/self-audit).",
     "why": "Every tool in the configurator carries a verdict.",
     "expected_result": "",
     "result": "In use.",

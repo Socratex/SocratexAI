@@ -74,7 +74,8 @@ async function start() {
   catch (e) {
     const gone = e.status === 0 || /fetch/i.test(e.message) ? " The server has stopped (page closed, config saved or idle). Run `/sox configure` again." : "";
     if (S.data) { S.notice = { kind: "bad", text: "Cannot read the files. This is remembered data; changes stay disabled.", lines: [e.message + gone] }; renderBanners(); }
-    else document.getElementById("main").replaceChildren(h("div", { class: "banner bad" }, "Cannot load the configuration: " + e.message, gone));
+    else document.getElementById("main").replaceChildren(h("div", { class: "banner bad" }, "Cannot load the configuration: " + e.message, gone,
+      h("ul", {}, (e.details || []).map(l => h("li", {}, l)))));
   }
 }
 

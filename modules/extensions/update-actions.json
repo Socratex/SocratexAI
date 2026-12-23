@@ -34,7 +34,6 @@
     "decided": "owner",
     "date": "2026-12-22",
     "source": "defaults/actions.json",
-    "what": "After updating SocratexAI on a device: see which follow-up actions are pending per project and apply them (sox updates status / apply).",
     "why": "Every tool in the configurator carries a verdict.",
     "expected_result": "",
     "result": "In use.",

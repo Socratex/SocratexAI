@@ -346,3 +346,14 @@ def test_a_broken_record_file_is_shown_and_nothing_is_saved(app, server):
     assert status == 200 and any("defaults/sox.json" in line for line in state["broken"])
     status, answer = call(server, "POST", "/api/save", {"rules": ALL, "actions": [], "explicit": False})
     assert status == 409 and any("defaults/sox.json" in line for line in answer["details"])
+
+
+@pytest.mark.parametrize("broken", ["skills/spec/sox.json", "modules/extensions/one.json"])
+def test_the_page_names_a_broken_file_wherever_it_lives(app, server, broken):
+    base, _repo = app
+    write(base / broken, "{broken")
+    status, answer = call(server, "GET", "/api/state")
+    if status == 200:
+        assert any(broken in line for line in answer["broken"])
+    else:
+        assert any(broken in line for line in answer["details"])

@@ -35,7 +35,6 @@
     "decided": "owner",
     "date": "2026-12-23",
     "source": "skills/create-advisor",
-    "what": "A new advisor is needed: a helper that predicts how one person or role would decide, from their principles (/create-advisor).",
     "why": "Every tool in the configurator carries a verdict.",
     "expected_result": "",
     "result": "Not used yet.",

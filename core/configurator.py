@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import check
 import manifest  # noqa: F401  (reached as configurator.manifest, like toolver and visual)
 import records
 import toolver  # noqa: F401
@@ -197,7 +198,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(200, page(self.server.session), "text/html; charset=utf-8")
             elif url.path == "/api/state":
                 self.server.guard.touch()
-                self._json(200, self._session().state())
+                self._json(200, self._state_or_problems())
             elif url.path == "/api/details":
                 self.server.guard.touch()
                 self._json(200, self._session().details())
@@ -205,6 +206,16 @@ class _Handler(BaseHTTPRequestHandler):
                 raise ApiError(404, "not found")
         except ApiError as exc:
             self._error(exc)
+
+    def _state_or_problems(self) -> dict:
+        session = self._session()
+        try:
+            return session.state()
+        except Exception as exc:                      # noqa: BLE001 - a broken file can fail anywhere: name it
+            found = check.problems(session.root)
+            if not found:
+                raise
+            raise ApiError(500, "a record or settings file is broken: fix it, then reload the page", found) from exc
 
     def _session(self) -> Session:
         """The session of the project the page shows (header X-Project: a registered key, nothing else)."""

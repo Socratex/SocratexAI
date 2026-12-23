@@ -41,7 +41,11 @@ def _record_problems(entries: dict, where: dict, sections: set[str]) -> list[str
 
 def _source_problems(root: Path) -> list[str]:
     """Things found on disk that have no record, then the validators of each kind."""
-    out = [f"'{ident}' exists but has no record (add it next to the thing)" for ident in manifest.unregistered(root)]
+    out: list[str] = []
+    try:
+        out += [f"'{ident}' exists but has no record (add it next to the thing)" for ident in manifest.unregistered(root)]
+    except Exception as exc:                  # noqa: BLE001 - a broken file is a finding, never a traceback
+        out.append(str(exc))
     out += [f"rules: {line}" for line in rule_atoms.scan(root)[1]]
     for name, run in (("actions", actions.build), ("extensions", extensions.load_manifests),
                       ("panels", visual.inventory)):
@@ -49,7 +53,11 @@ def _source_problems(root: Path) -> list[str]:
             run(root)
         except (actions.ActionsError, core.ConfigError, visual.VisualError) as exc:
             out.append(f"{name}: {exc}")
-    return out + [f"flow: {line}" for line in core.check_flow(None, root)]
+    try:
+        out += [f"flow: {line}" for line in core.check_flow(None, root)]
+    except Exception as exc:                  # noqa: BLE001
+        out.append(f"flow: {exc}")
+    return out
 
 
 def _ledger_problems(root: Path, entries: dict, where: dict) -> list[str]:
@@ -73,6 +81,12 @@ def _ledger_problems(root: Path, entries: dict, where: dict) -> list[str]:
     return out
 
 
+def _with_files(message: str, where: dict) -> str:
+    """A catalog error names an entry; add the file that entry lives in."""
+    named = [ident for ident in sorted(where, key=len, reverse=True) if f"entries.{ident}" in message or f"'{ident}'" in message]
+    return message + "".join(f"\n  ({where[ident]}: '{ident}')" for ident in named[:5])
+
+
 def problems(root: Path | None = None) -> list[str]:
     base = Path(root) if root else ROOT
     entries, out, where = records.collect(base)
@@ -87,7 +101,7 @@ def problems(root: Path | None = None) -> list[str]:
         out += [f"{manifest.PATH}: setting '{ident}' points to an unknown id" for ident in settings if ident not in entries]
         manifest.load(base)
     except manifest.ManifestError as exc:
-        return out + [str(exc)]
+        return out + [_with_files(str(exc), where)]
     return out + _source_problems(base)
 
 

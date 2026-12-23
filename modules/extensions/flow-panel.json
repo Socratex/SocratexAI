@@ -34,7 +34,6 @@
     "decided": "owner",
     "date": "2026-12-22",
     "source": "claude/mods/flow-panel",
-    "what": "A side panel should show how work and the 5-hour limit flow between you, Claude, sub-agents and tools.",
     "why": "Every tool in the configurator carries a verdict.",
     "expected_result": "",
     "result": "In use.",

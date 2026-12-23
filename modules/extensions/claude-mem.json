@@ -30,7 +30,6 @@
     "tag": "?",
     "area": "Plugins, MCP, tools",
     "decided": "owner",
-    "what": "Persistent memory plugin with a background compression model.",
     "why": "Rejected 2026-11-16. About 4k extra tokens per session, background calls eat plan limits, licence unclear (Apache vs AGPL in sources); own file memory covers it.",
     "date": "2026-11-16",
     "source": "Plugin review",

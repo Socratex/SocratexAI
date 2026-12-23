@@ -28,7 +28,6 @@
     "tag": "?",
     "area": "Plugins, MCP, tools",
     "decided": "owner",
-    "what": "Meta-skill that logs skill-improvement observations.",
     "why": "Rejected 2026-11-16. Duplicates skill_learn plus skill-reflect; only the session-start activation hook is worth copying.",
     "date": "2026-11-16",
     "source": "Plugin review",

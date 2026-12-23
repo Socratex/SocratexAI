@@ -29,7 +29,6 @@
     "area": "Plugins, MCP, tools",
     "title": "grill-me skill",
     "decided": "owner",
-    "what": "Interviews the user about a plan, one question at a time.",
     "why": "Rejected 2026-11-16. The spec skill already interviews with a recommended default per question.",
     "date": "2026-11-16",
     "source": "Plugin review",
