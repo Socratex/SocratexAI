@@ -534,7 +534,7 @@
     },
     {
       "path": "modules/tools/scripts/improvements_check.py",
-      "what": "Lists improvements from docs/IMPROVEMENTS.json whose machine check fails on this computer."
+      "what": "Lists ledger entries (docs/IMPROVEMENTS.json and add-on verdicts) whose machine check fails on this computer."
     },
     {
       "path": "modules/tools/scripts/install.py",
@@ -546,7 +546,7 @@
     },
     {
       "path": "modules/tools/scripts/ledger_find.py",
-      "what": "`sox ledger find`: deterministic text search of docs/IMPROVEMENTS.json and the extension manifests."
+      "what": "`sox ledger find`: deterministic text search of the ledger (docs/IMPROVEMENTS.json and the verdicts in the"
     },
     {
       "path": "modules/tools/scripts/logdig.py",

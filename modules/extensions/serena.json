@@ -14,11 +14,34 @@
     "note": "MCP tool list loads each session; disable when unused (ledger 50)"
   },
   "risks": "MCP server; disable when unused. C# needs .NET 10 and the Roslyn dependency.",
-  "ledger": 50,
   "title": "🧭 serena",
   "description": "Finds and edits code by function or class name, when text search is not enough.",
   "section": "addons.code",
   "covers": [
     "⚖️ Worth it on big code bases; adds cost to every session."
-  ]
+  ],
+  "verdict": {
+    "id": 50,
+    "reason": [
+      "💡 Finds symbols and references in code.",
+      "✅ Kept for big code bases.",
+      "💰 Adds cost to every session."
+    ],
+    "tag": "A",
+    "area": "Plugins, MCP, tools",
+    "what": "MCP for symbol navigation: only in repos with code where ripgrep is not enough. Disable when unused.",
+    "why": "Each MCP server adds tool descriptions to every session.",
+    "note": "Owner kept Serena and Unity MCP enabled on 2026-11-15 (see item 'Disable unused MCP servers'); revisit Serena after a C# session.",
+    "expected_result": "Symbol-level navigation with fewer tokens.",
+    "result": "Kept enabled; revisit after a C# session.",
+    "result_evidence": "independent: 16-22% fewer tokens on C# (research 2026-11-03)",
+    "keywords": [
+      "find symbol",
+      "code navigation",
+      "find usages",
+      "large codebase search",
+      "semantic code search",
+      "go to definition"
+    ]
+  }
 }

@@ -14,11 +14,36 @@
     "note": "not measured"
   },
   "risks": "Owner has not judged the visual quality yet.",
-  "ledger": 71,
   "title": "🔍 code-review-graph",
   "description": "Draws a graph of a change for review. You start it by hand. Supports C#.",
   "section": "addons.review",
   "covers": [
     "⚖️ Free and working; usefulness of the picture still to judge."
-  ]
+  ],
+  "verdict": {
+    "id": 71,
+    "reason": [
+      "💡 Visual graph of what a change touches.",
+      "✅ Free, installed, supports C#.",
+      "🔍 Visual quality not judged yet."
+    ],
+    "tag": "A",
+    "area": "Plugins, MCP, tools",
+    "title": "code-review-graph (on demand)",
+    "decided": "owner",
+    "what": "pip tool that renders a visual review graph for a diff, supports C#; started by hand through a .bat, not part of the finalizer.",
+    "why": "Free, MIT; visual quality not yet judged by the owner.",
+    "date": "2026-11-09",
+    "source": "Wizualizacja grafu dla code review",
+    "expected_result": "Visual graph of diff impact, supports C#.",
+    "result": "Installed; owner has not judged the visual quality.",
+    "result_evidence": "",
+    "keywords": [
+      "visual review of diff",
+      "review graph",
+      "pull request visualization",
+      "understand a diff",
+      "code review graph"
+    ]
+  }
 }

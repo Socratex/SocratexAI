@@ -17,11 +17,43 @@
   "install": [
     "npm install -g ecc-agentshield@1.6.0"
   ],
-  "ledger": 59,
   "title": "🛡️ agentshield",
   "description": "Scans your agent setup for secrets, wide permissions and risky hooks or MCP servers.",
   "section": "addons.review",
   "covers": [
     "⚖️ Worth it for business code; only the offline scan is safe."
-  ]
+  ],
+  "verdict": {
+    "id": 59,
+    "reason": [
+      "💡 Finds secrets, wide permissions and risky hooks.",
+      "✅ Wanted for business projects.",
+      "⚠️ Not installed on this machine."
+    ],
+    "tag": "A",
+    "scope": "business",
+    "area": "Plugins, MCP, tools",
+    "title": "AgentShield config scan",
+    "what": "Security scan of the agent setup (secrets in files, wildcard permissions, risky hooks, MCP servers, prompt injection in CLAUDE.md) with the npm package ecc-agentshield. Business projects only. Use the basic offline scan (npx ecc-agentshield scan, command from its README ?). Never use --opus, --injection, --provider or --supply-chain-online: they send config content out (client NDA). Do not apply --fix without a second yes. Findings in templates can be false alarms. Install only the official package, never a fork, and ask company policy first.",
+    "install": "After owner consent and modules/tools/scripts/backup.py: npm install -g ecc-agentshield@1.6.0 (pinned; check for a newer release older than two weeks).",
+    "verify": [
+      "npm",
+      "ls",
+      "-g",
+      "ecc-agentshield",
+      "--depth=0"
+    ],
+    "why": "A second opinion on permissions and hooks catches what our guard and deny rules do not look at. Source: docs/AUDIT-pstack-ecc.md.",
+    "expected_result": "Scans the agent setup for secrets, wildcard permissions and risky hooks.",
+    "result": "Wanted for business projects; command name unverified, not installed here.",
+    "result_evidence": "",
+    "keywords": [
+      "scan agent config",
+      "security audit agent setup",
+      "wildcard permissions",
+      "risky hooks",
+      "mcp security",
+      "secrets in config"
+    ]
+  }
 }

@@ -19,11 +19,32 @@
     "claude plugin marketplace add openai/codex-plugin-cc",
     "claude plugin install codex@openai-codex"
   ],
-  "ledger": 48,
   "title": "🤖 codex",
   "description": "Asks OpenAI Codex for a second opinion on a change or hands it routine work.",
   "section": "addons.review",
   "covers": [
     "⚖️ Good independent check; your code goes to a second vendor."
-  ]
+  ],
+  "verdict": {
+    "id": 48,
+    "reason": [
+      "💡 A second vendor reviews the work.",
+      "✅ Installed and used."
+    ],
+    "tag": "A",
+    "area": "Plugins, MCP, tools",
+    "title": "Second-opinion plugin",
+    "what": "The Codex plugin: /codex:review (independent opinion on a diff) and /codex:rescue (delegation). The auto-review gate is off because it eats limits. Use only if the company allows a second vendor and client data may be sent there.",
+    "why": "Separates generation from evaluation across vendors.",
+    "expected_result": "Independent second opinion on a diff.",
+    "result": "Installed and used.",
+    "result_evidence": "own: 566 uses in the usage report (2026-11-14)",
+    "keywords": [
+      "second opinion",
+      "review a diff",
+      "other model review",
+      "codex review",
+      "delegate to codex"
+    ]
+  }
 }

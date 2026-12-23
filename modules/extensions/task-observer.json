@@ -14,11 +14,26 @@
     "note": "not measured"
   },
   "risks": "Rejected: duplicates skill_learn and skill-reflect.",
-  "ledger": 111,
   "title": "👀 task-observer",
   "description": "Notes how skills could be better while you work.",
   "section": "addons.workflow",
   "covers": [
     "⚖️ Duplicates our skill learning."
-  ]
+  ],
+  "verdict": {
+    "id": 111,
+    "reason": [
+      "🔁 Duplicates our skill learning."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "what": "Meta-skill that logs skill-improvement observations.",
+    "why": "Rejected 2026-11-16. Duplicates skill_learn plus skill-reflect; only the session-start activation hook is worth copying.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "Turns session friction into skill improvements.",
+    "result": "Rejected: duplicates skill_learn and skill-reflect.",
+    "result_evidence": ""
+  }
 }

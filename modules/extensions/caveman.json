@@ -14,11 +14,29 @@
     "note": "not measured"
   },
   "risks": "Rejected.",
-  "ledger": 118,
   "title": "🪨 caveman",
   "description": "Makes the model answer in clipped fragments to use fewer tokens.",
   "section": "addons.workflow",
   "covers": [
     "⚖️ Saves very little and replies get harder to read."
-  ]
+  ],
+  "verdict": {
+    "id": 118,
+    "reason": [
+      "💰 Replies are a small part of the cost.",
+      "📖 Clipped grammar reads worse.",
+      "✂️ UCE already keeps replies short."
+    ],
+    "tag": "N",
+    "area": "Style and communication",
+    "title": "Caveman (terse-speech skill)",
+    "decided": "owner",
+    "what": "Skill that makes the model answer in clipped caveman-style fragments to cut output tokens.",
+    "why": "Output tokens are a small share of cost (context re-reads dominate); UCE already gives short replies with structure. Clipped grammar lowers readability and can drop qualifiers that carry uncertainty. Could still be tried only for subagent-to-subagent text that no human reads.",
+    "date": "2026-11-16",
+    "source": "Owner audit request",
+    "expected_result": "Large cut in output tokens with no loss of content.",
+    "result": "Not installed. Judged from the design, not measured here.",
+    "result_evidence": ""
+  }
 }

@@ -14,11 +14,28 @@
     "note": "not measured"
   },
   "risks": "Rejected.",
-  "ledger": 123,
   "title": "🐘 elephant-goldfish",
   "description": "One main session keeps the whole picture while fresh agents do the work.",
   "section": "addons.workflow",
   "covers": [
     "⚖️ Our planner and reviewer agents already do this."
-  ]
+  ],
+  "verdict": {
+    "id": 123,
+    "reason": [
+      "🔁 Our reviewer already runs in a separate context.",
+      "💰 Plugin adds a cost to every session."
+    ],
+    "tag": "N",
+    "area": "Memory, tooling, self-improvement",
+    "title": "Elephant-Goldfish model (EGM plugin)",
+    "decided": "recommended",
+    "what": "Pattern: the main session (elephant) keeps all context and writes the design; fresh-context read-only subagents (goldfish) review it, so the author's assumptions do not leak into the review. Ships as a plugin for Claude Code, Codex, Gemini CLI.",
+    "why": "Pattern is already ours: reviewer agent runs in a separate context (core/RULES.md routing). Plugin would add a fixed per-session cost. Only gap: a fresh reviewer for SPEC.md before implementation, not yet a rule.",
+    "date": "2026-11-17",
+    "source": "Usprawnienia AI ciag dalszy",
+    "expected_result": "Less self-review bias.",
+    "result": "Pattern adopted in substance, plugin rejected. Possible small addition: spec review by reviewer agent.",
+    "result_evidence": "github.com/Raj9914/elephant-goldfish; github.com/vshvedov/elephant-goldfish; mindstudio.ai/blog/google-elephant-goldfish-model-egm"
+  }
 }

@@ -57,5 +57,6 @@ def test_a_broken_file_is_reported(tmp_path, change, message):
 def test_every_tool_in_the_configurator_says_why_it_has_its_verdict():
     reasons = extensions.ledger_reasons(ROOT)
     for name, meta in extensions.load_manifests(ROOT).items():
-        if meta.get("ledger") is not None:
-            assert reasons.get(meta["ledger"]), name
+        number = extensions.ledger_id(meta)
+        if number is not None:
+            assert reasons.get(number), name

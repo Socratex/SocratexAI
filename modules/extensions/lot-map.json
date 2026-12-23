@@ -21,11 +21,36 @@
     "claude plugin install lot-map@lot-map",
     "echo Type /lot-map in a session to open the map"
   ],
-  "ledger": 139,
   "title": "🗺️ lot-map",
   "description": "Side pane with a live map of tool calls, agents, skills and hooks.",
   "section": "addons.statusline",
   "covers": [
     "⚖️ Useful view; third-party code that sees every tool input."
-  ]
+  ],
+  "verdict": {
+    "id": 139,
+    "reason": [
+      "💡 Live map of agents, tools and memory.",
+      "✅ No network and no model calls.",
+      "⚠️ Read the diff before updating."
+    ],
+    "tag": "P",
+    "area": "UI mods",
+    "title": "lot-map mod (alexeyw)",
+    "decided": "owner",
+    "date": "2026-11-26",
+    "source": "lot-map comparison session (livemap request)",
+    "what": "Mod: a live work map in a pane beside the chat (stations for memory, files, shell, web, agents, skills, hooks; context ring; optional per-call context cost). MIT. Install: plugin lot-map@lot-map, then /lot-map.",
+    "why": "Same mechanism as our flow-panel (a desktop-app mod); no network, no processes, no model calls per its PRIVACY.md and our grep of hooks/*.ts. Windows works. Follows the main branch, so read the diff before updating.",
+    "expected_result": "A second pane (tab) next to Flow in the desktop Code tab at zero token cost.",
+    "result": "Installed (user scope) and opened with /lot-map 2026-11-26. Opens as a tab in the same plugin pane as Flow; tabs of one pane cannot be split up and down in this desktop version. Token cost not yet measured.",
+    "result_evidence": "own: owner screenshot 2026-11-26 shows Flow and Work map tabs; code read static",
+    "keywords": [
+      "live map",
+      "work map",
+      "desktop app side pane",
+      "tool call graph",
+      "context ring"
+    ]
+  }
 }

@@ -14,11 +14,38 @@
     "note": "not measured"
   },
   "risks": "Polish answer quality of the small model is mediocre; big side-agent models stay parked.",
-  "ledger": 121,
   "title": "🦙 ollama",
   "description": "Runs models on your own computer, used by the Nexus voice assistant.",
   "section": "addons.agents",
   "covers": [
     "⚖️ Free local chat; Polish quality of small models is weak."
-  ]
+  ],
+  "verdict": {
+    "id": 121,
+    "reason": [
+      "💡 Local talking assistant.",
+      "✅ Fast enough in tests.",
+      "💰 Spends no coding-agent limits."
+    ],
+    "tag": "A",
+    "area": "Plugins, MCP, tools",
+    "title": "Ollama local runtime (Nexus voice assistant)",
+    "decided": "owner",
+    "what": "Ollama installed on the owner PC (signed installer from ollama.com) with the small chat model qwen3.5:4b, used only by the Nexus voice assistant (local project) for local conversation at zero Claude/Codex tokens. The big side-agent models (item 'Local side agent', gpt-oss 20B or Qwen3-Coder 30B) stay PARKED until phase 2 gets its own spec and a config backup.",
+    "why": "Owner wants a local talking assistant that does not spend coding-agent limits; 4B fits next to Whisper on an 8 GB GPU, 9B (6.6-7.6 GB) would push Unity off the card.",
+    "date": "2026-11-16",
+    "source": "Owner request, Nexus SPEC.md",
+    "expected_result": "Spoken answers in PL and EN within about 8 s of the end of the question, GPU memory released after idle.",
+    "result": "Pipeline verified with synthetic speech: chat replies in about 0.7-0.9 s warm, whole voice path to first sound about 2.2 s (LLM) and about 1.8-2.1 s (commands). Polish answer quality of the 4B model is mediocre (one wrong explanation seen). Idle unload and use with Unity not yet measured.",
+    "result_evidence": "Nexus project logs/latency.jsonl on the owner PC (2026-11-16); ollama ps showed 100% GPU, 3.1 GB.",
+    "keywords": [
+      "local model",
+      "voice assistant",
+      "offline llm",
+      "no api limits",
+      "local chat model",
+      "ollama",
+      "lokalny model"
+    ]
+  }
 }

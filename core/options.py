@@ -155,7 +155,7 @@ def rows(state: dict, root: Path | None = None) -> list[dict]:
     defaults_on = set(ext.default_enabled(root))
     verdicts, reasons = ext.ledger_verdicts(root), ext.ledger_reasons(root)
     for name, meta in ext.load_manifests(_base(root)).items():
-        out.append({"verdict": verdicts.get(meta.get("ledger"), ""), "reason": reasons.get(meta.get("ledger"), []), "kind": "extension", "id": name, "title": name, "summary": meta["when_to_use"], "category": meta["category"],
+        out.append({"verdict": verdicts.get(ext.ledger_id(meta), ""), "reason": reasons.get(ext.ledger_id(meta), []), "kind": "extension", "id": name, "title": name, "summary": meta["when_to_use"], "category": meta["category"],
                     "status": meta["status"], "ext_kind": meta["kind"], "source": meta["source"].get("id") or meta["source"].get("url", ""),
                     "group": stem(name), "enabled": name in on["extensions"], "default": name in defaults_on,
                     "origin": _origin(state["extensions"], name), "control": "toggle", "context": meta["context_cost"]["level"], "context_note": meta["context_cost"]["note"]})

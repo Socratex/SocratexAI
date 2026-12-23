@@ -17,11 +17,31 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 199,
   "title": "💰 token-efficient-code",
   "description": "Reads less code and output, using tools installed on your computer.",
   "section": "code.stacks",
   "covers": [
     "⚖️ Own skill; lowers cost on code work."
-  ]
+  ],
+  "verdict": {
+    "id": 199,
+    "reason": [
+      "💡 Reads less code and less output.",
+      "✅ Own skill.",
+      "🧰 Uses local tools."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "date": "2026-12-22",
+    "source": "skills/token-efficient-code",
+    "what": "Bounded code retrieval or CLI output reduction with locally installed RTK, ast-grep, Serena, Graphify, TOON or Repomix.",
+    "why": "Every tool in the configurator carries a verdict.",
+    "expected_result": "",
+    "result": "In use.",
+    "result_evidence": "",
+    "keywords": [
+      "token-efficient-code"
+    ]
+  }
 }

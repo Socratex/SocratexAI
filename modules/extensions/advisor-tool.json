@@ -14,11 +14,37 @@
     "note": "not measured"
   },
   "risks": "Untested here.",
-  "ledger": 106,
   "title": "🧑‍⚖️ advisor-tool",
   "description": "At key moments the main model asks a stronger one for advice. Built into Claude Code: `claude --advisor opus`.",
   "section": "addons.agents",
   "covers": [
     "⚖️ Promising for cheap work with strong advice; not tried yet."
-  ]
+  ],
+  "verdict": {
+    "id": 106,
+    "reason": [
+      "💡 A stronger model advises only at key moments.",
+      "✅ Fits our plan high, work cheaper setup.",
+      "🔍 One trial session still pending.",
+      "💰 Each call re-reads the whole transcript."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "title": "Advisor tool (claude --advisor opus)",
+    "decided": "owner",
+    "what": "Built in: the main model consults a stronger one at key moments; fits Sonnet-works, Opus-advises.",
+    "why": "Owner confirmed: try one session and compare usage with plain Sonnet plus the planner agent. Each call re-reads the transcript. Settings change needs backup and owner yes.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "A stronger model advises at key moments, cheaper than running it throughout.",
+    "result": "Fits Sonnet-works, Opus-advises; untested here.",
+    "result_evidence": "independent: third-party blog posts only, not verified",
+    "keywords": [
+      "stronger model advice",
+      "sonnet with opus advice",
+      "advisor",
+      "hard decision help",
+      "cheaper model for hard task"
+    ]
+  }
 }

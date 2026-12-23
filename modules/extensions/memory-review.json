@@ -17,11 +17,33 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 44,
   "title": "🧬 memory-review",
   "description": "Monthly clean-up of memory, scripts, skills and rules (/memory-review).",
   "section": "workflow.core",
   "covers": [
     "⚖️ Keeps memory and rules short and true."
-  ]
+  ],
+  "verdict": {
+    "id": 44,
+    "reason": [
+      "💡 Monthly clean-up of memory and rules.",
+      "✅ Keeps them short and true.",
+      "🔍 No run recorded yet."
+    ],
+    "tag": "P",
+    "area": "Memory, tooling, self-improvement",
+    "title": "Memory review skill",
+    "what": "Monthly clean-up of memory, scripts and skills with decisions by form; nothing is deleted, items move to a trash folder.",
+    "why": "Memory index and instructions stay short and true.",
+    "expected_result": "",
+    "result": "Skill exists; no recorded monthly run yet.",
+    "result_evidence": "",
+    "keywords": [
+      "memory clean up",
+      "stale memory",
+      "too many skills",
+      "tidy tools",
+      "memory review"
+    ]
+  }
 }

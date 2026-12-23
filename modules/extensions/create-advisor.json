@@ -17,11 +17,31 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 205,
   "title": "🧑‍⚖️ create-advisor",
   "description": "Makes a new advisor from someone's principles (/create-advisor).",
   "section": "workflow.core",
   "covers": [
     "⚖️ Own skill; not used in practice yet."
-  ]
+  ],
+  "verdict": {
+    "id": 205,
+    "reason": [
+      "💡 Builds a new advisor from written principles.",
+      "✅ Own skill.",
+      "🔍 Not used yet."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "date": "2026-12-23",
+    "source": "skills/create-advisor",
+    "what": "A new advisor is needed: a helper that predicts how one person or role would decide, from their principles (/create-advisor).",
+    "why": "Every tool in the configurator carries a verdict.",
+    "expected_result": "",
+    "result": "Not used yet.",
+    "result_evidence": "",
+    "keywords": [
+      "create-advisor"
+    ]
+  }
 }

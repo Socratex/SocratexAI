@@ -22,7 +22,7 @@ section: memory.learning
 covers: ["Record every tool or method you ask to try"]
 -->
 ## Named solutions ledger
-- Named solutions ledger: whenever the owner asks to use, try or evaluate an existing named solution (plugin, skill pack, methodology, tool, program, MCP server), record it in `$SOCRATEX_HOME/docs/IMPROVEMENTS.json` (status adopted / rejected / considering, `expected_result`, `result`, `result_evidence`) and commit it to SocratexAI. Read the ledger first, so nothing already rejected is proposed again. Plain "remember this rule" requests are not named solutions and do not go there.
+- Named solutions ledger: whenever the owner asks to use, try or evaluate an existing named solution (plugin, skill pack, methodology, tool, program, MCP server), record it in `$SOCRATEX_HOME/docs/IMPROVEMENTS.json` (status adopted / rejected / considering, `expected_result`, `result`, `result_evidence`) and commit it to SocratexAI. Run `sox ledger find --all` first (it also covers the verdicts kept in add-on manifests), so nothing already rejected is proposed again. Plain "remember this rule" requests are not named solutions and do not go there.
 
 <!-- rule: workflow-details.self-improvement-loop
 title: 🔁 Self-improvement loop

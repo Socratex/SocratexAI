@@ -14,11 +14,37 @@
     "note": "An enabled extension adds one startup line; the Obsidian app itself costs 0 tokens."
   },
   "risks": "Closed-source freeware app. Vault must be local/, not the repo root, or .obsidian/ gets tracked. Graph is sparse until [[links]] are added.",
-  "ledger": 117,
   "title": "🗒️ obsidian",
   "description": "Links related notes in local/ so you can browse them in Obsidian.",
   "section": "addons.memory",
   "covers": [
     "⚖️ Cheap and useful for notes; the app costs no tokens."
-  ]
+  ],
+  "verdict": {
+    "id": 117,
+    "reason": [
+      "💡 Linked notes with a graph view.",
+      "✅ Optional support built in.",
+      "💰 The app itself costs no tokens."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "title": "Obsidian (notes vault)",
+    "decided": "owner",
+    "what": "Obsidian as a viewer/graph for the MD notes; pairs with Obsidian skills and the notes graph item.",
+    "why": "Owner wants it considered (2026-11-16). Notes currently have no [[links]]; not researched.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "keep",
+    "result": "Optional support shipped 2026-11-24, doc docs/OBSIDIAN.md.",
+    "result_evidence": "Shipped (doc and extension manifest); not yet used by the owner.",
+    "keywords": [
+      "notes viewer",
+      "obsidian",
+      "notes graph",
+      "markdown vault",
+      "links between notes",
+      "notatki"
+    ]
+  }
 }

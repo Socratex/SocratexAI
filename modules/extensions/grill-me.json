@@ -14,11 +14,27 @@
     "note": "not measured"
   },
   "risks": "Rejected: duplicates spec.",
-  "ledger": 112,
   "title": "❓ grill-me",
   "description": "Questions you about your plan, one question at a time.",
   "section": "addons.workflow",
   "covers": [
     "⚖️ The spec skill already interviews you."
-  ]
+  ],
+  "verdict": {
+    "id": 112,
+    "reason": [
+      "🔁 Our spec skill already interviews."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "title": "grill-me skill",
+    "decided": "owner",
+    "what": "Interviews the user about a plan, one question at a time.",
+    "why": "Rejected 2026-11-16. The spec skill already interviews with a recommended default per question.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "Interviews you relentlessly before coding.",
+    "result": "Rejected: duplicates spec.",
+    "result_evidence": ""
+  }
 }

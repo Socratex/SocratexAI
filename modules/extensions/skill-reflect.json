@@ -17,11 +17,36 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 84,
   "title": "🔁 skill-reflect",
   "description": "Turns logged skill mistakes into small fixes you approve (/skill-reflect).",
   "section": "workflow.core",
   "covers": [
     "⚖️ Cheap way to improve skills; you stay in control."
-  ]
+  ],
+  "verdict": {
+    "id": 84,
+    "reason": [
+      "💡 Turns corrections into skill fixes.",
+      "✅ Cheap.",
+      "🙋 Owner approves each edit."
+    ],
+    "tag": "P",
+    "area": "Memory, tooling, self-improvement",
+    "title": "Self-learning skills",
+    "decided": "owner",
+    "what": "skill_learn.py logs one sentence per correction in LEARNINGS.jsonl next to the skill; skill-reflect turns batches into owner-approved small edits of SKILL.md.",
+    "why": "Cheap on tokens and the owner stays in the loop.",
+    "date": "2026-11-16",
+    "source": "Usprawnienia AI z Opus",
+    "expected_result": "Skills improve from corrections.",
+    "result": "Installed 2026-11-16; too early to judge.",
+    "result_evidence": "",
+    "keywords": [
+      "skill gets worse",
+      "skill correction",
+      "skill improvement",
+      "agent repeats mistake",
+      "learn from corrections"
+    ]
+  }
 }

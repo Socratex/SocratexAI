@@ -14,11 +14,37 @@
     "note": "not measured"
   },
   "risks": "Already available through the Anthropic skills plugin.",
-  "ledger": 107,
   "title": "🪄 skill-creator",
   "description": "Anthropic's tool to create and test a skill.",
   "section": "addons.workflow",
   "covers": [
     "⚖️ Already available, nothing to install."
-  ]
+  ],
+  "verdict": {
+    "id": 107,
+    "reason": [
+      "💡 Creates and tests skills.",
+      "✅ Already available.",
+      "📦 Nothing to install.",
+      "🔍 Not used yet."
+    ],
+    "tag": "A",
+    "area": "Plugins, MCP, tools",
+    "title": "skill-creator (Anthropic)",
+    "decided": "inferred",
+    "what": "Already available as anthropic-skills:skill-creator; use it for skill evals.",
+    "why": "Nothing to install.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "Create and evaluate skills.",
+    "result": "Available; not used yet.",
+    "result_evidence": "",
+    "keywords": [
+      "create skill",
+      "test skill",
+      "skill evals",
+      "improve skill",
+      "skill quality"
+    ]
+  }
 }

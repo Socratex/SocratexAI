@@ -15,11 +15,32 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 193,
   "title": "🌐 vercel-agent-skills",
   "description": "Vercel's skills for React, web design and deployment.",
   "section": "addons.frontend",
   "covers": [
     "⚖️ Not evaluated yet; kept only to read for ideas."
-  ]
+  ],
+  "verdict": {
+    "id": 193,
+    "reason": [
+      "💡 React, web design and deployment.",
+      "📚 Read-only pack to browse.",
+      "💰 No startup cost.",
+      "🔍 Not compared with our setup yet."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "date": "2026-12-22",
+    "source": "https://github.com/vercel-labs/agent-skills",
+    "what": "Vercel skills for React, web design and deployment",
+    "why": "Every tool in the configurator carries a verdict.",
+    "expected_result": "",
+    "result": "Not evaluated.",
+    "result_evidence": "",
+    "keywords": [
+      "vercel-agent-skills"
+    ]
+  }
 }

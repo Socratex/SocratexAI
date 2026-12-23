@@ -15,11 +15,33 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 186,
   "title": "📚 anthropic-skills",
   "description": "Anthropic's example skills for documents, design and building MCP servers.",
   "section": "addons.skills",
   "covers": [
     "⚖️ Not evaluated yet; kept only to read for ideas."
-  ]
+  ],
+  "verdict": {
+    "id": 186,
+    "reason": [
+      "💡 Official examples.",
+      "🧩 Documents, design, MCP building.",
+      "📚 Read-only pack to browse.",
+      "💰 No startup cost.",
+      "🔍 Not compared with our setup yet."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "date": "2026-12-22",
+    "source": "https://github.com/anthropics/skills",
+    "what": "Official Anthropic example skills (documents, design, MCP builder)",
+    "why": "Every tool in the configurator carries a verdict.",
+    "expected_result": "",
+    "result": "Not evaluated.",
+    "result_evidence": "",
+    "keywords": [
+      "anthropic-skills"
+    ]
+  }
 }

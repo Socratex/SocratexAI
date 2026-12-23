@@ -17,11 +17,30 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 196,
   "title": "📊 diagramize",
   "description": "Explains a change with colored diagrams and short notes (/diagramize).",
   "section": "workflow.core",
   "covers": [
     "⚖️ Own skill; fast way to see how something works."
-  ]
+  ],
+  "verdict": {
+    "id": 196,
+    "reason": [
+      "💡 Explains changes as colored diagrams.",
+      "✅ Own skill in use."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "date": "2026-12-22",
+    "source": "skills/diagramize",
+    "what": "A code change, plan or mechanism has to be explained to the human operator mostly as colored Mermaid diagrams, one per section, with telegraphic UCE lines only as supplement (/diagramize).",
+    "why": "Every tool in the configurator carries a verdict.",
+    "expected_result": "",
+    "result": "In use.",
+    "result_evidence": "",
+    "keywords": [
+      "diagramize"
+    ]
+  }
 }

@@ -15,11 +15,36 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 149,
   "title": "📝 spec-kit",
   "description": "GitHub's toolkit for writing a spec before coding.",
   "section": "addons.spec",
   "covers": [
     "⚖️ Overlaps our spec skill and flow."
-  ]
+  ],
+  "verdict": {
+    "id": 149,
+    "reason": [
+      "🔁 Duplicates our spec skill and flow.",
+      "🏋️ Would double the process."
+    ],
+    "tag": "A",
+    "area": "Style and communication",
+    "title": "GitHub Spec Kit (spec-driven development)",
+    "decided": "recommended",
+    "date": "2026-12-12",
+    "source": "Instagram collection ai (charles.bennett.ai), caption-level only",
+    "what": "Free GitHub toolkit for spec-first work, about 150k stars. Commands: /specify (describe), /clarify (agent asks about gaps), /plan (tech stack), /tasks (ordered work), /implement. Works with Claude Code, Codex and 25+ agents.",
+    "why": "Owner delegated the call (2026-12-12); re-reviewed by Claude. Duplicates our own /spec skill (item 4) and the flow stages (plan, tasks, implement), so installing it would double the process. Only idea worth borrowing: a dedicated clarify step before planning; compare with our one-form rule if /spec ever needs it. Reopen only with evidence that Spec Kit beats /spec on our work.",
+    "expected_result": "Fewer builds of the wrong thing from vague prompts.",
+    "result": "Rejected on overlap, not on quality.",
+    "result_evidence": "",
+    "keywords": [
+      "spec-driven",
+      "spec kit",
+      "vibe coding wrong thing",
+      "clarify step",
+      "task breakdown",
+      "specification first"
+    ]
+  }
 }

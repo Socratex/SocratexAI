@@ -14,11 +14,36 @@
     "note": "not measured"
   },
   "risks": "Uses model calls, so it may spend tokens; not judged yet.",
-  "ledger": 126,
   "title": "🙋 qa-guide",
   "description": "Side pane that explains why Claude asks a question and where each answer leads.",
   "section": "addons.statusline",
   "covers": [
     "⚖️ Helps with choices; may spend tokens."
-  ]
+  ],
+  "verdict": {
+    "id": 126,
+    "reason": [
+      "💡 Explains why a question is asked.",
+      "✅ Installed to compare with the flow panel.",
+      "🔍 Not judged yet."
+    ],
+    "tag": "P",
+    "area": "UI mods",
+    "title": "qa-guide mod (claude_qamods, aieo-product)",
+    "decided": "owner",
+    "what": "Mod: side pane that explains why Claude asks an AskUserQuestion and where each option leads; prompt and answer history. MIT. Install: plugin qa-guide@claude-qamods. Uses model calls ($.model.complete/fork), so it may spend tokens.",
+    "why": "Owner wanted a second visual mod in the desktop app to compare with flow-panel.",
+    "date": "2026-11-18",
+    "source": "flow-panel session (competition compare)",
+    "expected_result": "Pane explaining questions in the Code tab; check its token cost via /usage.",
+    "result": "Installed 2026-11-18 (user scope, after modules/tools/scripts/backup.py and a code read: no network, exec or file writes). Not judged yet.",
+    "result_evidence": "",
+    "keywords": [
+      "why claude asks questions",
+      "explain question options",
+      "askuserquestion",
+      "side pane desktop app",
+      "understand choices"
+    ]
+  }
 }

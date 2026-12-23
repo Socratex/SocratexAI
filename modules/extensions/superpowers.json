@@ -15,11 +15,28 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 113,
   "title": "🦸 superpowers",
   "description": "Skills for a coding process: ideas, plan, tests first, review.",
   "section": "addons.workflow",
   "covers": [
     "⚖️ Too heavy to install; three ideas borrowed."
-  ]
+  ],
+  "verdict": {
+    "id": 113,
+    "reason": [
+      "🏋️ Too big to install whole.",
+      "💡 Best ideas borrowed as short rules."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "title": "Superpowers plugin",
+    "decided": "owner",
+    "what": "Large rule and skill bundle.",
+    "why": "Rejected 2026-11-16 wholesale, borrow ideas (same verdict as ECC/pstack). Re-read 2026-11-18 from the pinned clone: still not installed (7 skills worth of text, 143 KB, one SessionStart hook); borrowed verification-before-completion, debugging hard stop and subagent statuses as short on-demand rules.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "Structured workflow skills bundle.",
+    "result": "Rejected wholesale; three ideas borrowed as short rules.",
+    "result_evidence": "own: read skills/verification-before-completion, systematic-debugging, subagent-driven-development in ~/ai-refs/superpowers"
+  }
 }

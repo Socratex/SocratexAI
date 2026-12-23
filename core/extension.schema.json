@@ -125,7 +125,13 @@
       }
     },
     "verdict": {
-      "type": "object"
+      "type": "object",
+      "required": ["id", "reason"],
+      "description": "The decision about this add-on in the improvements ledger (its own entry; a shared one is linked with `ledger`)",
+      "properties": {
+        "id": {"type": "integer"},
+        "reason": {"type": "array", "items": {"type": "string"}}
+      }
     }
   },
   "x-rules": [
@@ -135,6 +141,6 @@
     "kind ref: source.url (https) and source.commit (40 hex characters or 'unknown'), no install, never enabled by default",
     "kind install: a non-empty install list of command strings; they run only with `sox ext install <name> --yes`, after a backup",
     "kind note: no install list",
-    "ledger is the id of the matching entry in docs/IMPROVEMENTS.json"
+    "ledger is the id of an entry in docs/IMPROVEMENTS.json shared by several add-ons or of a private trial; else use verdict"
   ]
 }

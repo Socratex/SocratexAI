@@ -17,11 +17,31 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 198,
   "title": "🧹 self-audit",
   "description": "Removes rules for mistakes the model no longer makes, keeping a backup (/self-audit).",
   "section": "workflow.core",
   "covers": [
     "⚖️ Keeps rule files short; you approve every removal."
-  ]
+  ],
+  "verdict": {
+    "id": 198,
+    "reason": [
+      "💡 Cuts rules the model no longer needs.",
+      "✅ Own skill.",
+      "💾 Keeps a backup."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "date": "2026-12-22",
+    "source": "skills/self-audit",
+    "what": "Project rule files (CLAUDE.md, AGENTS.md) should be trimmed of rules for mistakes the model no longer makes, with a backup of removed lines (/self-audit).",
+    "why": "Every tool in the configurator carries a verdict.",
+    "expected_result": "",
+    "result": "In use.",
+    "result_evidence": "",
+    "keywords": [
+      "self-audit"
+    ]
+  }
 }

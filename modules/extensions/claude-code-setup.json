@@ -14,11 +14,28 @@
     "note": "not measured"
   },
   "risks": "Rejected: the setup is already heavy.",
-  "ledger": 116,
   "title": "⚙️ claude-code-setup",
   "description": "Anthropic's plugin that suggests automations for your project.",
   "section": "addons.agents",
   "covers": [
     "⚖️ Our setup is already heavy enough."
-  ]
+  ],
+  "verdict": {
+    "id": 116,
+    "reason": [
+      "🏋️ Our setup is already heavy.",
+      "🔍 Not researched further."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "title": "Anthropic claude-code-setup plugin",
+    "decided": "owner",
+    "what": "Recommends automations for a project.",
+    "why": "Rejected 2026-11-16, setup is already heavy. At most one read-only run for comparison. Not researched.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "Recommends automations for a project.",
+    "result": "Rejected: setup is already heavy.",
+    "result_evidence": ""
+  }
 }

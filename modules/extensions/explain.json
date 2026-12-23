@@ -17,11 +17,39 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 146,
   "title": "💡 explain",
   "description": "Explains a change in plain business words with diagrams (/explain).",
   "section": "workflow.core",
   "covers": [
     "⚖️ Own skill; readable without digging through code."
-  ]
+  ],
+  "verdict": {
+    "id": 146,
+    "reason": [
+      "💡 Short structured explanation instead of reading code.",
+      "✅ Own light skill.",
+      "📦 No outside code.",
+      "🔍 Effect not measured yet."
+    ],
+    "tag": "P",
+    "area": "Style and communication",
+    "title": "explain skill (change explanations for the human operator)",
+    "decided": "owner",
+    "date": "2026-12-03",
+    "source": "Owner request after reviewing visual-explainer, archify, Understand-Anything",
+    "what": "Own skill /explain: explains a change or a mechanism for the human reader in six named UCE sections (what, why, decisions, how, example, risks), business language without assumed domain knowledge, Mermaid diagrams where they help.",
+    "why": "Need is human understanding of changes with less reading, not agent navigation. UCE shortens text but does not show structure or reasons. Own markdown skill avoids HTML token cost, npm dependencies and third-party supply-chain risk of visual-explainer and archify.",
+    "expected_result": "Owner understands a diff or flow from one short structured answer instead of reading the code.",
+    "result": "Just added. Not measured. Compare against visual-explainer HTML pages after some use.",
+    "result_evidence": "",
+    "keywords": [
+      "explain change",
+      "wyjaśnij zmianę",
+      "explain diff",
+      "how it works",
+      "mermaid",
+      "operator understanding",
+      "less reading"
+    ]
+  }
 }

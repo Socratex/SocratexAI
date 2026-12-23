@@ -233,22 +233,39 @@ def _read_ledger(root: Path | str | None) -> tuple[dict, str]:
         raise ExtensionError(f"{path}: cannot read JSON: {exc}") from exc
 
 
+def ledger_id(meta: dict) -> int | None:
+    """The ledger number of an add-on: of its own verdict, else of the shared entry it links to."""
+    return meta.get("ledger", meta.get("verdict", {}).get("id"))
+
+
+def _own_entry(meta: dict) -> dict:
+    """The verdict of a manifest in the ledger's entry format."""
+    verdict = dict(meta["verdict"])
+    status = meta["status"] if meta["status"] in ("adopted", "rejected") else "considering"
+    return {"title": meta.get("title") or meta["name"], **verdict, "reason_uce": verdict.pop("reason"), "status": status}
+
+
+def ledger_items(root: Path | str | None = None) -> list[dict]:
+    """Every entry of the improvements ledger: ideas of docs/IMPROVEMENTS.json and the verdicts kept in the manifests."""
+    data, _ = _read_ledger(root)
+    own = [_own_entry(m) for m in load_manifests(root).values() if "verdict" in m]
+    return sorted(data.get("items", []) + own, key=lambda item: item.get("id", 0))
+
+
 def ledger_verdicts(root: Path | str | None = None) -> dict:
-    """{ledger id: status} of the tool index (docs/IMPROVEMENTS.json); empty when it cannot be read."""
+    """{ledger id: status}; empty when the ledger cannot be read."""
     try:
-        data, _ = _read_ledger(root)
+        return {item.get("id"): item.get("status", "") for item in ledger_items(root)}
     except ExtensionError:
         return {}
-    return {item.get("id"): item.get("status", "") for item in data.get("items", [])}
 
 
 def ledger_reasons(root: Path | str | None = None) -> dict:
     """{ledger id: short UCE lines saying why it has its verdict}; empty when the index cannot be read."""
     try:
-        data, _ = _read_ledger(root)
+        return {item.get("id"): item.get("reason_uce", []) for item in ledger_items(root)}
     except ExtensionError:
         return {}
-    return {item.get("id"): item.get("reason_uce", []) for item in data.get("items", [])}
 
 
 def _write_ledger(root: Path | str | None, data: dict, eol: str) -> None:
@@ -261,7 +278,7 @@ def add_ledger_entry(root: Path | str | None, name: str, url: str) -> int:
     Fields only the owner or a later evaluation can fill carry TODO markers."""
     data, eol = _read_ledger(root)
     today = time.strftime("%Y-%m-%d")
-    entry_id = max((item["id"] for item in data["items"]), default=0) + 1
+    entry_id = max((item["id"] for item in ledger_items(root)), default=0) + 1
     data["items"].append({
         "id": entry_id, "tag": "?", "area": LEDGER_AREA, "title": name, "status": "considering", "decided": "recommended",
         "what": f"TODO: say what {name} does. Source: {url}",

@@ -16,11 +16,31 @@
   "install": [
     "python core/sox updates status"
   ],
-  "ledger": 202,
   "title": "🔄 update-actions",
   "description": "After a SocratexAI update, shows and runs what each project still needs.",
   "section": "workflow.core",
   "covers": [
     "⚖️ Stops updates from being half applied."
-  ]
+  ],
+  "verdict": {
+    "id": 202,
+    "reason": [
+      "💡 Shows follow-up steps after an update.",
+      "✅ Own script.",
+      "💰 Near zero cost."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "date": "2026-12-22",
+    "source": "defaults/actions.json",
+    "what": "After updating SocratexAI on a device: see which follow-up actions are pending per project and apply them (sox updates status / apply).",
+    "why": "Every tool in the configurator carries a verdict.",
+    "expected_result": "",
+    "result": "In use.",
+    "result_evidence": "",
+    "keywords": [
+      "update-actions"
+    ]
+  }
 }

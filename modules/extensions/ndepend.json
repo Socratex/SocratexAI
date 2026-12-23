@@ -14,11 +14,36 @@
     "note": "not measured"
   },
   "risks": "Paid; not tried.",
-  "ledger": 73,
   "title": "🗺️ ndepend",
   "description": "Visual Studio add-in that shows code and changes as a map.",
   "section": "addons.review",
   "covers": [
     "⚖️ Closest to a visual review map; paid and not tried."
-  ]
+  ],
+  "verdict": {
+    "id": 73,
+    "reason": [
+      "💡 Closest thing to a visual code review map.",
+      "💰 Paid add-in.",
+      "❓ Cost unchecked.",
+      "🔍 Not tried."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "recommended",
+    "what": "Closest match to the spatial review idea; paid Visual Studio add-in, trial suggested.",
+    "why": "No decision; cost unknown.",
+    "date": "2026-11-08",
+    "source": "Wizualizacja grafu dla code review",
+    "expected_result": "Dependency and quality graphs for .NET.",
+    "result": "Not tried.",
+    "result_evidence": "",
+    "keywords": [
+      "architecture visualization",
+      "spatial code review",
+      "code metrics visual",
+      "dependency visualization",
+      "csharp analysis"
+    ]
+  }
 }

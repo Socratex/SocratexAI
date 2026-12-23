@@ -19,11 +19,36 @@
     "claude plugin marketplace add JetsonChan/CC-Usage-Band",
     "claude plugin install usage-band@cc-usage-band"
   ],
-  "ledger": 125,
   "title": "📊 cc-usage-band",
   "description": "Shows usage limits, context size and cache hits in a line above the prompt.",
   "section": "addons.statusline",
   "covers": [
     "⚖️ Useful at a glance; third-party code, check before updating."
-  ]
+  ],
+  "verdict": {
+    "id": 125,
+    "reason": [
+      "💡 Shows limits, context and cache above the prompt.",
+      "✅ Works.",
+      "👍 Owner recommends it."
+    ],
+    "tag": "P",
+    "area": "Context, usage, compaction",
+    "title": "CC-Usage-Band mod (JetsonChan)",
+    "decided": "owner",
+    "what": "Mod: one band above the prompt with 5h and 7d limits, context window, cache hit rate; SVG in the desktop app. MIT. Install: plugin usage-band@cc-usage-band.",
+    "why": "Owner wanted a mod to compare with our flow-panel dots in the desktop app.",
+    "date": "2026-11-18",
+    "source": "flow-panel session (competition compare)",
+    "expected_result": "Shows limits and cache in the Code tab; compare against flow-panel.",
+    "result": "Installed 2026-11-18 (user scope, after modules/tools/scripts/backup.py and a code read: no network, exec or file writes). Owner: works, recommended to others (listed in README).",
+    "result_evidence": "own: owner sees the band in the desktop Code tab 2026-11-18",
+    "keywords": [
+      "usage limits display",
+      "context window indicator",
+      "cache hit rate",
+      "5 hour limit",
+      "desktop app status band"
+    ]
+  }
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""`sox ledger find`: deterministic text search of docs/IMPROVEMENTS.json and the extension manifests.
+"""`sox ledger find`: deterministic text search of the ledger (docs/IMPROVEMENTS.json and the verdicts in the
+extension manifests) and of the manifests.
 
 Read-only: it never installs, enables or writes anything. Scoring per query word: a `keywords` hit weighs
 KEYWORD_WEIGHT, a title hit TITLE_WEIGHT, a hit in what/area/manifest text 1. Matching is case-insensitive and
@@ -64,12 +65,12 @@ def _one_line(text: str) -> str:
 
 
 def _candidates(root: Path | str | None, project: Path | str | None) -> list[dict]:
-    data, _ = extensions._read_ledger(root)
+    items = extensions.ledger_items(root)
     manifests = extensions.load_manifests(root)
     on = set(extensions.enabled_names(root, project))
-    by_ledger = {m["ledger"]: m for m in manifests.values() if "ledger" in m}
+    by_ledger = {extensions.ledger_id(m): m for m in manifests.values() if extensions.ledger_id(m) is not None}
     rows: list[dict] = []
-    for it in data.get("items", []):
+    for it in items:
         man = by_ledger.get(it["id"])
         status = it.get("status", "considering")
         label = status
@@ -80,7 +81,7 @@ def _candidates(root: Path | str | None, project: Path | str | None) -> list[dic
                      "result": _one_line(it.get("result") or it.get("expected_result") or it.get("what", "")),
                      "keywords": it.get("keywords", []), "text": text})
     for man in manifests.values():
-        if "ledger" in man:
+        if extensions.ledger_id(man) is not None:
             continue
         status = man["status"]
         label = "considering" if status in ("recommended", "trial") else status

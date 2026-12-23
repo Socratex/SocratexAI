@@ -14,11 +14,26 @@
     "note": "not measured"
   },
   "risks": "Not evaluated further than the ledger entry.",
-  "ledger": 70,
   "title": "🎮 coplaydev-unity-mcp",
   "description": "A second way to control Unity.",
   "section": "addons.gamedev",
   "covers": [
     "⚖️ Duplicates the official Unity connection."
-  ]
+  ],
+  "verdict": {
+    "id": 70,
+    "reason": [
+      "🔁 Duplicate of the official Unity MCP."
+    ],
+    "tag": "N",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "what": "Second Unity MCP not wired.",
+    "why": "Duplicates the official Unity MCP.",
+    "date": "2026-11-03",
+    "source": "Narzedzia do optymalizacji tokenow",
+    "expected_result": "",
+    "result": "Duplicate of the official Unity MCP.",
+    "result_evidence": ""
+  }
 }

@@ -17,11 +17,32 @@
   "install": [
     "uv tool install prompt-analytics-for-claude-code"
   ],
-  "ledger": 18,
   "title": "📈 prompt-analytics",
   "description": "Shows token use and cost from your Claude Code logs.",
   "section": "addons.context",
   "covers": [
     "⚖️ Gives measured numbers; some commands cost money."
-  ]
+  ],
+  "verdict": {
+    "id": 18,
+    "reason": [
+      "💡 Real numbers on token use.",
+      "✅ Measure before optimizing."
+    ],
+    "tag": "P",
+    "area": "Context, usage, compaction",
+    "what": "Package prompt-analytics-for-claude-code (installed via uv tool install) analyses local logs. Reports: summary, by-context, overhead, ttl, context, sessions, prompts, model-category --whatif, by-file, recommend, burn-rate. categorize only with consent (calls a model, costs money). Always --format json and --since.",
+    "why": "Measure before optimizing.",
+    "expected_result": "Measure before optimizing.",
+    "result": "Gave the first concrete numbers, such as the tool-output share.",
+    "result_evidence": "own: reports from local logs",
+    "keywords": [
+      "token usage analysis",
+      "where do tokens go",
+      "usage statistics",
+      "measure cost",
+      "session analytics",
+      "zuzycie tokenow"
+    ]
+  }
 }

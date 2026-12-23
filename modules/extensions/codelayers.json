@@ -14,11 +14,35 @@
     "note": "not measured"
   },
   "risks": "Not tried; C# support unchecked.",
-  "ledger": 74,
   "title": "🧊 codelayers",
   "description": "Shows in 3D what a pull request affects.",
   "section": "addons.review",
   "covers": [
     "⚖️ Interesting idea; C# support unchecked, not tried."
-  ]
+  ],
+  "verdict": {
+    "id": 74,
+    "reason": [
+      "💡 Shows what a pull request touches, in 3D.",
+      "❓ C# support unchecked.",
+      "🔍 Not tried."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "recommended",
+    "what": "3D impact view of a PR.",
+    "why": "C# support not checked.",
+    "date": "2026-11-08",
+    "source": "Wizualizacja grafu dla code review",
+    "expected_result": "3D impact view of a PR.",
+    "result": "Not tried; C# support unchecked.",
+    "result_evidence": "",
+    "keywords": [
+      "3d pr view",
+      "impact of pull request",
+      "visualize change impact",
+      "code layers",
+      "spatial review"
+    ]
+  }
 }

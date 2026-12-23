@@ -34,7 +34,7 @@ def _record_problems(entries: dict, where: dict, sections: set[str]) -> list[str
         elif section is not None and section not in sections:
             out.append(f"{file}: '{ident}': section '{section}' does not exist in {manifest.SECTIONS_PATH}")
         verdict = record.get("verdict")
-        if verdict is not None and not str(verdict.get("reason", "")).strip():
+        if verdict is not None and not verdict.get("reason"):
             out.append(f"{file}: '{ident}': verdict has no reason")
     return out
 
@@ -52,6 +52,27 @@ def _source_problems(root: Path) -> list[str]:
     return out + [f"flow: {line}" for line in core.check_flow(None, root)]
 
 
+def _ledger_problems(root: Path, entries: dict, where: dict) -> list[str]:
+    """A ledger number lives in one place."""
+    path = extensions.ledger_path(root)
+    if not path.is_file():
+        return []
+    try:
+        data = extensions._read_ledger(root)[0]     # noqa: SLF001 - the raw file, without the verdicts
+    except core.ConfigError as exc:
+        return [str(exc)]
+    taken = {item.get("id"): "docs/IMPROVEMENTS.json" for item in data.get("items", [])}
+    out = []
+    for ident, record in entries.items():
+        number = (record.get("verdict") or {}).get("id")
+        if number is None:
+            continue
+        if number in taken:
+            out.append(f"{where[ident]}: '{ident}': verdict id {number} is already used by {taken[number]}")
+        taken[number] = where[ident]
+    return out
+
+
 def problems(root: Path | None = None) -> list[str]:
     base = Path(root) if root else ROOT
     entries, out, where = records.collect(base)
@@ -60,7 +81,7 @@ def problems(root: Path | None = None) -> list[str]:
         sections = features.leaf_ids(features.load(base))
     except features.FeaturesError as exc:
         return out + [str(exc)]
-    out += _record_problems(entries, where, sections)
+    out += _record_problems(entries, where, sections) + _ledger_problems(base, entries, where)
     try:
         settings = manifest.read_settings(base)
         out += [f"{manifest.PATH}: setting '{ident}' points to an unknown id" for ident in settings if ident not in entries]

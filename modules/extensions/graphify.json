@@ -14,11 +14,32 @@
     "note": "not measured"
   },
   "risks": "The graph is a hint, not truth: read the source. Scenes and prefabs are not in the graph.",
-  "ledger": 51,
   "title": "🕸️ graphify",
   "description": "Builds a map of a large codebase to show what depends on what.",
   "section": "addons.code",
   "covers": [
     "⚖️ Helps only on big code bases; verify hints in the source."
-  ]
+  ],
+  "verdict": {
+    "id": 51,
+    "reason": [
+      "💡 Code dependency map without model cost.",
+      "✅ Useful on large code bases.",
+      "⚠️ Plain-language questions give noise."
+    ],
+    "tag": "A",
+    "area": "Plugins, MCP, tools",
+    "what": "Dependency map of code (graphify affected/path/explain): only in a large code repo; the graph is a hint, not truth, always read the source. Do not port the owner's hook-guard hooks.",
+    "why": "Useful navigation aid with a cost, valid only at scale.",
+    "expected_result": "Dependency map without LLM cost for code.",
+    "result": "Useful for affected/path/god-nodes on C#; natural-language query is noise; scenes and prefabs are not in the graph.",
+    "result_evidence": "own: graph of about 13.7k nodes built; value judged qualitatively",
+    "keywords": [
+      "dependency map",
+      "code graph",
+      "what depends on this",
+      "impact of change",
+      "large repo navigation"
+    ]
+  }
 }

@@ -125,9 +125,8 @@ def test_shipped_local_skills_mods_and_plugins_are_seeded():
 
 
 def test_ledger_links_point_at_entries_with_the_same_status():
-    items = {i["id"]: i for i in json.loads((REPO / "docs" / "IMPROVEMENTS.json").read_text(encoding="utf-8"))["items"]}
+    items = {i["id"]: i for i in extensions.ledger_items(REPO)}
     linked = [m for m in extensions.load_manifests(REPO).values() if "ledger" in m]
-    assert len(linked) >= 25
     for m in linked:
         assert m["ledger"] in items, m["name"]
         assert extensions.STATUS_FROM_LEDGER[items[m["ledger"]]["status"]] == m["status"], m["name"]

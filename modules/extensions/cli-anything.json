@@ -14,11 +14,37 @@
     "note": "not measured"
   },
   "risks": "Not installed; quality of generated harnesses untested here.",
-  "ledger": 127,
   "title": "⌨️ cli-anything",
   "description": "Builds a command line tool for a codebase so an agent can drive it.",
   "section": "addons.agents",
   "covers": [
     "⚖️ Looks real and could drive desktop apps; not tried."
-  ]
+  ],
+  "verdict": {
+    "id": 127,
+    "reason": [
+      "💡 Could let an agent drive desktop apps like Blender.",
+      "📦 Real and popular repo.",
+      "🔍 Output quality untested.",
+      "📏 Must beat the existing Blender MCP."
+    ],
+    "tag": "P",
+    "area": "Agent tooling",
+    "title": "CLI-Anything (HKUDS/CLI-Anything)",
+    "decided": "claude",
+    "what": "Claude Code plugin that generates a CLI harness (JSON output, REPL, SKILL.md) for software with a codebase; hub with ready CLIs (GIMP, Blender, etc).",
+    "why": "Owner asked if it is legit or hype.",
+    "date": "2026-11-20",
+    "source": "owner question",
+    "expected_result": "Agent-driveable CLI for Blender/other desktop tools; only useful if it beats existing Blender MCP.",
+    "result": "Not installed. Repo is real, widely starred; quality of generated harnesses untested here.",
+    "result_evidence": "web search 2026-11-20",
+    "keywords": [
+      "control software from agent",
+      "generate cli for app",
+      "automate desktop app",
+      "gui program",
+      "control a desktop app"
+    ]
+  }
 }

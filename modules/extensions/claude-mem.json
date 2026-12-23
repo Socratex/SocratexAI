@@ -14,11 +14,28 @@
     "note": "not measured"
   },
   "risks": "Rejected.",
-  "ledger": 110,
   "title": "🧬 claude-mem",
   "description": "Saves memory between sessions, compressed by a model in the background.",
   "section": "addons.memory",
   "covers": [
     "⚖️ Adds tokens and background calls; our file memory covers it."
-  ]
+  ],
+  "verdict": {
+    "id": 110,
+    "reason": [
+      "💰 Adds tokens to every session.",
+      "⚠️ Licence unclear.",
+      "🔁 Our file memory covers it."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "what": "Persistent memory plugin with a background compression model.",
+    "why": "Rejected 2026-11-16. About 4k extra tokens per session, background calls eat plan limits, licence unclear (Apache vs AGPL in sources); own file memory covers it.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "About 10x token savings through progressive disclosure; persistent memory.",
+    "result": "Rejected.",
+    "result_evidence": "independent: one test measured about +4,000 input tokens per session (28,489 -> about 32,800); the 10x claim is unverified"
+  }
 }

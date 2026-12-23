@@ -14,11 +14,28 @@
     "note": "not measured"
   },
   "risks": "Not evaluated further than the ledger entry.",
-  "ledger": 69,
   "title": "📖 context7",
   "description": "Looks up library documentation.",
   "section": "addons.code",
   "covers": [
     "⚖️ Adds little over what the model already knows."
-  ]
+  ],
+  "verdict": {
+    "id": 69,
+    "reason": [
+      "❌ No independent benchmark.",
+      "🔁 Adds little over model knowledge."
+    ],
+    "tag": "N",
+    "area": "Plugins, MCP, tools",
+    "title": "Context7 MCP",
+    "decided": "owner",
+    "what": "Doc-lookup MCP not installed.",
+    "why": "No independent benchmark; adds little over model knowledge plus engine skills.",
+    "date": "2026-11-03",
+    "source": "Narzedzia do optymalizacji tokenow",
+    "expected_result": "Up-to-date library docs in context.",
+    "result": "Adds little over model knowledge and engine skills.",
+    "result_evidence": ""
+  }
 }

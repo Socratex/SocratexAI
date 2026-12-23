@@ -26,7 +26,7 @@ when: looking for a rule, skill, script or tool, or adding one
 - Global core: this file, `defaults/STYLE.md`, `defaults/DIRECTIVES.json` (what you are about to do -> which rule document applies). Read `defaults/DIRECTIVES.json` at session start; open a rule document only when you actually do that thing.
 - Global index: `$SOCRATEX_HOME/INDEX.json` (path -> what for every rule, skill, tool and doc). Look there before searching the disk.
 - Project layer: the project's own `INDEX.json`, `AGENTS.md` and `CLAUDE.md` add project facts and rules. Project rules win over the core where they conflict, except safety rules, which only get stricter.
-- Named solutions ledger: when the owner asks to use, try or evaluate a named solution, record it in `$SOCRATEX_HOME/docs/IMPROVEMENTS.json` (read it first; details: `defaults/rules/WORKFLOW-DETAILS.md`).
+- Named solutions ledger: when the owner asks to use, try or evaluate a named solution, record it in `$SOCRATEX_HOME/docs/IMPROVEMENTS.json` (run `sox ledger find` first; details: `defaults/rules/WORKFLOW-DETAILS.md`).
 
 <!-- rule: core.epistemics
 title: 🎯 Epistemics

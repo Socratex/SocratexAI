@@ -17,11 +17,30 @@
     "python modules/tools/scripts/install.py --reconfigure",
     "python modules/tools/scripts/panel_stack.py   # optional: stack Work map (lot-map) above Flow in one pane via side-stack; --check / --remove"
   ],
-  "ledger": 197,
   "title": "📊 flow-panel",
   "description": "Side panel showing work moving between you and agents, and your 5-hour limit.",
   "section": "tools.use",
   "covers": [
     "⚖️ Shows limits and work live, at no token cost."
-  ]
+  ],
+  "verdict": {
+    "id": 197,
+    "reason": [
+      "💡 Shows live where work and limits go.",
+      "✅ Costs no model tokens."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "decided": "owner",
+    "date": "2026-12-22",
+    "source": "claude/mods/flow-panel",
+    "what": "A side panel should show how work and the 5-hour limit flow between you, Claude, sub-agents and tools.",
+    "why": "Every tool in the configurator carries a verdict.",
+    "expected_result": "",
+    "result": "In use.",
+    "result_evidence": "",
+    "keywords": [
+      "flow-panel"
+    ]
+  }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lists improvements from docs/IMPROVEMENTS.json whose machine check fails on this computer.
+"""Lists ledger entries (docs/IMPROVEMENTS.json and add-on verdicts) whose machine check fails on this computer.
 
 Items may carry `verify` (a command as an argument list; exit code 0 means installed) and `scope`
 ("business" or "game"; no scope means everywhere). The tool only reports. Installing is a separate step
@@ -13,13 +13,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-ITEMS = Path(__file__).resolve().parents[3] / "docs" / "IMPROVEMENTS.json"
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+
+import extensions  # noqa: E402
 
 
 def passes(command: list[str]) -> bool:
@@ -55,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Report improvements missing on this computer.")
     parser.add_argument("--scope", choices=("business", "game"), help="Only items for this kind of project.")
     args = parser.parse_args(argv)
-    items = json.loads(ITEMS.read_text(encoding="utf-8"))["items"]
+    items = extensions.ledger_items()
     problems = keyword_errors(items)
     for line in problems:
         print(line)

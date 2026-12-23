@@ -14,11 +14,28 @@
     "note": "not measured"
   },
   "risks": "Rejected: already covered.",
-  "ledger": 115,
   "title": "🔍 anthropic-code-review",
   "description": "Anthropic's plugin that reviews code changes.",
   "section": "addons.review",
   "covers": [
     "⚖️ The built-in review and our reviewer agent already do this."
-  ]
+  ],
+  "verdict": {
+    "id": 115,
+    "reason": [
+      "🔁 Built-in code review already covers it.",
+      "🔍 Not researched further."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "title": "Anthropic code-review plugin",
+    "decided": "owner",
+    "what": "Official review plugin.",
+    "why": "Rejected 2026-11-16. Built-in /code-review, the reviewer agent and /codex:review already cover it. Not researched.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "Official review plugin.",
+    "result": "Rejected: already covered.",
+    "result_evidence": ""
+  }
 }

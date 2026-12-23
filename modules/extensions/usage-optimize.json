@@ -17,11 +17,33 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 19,
   "title": "💰 usage-optimize",
   "description": "Shows what Claude Code work costs and how to stay within limits (/usage-optimize).",
   "section": "agents.context",
   "covers": [
     "⚖️ Turns measurements into a simple routine."
-  ]
+  ],
+  "verdict": {
+    "id": 19,
+    "reason": [
+      "💡 Weekly look at cost and limits.",
+      "✅ Built on measured numbers.",
+      "🔍 Effect not measured yet."
+    ],
+    "tag": "P",
+    "area": "Context, usage, compaction",
+    "title": "usage-optimize skill",
+    "what": "Runs the reports, maps signal to action, asks by form what to apply, then backs up and applies the answers, and saves a summary to audits/usage_<date>.md for trend comparison.",
+    "why": "Turns measurements into a repeatable weekly routine.",
+    "expected_result": "",
+    "result": "Built; the weekly routine effect is not measured.",
+    "result_evidence": "",
+    "keywords": [
+      "reduce token usage",
+      "optimize usage",
+      "weekly usage review",
+      "cost too high",
+      "za drogo"
+    ]
+  }
 }

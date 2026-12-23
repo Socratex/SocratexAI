@@ -15,11 +15,37 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 154,
   "title": "🎮 game-studios",
   "description": "Agents and skills arranged as a game studio team.",
   "section": "addons.gamedev",
   "covers": [
     "⚖️ Too big to install; source of ideas for a game profile."
-  ]
+  ],
+  "verdict": {
+    "id": 154,
+    "reason": [
+      "💡 Ready game studio roles per engine.",
+      "🧩 Good source for a slim gamedev profile.",
+      "🏋️ Too big to install whole."
+    ],
+    "tag": "A",
+    "area": "Plugins, MCP, tools",
+    "title": "Game-studio profile: Claude-Code-Game-Studios",
+    "decided": "recommended",
+    "date": "2026-12-12",
+    "source": "Instagram collection ai, caption-level only",
+    "what": "Open-source repo (Donchitos/Claude-Code-Game-Studios): 49 agents and 74 skills with lead agents for Godot, Unity and Unreal Engine.",
+    "why": "Owner delegated the call (2026-12-12); decided by Claude from caption-level evidence, reversible on request. Fits the idea of profiles/modules (gamedev) for SocratexAI. Do not install wholesale: 49 agents and 74 skills is the bloat the harness-audit item warns about. Mine it for the role split and per-engine skills, then build a slim gamedev profile.",
+    "expected_result": "Ready-made gamedev roles per engine.",
+    "result": "Not evaluated yet.",
+    "result_evidence": "",
+    "keywords": [
+      "gamedev profile",
+      "game studio",
+      "godot",
+      "unity",
+      "unreal",
+      "agent roster"
+    ]
+  }
 }

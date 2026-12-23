@@ -17,11 +17,34 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 4,
   "title": "📝 spec",
   "description": "Interviews you before big or risky work and writes SPEC.md.",
   "section": "workflow.core",
   "covers": [
     "⚖️ Prevents costly rework on big tasks."
-  ]
+  ],
+  "verdict": {
+    "id": 4,
+    "reason": [
+      "💡 Interview that ends in a spec.",
+      "✅ Collects missing decisions before code.",
+      "🔍 Not field-tested on a long task."
+    ],
+    "tag": "P",
+    "area": "Style and communication",
+    "title": "/spec skill",
+    "what": "Form interview that ends in a SPEC.md (goal, out of scope, decisions, acceptance criteria, edge cases, verification, risks). Only for tasks over about an hour, or touching architecture, data, payments, auth. Build in a fresh session from the spec; review against the spec in a separate context. Status: not yet field-tested.",
+    "why": "Collects missing decisions before code and turns them into a checkable definition of done.",
+    "expected_result": "",
+    "result": "Built; not yet field-tested on a real task over 1 hour (open item).",
+    "result_evidence": "",
+    "keywords": [
+      "spec",
+      "requirements unclear",
+      "big task planning",
+      "definition of done",
+      "acceptance criteria",
+      "interview before coding"
+    ]
+  }
 }

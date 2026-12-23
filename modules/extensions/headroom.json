@@ -14,11 +14,38 @@
     "note": "not measured"
   },
   "risks": "Measure before adopting; the saving is a vendor claim.",
-  "ledger": 109,
   "title": "💰 headroom",
   "description": "Runs Claude behind a proxy that compresses context.",
   "section": "addons.context",
   "covers": [
     "⚖️ Claimed 20% saving unproven; measure first."
-  ]
+  ],
+  "verdict": {
+    "id": 109,
+    "reason": [
+      "💡 Promises fewer tokens for coding agents.",
+      "⏸️ Skipped for now.",
+      "🔁 Overlaps token-efficient-code.",
+      "📏 Needs own measurement first."
+    ],
+    "tag": "?",
+    "area": "Plugins, MCP, tools",
+    "title": "Headroom context compression",
+    "decided": "owner",
+    "what": "Proxy wrapper (headroom wrap claude) claiming about 20% fewer tokens on coding work.",
+    "why": "Owner confirmed: skip for now for now. Changes how sessions start and overlaps what token-efficient-code already does; RTK showed no gain in an earlier test. Measure first.",
+    "date": "2026-11-16",
+    "source": "Plugin review",
+    "expected_result": "About 20% fewer tokens for coding agents, 60-95% for JSON.",
+    "result": "Skip for now; measure first.",
+    "result_evidence": "vendor: project README claims",
+    "keywords": [
+      "context too long",
+      "context compression",
+      "token usage",
+      "proxy",
+      "fewer tokens",
+      "za drogo"
+    ]
+  }
 }
