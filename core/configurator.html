@@ -52,6 +52,10 @@ main { max-width: 1100px; min-width: min-content; margin: 8px auto 90px; padding
 .editflag { margin-left: 8px; font-size: 11px; white-space: nowrap; }
 .banner.bad { border-left-color: var(--bad); } .banner.ok { border-left-color: var(--ok); } .banner.warn { border-left-color: var(--warn); }
 .banner ul { margin: 4px 0 0; padding-left: 18px; }
+/* notifications sit right above the bottom bar and close by their corner button */
+#banners { max-width: 1100px; max-height: 40vh; margin: 0 auto; overflow: auto; }
+#banners .banner { position: relative; margin: 0 0 6px; padding-right: 36px; }
+#banners .close { position: absolute; top: 4px; right: 4px; border: 0; background: none; padding: 0 6px; font-size: 14px; line-height: 1.4; color: inherit; cursor: pointer; }
 .field { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
 .field label { font-weight: 600; }
 .field p { margin: 4px 0 8px; color: var(--muted); }
@@ -252,6 +256,7 @@ main.changed-only .ovr-count { display: none; }          /* every row shown is c
 <p id="no-match" class="note" hidden>Nothing matches.</p>
 <main id="main"><p>Loading...</p></main>
 <footer>
+  <div id="banners"></div>
   <div class="foot">
     <div class="left">
       <button id="save" class="primary" type="button" disabled>Apply</button>
@@ -783,6 +788,9 @@ function confirmDialog(title, text, okLabel) {
   });
 }
 
+const CLOSED = new Set();         // texts of the notifications closed by hand
+// the page keeps room for the bottom bar, whatever it holds
+new ResizeObserver(([e]) => { document.getElementById("main").style.marginBottom = e.target.offsetHeight + 12 + "px"; }).observe(document.querySelector("footer"));
 function renderBanners() {
   const box = document.getElementById("banners");
   if (!box) return;
@@ -795,13 +803,25 @@ function renderBanners() {
   if (core) items.push(core);
   const panel = S.data.options.error || O.error;
   if (panel) items.push(h("div", { class: "banner bad", role: "alert", style: "white-space:pre-wrap" }, panel));
-  if (O.result && !S.notice) items.push(h("div", { class: "banner ok", role: "status" }, h("b", {}, O.result.message), h("ul", {}, O.result.lines.map(l => h("li", {}, l)))));
+  if (O.result && !S.notice) items.push(h("div", { class: "banner ok", role: "status", "data-from": "options" }, h("b", {}, O.result.message), h("ul", {}, O.result.lines.map(l => h("li", {}, l)))));
   if (S.serverErrors.length) list("bad", "Not saved", S.serverErrors);
   const probs = problems();
   if (probs.length) list("bad", "Fix these before saving", probs.map(p => p.text));
   if (S.preview && !S.preview.ok) list("bad", "The compiler rejects this choice", S.preview.errors);
-  if (S.notice) list(S.notice.kind, S.notice.text, S.notice.lines || []);
-  box.replaceChildren(...items);
+  if (S.notice) { list(S.notice.kind, S.notice.text, S.notice.lines || []); items.at(-1).dataset.from = "notice"; }
+  // a closed one stays closed while it says the same thing
+  for (const key of CLOSED) if (!items.some(el => el.textContent === key)) CLOSED.delete(key);
+  const open = items.filter(el => !CLOSED.has(el.textContent));
+  for (const el of open) {
+    const key = el.textContent;
+    el.append(h("button", { type: "button", class: "close", title: "✖️ Close.", "aria-label": "Close the notification", onclick: () => {
+      if (S.notice && el.dataset.from === "notice") S.notice = null;
+      else if (el.dataset.from === "options") O.result = null;
+      else CLOSED.add(key);
+      renderBanners();
+    } }, "✕"));
+  }
+  box.replaceChildren(...open);
     document.querySelectorAll("tr[data-id]").forEach(tr => {
     const msgs = [...probs.filter(p => p.id === tr.dataset.id).map(p => p.text), ...(S.serverRowErrors?.[tr.dataset.id] || [])];
     tr.classList.toggle("err", msgs.length > 0);
@@ -1766,7 +1786,7 @@ function render() {
   const secs = DEFAULTS() ? [...group("🌐 GLOBAL", global()), ...group("📁 PROJECT", chain())] : tab === "global" ? global() : chain();
   const top = DEFAULTS() ? [h("div", { class: "banner defaults", role: "alert" }, "Editing SocratexAI defaults, not a project")] : [];   // replaceChildren turns a null into the text "null"
   renderTabs();
-  main.replaceChildren(...top, h("div", { id: "banners" }), ...secs);
+  main.replaceChildren(...top, ...secs);
   renderHeader(); renderBanners();
   updateSave();
   decorate();
