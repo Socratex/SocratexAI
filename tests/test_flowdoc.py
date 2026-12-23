@@ -70,7 +70,8 @@ def test_command_help_lists_every_command_with_its_help():
 def test_directory_map_points_to_existing_directories():
     for path, _ in flowdoc.DIRECTORY_MAP:
         for part in (p.strip() for p in path.split(",")):
-            assert (REPO / part).is_dir(), part
+            ignored = subprocess.run(["git", "check-ignore", "-q", part], cwd=REPO).returncode == 0   # generated, absent in a fresh checkout
+            assert ignored or (REPO / part).is_dir(), part
 
 
 def test_every_top_level_directory_is_in_the_map():

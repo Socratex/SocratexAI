@@ -27,7 +27,7 @@ class LogGuardTest(unittest.TestCase):
         self.small.write_text("tiny")
 
     def test_cat_of_big_log_is_blocked_with_the_right_command(self) -> None:
-        result = run("Bash", command=f"cat {self.big}")
+        result = run("Bash", command=f"cat {self.big.as_posix()}")
         self.assertEqual(result.returncode, 2)
         self.assertIn("logdig.py", result.stderr)
         self.assertIn("--trace", result.stderr)
@@ -38,19 +38,19 @@ class LogGuardTest(unittest.TestCase):
         self.assertEqual(run("Read", file_path=str(self.big), limit=5000).returncode, 2)
 
     def test_bounded_and_filtered_reads_pass(self) -> None:
-        for command in (f"tail -n 100 {self.big}", f"head -n 50 {self.big}", f"rg ERROR {self.big} | head -20",
-                        f"cat {self.big} | rg ERROR | head", f"sed -n '10,40p' {self.big}", f"cat {self.small}"):
+        for command in (f"tail -n 100 {self.big.as_posix()}", f"head -n 50 {self.big.as_posix()}", f"rg ERROR {self.big.as_posix()} | head -20",
+                        f"cat {self.big.as_posix()} | rg ERROR | head", f"sed -n '10,40p' {self.big.as_posix()}", f"cat {self.small.as_posix()}"):
             self.assertEqual(run("Bash", command=command).returncode, 0, command)
 
     def test_unbounded_tail_head_and_follow_are_blocked(self) -> None:
-        for command in (f"tail -n 5000 {self.big}", f"head -n 9000 {self.big}", f"tail -f {self.big}", f"less {self.big}"):
+        for command in (f"tail -n 5000 {self.big.as_posix()}", f"head -n 9000 {self.big.as_posix()}", f"tail -f {self.big.as_posix()}", f"less {self.big.as_posix()}"):
             self.assertEqual(run("Bash", command=command).returncode, 2, command)
 
     def test_logdig_and_non_logs_pass(self) -> None:
         other = Path(self.folder.name) / "data.txt"
         other.write_text("x" * 200_000)
-        self.assertEqual(run("Bash", command=f"python3 logdig.py {self.big} --trace 42").returncode, 0)
-        self.assertEqual(run("Bash", command=f"cat {other}").returncode, 0)
+        self.assertEqual(run("Bash", command=f"python3 logdig.py {self.big.as_posix()} --trace 42").returncode, 0)
+        self.assertEqual(run("Bash", command=f"cat {other.as_posix()}").returncode, 0)
 
     def test_broken_input_never_blocks(self) -> None:
         result = subprocess.run([sys.executable, "-I", str(HOOK)], input="not json", capture_output=True, text=True)

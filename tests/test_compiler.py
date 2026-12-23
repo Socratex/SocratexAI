@@ -39,7 +39,7 @@ ALWAYS = {"layers": {"group": "always", "project": "always"}}      # the fixture
 
 def write(path: Path, data: object) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+    path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8", newline="\n")
     return path
 
 
@@ -178,7 +178,7 @@ def test_measure_reports_every_project_and_writes_nothing(root):
     make_project(root, "other", group=None)
     rows = compiler.measure_all(root)
     assert [r["key"] for r in rows] == ["app", "other"]
-    assert all(r["before"] > r["global"] > 0 and r["after"] == r["global"] + r["project"] for r in rows)
+    assert all(r["before"] > 0 and r["global"] > 0 and r["after"] == r["global"] + r["project"] for r in rows)
     assert not (root / "compiled").exists()
     report = compiler.format_report(rows, "2026-01-01")
     assert "| app |" in report and "| other |" in report

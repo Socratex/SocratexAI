@@ -21,6 +21,10 @@ jobs:
         run: python -m pip install pytest
       - name: Tests (tools and guard)
         run: python -m pytest -q modules/tools/scripts/tests
+      - name: Tests (core)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m pytest -q tests
       - name: Leak scan
         run: python modules/tools/scripts/check_leaks.py
       - name: Index is up to date

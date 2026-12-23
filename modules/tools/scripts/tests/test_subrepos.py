@@ -223,6 +223,7 @@ def test_update_script_exit_code_follows_the_pack_result(monkeypatch):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import update  # noqa: E402
 
+    monkeypatch.setattr(update.subrepos, "wanted_packs", lambda: ["p"])    # which packs this machine has is not under test
     monkeypatch.setattr(update.subrepos, "cmd_update", lambda names: 1)
     assert update.main(["refs"]) == 1
     monkeypatch.setattr(update.subrepos, "cmd_update", lambda names: 0)

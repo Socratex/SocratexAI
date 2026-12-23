@@ -37,6 +37,7 @@ def exclude_lines(repo: Path) -> list[str]:
     return (repo / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_compile_links_and_hides_and_git_stays_clean(root):
     repo = git_repo(make_project(root))
     done = sox(root, "--project", str(repo))
@@ -48,6 +49,7 @@ def test_compile_links_and_hides_and_git_stays_clean(root):
     assert git(repo, "status", "--porcelain") == ""                                                       # D7
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_second_compile_changes_nothing(root):
     repo = git_repo(make_project(root))
     sox(root, "--project", str(repo))
@@ -69,6 +71,7 @@ def test_foreign_claude_local_md_is_never_overwritten(root):
     assert (repo / "CLAUDE.local.md").read_text(encoding="utf-8") == "my own notes\n" and "not ours" in clean.stdout
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_foreign_symlink_is_not_overwritten(root, tmp_path):
     repo = git_repo(make_project(root))
     other = tmp_path / "other.md"
@@ -78,6 +81,7 @@ def test_foreign_symlink_is_not_overwritten(root, tmp_path):
     assert (repo / "CLAUDE.local.md").resolve() == other.resolve()
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_folder_without_git_gets_a_clear_message_and_nothing_hidden(root, tmp_path):
     repo = make_project(root, "plain")
     done = sox(root, "--project", str(repo))
@@ -138,6 +142,7 @@ def hook_info(tmp_path: Path, changed: bool = False) -> dict:
     return {"key": "app", "file": str(full), "digest": str(digest), "changed": changed}
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_hook_does_not_duplicate_content_when_the_link_is_current(tmp_path, monkeypatch):
     ws, sox_home = workspace(tmp_path)
     info = hook_info(tmp_path)
@@ -148,6 +153,7 @@ def test_hook_does_not_duplicate_content_when_the_link_is_current(tmp_path, monk
     assert "next session" not in text
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_hook_tells_that_a_recompile_applies_from_the_next_session(tmp_path, monkeypatch):
     ws, sox_home = workspace(tmp_path)
     info = hook_info(tmp_path, changed=True)
@@ -156,6 +162,7 @@ def test_hook_tells_that_a_recompile_applies_from_the_next_session(tmp_path, mon
     assert "from the next session" in hook.build_context(str(ws / "app"), sox_home, ws)
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_hook_behaves_as_before_without_a_link_or_with_a_stale_one(tmp_path, monkeypatch):
     ws, sox_home = workspace(tmp_path)
     info = hook_info(tmp_path)

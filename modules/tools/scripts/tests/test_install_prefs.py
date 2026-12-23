@@ -94,7 +94,8 @@ def test_panel_stack_is_off_by_default_and_needs_flow_panel():
     assert install.PREFS["panel_stack"] is True
 
 
-def test_panel_stack_adds_the_quiet_option_for_lot_map():
+def test_panel_stack_adds_the_quiet_option_for_lot_map(monkeypatch):
+    monkeypatch.setattr(install, "visual_switches", dict)    # the shipped on/off state of the panels is not under test
     install.apply_prefs({"panel_stack": True})
     options = install.settings_fragment("python")["pluginConfigs"]["lot-map@sox-local"]["options"]
     assert options == {"guardedHooks": False}

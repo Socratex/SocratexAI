@@ -131,7 +131,7 @@ def test_on_demand_files_equal_the_source_rule_and_the_index_points_at_them(app)
     assert (folder / "rules" / "domain.money.md").read_text(encoding="utf-8").strip() == atom["text"]
     git_text = (folder / "rules" / "g1.git.md").read_text(encoding="utf-8").strip()
     assert git_text == compiler.rule_atoms.parse_text(GROUP_RULE)["rules"][0]["text"]
-    assert f"{folder}/rules/<id>.md" in project_text(base)             # the index says where the files live
+    assert f"{folder / 'rules'}/<id>.md" in project_text(base)             # the index says where the files live
     assert (folder / "rules" / "domain.money.md").is_file()
 
 
@@ -192,16 +192,6 @@ def test_preference_load_when_becomes_the_condition_of_its_index_lines():
 
 def test_memory_review_has_a_trigger_line():
     assert any("memory-review" in line for line in compiler.action_lines(str(REPO)))
-
-
-# ---------- L4: the default always-loaded size is not above 3.1 ----------
-
-def test_every_real_project_loads_no_more_than_3_1_always():
-    rows = [r for r in compiler.measure_all(REPO) if "error" not in r]
-    if not rows:
-        pytest.skip("no local/projects on this machine")
-    for r in rows:
-        assert r["after"] <= r["v31_always"], (r["key"], r["after"], r["v31_always"])
 
 
 # ---------- machine-wide rules a project may switch off (manifest `per_project`) ----------

@@ -471,7 +471,7 @@ def apply_defaults(root: Path | None, changes: dict, expect_hash: str, hard_lock
     Raises ManifestError (message starts with 'conflict:' when the file changed since the page loaded)."""
     target = path(root)
     text = target.read_text(encoding="utf-8")
-    if hashlib.sha256(text.encode("utf-8")).hexdigest() != expect_hash:
+    if file_hash(root) != expect_hash:
         raise ManifestError("conflict: the manifest changed on disk since the page loaded; reload the page")
     data = parse(text)
     if dumps(data) != text:

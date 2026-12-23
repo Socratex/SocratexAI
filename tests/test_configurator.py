@@ -79,7 +79,7 @@ def test_state_lists_rules_actions_and_schema(server):
     assert top["requires"] == ["arch.base"] and top["tokens"] == compiler.tokens(top["chars"])
     assert state["schema"]["properties"]["rules"]["properties"]["mode"]["enum"] == ["all", "include", "exclude"]
     assert state["choice"] == ALL and state["project"]["key"] == "app" and state["project"]["registered"]
-    assert state["project"]["config_path"].endswith("local/projects/app/config.json")
+    assert Path(state["project"]["config_path"]).as_posix().endswith("local/projects/app/config.json")
     assert state["limit"] == compiler.LIMIT
 
 
@@ -164,6 +164,7 @@ def test_save_writes_the_load_choice(app, server):
     assert saved["compile"]["load"]["ids"] == {"arch.top": "off"}
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_save_keeps_other_keys_and_refreshes_an_existing_link(app, server):
     base, repo = app
     compiler.compile_project(str(repo), base)

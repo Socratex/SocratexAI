@@ -3,7 +3,7 @@ type: spec
 title: "Konfigurator: jedno źródło prawdy"
 description: Opis każdej rzeczy przy niej samej, ustawienia osobno, strażnicy i podział strony oraz serwera.
 updated: 2026-12-23
-status: draft
+status: accepted
 ---
 
 # Konfigurator: jedno źródło prawdy

@@ -194,7 +194,7 @@ def test_load_rules_toggles_the_rules_document(monkeypatch, tmp_path, load):
     import compiler
     root = copy_root(tmp_path, load)
     monkeypatch.setattr(install, "load_rules", lambda: load)
-    files = {item["file"].split("#")[0].removeprefix(str(root) + "/") for item in compiler.global_sources(root)}   # what the stub imports
+    files = {Path(item["file"].split("#")[0]).relative_to(root).as_posix() if Path(item["file"].split("#")[0]).is_absolute() else item["file"].split("#")[0] for item in compiler.global_sources(root)}   # what the stub imports
     assert ("defaults/RULES.md" in files) is load
     assert {"core/INIT.md", "defaults/STYLE.md", "claude/CLAUDE.md", "local/profile.md"} <= files
     agents = install.codex_agents_md()

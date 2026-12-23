@@ -556,7 +556,7 @@ def _blocks(items: list[dict]) -> list[tuple[dict, str]]:
 
 def _title(item: dict) -> str:
     source = item.get("source", item["file"])
-    return Path(source).name if source.startswith("/") else source
+    return Path(source).name if Path(source).is_absolute() or source.startswith("/") else source
 
 
 def _index_lines(items: list[dict], rules_dir: str) -> list[str]:
@@ -666,7 +666,7 @@ def _file_totals(items: list[dict]) -> list[tuple[dict, str]]:
 def render_digest(key: str, items: list[dict], full_path: str, global_items: list[dict]) -> str:
     """Short form (<= LIMIT chars): safety, routing, style from the core rules, then the list of project files."""
     def of(suffix: str) -> str:
-        return "\n\n".join(i["text"] for i in global_items if i.get("source", i["file"]).endswith(suffix) and i["text"])
+        return "\n\n".join(i["text"] for i in global_items if i.get("source", i["file"]).replace("\\", "/").endswith(suffix) and i["text"])
     rules, style = of("defaults/RULES.md"), of("defaults/STYLE.md")
     head = [f"# SocratexAI digest: {key}", "",
             f"The full project instructions are too long to inject ({LIMIT}+ chars). Read them on demand: {full_path}",

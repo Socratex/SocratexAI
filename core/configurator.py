@@ -1593,6 +1593,9 @@ class _Handler(BaseHTTPRequestHandler):
         except ValueError:
             raise ApiError(400, "bad Content-Length") from None
         if length < 0 or length > MAX_BODY:
+            left = min(max(length, 0), 16 * MAX_BODY)    # read it away, else Windows resets the connection before the reply
+            while left and (chunk := self.rfile.read(min(left, 65536))):
+                left -= len(chunk)
             raise ApiError(413, "request body too large")
         try:
             return json.loads(self.rfile.read(length) or b"{}")

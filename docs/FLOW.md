@@ -61,6 +61,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox flow show` | print the steps in order |
 | `sox flow check` | exit 1 when a step points to a missing stage, role, rule or tool, or the grammar is broken |
 | `sox flow paths` | where a Flow pipeline file goes for a project (flow-files.json policy, default docs/tasks/) |
+| `sox flow settings` | print the Flow settings of a project (for a Flow run started on demand) |
 | `sox flow doc` | write docs/FLOW.md (what to run when) from the flow table, commands and directory map |
 | `sox index` | regenerate INDEX.json from files and module manifests |
 | `sox install` | generate targets/ and plan, check or apply the agent config install |
@@ -92,6 +93,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox compile` | write compiled/<project>/CLAUDE.md (plain instructions) and compiled/_GLOBAL; --measure reports sizes |
 | `sox rules index` | scan rule markers, validate, write state/rules-index.json; exit 1 on errors |
 | `sox configure` | graphical configurator: choose rules and skill actions for a project in the browser (127.0.0.1 only) |
+| `sox setup` |  |
 | `sox manifest sync` | add entries for rules and skills the manifest lacks; report entries whose source is gone |
 | `sox visual list` | every visual element with its real state (on, off, not-installed) and the config value |
 | `sox visual apply` | make settings.json match the config section `visual` (default: only show the plan) |

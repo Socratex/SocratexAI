@@ -23,7 +23,7 @@ def pure_roots(preset: dict, project: Path) -> list[str]:
     for proj in project.rglob("*.csproj"):
         rel = proj.relative_to(project)
         if not skip & set(rel.parts[:-1]):
-            roots.add(str(rel.parent) or ".")
+            roots.add(rel.parent.as_posix())
     return sorted(roots)
 
 

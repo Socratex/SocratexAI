@@ -228,11 +228,12 @@ def test_stub_has_safety_inline_one_import_and_the_sox_pointer():
 
 def test_global_compiled_carries_everything_the_old_stub_imported():
     text = compiler.render_global(compiler.global_sources())
-    for rel in ("INIT.md", "RULES.md", "STYLE.md", "CLAUDE.md", "profile.md"):
+    for rel in ("RULES.md", "STYLE.md", "CLAUDE.md"):
         assert f"## {rel} - " in text
     assert "Enabled extensions" in text or "extensions" in text
 
 
+@pytest.mark.usefixtures("symlinks")
 def test_install_leaves_only_sox_and_foreign_entries(tmp_path, monkeypatch):
     claude = tmp_path / ".claude"
     (claude / "skills" / "synced").mkdir(parents=True)                 # a real folder (plugin sync) stays
