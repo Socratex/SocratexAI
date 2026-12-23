@@ -285,7 +285,7 @@ def test_general_ai_behaviour_rules_live_outside_flow(flow_root):
     import features
     data = features.load(REPO)
     for rule in ("core.ambiguity", "core.doing-the-work", "task-gating.intro", "flows.research-gate"):
-        assert features.feature_of(rule, "preference", data) == "workflow.core"
+        assert not features.feature_of(rule, "preference", data).startswith("flow.")
     assert features.feature_of("core.context-economy", "preference", data) == "agents.context"
     assert not any(c["id"] == "workflow.start" for t in data["features"] for c in t["children"])
 

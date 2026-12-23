@@ -2501,7 +2501,6 @@
     "socratex-naming.convention": {
       "kind": "rule",
       "source": "defaults/rules/SOCRATEX-NAMING.md",
-      "default": "off",
       "when": "naming classes, variables, methods or paths",
       "title": "🏷️ Naming convention",
       "description": "A name says whether a thing does work or only holds data.",
@@ -3608,7 +3607,7 @@
       "mode": "toggle",
       "title": "📊 diagramize",
       "description": "Explains a change with colored diagrams and short notes (/diagramize).",
-      "default": false,
+      "default": true,
       "covers": [
         "Colored diagrams of a change",
         "Short notes only as support"
@@ -3644,7 +3643,7 @@
       "mode": "toggle",
       "title": "💡 explain",
       "description": "Explains a change in plain business words with diagrams (/explain).",
-      "default": false,
+      "default": true,
       "covers": [
         "Six plain business sections",
         "Diagrams where they help"
@@ -3766,7 +3765,7 @@
       "mode": "toggle",
       "title": "🧬 memory-review",
       "description": "Monthly clean-up of memory, scripts, skills and rules (/memory-review).",
-      "default": false,
+      "default": true,
       "covers": [
         "Monthly clean-up",
         "Memory, scripts, skills and rules"
@@ -3935,7 +3934,7 @@
       "mode": "toggle",
       "title": "🔁 skill-reflect",
       "description": "Turns logged skill mistakes into small fixes you approve (/skill-reflect).",
-      "default": false,
+      "default": true,
       "covers": [
         "Logged skill mistakes",
         "Small edits you approve"
@@ -3947,7 +3946,7 @@
       "mode": "toggle",
       "title": "🏛️ socratex-architecture",
       "description": "Four-layer architecture rules for business code. Off by default.",
-      "default": false,
+      "default": true,
       "covers": [
         "Four layers for business code",
         "Off by default, costly to adopt"
@@ -3959,7 +3958,7 @@
       "mode": "toggle",
       "title": "✍️ socratex-code-style",
       "description": "Code style where every class name says its job. Off by default.",
-      "default": false,
+      "default": true,
       "covers": [
         "Role names for classes",
         "Off by default, conflicts with base style"
@@ -4055,7 +4054,7 @@
       "mode": "toggle",
       "title": "💰 usage-optimize",
       "description": "Shows what Claude Code work costs and how to stay within limits (/usage-optimize).",
-      "default": false,
+      "default": true,
       "covers": [
         "Cost, tokens and limits",
         "Uses prompt-analytics"

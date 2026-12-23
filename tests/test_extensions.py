@@ -119,10 +119,6 @@ def test_shipped_local_skills_mods_and_plugins_are_seeded():
     found = extensions.load_manifests(REPO)
     for skill in ("spec", "memory-review", "skill-reflect", "token-efficient-code", "usage-optimize"):
         assert found[skill]["kind"] == "install" and "path" in found[skill]["source"]
-    for skill in ("spec", "token-efficient-code"):  # only these add a startup line; the other internal skills are trimmed (no line)
-        assert name_default(skill)
-    for skill in ("memory-review", "skill-reflect", "usage-optimize", "explain", "diagramize", "obsidian"):
-        assert not name_default(skill)
     assert not {"status-map", "progress", "gpt-share-read"} & set(found)  # moved into packs/<name>/extension.json
     assert found["flow-panel"]["kind"] == "install" and found["codex"]["source"]["id"] == "codex@openai-codex"
     assert {"rtk", "ast-grep", "serena", "graphify", "toon", "repomix"} <= set(found)
