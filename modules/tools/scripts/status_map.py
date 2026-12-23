@@ -3,7 +3,7 @@
 
 The file holds its data as JSON in <script id="map-data">. The agent edits that JSON
 (Edit tool); this script validates it and re-wraps it in the current viewer template
-(skills/status-map/template.html), so viewer fixes reach old maps.
+(packs/status-map/skills/status-map/template.html), so viewer fixes reach old maps.
 
 Usage:
     status_map.py FILE.html            validate the JSON in FILE and refresh the viewer part
@@ -24,7 +24,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-TEMPLATE = Path(__file__).resolve().parents[3] / "skills" / "status-map" / "template.html"
+TEMPLATE = Path(__file__).resolve().parents[3] / "packs" / "status-map" / "skills" / "status-map" / "template.html"
 STATUSES = {"done", "doing", "todo", "blocked", "risk", "unknown"}
 BLOCK_RE = re.compile(r'(<script type="application/json" id="map-data">\s*)(.*?)(\s*</script>)', re.S)
 

@@ -1110,7 +1110,7 @@ function actionRow(x) {
   return h("tr", { class: S.actions.has(x.id) ? "" : "off", "data-key": "action:" + x.id, "data-id": x.id, "data-changed": S.actions.has(x.id) !== !!x.default ? "1" : null },
     h("td", { class: "check" }, h("input", { type: "checkbox", checked: S.actions.has(x.id), "aria-label": `Enable action ${x.id}`,
       title: x.trigger ? "" : "⚡ No trigger line.\n💰 Costs no tokens.\n▶️ Still runs with /sox.",
-      disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); S.actionsDirty = true; changed(); render(); } })),
+      disabled: x.editable === false && !DEFAULTS(), onchange: e => { e.target.checked ? S.actions.add(x.id) : S.actions.delete(x.id); switchTwin(x.id, e.target.checked); S.actionsDirty = true; changed(); render(); } })),
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id mono", title: tip("⚡ " + x.summary, x.covers, x.source ? "📍 " + x.source : "") }, x.title || "⚡ /sox " + x.id)), h("div", { class: "errmsg" })),
     h("td", { class: DEFAULTS() ? "tok" : "tok cost" }, x.trigger ? `~${fmt(x.tokens)} tok` : "no trigger"));
 }
@@ -1118,9 +1118,16 @@ function actionRow(x) {
 // ---------- options: profiles, extensions, packs ----------
 const O = { draft: null, error: null, result: null, packBusy: "", tools: {} };
 function loadOptions() { loadOptionValues(); O.error = null; }
+// an action and an extension of the same name are one thing to the person: the action's row switches both
+const twinAction = id => !S.data.actions.error && S.data.actions.all.some(a => a.id === id);
+function switchTwin(id, on) {
+  const list = O.draft.extensions;
+  if (list) on ? list.enabled.add(id) : list.enabled.delete(id);
+}
 function loadOptionValues() {
   const o = S.data.options;
   o.rows = o.rows.filter(r => r.kind !== "hook" || r.wired);      // a hook nothing runs gets no switch
+  if (!DEFAULTS()) o.rows = o.rows.filter(r => !(r.kind === "extension" && twinAction(r.id)));   // one switch: the action's
   O.draft = {};
   for (const key of ["extensions", "profiles"]) if (o.lists[key]) O.draft[key] = { mode: o.lists[key].mode, enabled: new Set(o.lists[key].enabled) };
   O.hooks = {}; O.variants = {};

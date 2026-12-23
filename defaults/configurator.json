@@ -509,14 +509,6 @@
         "to": "flow.mode"
       },
       {
-        "id": "core.ambiguity",
-        "to": "workflow.core"
-      },
-      {
-        "id": "core.doing-the-work",
-        "to": "workflow.core"
-      },
-      {
         "id": "core.context-economy",
         "to": "agents.context"
       },
@@ -857,6 +849,10 @@
       {
         "id": "core.layers-and-where-to",
         "to": "workflow.core"
+      },
+      {
+        "id": "global.profile",
+        "to": "communication.language"
       },
       {
         "id": "global.*",
@@ -3289,7 +3285,7 @@
       "kind": "action",
       "source": "packs/see-edge/skills/see-edge/SKILL.md",
       "title": "👀 /sox see-edge",
-      "summary": "Take a screenshot of your open Edge tab and look at it.",
+      "summary": "Take a screenshot of your open Edge tab and look at it. Linux only.",
       "aliases": {
         "en": [
           "see edge",
@@ -4131,7 +4127,7 @@
       "source": "defaults/hooks.json",
       "mode": "switch",
       "title": "🛡️ guard",
-      "description": "Blocks destructive git, reading secrets, dumping whole files and editing protected config.",
+      "description": "Blocks destructive git, secret files (shell commands: only env files), big ledger dumps and protected config edits.",
       "default": true,
       "editable": false,
       "install": {
@@ -4142,7 +4138,7 @@
       },
       "covers": [
         "Destructive git and adding all files",
-        "Reading secret files",
+        "Reading secret files (commands: env files only)",
         "Dumping whole ledgers",
         "Editing read-only or safety files",
         "Project's own blocked commands"
