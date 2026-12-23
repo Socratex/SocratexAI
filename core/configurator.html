@@ -979,12 +979,15 @@ function masterSwitch(r) {
   ["always", "on-demand", "off"].forEach(v => { const b = box.querySelector("button.seg." + v); if (b) b.title = tips[v]; });
   return box;
 }
+// a child that keeps its own extensions among its rules instead of the section's Options
+const KEEPS_OPTIONS = ["code.style"];
 function ruleSub(child, part, parent) {
+  const own = KEEPS_OPTIONS.includes(child.id) ? part.opts.map(optionRow) : [];
   const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
   return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
     rules.length ? h("span", { class: "pair" }, warnMark(rules), child.id.startsWith("flow.") ? flowCount(rules) : null,
       ruleControl(rules, `Load level of everything in ${child.title}`)) : null,
-    rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
+    rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow), own)) : null,
     child.id === "flow.mode" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
 }
 function kindSub(parent, icon, title, summary, rows, rowFn) {
@@ -1072,7 +1075,7 @@ function featureSection(top, partOf) {
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
       master ? masterSwitch(master) : used.length && actions.length ? onOffCount([...actions.map(actionRow)]) : top.split ? null : sectionControl(top, rules, actions, opts)),
     top.split ? splitBody(top.title, parts)
-      : [...sectionBody(top.title, ruleChildren, set.flatMap(([, x]) => x.actions), hooks, set.flatMap(([, x]) => x.opts).filter(r => r.kind !== "hook"), used.length > 0),
+      : [...sectionBody(top.title, ruleChildren, set.flatMap(([, x]) => x.actions), hooks, set.filter(([c, p]) => !(KEEPS_OPTIONS.includes(c.id) && p.rules.length)).flatMap(([, x]) => x.opts).filter(r => r.kind !== "hook"), used.length > 0),
       ...toolRows(used)]);
 }
 

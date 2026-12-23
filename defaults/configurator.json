@@ -123,12 +123,6 @@
             "icon": "🏛️"
           },
           {
-            "id": "code.naming",
-            "title": "Naming",
-            "summary": "🏷️ How to name classes.",
-            "icon": "🏷️"
-          },
-          {
             "id": "code.tests",
             "title": "Tests",
             "summary": "🧪 Which tests to write, keep or delete.",
@@ -660,7 +654,7 @@
       {
         "kind": "extension",
         "id": "socratex-naming",
-        "to": "code.naming"
+        "to": "code.style"
       },
       {
         "kind": "extension",
@@ -817,7 +811,7 @@
       },
       {
         "id": "socratex-naming.*",
-        "to": "code.naming"
+        "to": "code.style"
       },
       {
         "id": "tests.*",
