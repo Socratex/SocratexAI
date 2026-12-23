@@ -4,7 +4,6 @@
     "pack.panel-stack": {
       "kind": "pack",
       "title": "🗂️ Panel stack",
-      "description": "Show the Work map and Flow panels together in one side pane.",
       "section": "tools.commands",
       "covers": [
         "Work map and Flow in one pane",

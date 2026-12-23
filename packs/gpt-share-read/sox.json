@@ -4,7 +4,6 @@
     "pack.gpt-share-read": {
       "kind": "pack",
       "title": "💬 ChatGPT links",
-      "description": "Turn a shared ChatGPT link or saved page into Markdown or JSON, and search your ChatGPT exports.",
       "section": "tools.commands",
       "covers": [
         "Shared links to Markdown or JSON",

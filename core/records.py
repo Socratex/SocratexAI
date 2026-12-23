@@ -88,6 +88,12 @@ def _default_source(path: Path, base: Path) -> str:
     return _rel(folder if folder.parent.name == "profiles" else path, base)
 
 
+def _pack_what(folder: Path) -> str:
+    meta = folder / "pack.json"
+    what = json.loads(meta.read_text(encoding="utf-8")).get("what", "") if meta.is_file() else ""
+    return what + "." if what and not what.endswith(".") else what
+
+
 def _from_record_file(path: Path, base: Path) -> dict[str, dict]:
     data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicates)
     if not isinstance(data, dict) or data.get("schema") != SCHEMA or not isinstance(data.get("entries"), dict):
@@ -99,6 +105,8 @@ def _from_record_file(path: Path, base: Path) -> dict[str, dict]:
         source = record.get("source") or _default_source(path, base)
         if record["kind"] != "action" or not source.endswith(".json"):    # an action record is no instruction file
             record = {"source": source, **record}
+        if record["kind"] == "pack":                          # its one description is `what` of pack.json
+            record.setdefault("description", _pack_what(path.parent))
         if record["kind"] in MODES:
             record["mode"] = MODES[record["kind"]]
         if record["kind"] == "action" and "description" in record:

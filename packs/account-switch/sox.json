@@ -4,7 +4,6 @@
     "pack.account-switch": {
       "kind": "pack",
       "title": "👤 Account switch",
-      "description": "Move Claude chats to another account: save the list of active chats, then import exported ones into the sidebar.",
       "section": "tools.commands",
       "covers": [
         "Save the list of active chats",

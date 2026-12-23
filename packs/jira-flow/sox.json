@@ -4,7 +4,6 @@
     "pack.jira-flow": {
       "kind": "pack",
       "title": "🎫 Jira flow",
-      "description": "Work on a Jira ticket in seven fixed phases, from reading it to the pull request and deploy plan.",
       "section": "tools.commands",
       "covers": [
         "Seven fixed phases per ticket",

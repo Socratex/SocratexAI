@@ -4,7 +4,6 @@
     "pack.see-edge": {
       "kind": "pack",
       "title": "👀 See Edge",
-      "description": "Take a screenshot of your open Microsoft Edge tab and look at it.",
       "section": "tools.commands",
       "covers": [
         "Screenshot of your Edge tab"

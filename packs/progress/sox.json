@@ -4,7 +4,6 @@
     "pack.progress": {
       "kind": "pack",
       "title": "⏳ Progress bar",
-      "description": "Progress bar for the running task, drawn above the chat.",
       "section": "tools.commands",
       "covers": [
         "Progress bar above the chat"

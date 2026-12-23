@@ -34,7 +34,6 @@
     "pack.jira-sync": {
       "kind": "pack",
       "title": "🎫 Jira sync",
-      "description": "Keep a local copy of Jira: pull, edit, compare. Only you send changes back, the agent never writes to Jira.",
       "section": "tools.commands",
       "covers": [
         "Pull, edit and compare locally",

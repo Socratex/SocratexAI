@@ -4,7 +4,6 @@
     "pack.status-map": {
       "kind": "pack",
       "title": "🗺️ Status map",
-      "description": "Tree of phases and tasks in one HTML page: done, open, blocked and by whom, ready to start.",
       "section": "tools.commands",
       "covers": [
         "Phases and tasks as a tree",

@@ -4,7 +4,6 @@
     "pack.teams-sync": {
       "kind": "pack",
       "title": "💬 Teams sync",
-      "description": "Save your Teams chats and meeting transcripts into local/teams, so the agent can search them.",
       "section": "tools.commands",
       "covers": [
         "Saves Teams chats and meeting transcripts",

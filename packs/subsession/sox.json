@@ -4,7 +4,6 @@
     "pack.subsession": {
       "kind": "pack",
       "title": "🆕 Subsession",
-      "description": "Open a new empty session with a name you give.",
       "section": "tools.commands",
       "covers": [
         "New named empty session"

@@ -4,7 +4,6 @@
     "pack.bugsink": {
       "kind": "pack",
       "title": "🐞 Bugsink errors",
-      "description": "Read and sort errors from the Bugsink (Sentry-like) tracker; changes nothing by default.",
       "section": "tools.commands",
       "covers": [
         "Read and group tracker errors",

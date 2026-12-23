@@ -4,7 +4,6 @@
     "pack.jira-batch": {
       "kind": "pack",
       "title": "🎫 Jira batch",
-      "description": "Create or edit many Jira tickets at once from a table or file.",
       "section": "tools.commands",
       "covers": [
         "Create many tickets",
