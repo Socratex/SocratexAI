@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Owner has not judged the visual quality yet.",
-  "ledger": 71
+  "ledger": 71,
+  "title": "🔍 code-review-graph",
+  "description": "Draws a graph of a change for review. You start it by hand. Supports C#.",
+  "section": "addons.review",
+  "covers": [
+    "⚖️ Free and working; usefulness of the picture still to judge."
+  ]
 }

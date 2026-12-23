@@ -1,0 +1,28 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.panel-stack": {
+      "kind": "pack",
+      "title": "🗂️ Panel stack",
+      "description": "Show the Work map and Flow panels together in one side pane.",
+      "section": "tools.commands",
+      "covers": [
+        "Work map and Flow in one pane",
+        "Needed by the progress bar"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "local marketplace ~/claude-mods/sox-local (built from pinned upstream sources)",
+          "claude plugin install side-stack, lot-map (patched)",
+          "~/.config/side-stack/config.json"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "panel_stack.py"
+      }
+    }
+  }
+}

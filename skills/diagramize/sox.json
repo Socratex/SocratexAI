@@ -1,0 +1,29 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "diagramize": {
+      "kind": "action",
+      "title": "📊 /sox diagramize",
+      "description": "Explain a change with colored diagrams.",
+      "section": "tools.commands",
+      "covers": [
+        "Six sections as colored diagrams",
+        "What, why, decisions, how, example, risks"
+      ],
+      "aliases": {
+        "en": [
+          "diagramize",
+          "diagram"
+        ],
+        "pl": [
+          "zdiagramuj",
+          "pokaz na diagramach"
+        ]
+      },
+      "synonyms": [
+        "draw mermaid",
+        "mermaid diagram"
+      ]
+    }
+  }
+}

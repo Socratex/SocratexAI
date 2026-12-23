@@ -107,11 +107,11 @@ def build(root: Path | None = None) -> dict:
     problems, actions = [], {}
     for name in skills:
         if name not in meta:
-            problems.append(f"skill '{name}' has no entry in {META_PATH} (run `sox manifest sync`; aliases are required)")
+            problems.append(f"skill '{name}' has no record (add it to a sox.json next to the skill; aliases are required)")
     for name, entry in meta.items():
         found = skills.get(name)
         if found is None and not entry.get("source"):
-            problems.append(f"{META_PATH}: '{name}' matches no skill and names no `source` file")
+            problems.append(f"action record '{name}' matches no skill and names no `source` file")
             continue
         info = dict(found or {"default": True})
         info.update({k: entry[k] for k in ("summary", "default") if k in entry})

@@ -17,5 +17,11 @@
   "install": [
     "npm install -g ecc-agentshield@1.6.0"
   ],
-  "ledger": 59
+  "ledger": 59,
+  "title": "🛡️ agentshield",
+  "description": "Scans your agent setup for secrets, wide permissions and risky hooks or MCP servers.",
+  "section": "addons.review",
+  "covers": [
+    "⚖️ Worth it for business code; only the offline scan is safe."
+  ]
 }

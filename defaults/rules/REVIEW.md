@@ -5,7 +5,12 @@ description: What to run and check before reporting a change as done.
 updated: 2026-11-16
 ---
 
-<!-- rule: review.main -->
+<!-- rule: review.main
+title: 🔍 Review gates
+description: Run the project's tests and linters and show their fresh output.
+section: workflow.review
+covers: ["When quality checks must run", "Warnings and lint errors must be fixed", "Fresh proof before saying done", "Say which checks were skipped", "Risk score sets review depth", "What a reviewer looks for"]
+-->
 # 🔍 Review gates
 
 - Non-trivial changes to domain logic, UI, input, persistence or runtime flow, and any finished refactor: run the project's quality gate (named in its INDEX.json or AGENTS.md). Not after every tiny edit during active iteration.

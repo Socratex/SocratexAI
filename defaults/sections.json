@@ -1,0 +1,415 @@
+{
+  "schema": "socratex-sections/v1",
+  "note": "Section names and order. A thing names its section in its own record; rows without a record go by `rows` (id), then `unlisted` (layer), else `fallback`.",
+  "fallback": "other",
+  "unlisted": {
+    "project-repo": "project.repo-files",
+    "project": "project.knowledge",
+    "group": "business.groups"
+  },
+  "rows": {
+    "global.profile": "communication.language",
+    "global.config-extensions": "tools.use"
+  },
+  "features": [
+    {
+      "id": "flow",
+      "title": "FLOW",
+      "icon": "🧭",
+      "summary": "🧭 Fixed steps for a task.\n📋 Goal. Spec. Plan. Build. Check. Review.",
+      "children": [
+        {
+          "id": "flow.mode",
+          "title": "General",
+          "summary": "⚙️ Turns Flow on or off.\n📋 Small tasks. Where files and docs go.",
+          "icon": "⚙️"
+        },
+        {
+          "id": "flow.intake",
+          "title": "Intake",
+          "summary": "📥 Steps 1-5.\n📋 Understand the request before design.",
+          "icon": "📥"
+        },
+        {
+          "id": "flow.design",
+          "title": "Design checks",
+          "summary": "📐 Step 6: checks before the spec.\n💡 Reuse. Worth it. Speed. Safety.",
+          "icon": "📐"
+        },
+        {
+          "id": "flow.spec",
+          "title": "Spec and plan",
+          "summary": "📝 Steps 7-11.\n📋 Write the spec and plan.",
+          "icon": "📝"
+        },
+        {
+          "id": "flow.build",
+          "title": "Build and test",
+          "summary": "🔨 Steps 12-14.\n🧪 Write code and test it.",
+          "icon": "🔨"
+        },
+        {
+          "id": "flow.review",
+          "title": "Review",
+          "summary": "🔍 Steps 15-18.\n📋 Check the finished change.",
+          "icon": "🔍"
+        },
+        {
+          "id": "flow.close",
+          "title": "Close",
+          "summary": "🏁 Steps 19-20.\n📋 Update docs and write the summary.",
+          "icon": "🏁"
+        }
+      ]
+    },
+    {
+      "id": "communication",
+      "title": "Communication",
+      "icon": "💬",
+      "summary": "💬 How the agent writes to you.\n🧠 How it reasons.\n❓ How it asks questions.",
+      "children": [
+        {
+          "id": "communication.style",
+          "title": "Reply style (UCE)",
+          "summary": "🎨 Short lines with emoji.\n📏 What a reply looks like.",
+          "icon": "🎨"
+        },
+        {
+          "id": "communication.language",
+          "title": "Language and owner profile",
+          "summary": "🗣️ Which language replies use.\n👤 Facts about you and this computer.",
+          "icon": "🗣️"
+        },
+        {
+          "id": "communication.asking",
+          "title": "Asking questions",
+          "summary": "❓ When to ask you.\n💬 How to write questions to other people.",
+          "icon": "❓"
+        },
+        {
+          "id": "communication.epistemics",
+          "title": "Epistemic style",
+          "summary": "🔬 Facts apart from guesses.\n🚫 No made-up sources.",
+          "icon": "🔬"
+        },
+        {
+          "id": "communication.problem-first",
+          "title": "Problem first",
+          "summary": "🎯 Name the problem before solving it.\n💡 Reuse what exists.",
+          "icon": "🎯"
+        },
+        {
+          "id": "communication.measurements",
+          "title": "Measurements",
+          "summary": "📏 How to measure and report a number.",
+          "icon": "📏"
+        },
+        {
+          "id": "communication.advisor",
+          "title": "Advisor",
+          "summary": "🧑‍⚖️ Guesses your decision from your written principles.",
+          "icon": "🧑‍⚖️"
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "title": "Code",
+      "icon": "💻",
+      "summary": "💻 How code is written and tested.",
+      "children": [
+        {
+          "id": "code.style",
+          "title": "Code style",
+          "summary": "✍️ Readability, comments and error handling.",
+          "icon": "✍️"
+        },
+        {
+          "id": "code.architecture",
+          "title": "Architecture (ADIV, hexagon)",
+          "summary": "🏛️ How code is split into layers.",
+          "icon": "🏛️"
+        },
+        {
+          "id": "code.tests",
+          "title": "Tests",
+          "summary": "🧪 Which tests to write, keep or delete.",
+          "icon": "🧪"
+        },
+        {
+          "id": "code.stacks",
+          "title": "Stack standards",
+          "summary": "🧱 Rules for one technology or employer.",
+          "icon": "🧱"
+        },
+        {
+          "id": "code.understand",
+          "title": "Understanding code",
+          "summary": "💡 Get code explained.\n📊 Get it drawn as diagrams.",
+          "icon": "💡"
+        }
+      ]
+    },
+    {
+      "id": "workflow",
+      "title": "Workflow",
+      "icon": "🔄",
+      "summary": "🔄 How a task starts, runs and ends.",
+      "children": [
+        {
+          "id": "workflow.core",
+          "title": "Core rules",
+          "summary": "📜 Rules for every task.\n🚦 When to ask and which steps to take.",
+          "icon": "📜"
+        },
+        {
+          "id": "workflow.finish",
+          "title": "Big tasks and finishing",
+          "summary": "🪜 Long tasks saved in files.\n✅ What to check before saying done.",
+          "icon": "✅"
+        },
+        {
+          "id": "workflow.review",
+          "title": "Review",
+          "summary": "🔎 Checking a change.\n🔐 Security check.",
+          "icon": "🔎"
+        },
+        {
+          "id": "workflow.git",
+          "title": "Commits, git, PRs, Jira",
+          "summary": "🌿 Commits, branches, pull requests and Jira.",
+          "icon": "🌿"
+        },
+        {
+          "id": "workflow.docs",
+          "title": "Documentation",
+          "summary": "📚 What goes into docs and where.",
+          "icon": "📚"
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "title": "Agents and cost",
+      "icon": "🤖",
+      "summary": "🤖 Which model does what.\n💰 How to spend fewer tokens.",
+      "children": [
+        {
+          "id": "agents.routing",
+          "title": "Routing and subagents",
+          "summary": "🧭 Picking a model.\n📤 Handing work to subagents.",
+          "icon": "🧭"
+        },
+        {
+          "id": "agents.context",
+          "title": "Context economy",
+          "summary": "💰 What the agent may load and read.",
+          "icon": "💰"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memory and learning",
+      "icon": "🧬",
+      "summary": "🧬 What the agent remembers.\n🔁 How the setup improves.",
+      "children": [
+        {
+          "id": "memory.learning",
+          "title": "Self-improvement loop",
+          "summary": "🔁 Learning from mistakes and recording tried tools.",
+          "icon": "🔁"
+        },
+        {
+          "id": "memory.working",
+          "title": "Working memory",
+          "summary": "🗒️ Notes on tickets and projects kept between sessions.",
+          "icon": "🗒️"
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Safety",
+      "icon": "🔒",
+      "summary": "🔒 Protects git, secrets and config.",
+      "children": [
+        {
+          "id": "safety.rules",
+          "title": "Safety rules",
+          "summary": "🛡️ What the agent must never do without your yes.",
+          "icon": "🛡️"
+        },
+        {
+          "id": "safety.hooks",
+          "title": "Hooks and secrets files",
+          "summary": "🪝 Scripts that block dangerous commands.",
+          "icon": "🪝"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": "Tools",
+      "icon": "🛠️",
+      "summary": "🛠️ Things you use, and how to pick them.",
+      "children": [
+        {
+          "id": "tools.use",
+          "title": "Choosing tools",
+          "summary": "🧰 Which tool to pick for a job.",
+          "icon": "🧰"
+        },
+        {
+          "id": "tools.commands",
+          "title": "Commands",
+          "summary": "⚡ Things you run. The switch: may the agent use it.",
+          "icon": "⚡"
+        }
+      ]
+    },
+    {
+      "id": "scanners",
+      "title": "Data scanners",
+      "icon": "📥",
+      "summary": "📥 Copy outside data into local/.\n💰 Uses no model tokens.",
+      "children": [
+        {
+          "id": "scanners.sources",
+          "title": "Scanners",
+          "summary": "📡 Save Teams chats and transcripts into local/teams.",
+          "icon": "📡"
+        }
+      ]
+    },
+    {
+      "id": "addons",
+      "icon": "🧩",
+      "title": "Add-ons",
+      "summary": "🧩 Third-party tools and skills.",
+      "split": true,
+      "children": [
+        {
+          "id": "addons.workflow",
+          "icon": "🔄",
+          "title": "Workflow",
+          "summary": "🔄 Other ways of working."
+        },
+        {
+          "id": "addons.skills",
+          "icon": "📚",
+          "title": "Skill collections",
+          "summary": "📚 Skill packs and lists of them."
+        },
+        {
+          "id": "addons.spec",
+          "icon": "📝",
+          "title": "Specs",
+          "summary": "📝 Tools for writing a spec before code."
+        },
+        {
+          "id": "addons.review",
+          "icon": "🔍",
+          "title": "Code review",
+          "summary": "🔍 Tools for code review and setup scans."
+        },
+        {
+          "id": "addons.agents",
+          "icon": "🤖",
+          "title": "Agents and harnesses",
+          "summary": "🤖 Ready-made subagents and agent setups."
+        },
+        {
+          "id": "addons.context",
+          "icon": "💰",
+          "title": "Context and cost",
+          "summary": "💰 Use fewer tokens and see usage numbers."
+        },
+        {
+          "id": "addons.memory",
+          "icon": "🧬",
+          "title": "Memory and notes",
+          "summary": "🧬 Memory and note tools."
+        },
+        {
+          "id": "addons.code",
+          "icon": "💻",
+          "title": "Code tools",
+          "summary": "💻 Search code and look up library docs."
+        },
+        {
+          "id": "addons.frontend",
+          "icon": "🎨",
+          "title": "Frontend",
+          "summary": "🎨 Web pages and user interfaces."
+        },
+        {
+          "id": "addons.gamedev",
+          "icon": "🎮",
+          "title": "Game dev",
+          "summary": "🎮 For game projects."
+        },
+        {
+          "id": "addons.statusline",
+          "icon": "📊",
+          "title": "Status line and panels",
+          "summary": "📊 Extra information shown around the prompt."
+        },
+        {
+          "id": "addons.other",
+          "icon": "📦",
+          "title": "Other",
+          "summary": "📦 Everything else."
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "title": "Business context",
+      "icon": "🏢",
+      "summary": "🏢 Knowledge shared by a client or team.",
+      "children": [
+        {
+          "id": "business.groups",
+          "title": "Groups (employer, stack)",
+          "summary": "🏢 People, servers, deploys and ticket codes of one employer or technology.",
+          "icon": "🏢"
+        }
+      ]
+    },
+    {
+      "id": "project",
+      "title": "Project",
+      "icon": "📁",
+      "summary": "📁 Facts about this project.",
+      "children": [
+        {
+          "id": "project.knowledge",
+          "title": "Project knowledge",
+          "summary": "🧠 Facts, business terms and exceptions from the shared rules.",
+          "icon": "🧠"
+        },
+        {
+          "id": "project.repo-files",
+          "title": "Files in the repo",
+          "summary": "🗂️ Rule files the project keeps in its own repo.",
+          "icon": "🗂️"
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "title": "Other",
+      "icon": "📦",
+      "summary": "📦 Not sorted yet.",
+      "children": [
+        {
+          "id": "other.unsorted",
+          "title": "Unsorted",
+          "summary": "📦 Rules that fit no other section.",
+          "icon": "📦"
+        }
+      ]
+    }
+  ]
+}

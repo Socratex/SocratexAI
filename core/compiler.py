@@ -117,7 +117,7 @@ def _items_for(path: str, text: str | None, why: str, layer: str | None, inline:
     required and uniqueness checks see every rule of every compiled file."""
     base = {"why": why, "inline": inline, **({"layer": layer} if layer else {}), **({"when": when} if when else {})}
     try:
-        atoms = rule_atoms.parse_text(text, rule_atoms.manifest_facts(root))["rules"] if text and inline and path.endswith(".md") else []
+        atoms = rule_atoms.parse_text(text)["rules"] if text and inline and path.endswith(".md") else []
     except rule_atoms.RuleError as exc:
         raise CompileError(f"{path}: {exc}") from exc
     if not atoms:

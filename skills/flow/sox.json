@@ -1,0 +1,36 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "flow": {
+      "kind": "action",
+      "title": "🧭 /sox flow",
+      "description": "Take a task through fixed steps from goal to summary. You choose which steps run.",
+      "section": "tools.commands",
+      "covers": [
+        "Small tasks can skip the steps",
+        "Goal, split, spec, plan, build, review",
+        "Files for each goal and task"
+      ],
+      "aliases": {
+        "en": [
+          "flow",
+          "staged-delivery",
+          "staged delivery"
+        ],
+        "pl": [
+          "flow",
+          "praca etapami",
+          "tryb etapowy"
+        ]
+      },
+      "synonyms": [
+        "work pipeline",
+        "gated workflow",
+        "intention spec plan",
+        "profil pracy",
+        "ankieta intencja spec plan implementacja review"
+      ],
+      "trigger": "the owner asks for the full gated way of working, or Flow is always on and the task is non-trivial"
+    }
+  }
+}

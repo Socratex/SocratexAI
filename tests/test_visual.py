@@ -37,11 +37,13 @@ INSTALLED = {"version": 2, "plugins": {"usage-band@cc-usage-band": [], "side-sta
 @pytest.fixture()
 def box(root, tmp_path):
     """A temp SocratexAI root with the real inventory, plus a fake ~/.claude and side-stack folder."""
-    shutil.copy(REPO / "defaults" / "visual.json", root / "defaults" / "visual.json")
-    # these tests expect both side panels on, whatever the owner ships (Save default global rewrites the real file)
-    visual.ship_defaults({"lot_map": True, "side_stack": True}, root)
+    for kind in ("panels", "mods"):
+        for record in (REPO / "claude" / kind).glob("*/sox.json"):
+            write(root / "claude" / kind / record.parent.name / "sox.json", record.read_text(encoding="utf-8"))
+    # the defaults these tests expect, whatever the owner ships
+    visual.ship_defaults({"lot_map": True, "side_stack": True, "usage_band": True, "flow_panel": True}, root)
     for mod in ("flow-panel", "task-bar"):
-        (root / "claude" / "mods" / mod).mkdir(parents=True)
+        (root / "claude" / "mods" / mod).mkdir(parents=True, exist_ok=True)
     claude, side = tmp_path / "home" / ".claude", tmp_path / "home" / "side"
     text = json.dumps(SETTINGS, indent=2).replace("{root}", root.as_posix())
     write(claude / "settings.json", text + "\n")

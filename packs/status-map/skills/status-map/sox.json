@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "status-map": {
+      "kind": "action",
+      "title": "🗺️ /sox status-map",
+      "description": "Draw a tree of what is done, open and blocked (STATUS-MAP.html).",
+      "section": "tools.commands",
+      "covers": [
+        "One HTML tree of the work",
+        "Done, doing, blocked and by whom",
+        "State taken from git and tests"
+      ],
+      "aliases": {
+        "en": [
+          "status map",
+          "status tree"
+        ],
+        "pl": [
+          "mapa statusu",
+          "drzewko statusu"
+        ]
+      },
+      "synonyms": [
+        "what is done and blocked",
+        "co zrobione co blokuje"
+      ]
+    }
+  }
+}

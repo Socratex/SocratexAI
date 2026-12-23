@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Already available through the Anthropic skills plugin.",
-  "ledger": 107
+  "ledger": 107,
+  "title": "🪄 skill-creator",
+  "description": "Anthropic's tool to create and test a skill.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ Already available, nothing to install."
+  ]
 }

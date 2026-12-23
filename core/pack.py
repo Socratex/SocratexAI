@@ -34,7 +34,7 @@ def install_data(name: str) -> dict:
 
     data = installdata.packs(ROOT).get(name)
     if data is None:
-        raise SystemExit(f"{name}: no install data in defaults/configurator.json (run: sox manifest sync)")
+        raise SystemExit(f"{name}: no install data (add `install` to the sox.json record of the pack)")
     return data
 
 

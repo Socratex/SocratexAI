@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 66
+  "ledger": 66,
+  "title": "📚 pstack",
+  "description": "Skills that put care before speed.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ Too heavy to install; a few ideas borrowed."
+  ]
 }

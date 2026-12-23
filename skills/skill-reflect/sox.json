@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "skill-reflect": {
+      "kind": "action",
+      "title": "🔁 /sox skill-reflect",
+      "description": "Turn logged skill mistakes into small fixes you approve.",
+      "section": "tools.commands",
+      "covers": [
+        "Group logged skill mistakes",
+        "Propose general fixes",
+        "Apply only approved edits"
+      ],
+      "aliases": {
+        "en": [
+          "skill reflect",
+          "reflect"
+        ],
+        "pl": [
+          "refleksja skilli"
+        ]
+      },
+      "synonyms": [
+        "skill learnings",
+        "apply skill learnings"
+      ],
+      "trigger": "`skill_learn.py` reports READY"
+    }
+  }
+}

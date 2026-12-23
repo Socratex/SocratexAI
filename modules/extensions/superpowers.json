@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 113
+  "ledger": 113,
+  "title": "🦸 superpowers",
+  "description": "Skills for a coding process: ideas, plan, tests first, review.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ Too heavy to install; three ideas borrowed."
+  ]
 }

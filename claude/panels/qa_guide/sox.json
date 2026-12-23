@@ -1,0 +1,25 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "panel.qa_guide": {
+      "kind": "panel",
+      "title": "🙋 Question guide (qa-guide)",
+      "description": "Side pane that explains why Claude asks a question and where each answer leads.",
+      "order": 40,
+      "covers": [
+        "⚖️ Helps with choices; may spend tokens."
+      ],
+      "element": {
+        "extension": "qa-guide",
+        "kind": "plugin",
+        "plugin_id": "qa-guide@claude-qamods",
+        "settings_key": "enabledPlugins[\"qa-guide@claude-qamods\"]",
+        "depends": [],
+        "install": [
+          "claude plugin marketplace add aieo-product/claude_qamods",
+          "claude plugin install qa-guide@claude-qamods"
+        ]
+      }
+    }
+  }
+}

@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "No proof of gain in an A/B test; keep raw logs and exit codes for verification.",
-  "ledger": 53
+  "ledger": 53,
+  "title": "✂️ rtk",
+  "description": "Shortens long git, search and build output.",
+  "section": "addons.code",
+  "covers": [
+    "⚖️ No proven saving in our comparison test."
+  ]
 }

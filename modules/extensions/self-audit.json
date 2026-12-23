@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 198
+  "ledger": 198,
+  "title": "🧹 self-audit",
+  "description": "Removes rules for mistakes the model no longer makes, keeping a backup (/self-audit).",
+  "section": "workflow.core",
+  "covers": [
+    "⚖️ Keeps rule files short; you approve every removal."
+  ]
 }

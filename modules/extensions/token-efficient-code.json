@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 199
+  "ledger": 199,
+  "title": "💰 token-efficient-code",
+  "description": "Reads less code and output, using tools installed on your computer.",
+  "section": "code.stacks",
+  "covers": [
+    "⚖️ Own skill; lowers cost on code work."
+  ]
 }

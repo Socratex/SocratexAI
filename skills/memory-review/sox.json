@@ -1,0 +1,31 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "memory-review": {
+      "kind": "action",
+      "title": "🧬 /sox memory-review",
+      "description": "Clean up memory, scripts, skills and rules once a month.",
+      "section": "tools.commands",
+      "covers": [
+        "Back up first",
+        "Clean memory, scripts, skills and rules",
+        "Apply only what you approve"
+      ],
+      "aliases": {
+        "en": [
+          "memory review",
+          "tidy memory"
+        ],
+        "pl": [
+          "przeglad pamieci",
+          "posprzataj pamiec"
+        ]
+      },
+      "synonyms": [
+        "clean up memory",
+        "tidy tools"
+      ],
+      "trigger": "the owner asks for the monthly upkeep of memory, scripts and skills"
+    }
+  }
+}

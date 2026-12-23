@@ -1,5 +1,5 @@
 {
-  "purpose": "Schema of defaults/configurator.json: the manifest that describes the whole configurator page",
+  "purpose": "Schema of the configurator catalog, built in memory from records, defaults/sections.json and the settings (core/manifest.py)",
   "type": "object",
   "required": ["schema", "tree", "entries"],
   "additionalProperties": false,
@@ -8,12 +8,13 @@
     "note": {"type": "string"},
     "tree": {
       "type": "object",
-      "required": ["fallback", "features", "map"],
+      "required": ["fallback", "features"],
       "additionalProperties": false,
       "properties": {
         "fallback": {"type": "string"},
         "features": {"type": "array", "items": {"type": "object"}},
-        "map": {"type": "array", "items": {"type": "object"}}
+        "unlisted": {"type": "object"},
+        "rows": {"type": "object"}
       }
     },
     "entries": {
@@ -23,7 +24,7 @@
         "required": ["kind"],
         "additionalProperties": false,
         "properties": {
-          "kind": {"type": "string", "enum": ["rule", "action", "extension", "profile", "hook", "flow-setting", "plugin", "pack"]},
+          "kind": {"type": "string", "enum": ["rule", "action", "extension", "profile", "hook", "flow-setting", "plugin", "pack", "panel"]},
           "source": {"type": "string"},
           "mode": {"type": "string", "enum": ["switch", "toggle", "choice", "level"]},
           "default": {},
@@ -45,7 +46,11 @@
           "synonyms": {"type": "array", "items": {"type": "string"}},
           "trigger": {"type": "string"},
           "projects": {"type": "array", "items": {"type": "string"}},
-          "install": {"type": "object"}
+          "install": {"type": "object"},
+          "section": {"type": "string"},
+          "verdict": {"type": "object"},
+          "order": {"type": "integer"},
+          "element": {"type": "object"}
         }
       }
     }

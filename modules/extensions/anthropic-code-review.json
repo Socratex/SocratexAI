@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Rejected: already covered.",
-  "ledger": 115
+  "ledger": 115,
+  "title": "🔍 anthropic-code-review",
+  "description": "Anthropic's plugin that reviews code changes.",
+  "section": "addons.review",
+  "covers": [
+    "⚖️ The built-in review and our reviewer agent already do this."
+  ]
 }

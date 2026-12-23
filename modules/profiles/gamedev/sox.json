@@ -1,0 +1,15 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "profile.gamedev": {
+      "kind": "profile",
+      "title": "🎮 gamedev",
+      "description": "Rules for game projects: engine, save files, world generation. Optional.",
+      "section": "code.stacks",
+      "covers": [
+        "Extra risk rules for game projects",
+        "Engine files, save data, world generation"
+      ]
+    }
+  }
+}

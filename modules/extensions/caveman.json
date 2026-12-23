@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Rejected.",
-  "ledger": 118
+  "ledger": 118,
+  "title": "🪨 caveman",
+  "description": "Makes the model answer in clipped fragments to use fewer tokens.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ Saves very little and replies get harder to read."
+  ]
 }

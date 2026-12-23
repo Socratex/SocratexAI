@@ -1,40 +1,132 @@
 {
   "purpose": "Schema of one extension manifest (modules/extensions/<name>.json shipped, local/extensions/<name>.json owner's), id socratex-extension/v1",
   "type": "object",
-  "required": ["schema", "name", "kind", "category", "source", "when_to_use", "status", "context_cost", "risks"],
+  "required": [
+    "schema",
+    "name",
+    "kind",
+    "category",
+    "source",
+    "when_to_use",
+    "status",
+    "context_cost",
+    "risks"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schema": {"type": "string", "enum": ["socratex-extension/v1"]},
-    "name": {"type": "string"},
-    "kind": {"type": "string", "enum": ["ref", "install", "note"]},
-    "category": {"type": "string"},
+    "schema": {
+      "type": "string",
+      "enum": [
+        "socratex-extension/v1"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "ref",
+        "install",
+        "note"
+      ]
+    },
+    "category": {
+      "type": "string"
+    },
     "source": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "url": {"type": "string"},
-        "commit": {"type": "string"},
-        "version": {"type": "string"},
-        "branch": {"type": "string"},
-        "path": {"type": "string"},
-        "id": {"type": "string"}
+        "url": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
       }
     },
-    "when_to_use": {"type": "string"},
-    "status": {"type": "string", "enum": ["recommended", "trial", "adopted", "rejected"]},
-    "default_enabled": {"type": "boolean", "description": "Only for the owner's private manifests (local/extensions): a shipped extension has its default in defaults/configurator.json."},
+    "when_to_use": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "recommended",
+        "trial",
+        "adopted",
+        "rejected"
+      ]
+    },
+    "default_enabled": {
+      "type": "boolean",
+      "description": "Only for the owner's private manifests (local/extensions): a shipped extension has its default in defaults/configurator.json."
+    },
     "context_cost": {
       "type": "object",
-      "required": ["level", "note"],
+      "required": [
+        "level",
+        "note"
+      ],
       "additionalProperties": false,
       "properties": {
-        "level": {"type": "string", "enum": ["none", "low", "medium", "high", "unknown"]},
-        "note": {"type": "string"}
+        "level": {
+          "type": "string",
+          "enum": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "unknown"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
       }
     },
-    "risks": {"type": "string"},
-    "install": {"type": "array", "items": {"type": "string"}},
-    "ledger": {"type": "integer"}
+    "risks": {
+      "type": "string"
+    },
+    "install": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ledger": {
+      "type": "integer"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "section": {
+      "type": "string"
+    },
+    "covers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verdict": {
+      "type": "object"
+    }
   },
   "x-rules": [
     "name equals the file name without .json and is lower-case letters, digits and hyphens",

@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Paid; not tried.",
-  "ledger": 73
+  "ledger": 73,
+  "title": "🗺️ ndepend",
+  "description": "Visual Studio add-in that shows code and changes as a map.",
+  "section": "addons.review",
+  "covers": [
+    "⚖️ Closest to a visual review map; paid and not tried."
+  ]
 }

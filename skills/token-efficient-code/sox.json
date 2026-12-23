@@ -1,0 +1,31 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "token-efficient-code": {
+      "kind": "action",
+      "title": "💰 /sox token-efficient-code",
+      "description": "Read code using fewer tokens by picking a cheaper tool.",
+      "section": "tools.commands",
+      "covers": [
+        "Pick a cheaper tool for code reading",
+        "Setup for Linux, macOS and Windows",
+        "Fallback when a tool fails"
+      ],
+      "aliases": {
+        "en": [
+          "token efficient code",
+          "tec"
+        ],
+        "pl": [
+          "oszczedny kod"
+        ]
+      },
+      "synonyms": [
+        "rtk",
+        "repomix",
+        "ast-grep",
+        "graphify"
+      ]
+    }
+  }
+}

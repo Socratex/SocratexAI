@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Rejected: duplicates skill_learn and skill-reflect.",
-  "ledger": 111
+  "ledger": 111,
+  "title": "👀 task-observer",
+  "description": "Notes how skills could be better while you work.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ Duplicates our skill learning."
+  ]
 }

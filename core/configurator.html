@@ -1687,7 +1687,7 @@ async function switchProject(key) {
 async function saveDefaultGlobal() {
   if (!await confirmDialog("Save as the default global config?", h("div", {},
     h("p", {}, "📦 The rule levels on the GLOBAL tab, Visual switches, unsaved changes included, become what a new SocratexAI install gets."),
-    h("p", {}, "📝 Writes defaults/configurator.json and defaults/visual.json. Commit and push them to share."),
+    h("p", {}, "📝 Writes defaults/configurator.json. Commit and push them to share."),
     h("p", {}, "💻 Installed packs have no shipped default. This machine's settings are not written.")), "Save default")) return;
   await presetCall(async () => {
     const r = await api("/api/global/default", { global_load: S.gload, visual: V.choice, hash: S.data.manifest.hash });

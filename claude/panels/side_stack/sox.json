@@ -1,0 +1,23 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "panel.side_stack": {
+      "kind": "panel",
+      "title": "🗂️ Panel stack (side-stack)",
+      "description": "Puts several side panels (Work map, Flow) into one pane. Not needed for a single panel.",
+      "order": 50,
+      "covers": [
+        "Several side panels in one pane"
+      ],
+      "element": {
+        "kind": "plugin",
+        "plugin_id": "side-stack@sox-local",
+        "settings_key": "enabledPlugins[\"side-stack@sox-local\"]",
+        "depends": [],
+        "install": [
+          "sox pack install panel-stack --yes"
+        ]
+      }
+    }
+  }
+}

@@ -171,7 +171,8 @@ class Session:
                 self._texts(row, item, texts.get(row["id"]))
                 row["editable"] = row["id"] not in locked
                 row["feature"] = features.feature_of(row["overrides"] if row.get("replaces_feature") else row["id"],
-                                                     row["replaces_feature"]["layer"] if row.get("replaces_feature") else row["layer"], tree)
+                                                     row["replaces_feature"]["layer"] if row.get("replaces_feature") else row["layer"], tree,
+                                                     root=self.root)
                 row.pop("replaces_feature", None)
                 if row["kind"] == "rule" and row.get("overrides") and row["id"].startswith(overridefile.PREFIX):
                     if row["override_mode"] == "append":
@@ -220,7 +221,7 @@ class Session:
             rows.append({"notes": notes, "id": ident, "title": texts.get(ident, {}).get("title", ""), "covers": texts.get(ident, {}).get("covers", []), "summary": entry["summary"], "source": entry["source"], "default": entry["default"],
                          "trigger": entry["trigger"], "editable": entry["editable"], "chars": len(line) + 1 if line else 0,
                          "tokens": compiler.tokens(len(line) + 1) if line else 0,
-                         "feature": features.feature_of(ident, "", tree, "action")})
+                         "feature": features.feature_of(ident, "", tree, "action", self.root)})
         with_trigger = [i for i, a in index["actions"].items() if a["trigger"]][:1]
         header = len(action_registry.trigger_lines(with_trigger, index)[0]) if with_trigger else 0
         return {"all": rows, "enabled": enabled, "explicit": "enabled" in section, "header_chars": header}
@@ -536,9 +537,7 @@ class Session:
             if self.defaults:
                 rows = [self._default_row(r) for r in rows if r["kind"] != "pack"]
             for row in rows:
-                # an extension kept in the repo has no id or url as its source: everything else is an outside add-on
-                row["feature"] = features.feature_of(row["id"], "", tree, row["kind"], row.get("category", ""),
-                                                     external=row["kind"] == "extension" and bool(row.get("source")))
+                row["feature"] = features.feature_of(row["id"], "", tree, row["kind"], self.root)
             return {"lists": lists, "rows": rows, "error": None}
         except (options.OptionsError, ext_errors(), compiler.CompileError, ValueError) as exc:     # ValueError: a broken defaults/hooks.json
             return {"lists": {}, "rows": [], "error": str(exc)}
@@ -1051,7 +1050,7 @@ class Session:
         except visual.VisualError as exc:
             raise ApiError(400, str(exc)) from exc
         changed, results = self._write_defaults(entries)
-        files = ([manifest.PATH] if changed else []) + ([f"defaults/{visual.INVENTORY}"] if shipped else [])
+        files = [manifest.PATH] if changed or shipped else []
         return {"changed": changed + (["visual"] if shipped else []), "left_out": left_out, "repo_files": files, "results": results,
                 "downloads": []}
 

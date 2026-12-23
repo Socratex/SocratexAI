@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 149
+  "ledger": 149,
+  "title": "📝 spec-kit",
+  "description": "GitHub's toolkit for writing a spec before coding.",
+  "section": "addons.spec",
+  "covers": [
+    "⚖️ Overlaps our spec skill and flow."
+  ]
 }

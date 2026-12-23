@@ -1,0 +1,54 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "jira-sync": {
+      "kind": "action",
+      "title": "🎫 /sox jira-sync",
+      "description": "Edit a local copy of Jira and compare it. Only you send changes back.",
+      "section": "tools.commands",
+      "covers": [
+        "Pull tickets to local files",
+        "Compare your changes",
+        "You push, only chosen fields"
+      ],
+      "aliases": {
+        "en": [
+          "jira sync",
+          "jira export",
+          "jira pull"
+        ],
+        "pl": [
+          "exportuj jire",
+          "eksport jiry",
+          "pobierz jire"
+        ]
+      },
+      "synonyms": [
+        "export jira",
+        "download jira tickets",
+        "mirror jira",
+        "diff jira"
+      ],
+      "source": "packs/jira-sync/README.md"
+    },
+    "pack.jira-sync": {
+      "kind": "pack",
+      "title": "🎫 Jira sync",
+      "description": "Keep a local copy of Jira: pull, edit, compare. Only you send changes back, the agent never writes to Jira.",
+      "section": "tools.commands",
+      "covers": [
+        "Pull, edit and compare locally",
+        "Only you send changes back"
+      ],
+      "install": {
+        "changes_config": false,
+        "installs": [],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "jira_sync.py"
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "progress": {
+      "kind": "action",
+      "title": "⏳ /sox progress",
+      "description": "Show a progress bar for the task above the chat.",
+      "section": "tools.commands",
+      "covers": [
+        "Steps for bigger tasks",
+        "Updated after each step",
+        "Rows for linked sessions"
+      ],
+      "aliases": {
+        "en": [
+          "progress",
+          "progress bar"
+        ],
+        "pl": [
+          "pasek postepu",
+          "pokaz postep"
+        ]
+      },
+      "synonyms": [
+        "progress rows",
+        "task progress"
+      ]
+    }
+  }
+}

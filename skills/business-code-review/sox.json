@@ -1,0 +1,36 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "business-code-review": {
+      "kind": "action",
+      "title": "🔍 /sox business-code-review",
+      "description": "Review a pull request or branch without changing it. Checks security first, then speed.",
+      "section": "tools.commands",
+      "covers": [
+        "Read-only review of a pull request",
+        "Security checks first",
+        "Then performance",
+        "Then correctness and tests",
+        "Verdict with file and fix per finding"
+      ],
+      "aliases": {
+        "en": [
+          "cr",
+          "code review",
+          "review pr",
+          "business code review"
+        ],
+        "pl": [
+          "przeglad kodu",
+          "zrob cr"
+        ]
+      },
+      "synonyms": [
+        "review pull request",
+        "review this branch",
+        "przejrzyj pr"
+      ],
+      "trigger": "the owner asks for a CR, a code review or a review of a PR link, number or branch"
+    }
+  }
+}

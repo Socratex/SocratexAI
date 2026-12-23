@@ -1,0 +1,33 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "spec": {
+      "kind": "action",
+      "title": "📝 /sox spec",
+      "description": "Interview you before big work and write SPEC.md.",
+      "section": "tools.commands",
+      "covers": [
+        "Questions about scope and edge cases",
+        "Writes SPEC.md",
+        "Building starts after you accept"
+      ],
+      "aliases": {
+        "en": [
+          "spec",
+          "write spec"
+        ],
+        "pl": [
+          "specyfikacja",
+          "zrob spec"
+        ]
+      },
+      "synonyms": [
+        "interview before work",
+        "requirements interview",
+        "wywiad",
+        "spisz wymagania"
+      ],
+      "trigger": "work is larger than about an hour, or touches architecture, data, saves, payments or auth, or the requirements are unclear"
+    }
+  }
+}

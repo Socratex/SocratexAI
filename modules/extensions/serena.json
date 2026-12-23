@@ -14,5 +14,11 @@
     "note": "MCP tool list loads each session; disable when unused (ledger 50)"
   },
   "risks": "MCP server; disable when unused. C# needs .NET 10 and the Roslyn dependency.",
-  "ledger": 50
+  "ledger": 50,
+  "title": "🧭 serena",
+  "description": "Finds and edits code by function or class name, when text search is not enough.",
+  "section": "addons.code",
+  "covers": [
+    "⚖️ Worth it on big code bases; adds cost to every session."
+  ]
 }

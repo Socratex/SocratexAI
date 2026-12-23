@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Plugin not installed (Node hooks). Idea adopted as the laziness ladder in CODE-STYLE.md.",
-  "ledger": 108
+  "ledger": 108,
+  "title": "🐴 ponytail",
+  "description": "Makes the agent consider a cheaper solution before writing code.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ Good idea, taken as a code rule without the plugin."
+  ]
 }

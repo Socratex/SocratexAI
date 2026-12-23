@@ -1,0 +1,81 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "plugin.codex": {
+      "kind": "plugin",
+      "title": "🤖 codex",
+      "description": "Lets Claude Code call OpenAI Codex.",
+      "covers": [
+        "Review and hand-off to OpenAI Codex"
+      ],
+      "install": {
+        "pref": "codex_plugin",
+        "marketplaces": {
+          "openai-codex": {
+            "source": {
+              "source": "github",
+              "repo": "openai/codex-plugin-cc"
+            }
+          }
+        },
+        "enabled": {
+          "codex@openai-codex": true
+        }
+      },
+      "source": "claude/settings.json"
+    },
+    "plugin.flow-panel": {
+      "kind": "plugin",
+      "title": "📊 flow-panel",
+      "description": "Side panel showing work moving between you and agents.",
+      "covers": [
+        "Animation of work between you and agents"
+      ],
+      "install": {
+        "pref": "flow_panel",
+        "visual": "flow_panel",
+        "plugin_dir": "claude/mods/flow-panel"
+      },
+      "source": "claude/mods/flow-panel"
+    },
+    "plugin.lot-map": {
+      "kind": "plugin",
+      "title": "🗺️ lot-map",
+      "description": "Side pane with a live map of tool calls and agents (/lot-map).",
+      "covers": [
+        "Live map of tool calls and agents"
+      ],
+      "install": {
+        "pref": "panel_stack",
+        "visual": "lot_map",
+        "plugin_configs": {
+          "lot-map@sox-local": {
+            "options": {
+              "guardedHooks": false
+            }
+          }
+        },
+        "suggest": [
+          "claude plugin marketplace add alexeyw/lot-map",
+          "claude plugin install lot-map@lot-map"
+        ]
+      },
+      "source": "modules/extensions"
+    },
+    "plugin.usage-band": {
+      "kind": "plugin",
+      "title": "📊 usage-band",
+      "description": "Line above the prompt with limits, context size and cache hits.",
+      "covers": [
+        "Limits, context size and cache hits"
+      ],
+      "install": {
+        "suggest": [
+          "claude plugin marketplace add JetsonChan/CC-Usage-Band",
+          "claude plugin install usage-band@cc-usage-band"
+        ]
+      },
+      "source": "modules/extensions"
+    }
+  }
+}

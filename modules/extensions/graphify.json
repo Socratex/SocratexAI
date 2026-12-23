@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "The graph is a hint, not truth: read the source. Scenes and prefabs are not in the graph.",
-  "ledger": 51
+  "ledger": 51,
+  "title": "🕸️ graphify",
+  "description": "Builds a map of a large codebase to show what depends on what.",
+  "section": "addons.code",
+  "covers": [
+    "⚖️ Helps only on big code bases; verify hints in the source."
+  ]
 }

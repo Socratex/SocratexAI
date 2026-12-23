@@ -1,0 +1,26 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "self-audit": {
+      "kind": "action",
+      "title": "🧹 /sox self-audit",
+      "description": "Remove outdated project rules, keeping a backup.",
+      "section": "tools.commands",
+      "covers": [
+        "Check rules in CLAUDE.md and AGENTS.md",
+        "Back up, then delete with your yes",
+        "Restore rules that are needed again"
+      ],
+      "aliases": {
+        "en": [
+          "self audit",
+          "audit claude md"
+        ],
+        "pl": [
+          "audytuj claude md",
+          "wyczysc reguly"
+        ]
+      }
+    }
+  }
+}

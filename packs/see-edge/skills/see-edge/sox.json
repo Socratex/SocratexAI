@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "see-edge": {
+      "kind": "action",
+      "title": "👀 /sox see-edge",
+      "description": "Take a screenshot of your open Edge tab and look at it. Linux only.",
+      "section": "tools.commands",
+      "covers": [
+        "Screenshot of the active Edge tab",
+        "Scroll mode for long threads",
+        "Only when you ask, read-only"
+      ],
+      "aliases": {
+        "en": [
+          "see edge",
+          "look at edge"
+        ],
+        "pl": [
+          "zobacz edge",
+          "spojrz w edge"
+        ]
+      },
+      "synonyms": [
+        "look at my browser",
+        "co mam w edge"
+      ]
+    }
+  }
+}

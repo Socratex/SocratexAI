@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "panel.lot_map": {
+      "kind": "panel",
+      "title": "🗺️ Work map (lot-map)",
+      "description": "Side pane with a live map of tool calls, agents and hooks, above Flow. Switching it off also removes its settings.",
+      "order": 10,
+      "covers": [
+        "⚖️ Useful view; third-party code that sees every tool input."
+      ],
+      "element": {
+        "extension": "lot-map",
+        "kind": "plugin",
+        "plugin_id": "lot-map@sox-local",
+        "settings_key": "enabledPlugins[\"lot-map@sox-local\"]; pluginConfigs[\"lot-map@sox-local\"]",
+        "stack_name": "lot-map",
+        "depends": [
+          {
+            "id": "side_stack",
+            "why": "only needed to stack several panels in one pane"
+          }
+        ],
+        "install": [
+          "sox pack install panel-stack --yes"
+        ]
+      }
+    }
+  }
+}

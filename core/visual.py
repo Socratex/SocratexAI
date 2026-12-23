@@ -1,6 +1,6 @@
 """Visual switches (phase 7): which visual Claude elements are on, machine-wide.
 
-The inventory is data (defaults/visual.json, schema core/visual.schema.json). The wanted state is the config section `visual`
+The inventory is data (the panel records (claude/**/sox.json), schema core/visual.schema.json). The wanted state is the config section `visual`
 (boolean per element id, owner layer); the real state is read from ~/.claude/settings.json, ~/.claude/plugins/installed_plugins.json
 and ~/.config/side-stack/config.json. `plan` computes the exact changes, `apply` writes only these keys after a backup:
   - enabledPlugins[<plugin id>]                       (off = false, never uninstalls)
@@ -21,9 +21,9 @@ from pathlib import Path
 from typing import Callable
 
 import core
+import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
-INVENTORY = "visual.json"
 LOT_MAP_CONFIG = {"options": {"guardedHooks": False}}
 LOT_MAP_ID = "lot-map@sox-local"
 CANONICAL_ORDER = ["lot-map", "flow-panel"]
@@ -87,16 +87,21 @@ def default_paths(root: Path | None = None) -> Paths:
 # ---------- inventory and wanted state ----------
 
 def inventory(root: Path | None = None) -> list[dict]:
+    """The panel records (kind `panel`) in their `order`, each with its shipped default."""
     base = Path(root) if root else ROOT
     try:
-        data = json.loads((base / "defaults" / INVENTORY).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise VisualError(f"cannot read defaults/{INVENTORY}: {exc}") from exc
+        entries = manifest.light(base)
+    except manifest.ManifestError as exc:
+        raise VisualError(str(exc)) from exc
+    panels = sorted(((i, e) for i, e in entries.items() if e.get("kind") == "panel"), key=lambda p: (p[1].get("order", 0), p[0]))
+    elements = [{"id": i.split(".", 1)[1], "title": e.get("title", ""), "description": e.get("description", ""),
+                 **({"covers": e["covers"]} if "covers" in e else {}), **e.get("element", {}), "default": bool(e.get("default"))}
+                for i, e in panels]
     schema = json.loads((Path(__file__).resolve().parent / "visual.schema.json").read_text(encoding="utf-8"))
-    problems = core.validate(data, schema, "$")
+    problems = core.validate({"schema": "socratex-visual/v1", "elements": elements}, schema, "$")
     if problems:
-        raise VisualError("defaults/visual.json: " + "; ".join(problems))
-    return data["elements"]
+        raise VisualError("panel records: " + "; ".join(problems))
+    return elements
 
 
 def toggleable(element: dict) -> bool:
@@ -104,20 +109,16 @@ def toggleable(element: dict) -> bool:
 
 
 def ship_defaults(values: dict[str, bool], root: Path | None = None) -> bool:
-    """Write the shipped `default` of the given switches into defaults/visual.json, keeping its layout; True when changed."""
+    """Write the shipped default of the given switches into the settings file; True when changed."""
     base = Path(root) if root else ROOT
     known = {e["id"] for e in inventory(base) if toggleable(e)}
     if not set(values) <= known or not all(isinstance(v, bool) for v in values.values()):
         raise VisualError("visual: expected {switch id: true|false}")
-    path = base / "defaults" / INVENTORY
-    text = old = path.read_bytes().decode("utf-8")
-    for name, value in values.items():
-        pattern = rf'("id":\s*"{re.escape(name)}",\s*"title".*?"default":\s*)(true|false)'   # "title" skips the ids named in depends
-        text = re.sub(pattern, lambda m: m.group(1) + ("true" if value else "false"), text, count=1, flags=re.S)
-    if text == old:
-        return False
-    path.write_bytes(text.encode("utf-8"))
-    return True
+    try:
+        result = manifest.apply_defaults(base, {f"panel.{n}": {"default": v} for n, v in values.items()}, manifest.file_hash(base))
+    except manifest.ManifestError as exc:
+        raise VisualError(str(exc)) from exc
+    return bool(result["changed"])
 
 
 def wanted(root: Path | None = None) -> dict[str, bool]:

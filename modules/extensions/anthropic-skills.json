@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 186
+  "ledger": 186,
+  "title": "📚 anthropic-skills",
+  "description": "Anthropic's example skills for documents, design and building MCP servers.",
+  "section": "addons.skills",
+  "covers": [
+    "⚖️ Not evaluated yet; kept only to read for ideas."
+  ]
 }

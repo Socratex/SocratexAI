@@ -17,5 +17,11 @@
     "python modules/tools/scripts/install.py --reconfigure",
     "python modules/tools/scripts/panel_stack.py   # optional: stack Work map (lot-map) above Flow in one pane via side-stack; --check / --remove"
   ],
-  "ledger": 197
+  "ledger": 197,
+  "title": "📊 flow-panel",
+  "description": "Side panel showing work moving between you and agents, and your 5-hour limit.",
+  "section": "tools.use",
+  "covers": [
+    "⚖️ Shows limits and work live, at no token cost."
+  ]
 }

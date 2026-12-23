@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Not evaluated further than the ledger entry.",
-  "ledger": 70
+  "ledger": 70,
+  "title": "🎮 coplaydev-unity-mcp",
+  "description": "A second way to control Unity.",
+  "section": "addons.gamedev",
+  "covers": [
+    "⚖️ Duplicates the official Unity connection."
+  ]
 }

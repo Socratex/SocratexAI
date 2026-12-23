@@ -1,0 +1,26 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.gpt-share-read": {
+      "kind": "pack",
+      "title": "💬 ChatGPT links",
+      "description": "Turn a shared ChatGPT link or saved page into Markdown or JSON, and search your ChatGPT exports.",
+      "section": "tools.commands",
+      "covers": [
+        "Shared links to Markdown or JSON",
+        "Search your ChatGPT exports"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/gpt-share-read -> packs/gpt-share-read/skills/gpt-share-read"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "gpt/gpt_shared_conversation_extract.py"
+      }
+    }
+  }
+}

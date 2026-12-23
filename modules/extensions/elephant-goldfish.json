@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Rejected.",
-  "ledger": 123
+  "ledger": 123,
+  "title": "🐘 elephant-goldfish",
+  "description": "One main session keeps the whole picture while fresh agents do the work.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ Our planner and reviewer agents already do this."
+  ]
 }

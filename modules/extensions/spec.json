@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 4
+  "ledger": 4,
+  "title": "📝 spec",
+  "description": "Interviews you before big or risky work and writes SPEC.md.",
+  "section": "workflow.core",
+  "covers": [
+    "⚖️ Prevents costly rework on big tasks."
+  ]
 }

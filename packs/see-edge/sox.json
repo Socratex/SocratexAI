@@ -1,0 +1,24 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.see-edge": {
+      "kind": "pack",
+      "title": "👀 See Edge",
+      "description": "Take a screenshot of your open Microsoft Edge tab and look at it.",
+      "section": "tools.commands",
+      "covers": [
+        "Screenshot of your Edge tab"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/see-edge -> packs/see-edge/skills/see-edge"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    }
+  }
+}

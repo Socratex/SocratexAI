@@ -1,0 +1,23 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "panel.flow_panel": {
+      "kind": "panel",
+      "title": "📊 Flow with dots (flow-panel)",
+      "description": "Animation of work moving between you, Claude, subagents and tools, with the 5-hour limit. Without the panel stack it opens its own pane (dots only).",
+      "order": 20,
+      "covers": [
+        "⚖️ Shows limits and work live, at no token cost."
+      ],
+      "element": {
+        "extension": "flow-panel",
+        "kind": "mod",
+        "mod_dir": "claude/mods/flow-panel",
+        "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/flow-panel)",
+        "stack_name": "flow-panel",
+        "depends": [],
+        "install": []
+      }
+    }
+  }
+}

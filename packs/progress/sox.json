@@ -1,0 +1,25 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.progress": {
+      "kind": "pack",
+      "title": "⏳ Progress bar",
+      "description": "Progress bar for the running task, drawn above the chat.",
+      "section": "tools.commands",
+      "covers": [
+        "Progress bar above the chat"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/progress -> packs/progress/skills/progress"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "progress.py"
+      }
+    }
+  }
+}

@@ -34,9 +34,7 @@ def flow_root(root):
     (root / "defaults" / "rules").mkdir(parents=True, exist_ok=True)
     shutil.copy(REPO / "defaults" / "rules" / "FLOW-PIPELINE.md", root / "defaults" / "rules" / "FLOW-PIPELINE.md")
     shutil.copytree(REPO / "defaults" / "preferences" / "flow", root / "defaults" / "preferences" / "flow")
-    real = json.loads((REPO / "defaults" / "configurator.json").read_text(encoding="utf-8"))
-    real["entries"] = {k: v for k, v in real["entries"].items() if v["kind"] == "rule"}     # no skills in the temp layout
-    (root / "defaults" / "configurator.json").write_text(json.dumps(real), encoding="utf-8")
+    shutil.copy(REPO / "defaults" / "sections.json", root / "defaults" / "sections.json")
     return root
 
 
@@ -57,8 +55,7 @@ def step_file(root: Path, repo: Path, rule_id: str) -> Path:
 # ---------- rules ----------
 
 def test_every_step_is_a_switch_behind_the_master():
-    parsed = rule_atoms.parse_text((REPO / "defaults" / "rules" / "FLOW-PIPELINE.md").read_text(encoding="utf-8"),
-                                   rule_atoms.manifest_facts(REPO))["rules"]
+    parsed = rule_atoms.parse_text((REPO / "defaults" / "rules" / "FLOW-PIPELINE.md").read_text(encoding="utf-8"))["rules"]
     by_id = {r["id"]: r for r in parsed}
     assert by_id["flow.master"]["switch"] and not by_id["flow.master"]["requires"]
     steps = [r for r in parsed if r["id"] != "flow.master"]

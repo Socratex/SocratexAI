@@ -16,6 +16,7 @@ sys.path.insert(0, str(REPO / "core"))
 sys.path.insert(0, str(REPO / "modules" / "tools" / "scripts"))
 
 import actions  # noqa: E402
+import catalog  # noqa: E402
 import compiler  # noqa: E402
 import install  # noqa: E402
 from test_compiler import make_project, root, write  # noqa: E402,F401  (the fixture builds a temp layout)
@@ -49,7 +50,7 @@ def skill(root: Path, where: str, name: str, description: str = "Does a thing. M
 
 @pytest.fixture()
 def registry(root):
-    write(root / "defaults" / "configurator.json", manifest_of(META))
+    catalog.put(root, manifest_of(META)["entries"])
     skill(root, "skills", "spec")
     skill(root, "skills", "explain")
     skill(root, "skills", "sox", "The registry skill itself.")
@@ -90,7 +91,7 @@ def test_index_is_written_once_and_validated(registry):
 
 def test_skill_without_aliases_fails_the_index(registry):
     skill(registry, "skills", "orphan")
-    with pytest.raises(actions.ActionsError, match="skill 'orphan' has no entry"):
+    with pytest.raises(actions.ActionsError, match="skill 'orphan' has no record"):
         actions.build(registry)
     done = run("index", root=registry)
     assert done.returncode == 1 and "orphan" in done.stderr
@@ -100,7 +101,7 @@ def test_duplicate_exact_alias_and_reserved_words_fail(registry):
     META2 = json.loads(json.dumps(META))
     META2["actions"]["explain"]["aliases"]["en"].append("Spec")
     META2["actions"]["spec"]["aliases"]["en"].append("list")
-    write(registry / "defaults" / "configurator.json", manifest_of(META2))
+    catalog.put(registry, manifest_of(META2)["entries"])
     with pytest.raises(actions.ActionsError) as error:
         actions.build(registry)
     assert "already an exact alias of 'spec'" in str(error.value) and "reserved for /sox list" in str(error.value)

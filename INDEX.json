@@ -268,7 +268,7 @@
     },
     {
       "path": "core/configurator.schema.json",
-      "what": "Schema of defaults/configurator.json: the manifest that describes the whole configurator page"
+      "what": "Schema of the configurator catalog, built in memory from records, defaults/sections.json and the settings (core/manifest.py)"
     },
     {
       "path": "core/doc-channels.schema.json",
@@ -319,8 +319,12 @@
       "what": "Schema of core/safety.json: the named safety rules the guard hook enforces"
     },
     {
+      "path": "core/sox.json",
+      "what": "socratex-record/v1"
+    },
+    {
       "path": "core/visual.schema.json",
-      "what": "Schema of defaults/visual.json: the inventory of visual elements switched by the config section `visual`"
+      "what": "Schema of the panel inventory built from panel records: the inventory of visual elements switched by the config section `visual`"
     },
     {
       "path": "modules/stages/review/checkers.json",
@@ -371,8 +375,12 @@
       "what": "socratex-project-check/v1"
     },
     {
-      "path": "defaults/visual.json",
-      "what": "Inventory of the visual elements of Claude (machine-wide). `sox visual list` shows them with their real state; the config section `visual` (key = id) switches them. A switch only enables or disables, never installs or uninstalls."
+      "path": "defaults/sections.json",
+      "what": "socratex-sections/v1"
+    },
+    {
+      "path": "defaults/sox.json",
+      "what": "socratex-record/v1"
     },
     {
       "path": "defaults/adapters/duo.json",
@@ -573,6 +581,10 @@
       "what": "Learnings log for skills: the capture half of the self-improving skill loop."
     },
     {
+      "path": "modules/tools/scripts/snapshot.py",
+      "what": "Snapshot of what the configurator serves and what the compiler builds, to compare before and after a refactor."
+    },
+    {
       "path": "modules/tools/scripts/state.py",
       "what": "Shared helper for machine output that lives in `state/` (outside git), so `local/` holds only owner settings."
     },
@@ -649,6 +661,10 @@
       "what": "The advice printed after an install, an update or a project init: open the configurator."
     },
     {
+      "path": "core/check.py",
+      "what": "`sox check`: every consistency problem of the things and their settings, each as `file: what is wrong`"
+    },
+    {
       "path": "core/compiler.py",
       "what": "Compiler: turns the SocratexAI layers into plain instruction files under compiled/ (see docs/specs/compiled-config/SPEC.md)."
     },
@@ -670,7 +686,7 @@
     },
     {
       "path": "core/features.py",
-      "what": "Feature tree of the configurator: groups rules by what they do, not by where they live."
+      "what": "Section tree of the configurator: groups rows by what they do, not by where they live."
     },
     {
       "path": "core/flowcfg.py",
@@ -698,7 +714,7 @@
     },
     {
       "path": "core/manifest.py",
-      "what": "The configurator manifest: defaults/configurator.json is the one data source of what the configurator shows."
+      "what": "The configurator catalog: what the configurator shows, built in memory from records and settings."
     },
     {
       "path": "core/migrate.py",
@@ -731,6 +747,10 @@
     {
       "path": "core/project_check.py",
       "what": "`sox project check | init | explain`: audit a project against the current SocratexAI setup and onboard it."
+    },
+    {
+      "path": "core/records.py",
+      "what": "Records: the description of each thing, kept next to the thing (docs/specs/single-source/SPEC.md)."
     },
     {
       "path": "core/rownotes.py",
@@ -826,7 +846,7 @@
     },
     {
       "path": "tests/test_features.py",
-      "what": "The configurator's feature tree (the tree of defaults/configurator.json): valid, and every repo rule lands in a real feature."
+      "what": "The configurator's section tree (defaults/sections.json): valid, and a row takes the section of its own record."
     },
     {
       "path": "tests/test_flow.py",
@@ -846,7 +866,7 @@
     },
     {
       "path": "tests/test_installdata.py",
-      "what": "Install data of hooks, plugins and packs in defaults/configurator.json (spec phase 5): the installer and `sox pack` read it,"
+      "what": "Install data of hooks, plugins and packs in their records (spec phase 5): the installer and `sox pack` read it,"
     },
     {
       "path": "tests/test_knowledge.py",
@@ -858,7 +878,7 @@
     },
     {
       "path": "tests/test_manifest.py",
-      "what": "The configurator manifest (core/manifest.py): loader, validator, sync, resolution order and `editable`."
+      "what": "The configurator catalog (core/manifest.py, core/records.py, core/check.py): loader, validator, `sox check`, resolution order and"
     },
     {
       "path": "tests/test_manifest_options.py",

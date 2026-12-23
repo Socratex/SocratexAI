@@ -1,0 +1,27 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "panel.task_bar": {
+      "kind": "panel",
+      "title": "⏳ Task list bar (task-bar)",
+      "description": "Progress bar per running task above the prompt. Needs the progress pack and the panel stack; otherwise shows nothing.",
+      "order": 60,
+      "covers": [
+        "Progress bar per running task",
+        "Needs progress pack and panel stack"
+      ],
+      "element": {
+        "kind": "mod",
+        "mod_dir": "claude/mods/task-bar",
+        "settings_key": "env.CLAUDE_CODE_PLUGIN_DIRS (entry claude/mods/task-bar)",
+        "depends": [
+          {
+            "id": "side_stack",
+            "why": "the progress pack that feeds it needs the panel stack (pack panel-stack)"
+          }
+        ],
+        "install": []
+      }
+    }
+  }
+}

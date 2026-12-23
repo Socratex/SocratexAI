@@ -1,9 +1,8 @@
 """Extensions, profiles, hooks and flow settings in defaults/configurator.json (spec phase 4): the entries are the one source of
-their defaults and of `editable`; the run-time readers, the config resolver, the server and `sync` follow them. Temp layouts only."""
+their defaults and of `editable`; the run-time readers, the config resolver and the server follow them. Temp layouts only."""
 
 from __future__ import annotations
 
-import json
 import shutil
 import sys
 from pathlib import Path
@@ -13,6 +12,8 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "core"))
 
+import catalog  # noqa: E402
+import check  # noqa: E402
 import configurator  # noqa: E402
 import core  # noqa: E402
 import flowcfg  # noqa: E402
@@ -76,7 +77,7 @@ def test_a_locked_profile_and_flow_setting_ignore_a_layer_choice(app):
 def test_flow_defaults_come_from_the_entries_and_a_bare_checkout_uses_the_seeds(app, tmp_path):
     base, _repo = app
     assert flowcfg.settings({}, base) == {"small_tasks": "skip", "doc_channels": "configured"}            # no manifest entry: seeds
-    seed = manifest.FLOW_SEEDS["files.spec"][2]
+    seed = manifest.FLOW_SEEDS["files.spec"]
     put(base, {"flow-setting.small_tasks": {"kind": "flow-setting", "source": "(config) flow", "default": "run"},
                "flow-setting.files.spec": {"kind": "flow-setting", "source": "(config) flow", "default": {**seed, "where": "local", "commit": "no"}}})
     assert flowcfg.settings({}, base)["small_tasks"] == "run" and flowcfg.settings({"flow": {"small_tasks": "lite"}}, base)["small_tasks"] == "lite"
@@ -88,8 +89,7 @@ def test_flow_defaults_come_from_the_entries_and_a_bare_checkout_uses_the_seeds(
 
 def test_a_bad_option_entry_is_refused_by_the_loader(app):
     base, _repo = app
-    for entries in ({"hook.x": {"kind": "hook", "source": "(config) flow"}},                                  # no default
-                    {"extension.x": {"kind": "extension", "source": "(config) flow", "default": "yes"}},
+    for entries in ({"extension.x": {"kind": "extension", "source": "(config) flow", "default": "yes"}},
                     {"x": {"kind": "hook", "source": "(config) flow", "default": True}},                      # id without the kind prefix
                     {"flow-setting.small_tasks": {"kind": "flow-setting", "source": "(config) flow", "default": "never"}},
                     {"flow-setting.nope": {"kind": "flow-setting", "source": "(config) flow", "default": "skip"}}):
@@ -98,20 +98,13 @@ def test_a_bad_option_entry_is_refused_by_the_loader(app):
             manifest.load(base, check_sources=False)
 
 
-def test_sync_seeds_new_options_once_and_reports_a_gone_source(app):
+def test_an_option_without_a_record_is_reported_and_one_with_a_record_starts_at_the_base_value(app):
     base, _repo = app
     write(base / "modules" / "extensions" / "alpha.json", ext_file("alpha", default_enabled=True))
-    hook_file(base)
-    put(base, {})
-    first = manifest.sync(base)
-    assert {"extension.alpha", "hook.guard", "hook.uce_check", "flow-setting.small_tasks"} <= set(first["added"])
-    entries = manifest.load(base, check_sources=False)["entries"]
-    assert entries["extension.alpha"]["default"] is True and entries["extension.alpha"]["description"] == "use alpha when needed"
-    assert entries["hook.guard"]["editable"] is False and entries["hook.uce_check"]["default"] is True
-    text = (base / manifest.PATH).read_text(encoding="utf-8")
-    assert manifest.sync(base)["added"] == [] and (base / manifest.PATH).read_text(encoding="utf-8") == text
-    (base / "modules" / "extensions" / "alpha.json").unlink()
-    assert "extension.alpha" in manifest.sync(base)["orphans"]
+    assert any("'extension.alpha' exists but has no record" in line for line in check.problems(base))
+    write(base / "modules" / "extensions" / "alpha.json", ext_file("alpha", title="Alpha", description="D.", section="other.unsorted"))
+    assert manifest.light(base)["extension.alpha"]["default"] is False                # off until the settings say otherwise
+    assert not any("extension.alpha" in line for line in check.problems(base))
 
 
 def test_the_server_refuses_a_write_to_a_locked_option(app):
@@ -139,7 +132,11 @@ def test_the_server_refuses_a_write_to_a_locked_option(app):
 def test_the_defaults_page_shows_options_and_flow_and_edits_them(home):
     hook_file(home)
     write(home / "modules" / "extensions" / "alpha.json", ext_file("alpha"))
-    manifest.sync(home)
+    entries = {i: e for i, e in manifest.load(home, check_sources=False)["entries"].items() if e["kind"] in ("rule", "action")}
+    entries.update({"extension.alpha": {"kind": "extension", "source": "modules/extensions/alpha.json"},
+                    "hook.guard": hook(True, editable=False), "hook.uce_check": hook(True)})
+    entries.update({f"flow-setting.{n}": {"kind": "flow-setting", "source": "(config) flow"} for n in manifest.FLOW_SEEDS})
+    put(home, entries)
     session = configurator.Session(home, home, defaults=True)
     state = session.state()
     rows = {r["entry"]: r for r in state["options"]["rows"] if "entry" in r}
@@ -149,8 +146,8 @@ def test_the_defaults_page_shows_options_and_flow_and_edits_them(home):
         "extension.alpha": {"default": True}, "hook.uce_check": {"default": False, "editable": False},
         "flow-setting.small_tasks": {"default": "ask"}}})
     assert sorted(result["changed"]) == ["extension.alpha", "flow-setting.small_tasks", "hook.uce_check"]
-    after = json.loads((home / manifest.PATH).read_text(encoding="utf-8"))["entries"]
-    assert after["extension.alpha"]["default"] is True and after["hook.uce_check"] == {**after["hook.uce_check"], "default": False, "editable": False}
+    after = catalog.read_settings(home)
+    assert after["extension.alpha"] == {"default": True} and after["hook.uce_check"] == {"default": False, "editable": False}
     for bad in ({"hook.guard": {"default": False}}, {"flow-setting.small_tasks": {"default": "never"}}, {"extension.alpha": {"default": None}}):
         with pytest.raises(configurator.ApiError) as err:
             session.defaults_apply({"hash": manifest.file_hash(home), "entries": bad})

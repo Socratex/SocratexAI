@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "jira-flow": {
+      "kind": "action",
+      "title": "🎫 /sox jira-flow",
+      "description": "Work on a Jira ticket in fixed phases, from plan to pull request.",
+      "section": "tools.commands",
+      "covers": [
+        "Read the ticket and linked ones",
+        "Plan and state files",
+        "Phases up to the pull request"
+      ],
+      "aliases": {
+        "en": [
+          "jira flow",
+          "ticket flow"
+        ],
+        "pl": [
+          "przeplyw ticketu"
+        ]
+      },
+      "synonyms": [
+        "start ticket",
+        "seven phase flow"
+      ],
+      "trigger": "the owner pastes a Jira link (your-site.atlassian.net/browse/...) or starts a ticketed task in a the employer project"
+    }
+  }
+}

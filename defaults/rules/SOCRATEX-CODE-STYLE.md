@@ -7,7 +7,13 @@ updated: 2026-12-12
 
 # 🧱 SocratexCodeStyle
 
-<!-- rule: socratex-code-style.explicit -->
+<!-- rule: socratex-code-style.explicit
+title: ✍️ Explicit code style
+description: Every class name says its job, so a reader sees what a call does.
+section: code.style
+covers: ["Names say the role, no domain metaphors", "Reading and writing are visibly apart", "Layout, formatting, comments and tests", "Conflicts with the base style on naming"]
+when: writing or reviewing code in the explicit style
+-->
 OPTIONAL. Not part of the core rules. It applies only where this rule is switched on, or where the project's own rules name it. Where it conflicts with `CODE-STYLE.md` ("names expose business meaning"), this document wins for that project; the project's own rules still win over both.
 
 Origin: owner decisions from a backend code review (2026-12-09). The rules are language-independent: names are written as in the language (`createOrder`, `create_order`), the rule is about the words. Everything specific to one language (role suffix lists, analyser tools, refactor tooling notes) lives in its preset, `modules/standards/presets/<lang>.json`. PHP is the first preset, C# with Unity the next.

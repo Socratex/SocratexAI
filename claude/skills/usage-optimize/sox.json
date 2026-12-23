@@ -1,0 +1,33 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "usage-optimize": {
+      "kind": "action",
+      "title": "📈 /sox usage-optimize",
+      "description": "Show where tokens and money go and how to save.",
+      "section": "tools.commands",
+      "covers": [
+        "Read token and cost logs",
+        "Find what wastes money",
+        "Offer the top fix"
+      ],
+      "aliases": {
+        "en": [
+          "usage optimize",
+          "usage"
+        ],
+        "pl": [
+          "optymalizuj zuzycie",
+          "zuzycie tokenow"
+        ]
+      },
+      "synonyms": [
+        "token cost",
+        "what to optimize",
+        "limity",
+        "koszt tokenow"
+      ],
+      "trigger": "the owner asks about token cost, usage, limits or what to optimize"
+    }
+  }
+}

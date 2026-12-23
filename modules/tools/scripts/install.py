@@ -390,7 +390,7 @@ def settings_fragment(python: str) -> dict:
                                .replace("{REFS_DIR}", posix(refs_folder())))
     wired = installdata.hook_settings(python.replace("\\", "/"), posix(SOCRATEX), SOCRATEX)
     if not wired:
-        raise core.ConfigError("defaults/configurator.json has no wired hook (entries hook.* with install data); run `sox manifest sync`")
+        raise core.ConfigError("no hook record is wired (records hook.* with install data); run `sox check`")
     fragment["hooks"] = wired
     switches = visual_switches()
     for name, data in installdata.plugins(SOCRATEX).items():

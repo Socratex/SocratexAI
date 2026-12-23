@@ -17,7 +17,7 @@ import visual
 
 LABELS = {"ready": "ready, nothing to install", "installed": "installed", "not-installed": "not installed",
           "unsupported": "not for this system"}
-PANEL_ELEMENTS = ("lot_map", "side_stack")            # ids of defaults/visual.json
+PANEL_ELEMENTS = ("lot_map", "side_stack")            # ids of the panel records
 
 
 def _links(here: Path) -> list[bool]:

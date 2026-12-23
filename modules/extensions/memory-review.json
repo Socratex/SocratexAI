@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 44
+  "ledger": 44,
+  "title": "🧬 memory-review",
+  "description": "Monthly clean-up of memory, scripts, skills and rules (/memory-review).",
+  "section": "workflow.core",
+  "covers": [
+    "⚖️ Keeps memory and rules short and true."
+  ]
 }

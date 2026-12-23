@@ -1,0 +1,33 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "jira-batch": {
+      "kind": "action",
+      "title": "🎫 /sox jira-batch",
+      "description": "Create or edit many Jira tickets at once.",
+      "section": "tools.commands",
+      "covers": [
+        "Create or edit many tickets",
+        "From your table or file",
+        "Only when you asked"
+      ],
+      "aliases": {
+        "en": [
+          "jira batch",
+          "batch jira"
+        ],
+        "pl": [
+          "batch jira",
+          "dodaj zadania do jiry",
+          "zrob subzadania"
+        ]
+      },
+      "synonyms": [
+        "create subtasks",
+        "bulk edit jira",
+        "subzadania"
+      ],
+      "trigger": "the owner hands over a list of tickets to create or update in Jira (parent task plus subtasks, bulk edit)"
+    }
+  }
+}

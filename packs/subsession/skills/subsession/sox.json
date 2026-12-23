@@ -1,0 +1,26 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "subsession": {
+      "kind": "action",
+      "title": "🆕 /sox subsession",
+      "description": "Open a new empty session with a name you give.",
+      "section": "tools.commands",
+      "covers": [
+        "New empty session with your name",
+        "It waits for your command"
+      ],
+      "aliases": {
+        "en": [
+          "subsession"
+        ],
+        "pl": [
+          "subsesja"
+        ]
+      },
+      "synonyms": [
+        "new empty session"
+      ]
+    }
+  }
+}

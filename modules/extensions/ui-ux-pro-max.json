@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 192
+  "ledger": 192,
+  "title": "🎨 ui-ux-pro-max",
+  "description": "A design skill for screens and interfaces.",
+  "section": "addons.frontend",
+  "covers": [
+    "⚖️ Not evaluated yet; kept only to read for ideas."
+  ]
 }

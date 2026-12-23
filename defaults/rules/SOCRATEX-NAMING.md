@@ -7,7 +7,13 @@ updated: 2026-12-14
 
 # 📖 SocratexNaming
 
-<!-- rule: socratex-naming.convention -->
+<!-- rule: socratex-naming.convention
+title: 🏷️ Naming convention
+description: A name says whether a thing does work or only holds data.
+section: code.style
+covers: ["A name ending in er or or is a role", "Everything else is data", "Applies to classes, variables, methods and paths"]
+when: naming classes, variables, methods or paths
+-->
 OPTIONAL. Off until a preset or a project switches this rule on; SocratexCodeStyle (`SOCRATEX-CODE-STYLE.md`, section Names) uses it too.
 Goal: a reader sees from the name whether the thing DOES work (role) or only holds data.
 

@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Uses model calls, so it may spend tokens; not judged yet.",
-  "ledger": 126
+  "ledger": 126,
+  "title": "🙋 qa-guide",
+  "description": "Side pane that explains why Claude asks a question and where each answer leads.",
+  "section": "addons.statusline",
+  "covers": [
+    "⚖️ Helps with choices; may spend tokens."
+  ]
 }

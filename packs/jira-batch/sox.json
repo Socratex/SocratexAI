@@ -1,0 +1,25 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.jira-batch": {
+      "kind": "pack",
+      "title": "🎫 Jira batch",
+      "description": "Create or edit many Jira tickets at once from a table or file.",
+      "section": "tools.commands",
+      "covers": [
+        "Create many tickets",
+        "Edit many tickets"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/jira-batch -> packs/jira-batch/skills/jira-batch"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    }
+  }
+}

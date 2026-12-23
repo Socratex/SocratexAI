@@ -1,0 +1,183 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "global.directives": {
+      "kind": "rule",
+      "title": "🗺️ Rule map",
+      "description": "A table that names the rule document for each kind of work.",
+      "section": "workflow.core",
+      "covers": [
+        "Which document applies to which job",
+        "Tasks, tests, security, commits",
+        "Memory, docs, numbers, reviews",
+        "What to do when blocked"
+      ],
+      "source": "defaults/DIRECTIVES.json"
+    },
+    "profile.manual-steps-for-the": {
+      "kind": "rule",
+      "title": "✋ Manual steps",
+      "section": "communication.language",
+      "covers": [
+        "Language of talk and documents",
+        "Facts about you",
+        "Facts about this computer"
+      ],
+      "when": "the owner has to run or change something by hand (give a fenced bash snippet)",
+      "source": "local/profile.md"
+    },
+    "profile.work-router": {
+      "kind": "rule",
+      "title": "🧭 Work router",
+      "section": "communication.language",
+      "covers": [
+        "Language of talk and documents",
+        "Facts about you",
+        "Facts about this computer"
+      ],
+      "when": "looking for per-project preferences, domain notes or the router layout under SocratexAI/local",
+      "source": "local/profile.md"
+    },
+    "hook.guard": {
+      "kind": "hook",
+      "title": "🛡️ guard",
+      "description": "Blocks destructive git, secret files (shell commands: only env files), big ledger dumps and protected config edits.",
+      "section": "safety.hooks",
+      "covers": [
+        "Destructive git and adding all files",
+        "Reading secret files (commands: env files only)",
+        "Dumping whole ledgers",
+        "Editing read-only or safety files",
+        "Project's own blocked commands"
+      ],
+      "install": {
+        "event": "PreToolUse",
+        "wired": true,
+        "matcher": "Bash|Read|Edit|Write",
+        "timeout": 10
+      },
+      "source": "defaults/hooks.json"
+    },
+    "hook.logguard": {
+      "kind": "hook",
+      "title": "🪵 logguard",
+      "description": "Stops whole log files from being loaded into the context.",
+      "section": "safety.hooks",
+      "covers": [
+        "Reading a big log without limit",
+        "Commands that print whole logs",
+        "Points to the log search tool"
+      ],
+      "install": {
+        "event": "PreToolUse",
+        "wired": true,
+        "matcher": "Bash|Read",
+        "timeout": 10
+      },
+      "source": "defaults/hooks.json"
+    },
+    "hook.session_compiled": {
+      "kind": "hook",
+      "title": "🔄 session_compiled",
+      "description": "Rebuilds changed rules when a session starts. Off: the old build stays in use.",
+      "section": "workflow.core",
+      "covers": [
+        "Recompiles changed rules at session start",
+        "Tells the agent what is loaded"
+      ],
+      "install": {
+        "event": "SessionStart",
+        "wired": true,
+        "timeout": 30
+      },
+      "source": "defaults/hooks.json"
+    },
+    "hook.uce_check": {
+      "kind": "hook",
+      "title": "🎨 uce_check",
+      "description": "Checks that a reply follows the short style and asks for one rewrite. Add it to settings by hand.",
+      "section": "communication.style",
+      "covers": [
+        "Emoji at the start of lines",
+        "No overlong lines",
+        "Asks for one rewrite"
+      ],
+      "install": {
+        "event": "Stop",
+        "wired": false
+      },
+      "source": "defaults/hooks.json"
+    },
+    "flow-setting.small_tasks": {
+      "kind": "flow-setting",
+      "title": "⏭️ Small tasks",
+      "description": "What to do with a small task: skip the steps, ask you, run them all or a short version.",
+      "section": "other.unsorted",
+      "covers": [
+        "Skip, ask, run or lite"
+      ],
+      "source": "(config) flow"
+    },
+    "flow-setting.doc_channels": {
+      "kind": "flow-setting",
+      "title": "📚 Documentation channels",
+      "description": "Where docs are read and written: your own list, or the agent finds them.",
+      "section": "other.unsorted",
+      "covers": [
+        "Your configured list",
+        "Or the agent finds docs itself"
+      ],
+      "source": "(config) flow"
+    },
+    "flow-setting.files.intention": {
+      "kind": "flow-setting",
+      "title": "🎯 Intention file",
+      "description": "Where to save the file with the goal of the work.",
+      "section": "other.unsorted",
+      "covers": [
+        "Path of the goal file"
+      ],
+      "source": "(config) flow"
+    },
+    "flow-setting.files.summary": {
+      "kind": "flow-setting",
+      "title": "🏁 Summary file",
+      "description": "Where to save the file that reports how it was done.",
+      "section": "other.unsorted",
+      "covers": [
+        "Path of the final report file"
+      ],
+      "source": "(config) flow"
+    },
+    "flow-setting.files.task-intention": {
+      "kind": "flow-setting",
+      "title": "📌 Task intention file",
+      "description": "Where to save the goal file of one task.",
+      "section": "other.unsorted",
+      "covers": [
+        "Path of one task's goal file"
+      ],
+      "source": "(config) flow"
+    },
+    "flow-setting.files.spec": {
+      "kind": "flow-setting",
+      "title": "📝 Spec file",
+      "description": "Where to save the spec file.",
+      "section": "other.unsorted",
+      "covers": [
+        "Path of the spec file"
+      ],
+      "source": "(config) flow"
+    },
+    "flow-setting.files.plan": {
+      "kind": "flow-setting",
+      "title": "🗺️ Plan file",
+      "description": "Where to save the plan file.",
+      "section": "other.unsorted",
+      "covers": [
+        "Path of the plan file"
+      ],
+      "source": "(config) flow"
+    }
+  }
+}

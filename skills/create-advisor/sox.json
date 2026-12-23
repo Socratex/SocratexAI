@@ -1,0 +1,26 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "create-advisor": {
+      "kind": "action",
+      "title": "🧑‍⚖️ /sox create-advisor",
+      "description": "Make a new advisor from someone's principles.",
+      "section": "tools.commands",
+      "covers": [
+        "Asks whose decisions to predict",
+        "Writes the principles you confirm",
+        "Adds a variant to the advisor selector"
+      ],
+      "aliases": {
+        "en": [
+          "create advisor",
+          "new advisor"
+        ],
+        "pl": [
+          "stworz doradce",
+          "nowy doradca"
+        ]
+      }
+    }
+  }
+}

@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 19
+  "ledger": 19,
+  "title": "💰 usage-optimize",
+  "description": "Shows what Claude Code work costs and how to stay within limits (/usage-optimize).",
+  "section": "agents.context",
+  "covers": [
+    "⚖️ Turns measurements into a simple routine."
+  ]
 }

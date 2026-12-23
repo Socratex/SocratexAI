@@ -1,0 +1,20 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "global.init": {
+      "kind": "rule",
+      "title": "🚀 Task start",
+      "description": "How an agent starts a task: files to read, task type, required steps.",
+      "section": "workflow.core",
+      "covers": [
+        "Which files to read at task start",
+        "The table of work steps",
+        "Task facts that pick the steps",
+        "Where effective settings come from",
+        "Safety and what not to do"
+      ],
+      "when": "starting a task and unsure what to read or which steps to follow",
+      "source": "core/INIT.md"
+    }
+  }
+}

@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Measure before adopting; the saving is a vendor claim.",
-  "ledger": 109
+  "ledger": 109,
+  "title": "💰 headroom",
+  "description": "Runs Claude behind a proxy that compresses context.",
+  "section": "addons.context",
+  "covers": [
+    "⚖️ Claimed 20% saving unproven; measure first."
+  ]
 }

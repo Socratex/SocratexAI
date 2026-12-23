@@ -1,0 +1,25 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "panel.usage_band": {
+      "kind": "panel",
+      "title": "📏 Limits bar (usage-band)",
+      "description": "Line above the prompt with the 5-hour and 7-day limits, context size and cache hits.",
+      "order": 30,
+      "covers": [
+        "⚖️ Useful at a glance; third-party code, check before updating."
+      ],
+      "element": {
+        "extension": "cc-usage-band",
+        "kind": "plugin",
+        "plugin_id": "usage-band@cc-usage-band",
+        "settings_key": "enabledPlugins[\"usage-band@cc-usage-band\"]",
+        "depends": [],
+        "install": [
+          "claude plugin marketplace add JetsonChan/CC-Usage-Band",
+          "claude plugin install usage-band@cc-usage-band"
+        ]
+      }
+    }
+  }
+}

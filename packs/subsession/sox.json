@@ -1,0 +1,24 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.subsession": {
+      "kind": "pack",
+      "title": "🆕 Subsession",
+      "description": "Open a new empty session with a name you give.",
+      "section": "tools.commands",
+      "covers": [
+        "New named empty session"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/subsession -> packs/subsession/skills/subsession"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    }
+  }
+}

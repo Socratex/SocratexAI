@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "explain": {
+      "kind": "action",
+      "title": "💡 /sox explain",
+      "description": "Explain a change in plain words, with diagrams.",
+      "section": "tools.commands",
+      "covers": [
+        "Six plain sections with diagrams",
+        "What, why, decisions, how, example, risks"
+      ],
+      "aliases": {
+        "en": [
+          "explain",
+          "explain change"
+        ],
+        "pl": [
+          "wyjasnij",
+          "wyjasnij zmiane",
+          "jak to dziala"
+        ]
+      },
+      "synonyms": [
+        "explain how it works",
+        "tlumaczenie zmiany"
+      ]
+    }
+  }
+}

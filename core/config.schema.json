@@ -193,7 +193,7 @@
     },
     "visual": {
       "title": "Visual (machine-wide)",
-      "description": "Which visual Claude elements are on (see defaults/visual.json, `sox visual list`). Machine-wide: set in the owner's local override layer. A switch only enables or disables, it never installs. Not set: the inventory default (the state of the owner's machine).",
+      "description": "Which visual Claude elements are on (panel records, `sox visual list`). Machine-wide: set in the owner's local override layer. A switch only enables or disables, it never installs. Not set: the inventory default (the state of the owner's machine).",
       "type": "object",
       "additionalProperties": false,
       "properties": {

@@ -1,5 +1,5 @@
 {
-  "purpose": "Schema of defaults/visual.json: the inventory of visual elements switched by the config section `visual`",
+  "purpose": "Schema of the panel inventory built from panel records: the inventory of visual elements switched by the config section `visual`",
   "type": "object",
   "required": ["schema", "elements"],
   "additionalProperties": false,

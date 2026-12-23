@@ -7,10 +7,20 @@ updated: 2026-11-16
 
 # 🔀 Task flows
 
-<!-- rule: flows.intro -->
+<!-- rule: flows.intro
+title: 🔀 Task flows
+description: Pick the flow that fits the task and follow only that one.
+section: workflow.core
+covers: ["One flow per task type", "Follow only that flow"]
+-->
 Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flow by task type, then follow only that flow. Tool and model choices come from `defaults/rules/ROUTING.md`, gating from `defaults/rules/TASK-GATING.md`.
 
-<!-- rule: flows.pick-the-flow -->
+<!-- rule: flows.pick-the-flow
+title: 🧭 Pick the flow
+description: A table for questions, features, bugs, refactors, docs and reviews: what to read, do and finish with.
+section: workflow.core
+covers: ["Question, feature, bug, logs", "Refactor, docs edit, review", "What to read and when it is done"]
+-->
 ## 🧭 Pick the flow
 | Task type | Read first | Do | Done when |
 |---|---|---|---|
@@ -23,7 +33,12 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 | Review | diff or target files | findings first, then verification gaps, no unrelated rewrites | verdict plus list of defects |
 | Does not fit | nothing broad yet | state the mismatch, propose goal, scope, verification, ask once | owner approved, unless small, local, reversible |
 
-<!-- rule: flows.problem-frame -->
+<!-- rule: flows.problem-frame
+title: 🎯 Problem frame
+description: Before designing, write in two lines what hurts and what must be true afterwards.
+section: workflow.core
+covers: ["What hurts and what success means", "Need apart from the proposed solution", "Recommend, then accept your choice"]
+-->
 ## 🎯 Problem frame (before any analysis or design, non-trivial work)
 - Write the problem in two lines before looking at solutions: what hurts, and what must be true afterwards (success condition).
 - Owner opened with a mechanism (folders, cache, new class)? Separate the need from the proposed mechanism, treat the mechanism as one candidate, and say if another shape serves the need better.
@@ -31,7 +46,12 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 - Synergy: recommend with reasons, accept a reasoned override; the owner sets priorities, you bring tradeoffs and risks (`defaults/RULES.md`, Doing the work).
 - Skip for a trivial edit or an already clear local fix.
 
-<!-- rule: flows.research-gate -->
+<!-- rule: flows.research-gate
+title: 🔬 Research gate
+description: Check existing solutions first. Small obvious fixes skip this.
+section: workflow.core
+covers: ["Obvious fixes go straight to code", "Research first for non-obvious work", "Borrowed options before custom", "Name the chosen method"]
+-->
 ## 🔬 Research gate (before non-obvious code)
 - Obvious small fix: go straight to the change.
 - Non-obvious feature, architecture, bug, performance or structural task: research first.
@@ -40,7 +60,12 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 - Name the mechanism in one line before editing: "using X because Y, rejected Z".
 - Building custom instead of borrowing: state the cost in one line.
 
-<!-- rule: flows.closure-evidence -->
+<!-- rule: flows.closure-evidence
+title: ✅ Closure evidence
+description: Say what changed, what was checked and what is left.
+section: workflow.finish
+covers: ["What changed", "What was checked and what was not", "What is left", "One hostile review for risky changes"]
+-->
 ## ✅ Closure evidence (every non-trivial task, at the end)
 - What changed: the changed files, in one line.
 - What was checked: the gate or tests that ran, and what did not run.
@@ -49,7 +74,12 @@ Merged value of the legacy FLOWS, WORKFLOW and TASK-WORK documents. Pick the flo
 - Complex or risky diff (architecture, hot path, migration): one adversarial pass. Compare what the commit message claims with what the diff really does. Verification depth comes from `modules/tools/scripts/risk_score.py`.
 - Checks run at boundaries, after all edits of the scope. Not after every small edit.
 
-<!-- rule: flows.big-task -->
+<!-- rule: flows.big-task
+title: 🪜 Big task
+description: Keep state and handoffs in a project .ai/ file, so work survives a new session.
+section: workflow.finish
+covers: ["When a task counts as big", "Split into groups you approve", "A task file with progress and handoffs", "When to restart with a fresh session"]
+-->
 ## 🪜 Big task (file-based state, not chat memory)
 Use when at least one holds:
 - the needed context is above about 1500 lines of code,
@@ -74,12 +104,22 @@ How:
 - A fresh session starts by reading the file and running a basic check.
 - When done: remove the file, or keep only durable facts in the project docs.
 
-<!-- rule: flows.spec-step -->
+<!-- rule: flows.spec-step
+title: 📝 Spec step
+description: Big or risky work gets a short reviewed spec before coding. Small work does not.
+section: workflow.core
+covers: ["Spec only for big or risky work", "Small work uses plan mode"]
+-->
 ## 📝 Spec step (only when it pays)
 - Big or risky work: write a short spec, then have the spec itself reviewed before coding (`skill spec`).
 - Small, local work: no spec. Plan mode is enough.
 
-<!-- rule: flows.stop-and-ask-when -->
+<!-- rule: flows.stop-and-ask-when
+title: 🛑 Stop and ask
+description: The scope grows, a product choice is needed, or a step is destructive or expensive.
+section: workflow.core
+covers: ["Scope grows", "Product direction needed", "A check changes the plan", "Destructive, external or costly step"]
+-->
 ## 🛑 Stop and ask when
 - scope grows outside the approved group,
 - product direction is needed,

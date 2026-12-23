@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 154
+  "ledger": 154,
+  "title": "🎮 game-studios",
+  "description": "Agents and skills arranged as a game studio team.",
+  "section": "addons.gamedev",
+  "covers": [
+    "⚖️ Too big to install; source of ideas for a game profile."
+  ]
 }

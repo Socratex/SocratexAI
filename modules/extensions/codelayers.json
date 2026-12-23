@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Not tried; C# support unchecked.",
-  "ledger": 74
+  "ledger": 74,
+  "title": "🧊 codelayers",
+  "description": "Shows in 3D what a pull request affects.",
+  "section": "addons.review",
+  "covers": [
+    "⚖️ Interesting idea; C# support unchecked, not tried."
+  ]
 }

@@ -5,7 +5,12 @@ description: Before trusting or reporting a measured number (FPS, latency, speed
 updated: 2026-11-18
 ---
 
-<!-- rule: measurements.main -->
+<!-- rule: measurements.main
+title: 📏 Explain the number
+description: Find what limits it and rule out a wrong measurement.
+section: communication.measurements
+covers: ["Decide what result changes the plan", "Find what limits the number", "Rule out fake causes", "Report runs, spread and limit"]
+-->
 # 📏 Explain the number
 
 Borrowed from pstack `principle-explain-the-number`. Load only when you measure or report a number.

@@ -18,6 +18,7 @@ sys.path.insert(0, str(REPO / "core"))
 sys.path.insert(0, str(REPO / "modules" / "tools" / "scripts"))
 
 import actions  # noqa: E402
+import catalog  # noqa: E402
 import compiler  # noqa: E402
 import configurator  # noqa: E402
 import core  # noqa: E402
@@ -35,7 +36,7 @@ def app(root, monkeypatch):
     write(root / "defaults" / "RULES.md", RULES)
     meta = manifest_of(META)
     meta["entries"]["explain"]["editable"] = False
-    write(root / "defaults" / "configurator.json", meta)
+    catalog.put(root, meta["entries"])
     shutil.copy(REPO / "defaults" / "hooks.json", root / "defaults" / "hooks.json")
     for name in ("spec", "explain", "see-edge"):
         skill(root, "skills", name)
@@ -125,7 +126,6 @@ def test_values_say_where_they_come_from(app, session):
 
 def test_state_carries_the_block_and_the_page_shape_is_kept(app):
     base, repo = app
-    (base / "defaults" / "configurator.json").unlink()      # the reduced manifest of this layout has no feature tree
     state = configurator.Session(repo, base).state()
     assert state["presets"]["view"] == "socratex" and state["items"] and state["preview"]["ok"]
 
@@ -352,7 +352,6 @@ def test_the_endpoints_answer_over_http_and_refuse_defaults_mode(app):
 
 def test_a_missing_assigned_preset_does_not_break_the_page(app, session):
     base, _repo = app
-    (base / "defaults" / "configurator.json").unlink()      # the reduced fixture manifest has no feature tree
     named_preset(base, "work")
     use_preset(base, "work")
     preset_file(base, "work").unlink()

@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 194
+  "ledger": 194,
+  "title": "👥 voltagent-subagents",
+  "description": "A catalog of specialist subagents.",
+  "section": "addons.agents",
+  "covers": [
+    "⚖️ Not evaluated yet; kept only to read for ideas."
+  ]
 }

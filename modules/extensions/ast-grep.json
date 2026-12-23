@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "AST matches do not resolve types; use rg for literal names.",
-  "ledger": 53
+  "ledger": 53,
+  "title": "🌳 ast-grep",
+  "description": "Searches code by its syntax shape, for example every call of one pattern.",
+  "section": "addons.code",
+  "covers": [
+    "⚖️ Gains did not justify the cost; plain text search is enough."
+  ]
 }

@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Rejected.",
-  "ledger": 110
+  "ledger": 110,
+  "title": "🧬 claude-mem",
+  "description": "Saves memory between sessions, compressed by a model in the background.",
+  "section": "addons.memory",
+  "covers": [
+    "⚖️ Adds tokens and background calls; our file memory covers it."
+  ]
 }

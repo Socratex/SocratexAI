@@ -5,7 +5,12 @@ description: How to choose between implementations and when to do the better ver
 updated: 2026-11-16
 ---
 
-<!-- rule: roi.main -->
+<!-- rule: roi.main
+title: 📈 ROI and leverage
+description: Prefer small extra work that saves rewrites later. No frameworks for imagined needs.
+section: communication.problem-first
+covers: ["Pick changes with the best return", "Better version now when cheap", "Prepare for known later needs", "Known patterns before custom ones", "Performance budgets for new runtime systems", "Name value, effort and risk"]
+-->
 # 📈 ROI and leverage
 
 - Optimize return on implementation cost: prefer changes that unlock future work, cut future rewrite cost or clearly improve the product without disproportionate complexity.

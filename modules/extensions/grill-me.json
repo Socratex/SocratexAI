@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Rejected: duplicates spec.",
-  "ledger": 112
+  "ledger": 112,
+  "title": "❓ grill-me",
+  "description": "Questions you about your plan, one question at a time.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ The spec skill already interviews you."
+  ]
 }

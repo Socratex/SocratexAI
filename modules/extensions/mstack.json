@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 204
+  "ledger": 204,
+  "title": "📚 mstack",
+  "description": "Skills whose result is decided by a script.",
+  "section": "addons.workflow",
+  "covers": [
+    "⚖️ Not evaluated yet; kept only to read for ideas."
+  ]
 }

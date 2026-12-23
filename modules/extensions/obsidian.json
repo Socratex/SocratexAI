@@ -14,5 +14,11 @@
     "note": "An enabled extension adds one startup line; the Obsidian app itself costs 0 tokens."
   },
   "risks": "Closed-source freeware app. Vault must be local/, not the repo root, or .obsidian/ gets tracked. Graph is sparse until [[links]] are added.",
-  "ledger": 117
+  "ledger": 117,
+  "title": "🗒️ obsidian",
+  "description": "Links related notes in local/ so you can browse them in Obsidian.",
+  "section": "addons.memory",
+  "covers": [
+    "⚖️ Cheap and useful for notes; the app costs no tokens."
+  ]
 }

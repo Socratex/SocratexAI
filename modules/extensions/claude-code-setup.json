@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Rejected: the setup is already heavy.",
-  "ledger": 116
+  "ledger": 116,
+  "title": "⚙️ claude-code-setup",
+  "description": "Anthropic's plugin that suggests automations for your project.",
+  "section": "addons.agents",
+  "covers": [
+    "⚖️ Our setup is already heavy enough."
+  ]
 }

@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 193
+  "ledger": 193,
+  "title": "🌐 vercel-agent-skills",
+  "description": "Vercel's skills for React, web design and deployment.",
+  "section": "addons.frontend",
+  "covers": [
+    "⚖️ Not evaluated yet; kept only to read for ideas."
+  ]
 }

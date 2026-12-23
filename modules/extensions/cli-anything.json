@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Not installed; quality of generated harnesses untested here.",
-  "ledger": 127
+  "ledger": 127,
+  "title": "⌨️ cli-anything",
+  "description": "Builds a command line tool for a codebase so an agent can drive it.",
+  "section": "addons.agents",
+  "covers": [
+    "⚖️ Looks real and could drive desktop apps; not tried."
+  ]
 }

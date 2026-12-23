@@ -1,0 +1,25 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.status-map": {
+      "kind": "pack",
+      "title": "🗺️ Status map",
+      "description": "Tree of phases and tasks in one HTML page: done, open, blocked and by whom, ready to start.",
+      "section": "tools.commands",
+      "covers": [
+        "Phases and tasks as a tree",
+        "Done, open, blocked and ready"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/status-map -> packs/status-map/skills/status-map"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    }
+  }
+}

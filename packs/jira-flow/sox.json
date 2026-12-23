@@ -1,0 +1,25 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.jira-flow": {
+      "kind": "pack",
+      "title": "🎫 Jira flow",
+      "description": "Work on a Jira ticket in seven fixed phases, from reading it to the pull request and deploy plan.",
+      "section": "tools.commands",
+      "covers": [
+        "Seven fixed phases per ticket",
+        "Ends with pull request and deploy plan"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/jira-flow -> packs/jira-flow/skills/jira-flow"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    }
+  }
+}

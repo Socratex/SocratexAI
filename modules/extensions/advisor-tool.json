@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Untested here.",
-  "ledger": 106
+  "ledger": 106,
+  "title": "🧑‍⚖️ advisor-tool",
+  "description": "At key moments the main model asks a stronger one for advice. Built into Claude Code: `claude --advisor opus`.",
+  "section": "addons.agents",
+  "covers": [
+    "⚖️ Promising for cheap work with strong advice; not tried yet."
+  ]
 }

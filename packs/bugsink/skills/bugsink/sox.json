@@ -1,0 +1,30 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "bugsink": {
+      "kind": "action",
+      "title": "🐞 /sox bugsink",
+      "description": "Read and sort errors from the Bugsink error tracker.",
+      "section": "tools.commands",
+      "covers": [
+        "List and group errors",
+        "Find the cause",
+        "Read-only unless you ask"
+      ],
+      "aliases": {
+        "en": [
+          "bugsink"
+        ],
+        "pl": [
+          "bugsink bledy"
+        ]
+      },
+      "synonyms": [
+        "sentry",
+        "error tracker",
+        "triage errors"
+      ],
+      "trigger": "the owner asks to check, list or triage Bugsink or Sentry errors"
+    }
+  }
+}

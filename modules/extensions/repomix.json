@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Keep security scanning on and output local; --compress may drop needed C# detail.",
-  "ledger": 53
+  "ledger": 53,
+  "title": "📦 repomix",
+  "description": "Packs many files into one to hand them to another tool.",
+  "section": "addons.code",
+  "covers": [
+    "⚖️ Gains did not justify the cost; rare manual use only."
+  ]
 }

@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Open together with Obsidian.",
-  "ledger": 114
+  "ledger": 114,
+  "title": "🗒️ obsidian-skills",
+  "description": "Skills for working with Obsidian note folders.",
+  "section": "addons.memory",
+  "covers": [
+    "⚖️ Waits until the notes graph in Obsidian proves useful."
+  ]
 }

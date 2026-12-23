@@ -5,7 +5,12 @@ description: When and how Claude and Codex commit, push and squash.
 updated: 2026-11-16
 ---
 
-<!-- rule: commits.main -->
+<!-- rule: commits.main
+title: 📦 Commit rules
+description: Commit once at the end of the request, without asking.
+section: workflow.git
+covers: ["When to commit", "Who pushes", "Only your own files", "Commit message format", "Merging related unpushed commits", "No commit while a check fails"]
+-->
 # 📦 Commit rules
 
 - Commit your own finished work at the end of the prompt, not after each small edit, and without asking.

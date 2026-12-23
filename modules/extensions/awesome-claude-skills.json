@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 188
+  "ledger": 188,
+  "title": "📋 awesome-claude-skills",
+  "description": "A list of Claude skills to browse.",
+  "section": "addons.skills",
+  "covers": [
+    "⚖️ Not evaluated yet; kept only to read for ideas."
+  ]
 }

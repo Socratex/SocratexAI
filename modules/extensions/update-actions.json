@@ -16,5 +16,11 @@
   "install": [
     "python core/sox updates status"
   ],
-  "ledger": 202
+  "ledger": 202,
+  "title": "🔄 update-actions",
+  "description": "After a SocratexAI update, shows and runs what each project still needs.",
+  "section": "workflow.core",
+  "covers": [
+    "⚖️ Stops updates from being half applied."
+  ]
 }

@@ -1,10 +1,9 @@
-"""Install data of hooks, plugins and packs in defaults/configurator.json (spec phase 5): the installer and `sox pack` read it,
+"""Install data of hooks, plugins and packs in their records (spec phase 5): the installer and `sox pack` read it,
 nothing else lists them. Reads the repo only; nothing is installed."""
 
 from __future__ import annotations
 
 import json
-import shutil
 import sys
 from pathlib import Path
 
@@ -16,7 +15,6 @@ sys.path.insert(0, str(REPO / "modules" / "tools" / "scripts"))
 
 import hookswitch  # noqa: E402
 import installdata  # noqa: E402
-import manifest  # noqa: E402
 
 
 def test_every_hook_and_pack_of_the_repo_has_install_data():
@@ -45,17 +43,6 @@ def test_install_data_is_validated():
     assert installdata.problems("hook", "x", {"wired": True})
     assert installdata.problems("pack", "x", {"changes_config": True, "installs": [], "scripts": {"run": "x.py"}})
     assert not installdata.problems("pack", "x", {"changes_config": False, "installs": [], "scripts": {}})
-
-
-def test_sync_seeds_a_new_pack_on_the_safe_side(tmp_path):
-    base = tmp_path / "sox"
-    for rel in ("defaults", "packs/new"):
-        (base / rel).mkdir(parents=True)
-    shutil.copy(REPO / "defaults" / "configurator.json", base / "defaults" / "configurator.json")
-    (base / "packs" / "new" / "pack.json").write_text(json.dumps({"name": "new", "what": "w", "when": "w"}), encoding="utf-8")
-    (base / "packs" / "new" / "install.py").write_text("", encoding="utf-8")
-    seeds = manifest.source_installs(base)
-    assert seeds["pack.new"]["install"] == {"changes_config": True, "installs": [], "scripts": {"install": "install.py"}}
 
 
 def test_pack_without_install_data_is_refused(tmp_path, monkeypatch):

@@ -1,0 +1,23 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.account-switch": {
+      "kind": "pack",
+      "title": "👤 Account switch",
+      "description": "Move Claude chats to another account: save the list of active chats, then import exported ones into the sidebar.",
+      "section": "tools.commands",
+      "covers": [
+        "Save the list of active chats",
+        "Import exported chats into the sidebar"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    }
+  }
+}

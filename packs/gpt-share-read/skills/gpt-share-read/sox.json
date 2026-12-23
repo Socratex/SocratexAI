@@ -1,0 +1,31 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "gpt-share-read": {
+      "kind": "action",
+      "title": "💬 /sox gpt-share-read",
+      "description": "Turn a shared ChatGPT link into Markdown or JSON.",
+      "section": "tools.commands",
+      "covers": [
+        "Shared link or saved page",
+        "Markdown or JSON output",
+        "Public links only"
+      ],
+      "aliases": {
+        "en": [
+          "gpt share",
+          "chatgpt link",
+          "read gpt link"
+        ],
+        "pl": [
+          "przeczytaj link gpt"
+        ]
+      },
+      "synonyms": [
+        "chatgpt.com share",
+        "share link"
+      ],
+      "trigger": "the owner pastes a chatgpt.com/share link and wants it read"
+    }
+  }
+}

@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 84
+  "ledger": 84,
+  "title": "🔁 skill-reflect",
+  "description": "Turns logged skill mistakes into small fixes you approve (/skill-reflect).",
+  "section": "workflow.core",
+  "covers": [
+    "⚖️ Cheap way to improve skills; you stay in control."
+  ]
 }

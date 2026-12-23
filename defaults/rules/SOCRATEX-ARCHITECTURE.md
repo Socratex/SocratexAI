@@ -7,7 +7,13 @@ updated: 2026-12-14
 
 # 🏛️ SocratexArchitecture (ADIV)
 
-<!-- rule: socratex-architecture.layers -->
+<!-- rule: socratex-architecture.layers
+title: 🏛️ Layered architecture (ADIV)
+description: Business code is split into four layers: Application, Domain, Infrastructure, View.
+section: code.architecture
+covers: ["Where each kind of class goes", "Which layer may import which", "How to start or migrate a project", "Costly to move existing code to it"]
+when: designing, placing or moving business code
+-->
 OPTIONAL. Not part of the core rules. It applies only where this rule is switched on, or where the project's own rules name it. The project's own rules win. Existing code keeps its layout unless the owner asks for a migration.
 
 Origin: a pragmatic compromise of Herberto Graça's "Explicit Architecture" (DDD, hexagonal, onion, clean, CQRS put together; https://herbertograca.com/2017/11/16/explicit-architecture-01-ddd-hexagonal-onion-clean-cqrs-how-i-put-it-all-together/): ports in the core, adapters outside, four folders instead of the full ring model.

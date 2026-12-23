@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Not evaluated further than the ledger entry.",
-  "ledger": 69
+  "ledger": 69,
+  "title": "📖 context7",
+  "description": "Looks up library documentation.",
+  "section": "addons.code",
+  "covers": [
+    "⚖️ Adds little over what the model already knows."
+  ]
 }

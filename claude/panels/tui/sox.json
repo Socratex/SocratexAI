@@ -1,0 +1,23 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "panel.tui": {
+      "kind": "panel",
+      "title": "🖥️ Terminal UI mode (tui)",
+      "description": "How Claude draws its screen. Shown only; change it in Claude's settings.",
+      "order": 70,
+      "covers": [
+        "How Claude draws its screen",
+        "Read-only here"
+      ],
+      "element": {
+        "kind": "setting",
+        "setting_key": "tui",
+        "settings_key": "tui",
+        "toggle": false,
+        "depends": [],
+        "install": []
+      }
+    }
+  }
+}

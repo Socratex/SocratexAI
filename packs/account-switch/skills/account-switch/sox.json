@@ -1,0 +1,32 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "account-switch": {
+      "kind": "action",
+      "title": "🔀 Account switch",
+      "description": "Move Claude chats to another account: save on the old one, load on the new one.",
+      "section": "tools.commands",
+      "covers": [
+        "/sox account-switch save: list and export chats",
+        "/sox account-switch load: import them",
+        "Never overwrites existing chats"
+      ],
+      "aliases": {
+        "en": [
+          "account switch",
+          "switch account"
+        ],
+        "pl": [
+          "przelacz konto",
+          "zmiana konta"
+        ]
+      },
+      "synonyms": [
+        "chat handoff",
+        "chat import",
+        "przejmij czaty",
+        "importuj czaty"
+      ]
+    }
+  }
+}

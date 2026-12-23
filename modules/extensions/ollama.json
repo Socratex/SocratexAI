@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Polish answer quality of the small model is mediocre; big side-agent models stay parked.",
-  "ledger": 121
+  "ledger": 121,
+  "title": "🦙 ollama",
+  "description": "Runs models on your own computer, used by the Nexus voice assistant.",
+  "section": "addons.agents",
+  "covers": [
+    "⚖️ Free local chat; Polish quality of small models is weak."
+  ]
 }

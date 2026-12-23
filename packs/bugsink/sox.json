@@ -1,0 +1,25 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.bugsink": {
+      "kind": "pack",
+      "title": "🐞 Bugsink errors",
+      "description": "Read and sort errors from the Bugsink (Sentry-like) tracker; changes nothing by default.",
+      "section": "tools.commands",
+      "covers": [
+        "Read and group tracker errors",
+        "Changes nothing by default"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "symlink ~/.claude/skills/bugsink -> packs/bugsink/skills/bugsink"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        }
+      }
+    }
+  }
+}

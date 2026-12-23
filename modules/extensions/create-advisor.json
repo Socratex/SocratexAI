@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 205
+  "ledger": 205,
+  "title": "🧑‍⚖️ create-advisor",
+  "description": "Makes a new advisor from someone's principles (/create-advisor).",
+  "section": "workflow.core",
+  "covers": [
+    "⚖️ Own skill; not used in practice yet."
+  ]
 }

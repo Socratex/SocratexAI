@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 146
+  "ledger": 146,
+  "title": "💡 explain",
+  "description": "Explains a change in plain business words with diagrams (/explain).",
+  "section": "workflow.core",
+  "covers": [
+    "⚖️ Own skill; readable without digging through code."
+  ]
 }

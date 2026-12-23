@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 191
+  "ledger": 191,
+  "title": "📝 openspec",
+  "description": "A light way to write a spec before coding.",
+  "section": "addons.spec",
+  "covers": [
+    "⚖️ Not evaluated yet; kept only to read for ideas."
+  ]
 }

@@ -1,0 +1,16 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "profile.advisor": {
+      "kind": "profile",
+      "title": "🧑‍⚖️ advisor",
+      "description": "A helper that predicts what you would decide, from your written principles. Optional.",
+      "section": "communication.advisor",
+      "covers": [
+        "Predicts your decisions from your principles",
+        "Collects information",
+        "Nothing calls it automatically yet"
+      ]
+    }
+  }
+}

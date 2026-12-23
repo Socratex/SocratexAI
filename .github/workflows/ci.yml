@@ -25,6 +25,10 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python -m pytest -q tests
+      - name: Records and settings are consistent
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python core/sox check
       - name: Leak scan
         run: python modules/tools/scripts/check_leaks.py
       - name: Index is up to date

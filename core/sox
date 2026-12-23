@@ -629,22 +629,16 @@ def cmd_visual(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_manifest(args: argparse.Namespace) -> int:
-    """`sox manifest sync [--check]`: append manifest entries for new rule ids and skills (no values, so the built-in default
-    applies); never edits or deletes an entry. Entries whose source is gone are reported."""
-    import manifest
+def cmd_check(args: argparse.Namespace) -> int:
+    """`sox check`: every consistency problem of records, settings and sections, each naming its file."""
+    import check
 
-    try:
-        result = manifest.sync(_root(args), write=not args.check)
-    except manifest.ManifestError as exc:
-        print(f"error: manifest: {exc}", file=sys.stderr)
-        return 1
-    for ident in result["added"]:
-        print(f"{'missing' if args.check else 'added'}: {ident}")
-    for ident in result["orphans"]:
-        print(f"warning: {ident}: its source is gone; remove the entry by hand if it is meant to go", file=sys.stderr)
-    print(f"{'written' if result['written'] else 'unchanged'}: {manifest.PATH} ({len(result['added'])} {'missing' if args.check else 'added'})")
-    return 1 if args.check and result["added"] else 0
+    found = check.problems(_root(args))
+    for line in found:
+        print(f"error: {line}", file=sys.stderr)
+    if not found:
+        print(f"OK: {check.summary(_root(args))}")
+    return 1 if found else 0
 
 
 def cmd_rules(args: argparse.Namespace) -> int:
@@ -1010,11 +1004,8 @@ def build_parser() -> argparse.ArgumentParser:
     configure_cmd.add_argument("--defaults", action="store_true",
                                help="edit the SocratexAI defaults (defaults/configurator.json) instead of a project; only in the SocratexAI project")
     configure_cmd.add_argument("--idle-timeout", type=float, default=15 * 60, help="stop after this many seconds without requests (default 900)")
-    manifest_cmd = top.add_parser("manifest", help="the configurator manifest (defaults/configurator.json): sync it with the sources")
-    manifest_sub = manifest_cmd.add_subparsers(dest="action", required=True)
-    manifest_sync = manifest_sub.add_parser("sync", help="add entries for rules and skills the manifest lacks; report entries whose source is gone")
-    manifest_sync.add_argument("--check", action="store_true", help="write nothing; exit 1 when entries are missing")
-    manifest_sync.add_argument("--root", help=argparse.SUPPRESS)
+    check_cmd = top.add_parser("check", help="check every thing and setting: missing fields, unknown sections, repeated ids, orphaned settings")
+    check_cmd.add_argument("--root", help=argparse.SUPPRESS)
     visual_cmd = top.add_parser("visual", help="machine-wide visual switches (lot-map, Flow dots, limits bar, task bar): list the real state, plan or apply")
     visual_sub = visual_cmd.add_subparsers(dest="action", required=True)
     visual_list = visual_sub.add_parser("list", help="every visual element with its real state (on, off, not-installed) and the config value")
@@ -1097,7 +1088,7 @@ COMMANDS[("setup", None)] = cmd_configure
 for _action in ("list", "apply"):
     COMMANDS[("visual", _action)] = cmd_visual
 COMMANDS[("rules", "index")] = cmd_rules
-COMMANDS[("manifest", "sync")] = cmd_manifest
+COMMANDS[("check", None)] = cmd_check
 for _action in ("index", "list", "resolve"):
     COMMANDS[("actions", _action)] = cmd_actions
 COMMANDS[("ledger", "find")] = cmd_ledger

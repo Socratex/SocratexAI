@@ -14,5 +14,11 @@
     "note": "not measured"
   },
   "risks": "Nested or non-uniform payloads may get larger; keep the canonical JSON.",
-  "ledger": 53
+  "ledger": 53,
+  "title": "🗜️ toon",
+  "description": "Sends lists of similar records in a shorter format.",
+  "section": "addons.context",
+  "covers": [
+    "⚖️ Gains did not justify the cost."
+  ]
 }

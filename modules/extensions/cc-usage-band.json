@@ -19,5 +19,11 @@
     "claude plugin marketplace add JetsonChan/CC-Usage-Band",
     "claude plugin install usage-band@cc-usage-band"
   ],
-  "ledger": 125
+  "ledger": 125,
+  "title": "📊 cc-usage-band",
+  "description": "Shows usage limits, context size and cache hits in a line above the prompt.",
+  "section": "addons.statusline",
+  "covers": [
+    "⚖️ Useful at a glance; third-party code, check before updating."
+  ]
 }

@@ -6,12 +6,17 @@ Text before the first marker (frontmatter, the H1 title) is not part of any rule
 unless a rule marked `shared` carries it. A file without markers is not atomized: it stays one whole item (gradual migration).
 Marker lines inside fenced code blocks are ignored, so docs can show the syntax.
 
-Facts of a rule (`required`, `shared`, `switch`, `requires`, `conflicts`, `title`) live in the configurator manifest
-(defaults/configurator.json, spec docs/specs/configure-default/SPEC.md, phase 3). A tracked marker is the id only;
-`overrides` and `mode` stay in the marker because they are a per-project fact. The parser still reads the old attributes
-(`[required] [shared] [switch] [requires=a.b,c.d] [conflicts=x.y] [title="..."]`) as a fallback for rules the manifest has
-no entry for: owner-private sources under local/ are not tracked, so they never get an entry. An id with an entry takes
-these facts from the manifest and ignores any such attribute in the marker (never two sources for one rule)."""
+The record of a tracked rule is part of its marker, one `key: value` per line, closed by a line `-->`
+(docs/specs/single-source/SPEC.md). It never reaches compiled output:
+
+    <!-- rule: code-style.comments
+    title: 💬 Comments
+    description: Names and structure explain the code.
+    section: code.style
+    -->
+
+A value that starts with `[`, `{` or `"`, or is `true` or `false`, is read as JSON; anything else is plain text.
+The one-line form `<!-- rule: group.name [required] [requires=a.b] [title="..."] -->` stays for owner-private files."""
 
 from __future__ import annotations
 
@@ -22,10 +27,12 @@ from pathlib import Path
 
 import core
 import knowledge
-import manifest
 
 INDEX_VERSION = 1
 MARKER = re.compile(r"^<!--\s*rule:\s*(.+?)\s*-->\s*$")
+BLOCK_OPEN = re.compile(r"^<!--\s*rule:\s*((?:(?!-->).)+?)\s*$")
+BLOCK_CLOSE = "-->"
+RECORD_LINE = re.compile(r"^([a-z_]+):\s?(.*)$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$")
 FLAGS = {"required", "shared", "switch"}          # switch: an owner option, only on (always) or off, never on demand
 OVERRIDE_MODES = ("replace", "append")
@@ -34,7 +41,7 @@ LISTS = {"requires", "conflicts"}
 # (global files, preferences, group and project knowledge); a project repo's own AGENTS.md is added by the compiler.
 SOURCE_GLOBS = ["defaults/RULES.md", "defaults/STYLE.md", "defaults/rules/*.md", "claude/CLAUDE.md", "local/profile.md",
                 "AGENTS.md", "local/groups/*/*.md", "local/groups/*/rules/*.md", "local/projects/*/*.md"]
-FACT_KEYS = ("required", "shared", "switch", "requires", "conflicts", "title")   # the facts the manifest owns
+FACT_KEYS = ("required", "shared", "switch", "requires", "conflicts", "title")   # record keys that are facts of the atom
 FRONTMATTER_KEY = re.compile(r"^[A-Za-z0-9_-]+:")
 
 
@@ -92,34 +99,31 @@ def _default_title(text: str) -> str:
     return ""
 
 
-_FACTS_CACHE: dict[tuple, dict] = {}
+def parse_value(raw: str) -> object:
+    value = raw.strip()
+    if value in ("true", "false") or value.startswith(("[", "{", '"')):
+        return json.loads(value)
+    return value
 
 
-def manifest_facts(root: Path | None = None) -> dict[str, dict]:
-    """{id: {required, shared, switch, requires, conflicts, title?}} of the rule entries of the tracked manifest. Entries
-    of owner-private sources (local/) are left out so their marker attributes keep working. No manifest: no facts."""
-    base = Path(root) if root else knowledge.ROOT
-    target = manifest.path(base)
-    try:
-        stat = target.stat()
-    except OSError:
-        return {}
-    key = (str(target), stat.st_mtime_ns, stat.st_size)
-    if key not in _FACTS_CACHE:
-        _FACTS_CACHE.clear()
-        entries = manifest.load(base, check_sources=False)["entries"]
-        _FACTS_CACHE[key] = {
-            ident: {"required": bool(e.get("required")), "shared": bool(e.get("shared")), "switch": bool(e.get("switch")),
-                    "requires": list(e.get("requires", [])), "conflicts": list(e.get("conflicts", [])),
-                    **({"title": e["title"]} if e.get("title") else {})}
-            for ident, e in entries.items()
-            if e["kind"] == "rule" and not str(e.get("source", "")).startswith(manifest.PRIVATE_PREFIX)}
-    return _FACTS_CACHE[key]
+def _record(rule_id: str, lines: list[str]) -> dict:
+    record: dict = {}
+    for line in lines:
+        match = RECORD_LINE.match(line)
+        if not match:
+            raise RuleError(f"rule {rule_id}: a record line is `key: value`, not '{line}'")
+        key, raw = match.groups()
+        if key in record:
+            raise RuleError(f"rule {rule_id}: '{key}' is given twice")
+        try:
+            record[key] = parse_value(raw)
+        except ValueError as exc:
+            raise RuleError(f"rule {rule_id}: '{key}' is not valid JSON: {exc}") from exc
+    return record
 
 
-def parse_text(text: str, facts: dict[str, dict] | None = None) -> dict:
-    """{'preamble': str, 'rules': [rule + text + line]} for one document; raises RuleError on a bad marker.
-    `facts` (see manifest_facts) replaces the marker attributes of the ids it names."""
+def parse_text(text: str) -> dict:
+    """{'preamble': str, 'rules': [rule + text + line + record]} for one document; raises RuleError on a bad marker."""
     lines = text.splitlines()
     start = _frontmatter_end(lines)
     preamble: list[str] = []
@@ -136,23 +140,33 @@ def parse_text(text: str, facts: dict[str, dict] | None = None) -> dict:
             current["group"] = current["id"].split(".", 1)[0] if "." in current["id"] else ""
             rules.append(current)
 
-    for number in range(start, len(lines)):
+    number = start
+    while number < len(lines):
         line = lines[number]
         opener = line.lstrip()[:3]
         if opener in ("```", "~~~") and (not fence or opener == fence):
             fence = "" if fence else opener
-        match = None if fence else MARKER.match(line)
-        if match:
+        single = None if fence else MARKER.match(line)
+        block = None if fence or single else BLOCK_OPEN.match(line)
+        if single or block:
             close()
-            current = parse_marker(match.group(1))
-            if facts and current["id"] in facts:
-                current.update({"title": "", **facts[current["id"]]})
+            current = parse_marker((single or block).group(1))
             current["line"] = number + 1
+            current["record"] = {}
+            if block:
+                try:
+                    end = lines.index(BLOCK_CLOSE, number + 1)
+                except ValueError:
+                    raise RuleError(f"rule {current['id']}: the marker block has no closing `-->` line") from None
+                current["record"] = _record(current["id"], lines[number + 1:end])
+                current.update({k: v for k, v in current["record"].items() if k in FACT_KEYS})
+                number = end
             body = []
         elif current is None:
             preamble.append(line)
         else:
             body.append(line)
+        number += 1
     close()
     return {"preamble": "\n".join(preamble).strip(), "rules": rules}
 
@@ -177,11 +191,10 @@ def scan(root: Path | None = None) -> tuple[list[dict], list[str], list[str]]:
     rules: list[dict] = []
     errors: list[str] = []
     warnings: list[str] = []
-    facts = manifest_facts(root)
     for path in source_files(root):
         rel = path.relative_to(base).as_posix()
         try:
-            parsed = parse_text(path.read_text(encoding="utf-8"), facts)
+            parsed = parse_text(path.read_text(encoding="utf-8"))
         except (OSError, RuleError) as exc:
             errors.append(f"{rel}: {exc}")
             continue

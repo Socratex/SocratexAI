@@ -17,5 +17,11 @@
   "install": [
     "uv tool install prompt-analytics-for-claude-code"
   ],
-  "ledger": 18
+  "ledger": 18,
+  "title": "📈 prompt-analytics",
+  "description": "Shows token use and cost from your Claude Code logs.",
+  "section": "addons.context",
+  "covers": [
+    "⚖️ Gives measured numbers; some commands cost money."
+  ]
 }

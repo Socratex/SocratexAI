@@ -21,5 +21,11 @@
     "claude plugin install lot-map@lot-map",
     "echo Type /lot-map in a session to open the map"
   ],
-  "ledger": 139
+  "ledger": 139,
+  "title": "🗺️ lot-map",
+  "description": "Side pane with a live map of tool calls, agents, skills and hooks.",
+  "section": "addons.statusline",
+  "covers": [
+    "⚖️ Useful view; third-party code that sees every tool input."
+  ]
 }

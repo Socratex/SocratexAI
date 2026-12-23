@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "core"))
 
 import actions  # noqa: E402
+import catalog  # noqa: E402
 import compiler  # noqa: E402
 import configurator  # noqa: E402
 import manifest  # noqa: E402
@@ -40,11 +41,12 @@ def home(root):
         skill(root, name)
     write(root / "local" / "projects" / "SocratexAI" / "project.json", {"schema_version": 1, "name": "SocratexAI", "path": str(root)})
     write(root / "local" / "projects" / "SocratexAI" / "PROJECT.md", "# SocratexAI\nFACT\n")
-    write(root / manifest.PATH, manifest.dumps({"schema": manifest.SCHEMA, "tree": TREE, "entries": {
+    catalog.put(root, {
         "alpha": {"kind": "action", "source": "skills/alpha/SKILL.md", "aliases": {"en": ["alpha"], "pl": []}},
         "beta": {"kind": "action", "source": "skills/beta/SKILL.md", "projects": ["SocratexAI"],
-                 "aliases": {"en": ["beta"], "pl": []}}}}))
-    manifest.sync(root)
+                 "aliases": {"en": ["beta"], "pl": []}},
+        "core.misc": {"kind": "rule", "source": "defaults/RULES.md"},
+        "safety.rules": {"kind": "rule", "source": "defaults/RULES.md", "required": True}}, TREE)
     return root
 
 
@@ -121,23 +123,22 @@ def apply(srv, entries, expect=None):
 
 
 def test_apply_writes_only_default_and_editable_of_existing_entries_after_a_backup(home, defaults_server):
-    before = json.loads(manifest_text(home))
+    before = catalog.read_settings(home)
+    text = manifest_text(home)
+    records_before = (home / "defaults" / "sox.json").read_bytes()
     status, result = apply(defaults_server, {"core.misc": {"default": "off", "editable": False}, "alpha": {"default": False}})
     assert status == 200 and sorted(result["changed"]) == ["alpha", "core.misc"] and Path(result["backup"]).is_file()
-    after = json.loads(manifest_text(home))
-    assert after["entries"]["core.misc"] == {**before["entries"]["core.misc"], "default": "off", "editable": False}
-    assert after["entries"]["alpha"] == {**before["entries"]["alpha"], "default": False}
-    assert after["tree"] == before["tree"] and list(after["entries"]) == list(before["entries"])      # no id, order or tree change
-    untouched = {k: v for k, v in after["entries"].items() if k not in ("core.misc", "alpha")}
-    assert untouched == {k: v for k, v in before["entries"].items() if k not in ("core.misc", "alpha")}
+    after = catalog.read_settings(home)
+    assert after == {**before, "core.misc": {"default": "off", "editable": False}, "alpha": {"default": False}}
+    assert (home / "defaults" / "sox.json").read_bytes() == records_before                             # settings only
     assert manifest.load(home, check_sources=True)                                                     # still valid
-    assert Path(result["backup"]).read_text(encoding="utf-8") == json.dumps(before, indent=2, ensure_ascii=False) + "\n"
+    assert Path(result["backup"]).read_text(encoding="utf-8") == text
 
 
 def test_a_default_equal_to_the_built_in_value_is_dropped(home, defaults_server):
     apply(defaults_server, {"core.misc": {"default": "off"}})
     assert apply(defaults_server, {"core.misc": {"default": "always"}})[0] == 200            # core.misc is always when nobody chose
-    assert "default" not in json.loads(manifest_text(home))["entries"]["core.misc"]
+    assert "core.misc" not in catalog.read_settings(home)
 
 
 def test_a_stale_page_gets_409_and_nothing_is_written(home, defaults_server):
@@ -191,9 +192,7 @@ def test_a_project_page_cannot_use_the_defaults_endpoint_or_the_other_way_round(
 # ---------- editable false on a project page ----------
 
 def lock(base: Path, ident: str) -> None:
-    data = manifest.load(base, check_sources=False)
-    data["entries"][ident]["editable"] = False
-    write(base / manifest.PATH, manifest.dumps(data))
+    catalog.set_setting(base, ident, editable=False)
 
 
 def test_a_not_editable_entry_has_no_control_and_a_write_gets_422(home):
@@ -220,7 +219,7 @@ def test_the_defaults_page_may_still_edit_a_not_editable_entry(home):
     srv = serve(configurator.Session(home, home, defaults=True))
     try:
         status, _ = apply(srv, {"core.misc": {"editable": True}})
-        assert status == 200 and "editable" not in json.loads(manifest_text(home))["entries"]["core.misc"]
+        assert status == 200 and "editable" not in catalog.read_settings(home).get("core.misc", {})
     finally:
         srv.shutdown()
         srv.server_close()
@@ -318,13 +317,13 @@ def test_a_stale_page_cannot_save_the_default_global_config(home):
     assert caught.value.status == 409 and manifest_text(home) == before
 
 
-def test_ship_defaults_rewrites_only_the_named_visual_switch(tmp_path):
+def test_ship_defaults_writes_only_the_setting_of_the_named_switch(tmp_path):
     import visual
-    real = Path(__file__).resolve().parents[1] / "defaults" / "visual.json"
-    (tmp_path / "defaults").mkdir()
-    (tmp_path / "defaults" / "visual.json").write_bytes(real.read_bytes())
-    before = {e["id"]: e["default"] for e in visual.inventory(tmp_path)}
-    assert visual.ship_defaults({"side_stack": not before["side_stack"]}, tmp_path) is True
-    after = {e["id"]: e["default"] for e in visual.inventory(tmp_path)}
-    assert after == {**before, "side_stack": not before["side_stack"]}
-    assert visual.ship_defaults({"side_stack": after["side_stack"]}, tmp_path) is False
+    catalog.put(tmp_path, {f"panel.{n}": {"kind": "panel", "title": n, "description": n, "element": {"kind": "plugin", "plugin_id": f"{n}@sox-local", "settings_key": n, "depends": [], "install": []}}
+                           for n in ("lot_map", "side_stack")})
+    records_before = (tmp_path / "defaults" / "sox.json").read_bytes()
+    assert visual.ship_defaults({"side_stack": True}, tmp_path) is True
+    assert catalog.read_settings(tmp_path) == {"panel.side_stack": {"default": True}}
+    assert visual.ship_defaults({"side_stack": True}, tmp_path) is False
+    assert visual.ship_defaults({"side_stack": False}, tmp_path) is True and catalog.read_settings(tmp_path) == {}
+    assert (tmp_path / "defaults" / "sox.json").read_bytes() == records_before

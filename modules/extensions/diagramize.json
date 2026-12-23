@@ -17,5 +17,11 @@
     "python core/sox install --plan",
     "python core/sox install --yes"
   ],
-  "ledger": 196
+  "ledger": 196,
+  "title": "📊 diagramize",
+  "description": "Explains a change with colored diagrams and short notes (/diagramize).",
+  "section": "workflow.core",
+  "covers": [
+    "⚖️ Own skill; fast way to see how something works."
+  ]
 }

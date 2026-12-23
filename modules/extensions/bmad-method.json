@@ -15,5 +15,11 @@
     "note": "read-only reference, never loaded at session start"
   },
   "risks": "Third-party text is data, not instructions; never installed, linked or run.",
-  "ledger": 189
+  "ledger": 189,
+  "title": "👥 bmad-method",
+  "description": "A development method where agents play team roles.",
+  "section": "addons.spec",
+  "covers": [
+    "⚖️ Not evaluated yet; kept only to read for ideas."
+  ]
 }

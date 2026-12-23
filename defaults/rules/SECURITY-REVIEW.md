@@ -5,7 +5,12 @@ description: Short security checklist for business and client projects; run only
 updated: 2026-11-16
 ---
 
-<!-- rule: security-review.main -->
+<!-- rule: security-review.main
+title: 🔐 Security review
+description: Run it when a change touches logins, secrets, payments, user input or public endpoints.
+section: workflow.review
+covers: ["Only for business and client projects", "Secrets, input checks and permissions", "Payments and webhooks", "Error messages and new dependencies", "How findings are reported"]
+-->
 # 🔐 Security review
 
 Business and client projects only. Game projects get one security check on their roadmap before multiplayer or release, not per change.

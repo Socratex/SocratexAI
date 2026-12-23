@@ -1,11 +1,11 @@
-"""The configurator manifest: defaults/configurator.json is the one data source of what the configurator shows.
+"""The configurator catalog: what the configurator shows, built in memory from records and settings.
 
-Spec: docs/specs/configure-default/SPEC.md (phase 1). The file has two parts:
-- `tree`: the feature tree (sections, icons, summaries) and the `map` that places rows in it (was defaults/features.json);
-- `entries`: one entry per id (rule, action) with its `source`, optional `default`, `editable` and the data of its kind
-  (rule: `when`; action: `summary`, `aliases`, `synonyms`, `trigger`, `projects`).
-An absent `default` means the built-in value of the source; an absent `editable` means true. Instruction text stays in
-markdown. The server is the only reader; the page never reads sources itself. Stdlib only."""
+Spec: docs/specs/single-source/SPEC.md. Three inputs, one catalog {schema, tree, entries}:
+- records (core/records.py): the description of each thing, kept next to the thing;
+- defaults/sections.json: the section tree (names, icons, order) and where rows without a record go;
+- defaults/configurator.json: only `default` and `editable` of entries, written by the configurator page.
+An absent `default` means the built-in value (BASE_DEFAULTS, or the source of a rule or skill); an absent `editable` means
+true. The server is the only reader; the page never reads sources itself. Stdlib only."""
 
 from __future__ import annotations
 
@@ -16,34 +16,33 @@ import time
 from pathlib import Path
 
 import core
+import records
 
 ROOT = Path(__file__).resolve().parents[1]
 PATH = "defaults/configurator.json"
+SECTIONS_PATH = "defaults/sections.json"
 SCHEMA = "socratex-configurator/v1"
 SCHEMA_FILE = Path(__file__).resolve().parent / "configurator.schema.json"
-KINDS = ("rule", "action", "extension", "profile", "hook", "flow-setting", "plugin", "pack")
+KINDS = records.KINDS
 INSTALL_KINDS = ("hook", "plugin", "pack")        # carry an `install` object (core/installdata.py); a hook is also an option
-OPTION_KINDS = ("extension", "profile", "hook")   # a switch each: `default` (true/false) is required, there is no built-in value
+OPTION_KINDS = ("extension", "profile", "hook")   # a switch each
+BASE_DEFAULTS = {"extension": False, "profile": False, "hook": True, "panel": False}   # a setting equal to it is not stored
 FLOW_PREFIX = "flow-setting."
 FLOW_FILES = "files."
-# What `sync` writes into a NEW flow-setting entry, and what a bare checkout (no manifest) uses. Never read while the manifest
-# has the entry: the manifest owns the default (spec phase 4). Choices and validation stay in core/flowcfg.py.
+# The base value of each flow setting (title and description live in the records). Choices and validation: core/flowcfg.py.
 FLOW_SEEDS = {
-    "small_tasks": ("Small tasks", "What Flow does with a small task: skip, ask, run or lite.", "skip"),
-    "doc_channels": ("Documentation channels", "Where Flow reads and writes documentation: a configured list or found by the agent.", "configured"),
-    "files.intention": ("Intention file", "Where the intention file goes.",
-                        {"where": "repo", "path": "docs/tasks/_intentions/{date}_{name}/INTENTION.md", "commit": "ask"}),
-    "files.summary": ("Summary file", "Where the summary file goes.",
-                      {"where": "repo", "path": "docs/tasks/_intentions/{date}_{name}/SUMMARY.md", "commit": "ask"}),
-    "files.task-intention": ("Task intention file", "Where the intention file of a task goes.",
-                             {"where": "repo", "path": "docs/tasks/{date}_{name}/INTENTION.md", "commit": "ask"}),
-    "files.spec": ("Spec file", "Where the spec file goes.", {"where": "repo", "path": "docs/tasks/{date}_{name}/SPEC.md", "commit": "ask"}),
-    "files.plan": ("Plan file", "Where the plan file goes.", {"where": "repo", "path": "docs/tasks/{date}_{name}/PLAN.md", "commit": "ask"}),
+    "small_tasks": "skip",
+    "doc_channels": "configured",
+    "files.intention": {"where": "repo", "path": "docs/tasks/_intentions/{date}_{name}/INTENTION.md", "commit": "ask"},
+    "files.summary": {"where": "repo", "path": "docs/tasks/_intentions/{date}_{name}/SUMMARY.md", "commit": "ask"},
+    "files.task-intention": {"where": "repo", "path": "docs/tasks/{date}_{name}/INTENTION.md", "commit": "ask"},
+    "files.spec": {"where": "repo", "path": "docs/tasks/{date}_{name}/SPEC.md", "commit": "ask"},
+    "files.plan": {"where": "repo", "path": "docs/tasks/{date}_{name}/PLAN.md", "commit": "ask"},
 }
 LEVELS = ("always", "on-demand", "off")
-TEXT_KEYS = ("title", "description", "tooltip")     # hand-edited text of an entry (UCE style); `sync` only fills missing ones
+TEXT_KEYS = ("title", "description", "tooltip")     # hand-written text of a record (UCE style)
 SHOWN_KEYS = TEXT_KEYS + ("covers",)                # what the page reads; `covers` is the hand-written list of the hover
-EDITED_KEYS = ("default", "editable")          # the only fields `configure --defaults` may write
+EDITED_KEYS = ("default", "editable")          # the only fields `configure --defaults` may write, and the only settings
 PRIVATE_PREFIX = "local/"                      # owner-private sources are not tracked, so they never get an entry
 
 
@@ -108,10 +107,6 @@ def _problems(data: object, base: Path, check_sources: bool) -> list[str]:
     out = core.validate(data, json.loads(SCHEMA_FILE.read_text(encoding="utf-8")), "$")
     if out:
         return out
-    leaves = {c["id"] for t in data["tree"].get("features", []) for c in t.get("children", []) if "id" in c}
-    for entry in data["tree"].get("map", []):
-        if entry.get("to") not in leaves:
-            out.append(f"tree.map entry {entry} points at an unknown sub-feature")
     claimed: dict[str, str] = {}
     for ident, entry in data["entries"].items():
         if entry["kind"] == "rule" and "default" in entry and entry["default"] not in LEVELS:
@@ -166,22 +161,63 @@ def _option_problems(ident: str, entry: dict) -> list[str]:
     return [] if ok else [f"entry '{ident}': bad default {value!r}"]
 
 
-@core.memoized
-def load(root: Path | None = None, check_sources: bool = True) -> dict:
-    """The validated manifest {schema, tree, entries}. Raises ManifestError with the path and the first problems."""
-    base = _base(root)
+def read_settings(root: Path | None = None) -> dict[str, dict]:
+    """{id: {default?, editable?}} of defaults/configurator.json; a bare checkout has none. Raises ManifestError."""
     try:
         text = path(root).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
     except OSError as exc:
         raise ManifestError(f"cannot read {path(root)}: {exc}") from exc
     data = parse(text)
-    problems = _problems(data, base, check_sources)
+    entries = data.get("entries") if isinstance(data, dict) else None
+    if not isinstance(entries, dict) or not all(isinstance(e, dict) for e in entries.values()):
+        raise ManifestError(f"{PATH}: expected {{\"entries\": {{id: {{default, editable}}}}}}")
+    extra = [f"'{i}' ({', '.join(sorted(set(e) - set(EDITED_KEYS)))})" for i, e in entries.items() if set(e) - set(EDITED_KEYS)]
+    if extra:
+        raise ManifestError(f"{PATH} holds only {list(EDITED_KEYS)}; descriptions belong to the record of the thing: " + ", ".join(extra[:4]))
+    return entries
+
+
+def sections(root: Path | None = None) -> dict:
+    """The tree of defaults/sections.json ({fallback, unlisted, rows, features}); empty when the file is absent."""
+    target = _base(root) / SECTIONS_PATH
+    if not target.is_file():
+        return {}
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"), object_pairs_hook=_pairs)
+    except (OSError, ValueError) as exc:
+        raise ManifestError(f"cannot read {SECTIONS_PATH}: {exc}") from exc
+    return {k: v for k, v in data.items() if k not in ("schema", "note")}
+
+
+def _with_base(record: dict, ident: str) -> dict:
+    kind = record["kind"]
+    if kind in BASE_DEFAULTS:
+        return {**record, "default": BASE_DEFAULTS[kind]}
+    if kind == "flow-setting" and ident[len(FLOW_PREFIX):] in FLOW_SEEDS:
+        return {**record, "default": FLOW_SEEDS[ident[len(FLOW_PREFIX):]]}
+    return dict(record)
+
+
+def _merge(root: Path | None) -> dict[str, dict]:
+    """{id: record + settings}. A setting of an unknown id changes nothing (`sox check` reports it)."""
+    found = records.collect(root)[0]
+    settings = read_settings(root)
+    return {i: {**_with_base(record, i), **settings.get(i, {})} for i, record in found.items()}
+
+
+@core.memoized
+def load(root: Path | None = None, check_sources: bool = True) -> dict:
+    """The validated catalog {schema, tree, entries}. Raises ManifestError with the first problems; a record that cannot be
+    read is left out and reported by records.problems."""
+    tree = sections(root) or {"fallback": "other", "features": []}
+    data = {"schema": SCHEMA, "tree": tree, "entries": _merge(root)}
+    problems = _problems(data, _base(root), check_sources)
     if problems:
-        raise ManifestError(f"{path(root)} is not valid:\n- " + "\n- ".join(problems[:8]))
+        raise ManifestError("the catalog is not valid:\n- " + "\n- ".join(problems[:10]))
     return data
 
-
-# ---------- what the compiler and the page read ----------
 
 @core.memoized
 def rule_levels(root: Path | None = None) -> dict:
@@ -211,20 +247,16 @@ _LIGHT: dict = {}
 
 
 def light(root: Path | None = None) -> dict:
-    """{id: entry} parsed without the schema check, cached by file stamp: for run-time reads (hooks, config resolution) that must
-    stay cheap. A bare checkout (no manifest) has none; a broken file raises ManifestError (callers decide to fail open)."""
-    target = path(root)
+    """{id: entry} without the schema check, cached by file stamps: for run-time reads (hooks, config resolution) that must
+    stay cheap. A broken settings file raises ManifestError (callers decide to fail open)."""
     try:
-        stat = target.stat()
+        stat = path(root).stat()
+        own = (stat.st_mtime_ns, stat.st_size)
     except OSError:
-        return {}
-    key = (str(target), stat.st_mtime_ns, stat.st_size)
+        own = ()
+    key = (str(path(root)), own, records.stamp(root))
     if _LIGHT.get("key") != key:
-        data = parse(target.read_text(encoding="utf-8"))
-        entries = data.get("entries") if isinstance(data, dict) else None
-        if not isinstance(entries, dict):
-            raise ManifestError(f"{PATH}: no entries")
-        _LIGHT.update(key=key, entries=entries)
+        _LIGHT.update(key=key, entries=_merge(root))
     return _LIGHT["entries"]
 
 
@@ -249,7 +281,7 @@ def flow_defaults(root: Path | None = None) -> dict:
 
     def value(name: str) -> object:
         entry = entries.get(FLOW_PREFIX + name)
-        return entry["default"] if entry and "default" in entry else FLOW_SEEDS[name][2]
+        return entry["default"] if entry and "default" in entry else FLOW_SEEDS[name]
     files = {n[len(FLOW_FILES):]: dict(value(n)) for n in FLOW_SEEDS if n.startswith(FLOW_FILES)}
     return {"small_tasks": value("small_tasks"), "doc_channels": value("doc_channels"), "files": files}
 
@@ -331,20 +363,6 @@ def source_info(root: Path | None = None) -> dict[str, dict]:
     return found
 
 
-FACT_KEYS = ("required", "shared", "switch", "requires", "conflicts")     # rule facts the manifest owns (phase 3)
-
-
-def source_facts(root: Path | None = None) -> dict[str, dict]:
-    """{id: {required, shared, switch, requires, conflicts}} read from the marker attributes of the tracked rules, only the
-    ones that are set. `sync` seeds a new entry with them; an existing entry is never touched."""
-    import rules as rule_atoms
-    out: dict[str, dict] = {}
-    for atom in rule_atoms.scan(root)[0]:
-        if not atom["source"].startswith(PRIVATE_PREFIX):
-            out[atom["id"]] = {k: atom[k] for k in FACT_KEYS if atom[k]}
-    return out
-
-
 def source_rules(root: Path | None = None) -> dict[str, str]:
     """{rule id: source file} of every tracked rule."""
     return {i: info["source"] for i, info in source_info(root).items()}
@@ -365,99 +383,22 @@ def source_actions(root: Path | None = None) -> dict[str, str]:
     return {name: info["file"] for name, info in actions.discover(root).items()}
 
 
-def source_installs(root: Path | None = None) -> dict[str, dict]:
-    """Seeds of the packs (and the install object of a new hook): `sync` writes them once, then the entry owns them.
-    A new pack gets `changes_config: true` (the safe side: its install is backed up first) and the scripts found in its folder;
-    a new hook is `wired: false` until the owner sets its event and wiring in the manifest."""
-    base = _base(root)
-    out: dict[str, dict] = {}
-    for path_ in sorted((base / "packs").glob("*/pack.json")):
-        scripts = {k: k + ".py" for k in ("install", "remove") if (path_.parent / (k + ".py")).is_file()}
-        out[entry_id("pack", path_.parent.name)] = {"kind": "pack", "source": path_.relative_to(base).as_posix(),
-                                                   "install": {"changes_config": True, "installs": [], "scripts": scripts}}
-    return out
-
-
-def source_options(root: Path | None = None) -> dict[str, dict]:
-    """{entry id: seed entry} of every tracked extension, profile, hook and flow setting the sources have. The seed holds the value
-    the sources give today (`default_enabled` of a shipped extension file, a hook's switch, the flow seeds); `sync` writes it once."""
+def source_options(root: Path | None = None) -> set[str]:
+    """Entry ids of every tracked extension, profile, hook, pack and flow setting the sources have."""
     import extensions as ext
     import hookswitch
     import options
     base = _base(root)
-    out: dict[str, dict] = {}
-    for name, meta in ext.load_manifests(root).items():
-        if meta["_layer"] != "shipped":
-            continue                                           # the owner's own manifests are private: no entry
-        rel = Path(meta["_file"]).resolve().relative_to(base.resolve()).as_posix()
-        out[entry_id("extension", name)] = {"kind": "extension", "source": rel, "mode": "toggle", "title": name,
-                                            "description": meta["when_to_use"], "default": bool(meta.get("default_enabled", False))}
-    for name, meta in options.profiles(root).items():
-        out[entry_id("profile", name)] = {"kind": "profile", "source": f"modules/profiles/{name}", "mode": "toggle", "title": name,
-                                          "description": meta["summary"], "default": False}
-    for meta in hookswitch.inventory(root):
-        seed = {"kind": "hook", "source": hookswitch.PATH, "mode": "switch", "title": meta["name"], "description": meta["summary"], "default": True}
-        seed["install"] = {"event": "PreToolUse", "wired": False}   # not wired until the owner sets event and wiring in the entry
-        if not meta["switch"]:
-            seed["editable"] = False                            # the safety layer; the code locks it whatever this says
-        out[entry_id("hook", meta["name"])] = seed
-    for name, seed in source_installs(root).items():
-        out[name] = seed
-    for name, (title, description, default) in FLOW_SEEDS.items():
-        out[entry_id("flow-setting", name)] = {"kind": "flow-setting", "source": "(config) flow", "mode": "choice", "title": title,
-                                               "description": description, "default": default}
-    return out
-
-
-def sync(root: Path | None = None, write: bool = True) -> dict:
-    """Append an entry for every rule and skill the sources have and the manifest lacks (no values, so the built-in default
-    applies). Never changes or deletes an existing entry. Returns {added, orphans, written}; orphans are entries whose
-    source is gone or whose id the sources no longer have."""
-    data = load(root, check_sources=False)
-    entries = data["entries"]
-    wanted = {**{i: ("rule", s) for i, s in source_rules(root).items()}, **{i: ("action", s) for i, s in source_actions(root).items()}}
-    added = []
-    options_wanted = source_options(root)
-    for ident, seed in options_wanted.items():
-        if ident not in entries:
-            entries[ident] = seed
-            added.append(ident)
-        else:                                          # fill missing texts only
-            for key in ("title", "description"):
-                if key not in entries[ident] and seed.get(key):
-                    entries[ident][key] = seed[key]
-    info = source_info(root)
-    facts = source_facts(root)
-    for ident, (kind, source) in wanted.items():
-        if ident not in entries:
-            entries[ident] = {"kind": kind, "source": source, **facts.get(ident, {})} if kind == "rule" else \
-                {"kind": kind, "source": source, "aliases": {"en": [ident.replace("-", " ")], "pl": []}}
-            added.append(ident)
-    for ident, entry in entries.items():          # fill missing texts; an existing text is never overwritten
-        if entry["kind"] == "rule" and ident in info:
-            for key in TEXT_KEYS:
-                if key not in entry and info[ident][key]:
-                    entry[key] = info[ident][key]
-    base = _base(root)
-    orphans = []
-    for ident, entry in entries.items():
-        source = entry.get("source", "")
-        gone = _checkable(source) and not (base / source).exists()
-        stale = (entry["kind"] == "rule" and ident not in wanted and not str(source).startswith(PRIVATE_PREFIX) and source) or \
-            (entry["kind"] in OPTION_KINDS + ("flow-setting",) and ident not in options_wanted)
-        if gone or stale:
-            orphans.append(ident)
-    text = dumps(data)
-    written = False
-    if write and text != path(root).read_text(encoding="utf-8"):
-        path(root).write_text(text, encoding="utf-8", newline="\n")
-        written = True
-    return {"added": added, "orphans": orphans, "written": written}
+    out = {entry_id("extension", n) for n, meta in ext.load_manifests(root).items() if meta["_layer"] == "shipped"}
+    out |= {entry_id("profile", n) for n in options.profiles(root)}
+    out |= {entry_id("hook", meta["name"]) for meta in hookswitch.inventory(root)}
+    out |= {entry_id("pack", p.parent.name) for p in (base / "packs").glob("*/pack.json")}
+    return out | {entry_id("flow-setting", name) for name in FLOW_SEEDS}
 
 
 def unregistered(root: Path | None = None) -> list[str]:
-    """Ids found in the sources that have no entry (a test fails on a non-empty list)."""
-    entries = load(root, check_sources=False)["entries"]
+    """Ids found in the sources that have no record."""
+    entries = records.collect(root)[0]
     wanted = set(source_rules(root)) | set(source_actions(root)) | set(source_options(root))
     return sorted(wanted - set(entries))
 
@@ -470,13 +411,14 @@ def apply_defaults(root: Path | None, changes: dict, expect_hash: str, hard_lock
     and an unknown id, key or value is an error before anything is written. A backup of the old file goes first.
     Raises ManifestError (message starts with 'conflict:' when the file changed since the page loaded)."""
     target = path(root)
-    text = target.read_text(encoding="utf-8")
+    text = target.read_text(encoding="utf-8") if target.is_file() else dumps({"schema": SCHEMA, "entries": {}})
     if file_hash(root) != expect_hash:
         raise ManifestError("conflict: the manifest changed on disk since the page loaded; reload the page")
     data = parse(text)
+    stored = read_settings(root)
     if dumps(data) != text:
-        raise ManifestError("conflict: the manifest is not in canonical format; run `sox manifest sync` and reload")
-    entries = data["entries"]
+        raise ManifestError(f"conflict: {PATH} is not in the canonical JSON format (2 spaces, UTF-8, final newline)")
+    entries = load(root, check_sources=False)["entries"]
     problems = []
     for ident, change in changes.items():
         entry = entries.get(ident)
@@ -507,7 +449,7 @@ def apply_defaults(root: Path | None, changes: dict, expect_hash: str, hard_lock
     for ident, change in changes.items():
         entry = entries[ident]
         before = dict(entry)
-        if "default" in change and entry["kind"] in OPTION_KINDS + ("flow-setting",):
+        if "default" in change and entry["kind"] in OPTION_KINDS + ("flow-setting", "panel"):
             entry["default"] = change["default"]                # no built-in value to compare with: the default is always stored
         elif "default" in change:
             if change["default"] is None or change["default"] == _builtin(ident, entry, root):
@@ -521,17 +463,30 @@ def apply_defaults(root: Path | None, changes: dict, expect_hash: str, hard_lock
                 entry["editable"] = False
         if entry != before:
             touched.append(ident)
-    new_text = dumps(data)
-    errors = _problems(parse(new_text), _base(root), False)
+            _store(stored, ident, entry)
+    new_text = dumps({**data, "entries": stored})
+    errors = _problems({"schema": SCHEMA, "tree": sections(root) or {"fallback": "other", "features": []}, "entries": entries},
+                       _base(root), False)
     if errors:
         raise ManifestError("the result is not valid: " + "; ".join(errors[:4]))
     backup = None
     if new_text != text:
-        backup = _backup(target, _base(root))
+        backup = _backup(target, _base(root)) if target.is_file() else None
+        target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_suffix(".json.tmp")
         tmp.write_text(new_text, encoding="utf-8", newline="\n")
         tmp.replace(target)
     return {"changed": touched, "backup": str(backup) if backup else None}
+
+
+def _store(stored: dict, ident: str, entry: dict) -> None:
+    """Keep only what differs from the base value of the kind."""
+    base = _with_base({"kind": entry["kind"]}, ident)
+    kept = {k: entry[k] for k in EDITED_KEYS if k in entry and (k != "default" or k not in base or entry[k] != base[k])}
+    if kept:
+        stored[ident] = kept
+    else:
+        stored.pop(ident, None)
 
 
 def _extension_kind(ident: str, root: Path | None) -> str:

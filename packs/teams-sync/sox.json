@@ -1,0 +1,29 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "pack.teams-sync": {
+      "kind": "pack",
+      "title": "💬 Teams sync",
+      "description": "Save your Teams chats and meeting transcripts into local/teams, so the agent can search them.",
+      "section": "tools.commands",
+      "covers": [
+        "Saves Teams chats and meeting transcripts",
+        "Plain text search",
+        "Never sends anything to Teams"
+      ],
+      "install": {
+        "changes_config": true,
+        "installs": [
+          "systemd user service socratex-teams-sync (daemon, Restart=always)",
+          "optional Teams.desktop launcher (install.py --desktop)",
+          "folder local/teams (0700, outside git)"
+        ],
+        "scripts": {
+          "install": "install.py",
+          "remove": "remove.py"
+        },
+        "entry": "teams_sync.py"
+      }
+    }
+  }
+}
