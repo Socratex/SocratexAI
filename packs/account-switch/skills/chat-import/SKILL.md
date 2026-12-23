@@ -11,7 +11,7 @@ Zip zawiera `transcript.jsonl`, `metadata.json`, `local-session-state.json`, opc
 ## Kroki
 
 1. Zrób suchy przebieg i pokaż userowi listę (tytuł, cwd, rozmiar, czy już istnieje):
-   `python3 ~/.claude/skills/chat-import/import_sessions.py --dry-run`
+   `python3 $SOCRATEX_HOME/packs/account-switch/skills/chat-import/import_sessions.py --dry-run`
    Domyślnie bierze wszystkie `~/Downloads/session-export-*.zip`.
    Konkretne zipy: podać ścieżki jako argumenty.
 2. Po zgodzie usera uruchom bez `--dry-run`.

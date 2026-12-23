@@ -1035,10 +1035,11 @@ function flowCount(steps) {
   return h("span", { class: "chip", title: off ? "⏸️ Flow is off.\n🔢 Steps that would run when switched on." : "✅ Steps switched on out of all." }, off ? "⏸️" : tick(), ` ${on}/${steps.length}`);
 }
 
-// the sub-sections of Tools you use instead of set: always folds of their own, skill actions and packs in one table
-const TOOL_SUBS = ["tools.ready", "tools.install"];
-function toolSubs(parent, parts) {
-  return parts.map(([c, p]) => kindSub(parent, c.icon || "", c.title, c.summary, [...p.actions, ...p.opts], r => r.control ? optionRow(r) : actionRow(r)));
+// what you use instead of set: skill commands and packs, one plain table right under Tools
+const TOOL_SUBS = ["tools.commands"];
+function toolRows(parts) {
+  const rows = parts.flatMap(([, p]) => [...p.actions.map(actionRow), ...p.opts.map(optionRow)]);
+  return rows.length ? [h("table", { class: "rows loose" }, h("tbody", {}, rows))] : [];
 }
 function featureSection(top, partOf) {
   const parts = top.children.map(c => [c, partOf(c.id)]);
@@ -1054,10 +1055,10 @@ function featureSection(top, partOf) {
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Always. On demand. Off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), warnMark(rules), h("span", { class: "grow" }),
       master ? flowCount(rules.filter(r => r !== master)) : null,
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
-      master ? masterSwitch(master) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) ?? switchCount(rules) : null),
+      master ? masterSwitch(master) : used.length && actions.length ? onOffCount([...actions.map(actionRow)]) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) ?? switchCount(rules) : null),
     top.split ? splitBody(top.title, parts)
       : [...sectionBody(top.title, ruleChildren, set.flatMap(([, x]) => x.actions), hooks, set.flatMap(([, x]) => x.opts).filter(r => r.kind !== "hook"), used.length > 0),
-      ...toolSubs(top.title, used)]);
+      ...toolRows(used)]);
 }
 
 function actionRow(x) {
@@ -1692,9 +1693,11 @@ function render() {
   const offered = key => tab !== "preset" || !!S.chain.get(key)?.presettable;
   // a pack whose skills are actions is listed once, as its actions; its own row only while old links wait for Remove
   const doubled = r => r.kind === "pack" && r.state === "ready" && !r.old_links && !S.data.actions.error && S.data.actions.all.some(a => a.source === "pack:" + r.id);
+  // a pack that Visual already switches is not listed twice
+  const inVisual = r => (r.kind === "pack" && r.id === "panel-stack") || (r.kind === "extension" && r.id === "flow-panel");
   const partOf = id => ({ rules: S.data.items.filter(i => i.feature === id && (i.inline || i.kind === "rule")),   // files read on request are listed in Project info
                           actions: S.data.actions.error ? [] : S.data.actions.all.filter(x => x.feature === id),
-                          opts: S.data.options.rows.filter(r => r.feature === id && !doubled(r)).sort(byVerdict) });
+                          opts: S.data.options.rows.filter(r => r.feature === id && !doubled(r) && !inVisual(r)).sort(byVerdict) });
   // A section may show under GLOBAL and under the layer tabs, an element under one side: GLOBAL only what has to apply to the
   // whole machine (machine-wide rules, installed packs, locked hooks); the rest is what a preset or a project config stores
   const half = machine => id => {

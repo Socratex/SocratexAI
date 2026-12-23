@@ -33,9 +33,9 @@ def test_first_matching_entry_wins_and_layer_narrows():
 
 def test_actions_profiles_packs_and_extensions_have_their_own_matching():
     data = features.load(ROOT)
-    assert features.feature_of("spec", "", data, "action") == "tools.ready"
+    assert features.feature_of("spec", "", data, "action") == "tools.commands"
     assert features.feature_of("spec", "", data, "extension", "workflow") == "workflow.core"
-    assert features.feature_of("teams-sync", "", data, "pack") == "tools.install"
+    assert features.feature_of("teams-sync", "", data, "pack") == "tools.commands"
     assert features.feature_of("advisor", "", data, "profile") == "thinking.advisor"
     assert features.feature_of("advisor-tool", "", data, "extension", "harness") == "thinking.advisor"
     assert features.feature_of("anything", "", data, "extension", "list") == "tools.use"

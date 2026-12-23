@@ -73,18 +73,13 @@ def test_account_switch_installs_nothing_and_still_removes_old_links(home):
     assert packstate.old_links(PACKS / "account-switch")
 
 
-def test_only_packs_that_really_install_are_under_to_install():
+def test_every_pack_and_skill_action_is_listed_under_tools():
     tree = features.load(REPO)
     for path in PACKS.glob("*/pack.json"):
         name = path.parent.name
-        want = "tools.install" if name in packstate.DETECTORS else "tools.ready"
-        assert features.feature_of(name, "", tree, "pack") == want, name
-
-
-def test_every_skill_action_is_a_ready_tool():
-    tree = features.load(REPO)
+        assert features.feature_of(name, "", tree, "pack") == "tools.commands", name
     for ident in actions.build(REPO)["actions"]:
-        assert features.feature_of(ident, "", tree, "action") == "tools.ready", ident
+        assert features.feature_of(ident, "", tree, "action") == "tools.commands", ident
 
 
 def test_panel_stack_needs_both_plugins_and_a_switched_off_one_counts(home):

@@ -267,16 +267,10 @@
             "icon": "🧰"
           },
           {
-            "id": "tools.ready",
-            "title": "Ready",
-            "summary": "✅ Nothing to install. The switch: may the agent use it.",
-            "icon": "✅"
-          },
-          {
-            "id": "tools.install",
-            "title": "To install",
-            "summary": "📦 Needs an install on this machine.",
-            "icon": "📦"
+            "id": "tools.commands",
+            "title": "Commands",
+            "summary": "⚡ Things you run. The switch: may the agent use it.",
+            "icon": "⚡"
           }
         ]
       },
@@ -533,7 +527,7 @@
       {
         "kind": "action",
         "id": "*",
-        "to": "tools.ready"
+        "to": "tools.commands"
       },
       {
         "kind": "profile",
@@ -548,17 +542,17 @@
       {
         "kind": "pack",
         "id": "teams-sync",
-        "to": "tools.install"
+        "to": "tools.commands"
       },
       {
         "kind": "pack",
         "id": "panel-stack",
-        "to": "tools.install"
+        "to": "tools.commands"
       },
       {
         "kind": "pack",
         "id": "*",
-        "to": "tools.ready"
+        "to": "tools.commands"
       },
       {
         "kind": "extension",
