@@ -15,7 +15,8 @@ TARGET = Path.home() / ".claude" / "skills"
 
 
 def skills(here: Path) -> list[str]:
-    return list(json.loads((here / "pack.json").read_text(encoding="utf-8")).get("skills", []))
+    meta = json.loads((here / "pack.json").read_text(encoding="utf-8"))
+    return list(meta.get("skills", [])) + list(meta.get("old_skills", []))   # old names: their links still need removing
 
 
 def is_ours(link: Path, source: Path) -> bool:

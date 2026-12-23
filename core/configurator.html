@@ -290,12 +290,15 @@ function det(key, openByDefault, ...kids) {
   return h("details", { class: top ? "sec" : null, style: top ? `--sec:${SEC_COLOR.get(key)}` : null, open, ontoggle: e => { if (e.target.isConnected && !filtering()) OPEN.set(id, e.target.open); } }, ...kids);
 }
 
+// tooltips: a full stop or a closing parenthesis breaks the line, and so does a semicolon (which goes away)
+const tipLines = v => v.replace(/;[ \t]*(?=\S)/g, "\n").replace(/([.)])[ \t]+(?=\S)/g, "$1\n");
+
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === false || v == null) continue;
     if (k === "class") el.className = v;
-    else if (k === "title" && typeof v === "string") el.title = (/^[\p{Extended_Pictographic}\u2B50-\u2BFF]/u.test(v) || !v ? v : "ℹ️ " + v).replace(/([.)])[ \t]+(?=\S)/g, "$1\n");   // tooltips: a full stop or a closing parenthesis breaks the line
+    else if (k === "title" && typeof v === "string") el.title = tipLines(/^[\p{Extended_Pictographic}\u2B50-\u2BFF]/u.test(v) || !v ? v : "ℹ️ " + v);
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (k in el && k !== "list") el[k] = v;
     else el.setAttribute(k, v === true ? "" : v);
@@ -756,8 +759,8 @@ function saveBlocker() {
 }
 function updateSave() {
   const btn = document.getElementById("save"), why = saveBlocker();
-  btn.disabled = !!why; btn.title = why;
-  btn.parentElement.title = why;
+  btn.disabled = !!why; btn.title = tipLines(why);
+  btn.parentElement.title = tipLines(why);
 }
 function confirmDialog(title, text, okLabel) {
   return new Promise(resolve => {
@@ -836,7 +839,7 @@ function sectionTips(main) {
       .filter(el => el.closest("summary") ? own(el.closest("details")) : el.closest("details") === d)
       .map(el => el.textContent.trim()).filter(Boolean);
     head.dataset.tip ??= head.title || "ℹ️ " + head.querySelector(".title")?.textContent.trim();
-    head.title = tip(head.dataset.tip, [...new Set(names)]);
+    head.title = tipLines(tip(head.dataset.tip, [...new Set(names)]));
   }
 }
 
@@ -1703,7 +1706,7 @@ function render() {
   const half = machine => id => {
     const p = partOf(id);
     return { rules: p.rules.filter(r => (r.scope === "global") === machine && (machine || offered("rule:" + r.id))),
-             actions: machine ? [] : p.actions.filter(x => offered("action:" + x.id)),
+             actions: p.actions.filter(x => (x.editable === false) === machine && (machine || offered("action:" + x.id))),
              opts: p.opts.filter(r => (r.kind === "pack" || r.control === "locked") === machine
                && (machine || offered((r.kind === "extension" ? "ext:" : r.kind + ":") + r.id))) };
   };

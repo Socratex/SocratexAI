@@ -3185,49 +3185,32 @@
         "Offer the top fix"
       ]
     },
-    "chat-handoff": {
+    "account-switch": {
       "kind": "action",
-      "source": "packs/account-switch/skills/chat-handoff/SKILL.md",
-      "title": "📤 /sox chat-handoff",
-      "summary": "Save a list of open chats to move them to another account.",
+      "source": "packs/account-switch/skills/account-switch/SKILL.md",
+      "title": "🔀 Account switch",
+      "summary": "Move Claude chats to another account: save on the old one, load on the new one.",
+      "default": true,
+      "editable": false,
       "aliases": {
         "en": [
-          "chat handoff"
+          "account switch",
+          "switch account"
         ],
         "pl": [
-          "handoff czatow",
-          "przejmij czaty"
+          "przelacz konto",
+          "zmiana konta"
         ]
       },
       "synonyms": [
-        "save open chats",
-        "account handoff"
+        "chat handoff",
+        "chat import",
+        "przejmij czaty",
+        "importuj czaty"
       ],
       "covers": [
-        "List open chats",
-        "Save them to a file for another account"
-      ]
-    },
-    "chat-import": {
-      "kind": "action",
-      "source": "packs/account-switch/skills/chat-import/SKILL.md",
-      "title": "📥 /sox chat-import",
-      "summary": "Load chats exported from another account.",
-      "aliases": {
-        "en": [
-          "chat import"
-        ],
-        "pl": [
-          "importuj czaty"
-        ]
-      },
-      "synonyms": [
-        "restore chats",
-        "import session export"
-      ],
-      "covers": [
-        "Preview the chats first",
-        "Import after your yes",
+        "/sox account-switch save: list and export chats",
+        "/sox account-switch load: import them",
         "Never overwrites existing chats"
       ]
     },

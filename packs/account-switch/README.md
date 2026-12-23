@@ -7,10 +7,9 @@ updated: 2026-12-19
 
 # account-switch
 
-Nothing to install: both are actions of the `sox` skill, switched off by default.
+Nothing to install: one action of the `sox` skill, available in every project (locked on).
 
-- `chat-handoff`: writes the list of active chats to `local/handovers/ACTIVE-CHATS.md`.
-- `chat-import`: imports `session-export-*.zip` from Downloads into this account (`import_sessions.py`, dry run first).
+- `/sox account-switch save`: writes the list of active chats to `local/handovers/ACTIVE-CHATS.md` and exports the chosen ones.
+- `/sox account-switch load`: imports `session-export-*.zip` from Downloads into this account (`import_sessions.py`, dry run first).
 
-Use: `/sox chat-handoff`, `/sox chat-import` (switch them on in `compile.actions.enabled`).
 Remove: `sox pack remove account-switch --yes` (deletes only the symlinks of older installs, backup first, needs the owner's yes).

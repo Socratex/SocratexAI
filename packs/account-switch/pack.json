@@ -4,8 +4,11 @@
   "what": "Move Claude chats to another account: save the list of active chats, then import exported ones into the sidebar",
   "when": "Owner switches Claude account and wants to take active chats along (handoff, export, import of chats)",
   "skills": [
+    "account-switch"
+  ],
+  "old_skills": [
     "chat-handoff",
     "chat-import"
   ],
-  "default": "disabled"
+  "default": "enabled"
 }
