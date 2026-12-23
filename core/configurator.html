@@ -584,14 +584,14 @@ function setLevel(rows, scopeKey, name, level) {
 }
 function levelSelect(current, label, disabled, onPick, mixed, isSwitch, counts) {
   if (isSwitch && current !== "off") current = "always";           // a switch is on at any non-off level (its default may be on demand)
-  const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => isSwitch ? (v === "always" ? "on" : "off") : v === "always" ? tick() : LEVEL_ICON[v];
+  const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => v === "always" ? tick() : LEVEL_ICON[v];
   const tip = v => isSwitch ? SWITCH_TIP[v] : `${LEVEL_ICON[v]} ${LEVEL_LABEL[v]}\n${LEVEL_TIP[v].replace(/^\S+ /, "")}`;
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
   // with counters: strong colour only when ALL members are at that level, light colour when some are
   const state = v => counts ? (total && counts[v] === total ? " on" : counts[v] > 0 ? " some" : "") : (v === current && !mixed ? " on" : "");
   const buttons = shown.map(v => h("button", {
     type: "button", class: "seg " + v + state(v), disabled: !!disabled,
-    "aria-pressed": String(state(v) === " on"), "aria-label": isSwitch ? name(v) : LEVEL_LABEL[v], title: typeof disabled === "string" ? disabled : tip(v) + (counts ? `\n🔢 ${counts[v] || 0} of ${total} here` : ""),
+    "aria-pressed": String(state(v) === " on"), "aria-label": isSwitch ? (v === "always" ? "on" : "off") : LEVEL_LABEL[v], title: typeof disabled === "string" ? disabled : tip(v) + (counts ? `\n🔢 ${counts[v] || 0} of ${total} here` : ""),
     onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v), counts ? String(counts[v] || 0) : null));
   return h("span", { class: "level-toggle" + (mixed ? " mixed" : "") + (counts ? " counts" : ""), role: "group", "aria-label": label,
     title: mixed ? "🔀 Members have different levels." : "", onclick: e => e.stopPropagation() }, buttons);
@@ -962,7 +962,7 @@ function featureLevel(rows, label, withCounts) {
   const free = rows.filter(r => !levelLocked(r) && r.inline && !r.switch);
   const levels = [...new Set(free.map(levelOf))];
   if (!free.length) return null;                     // nothing here can change: no control
-  const counts = withCounts ? rows.filter(r => !r.switch).reduce((c, r) => { const l = levelOf(r); c[l] = (c[l] || 0) + 1; return c; }, {}) : null;
+  const counts = withCounts ? rows.reduce((c, r) => { const l = r.switch && levelOf(r) !== "off" ? "always" : levelOf(r); c[l] = (c[l] || 0) + 1; return c; }, {}) : null;
   return levelSelect(levels[0] || "always", label, false, v => setLevelIds(rows, v), levels.length > 1, false, counts);
 }
 
@@ -983,7 +983,7 @@ function ruleSub(child, part, parent) {
   const rules = child.id === "flow.mode" ? part.rules.filter(r => r.id !== "flow.master") : part.rules;   // the master lives in the Flow header
   return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
     rules.length ? h("span", { class: "pair" }, warnMark(rules), child.id.startsWith("flow.") ? flowCount(rules) : null,
-      featureLevel(rules, `Load level of everything in ${child.title}`, true)) : null,
+      ruleControl(rules, `Load level of everything in ${child.title}`)) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
     child.id === "flow.mode" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
 }
@@ -992,10 +992,11 @@ function kindSub(parent, icon, title, summary, rows, rowFn) {
   const drawn = rows.map(rowFn);
   return subBlock(parent + "/" + title, icon, title, summary, onOffCount(drawn), h("table", { class: "rows" }, h("tbody", {}, drawn)));
 }
+const onOffChip = (on, all) => h("span", { class: "chip onoff", title: "🔢 Switched on and off here." }, tick(), ` ${on}  ❌ ${all - on}`);
+const onCount = drawn => drawn.filter(tr => tr.dataset.on === "1" || tr.querySelector("td.check input")?.checked).length;
 // how many drawn rows are switched on and off (a pack has no checkbox: installed or ready counts as on)
 function onOffCount(drawn) {
-  const on = drawn.filter(tr => tr.dataset.on === "1" || tr.querySelector("td.check input")?.checked).length;
-  return h("span", { class: "chip onoff", title: "🔢 Switched on and off here." }, tick(), ` ${on}  ❌ ${drawn.length - on}`);
+  return onOffChip(onCount(drawn), drawn.length);
 }
 
 // A sub-section smaller than this, or the only one of its section, is not worth a fold: its rows show directly in the section.
@@ -1027,10 +1028,13 @@ function splitBody(parent, parts) {
   return [loose.length ? h("table", { class: "rows loose" }, h("tbody", {}, loose)) : null, ...folds];
 }
 
-// a header over plain switches only has no level control: it shows how many are on and off
-function switchCount(rules) {
-  const on = rules.filter(r => r.switch && levelOf(r) !== "off").length, all = rules.filter(r => r.switch).length;
-  return all ? h("span", { class: "chip onoff", title: "🔢 Switched on and off here." }, tick(), ` ${on}  ❌ ${all - on}`) : null;
+// every header over rules counts them: with a level control when something can change, else on and off only
+function ruleControl(rules, label) {
+  if (!rules.length) return null;
+  const level = featureLevel(rules, label, true);
+  if (level) return level;
+  const on = rules.filter(r => levelOf(r) !== "off").length;
+  return onOffChip(on, rules.length);
 }
 // how many Flow steps are on; with Flow off, how many would run
 function flowCount(steps) {
@@ -1043,6 +1047,14 @@ const TOOL_SUBS = ["tools.commands"];
 function toolRows(parts) {
   const rows = parts.flatMap(([, p]) => [...p.actions.map(actionRow), ...p.opts.map(optionRow)]);
   return rows.length ? [h("table", { class: "rows loose" }, h("tbody", {}, rows))] : [];
+}
+// a level control when a rule level can change, else on and off over every row of the section
+function sectionControl(top, rules, actions, opts) {
+  const level = featureLevel(rules, `Load level of everything in ${top.title}`, true);
+  if (level) return level;
+  const drawn = [...actions.map(actionRow), ...opts.map(optionRow)];
+  const on = rules.filter(r => levelOf(r) !== "off").length + onCount(drawn), all = rules.length + drawn.length;
+  return all ? onOffChip(on, all) : null;
 }
 function featureSection(top, partOf) {
   const parts = top.children.map(c => [c, partOf(c.id)]);
@@ -1058,7 +1070,7 @@ function featureSection(top, partOf) {
     h("summary", { title: (top.summary || "") + (top.id === "flow" ? "\n🔌 Always. On demand. Off." : "") }, h("span", { class: "title" }, `${top.icon} ${top.title}`.trim()), warnMark(rules), h("span", { class: "grow" }),
       master ? flowCount(rules.filter(r => r !== master)) : null,
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
-      master ? masterSwitch(master) : used.length && actions.length ? onOffCount([...actions.map(actionRow)]) : rules.length ? featureLevel(rules, `Load level of everything in ${top.title}`, true) ?? switchCount(rules) : null),
+      master ? masterSwitch(master) : used.length && actions.length ? onOffCount([...actions.map(actionRow)]) : top.split ? null : sectionControl(top, rules, actions, opts)),
     top.split ? splitBody(top.title, parts)
       : [...sectionBody(top.title, ruleChildren, set.flatMap(([, x]) => x.actions), hooks, set.flatMap(([, x]) => x.opts).filter(r => r.kind !== "hook"), used.length > 0),
       ...toolRows(used)]);
