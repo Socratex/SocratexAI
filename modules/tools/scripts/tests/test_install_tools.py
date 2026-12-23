@@ -29,11 +29,6 @@ def test_merge_list_replaces_old_guard_hook_instead_of_duplicating():
     assert merged[-1] == new[0]
 
 
-def test_strip_frontmatter():
-    assert install.strip_frontmatter("---\ntype: rules\n---\n\n# Title\n") == "# Title\n"
-    assert install.strip_frontmatter("# No meta\n") == "# No meta\n"
-
-
 def test_claude_block_is_a_stub_with_safety_and_one_import():
     block = install.claude_block()
     assert block.startswith(install.BEGIN) and block.endswith(install.END)

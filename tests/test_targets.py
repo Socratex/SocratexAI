@@ -25,7 +25,7 @@ _spec = importlib.util.spec_from_loader("sox_cli", _loader)
 sox = importlib.util.module_from_spec(_spec)
 _loader.exec_module(sox)
 
-RULES_TITLE = "SocratexAI core rules"
+RULES_TITLE = "## 🎯 Epistemics"
 INIT_TITLE = "# SocratexAI init"
 
 
@@ -199,7 +199,7 @@ def test_load_rules_toggles_the_rules_document(monkeypatch, tmp_path, load):
     assert {"core/INIT.md", "defaults/STYLE.md", "claude/CLAUDE.md", "local/profile.md"} <= files
     agents = install.codex_agents_md()
     assert (RULES_TITLE in agents) is load
-    assert INIT_TITLE in agents and "Reply profile UCE" in agents
+    assert INIT_TITLE not in agents and "- global.init" in agents and "Marker legend" in agents   # INIT is on demand
     assert generated.verify(agents) == "ok"
 
 
@@ -225,3 +225,31 @@ def test_load_rules_reads_the_config_key(tmp_path, monkeypatch):
     override.write_text(json.dumps({"schema_version": 1, "startup": {"load_rules": False}}), encoding="utf-8")
     assert install.load_rules() is False
     assert core.resolve(None, root)["provenance"]["startup.load_rules"]["layer"] == "local"
+
+
+def test_codex_entry_honours_the_load_levels(monkeypatch, tmp_path):
+    import compiler
+    root = copy_root(tmp_path, True)
+    shutil.copytree(REPO / "codex", root / "codex")
+    override = root / "local" / "overrides" / "config.json"
+    levels = {"core.ambiguity": "on-demand", "claude.tools": "always"}
+    override.write_text(json.dumps({"schema_version": 1, "compile": {"global_load": {"ids": {
+        **levels, "style.example": "off"}}}}), encoding="utf-8")
+    monkeypatch.setattr(install, "SOCRATEX", root)
+    monkeypatch.setattr(install, "load_rules", lambda: True)
+    agents = install.codex_agents_md()
+    full = compiler.global_sources(root, codex=True)
+    text_of = {i["rule"]: i["text"].strip() for i in full if "rule" in i}
+    assert text_of["core.ambiguity"] not in agents and "- core.ambiguity" in agents
+    assert text_of["style.example"] not in agents and "- style.example" not in agents
+    assert "# 🧠 Codex-specific rules" in agents and "Claude-specific rules" not in agents and "claude.tools" not in agents
+
+    report: list[str] = []
+    install.ensure_codex_rules(report, False)
+    folder = root / "compiled" / "_CODEX" / "rules"
+    assert str(folder) in agents and report
+    assert (folder / "core.ambiguity.md").read_text(encoding="utf-8").strip() == text_of["core.ambiguity"]
+    assert not (folder / "style.example.md").exists()
+    again: list[str] = []
+    install.ensure_codex_rules(again, True)
+    assert again == []

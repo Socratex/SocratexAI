@@ -52,9 +52,9 @@ def test_plain_style_drops_the_reply_style_document_everywhere(tmp_path, monkeyp
     (root / "local" / "install.json").write_text('{"style": "uce"}', encoding="utf-8")
     assert "Marker legend" in compiler.render_global(compiler.global_sources(root))
     install.apply_prefs({"style": "plain"})
-    assert "Reply profile UCE" not in install.codex_agents_md()
+    assert "Marker legend" not in install.codex_agents_md()
     install.apply_prefs({"style": "uce"})
-    assert "Reply profile UCE" in install.codex_agents_md()
+    assert "Marker legend" in install.codex_agents_md()
 
 
 def test_config_folders_come_from_saved_choice_or_environment(monkeypatch, tmp_path):

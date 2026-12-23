@@ -1,7 +1,7 @@
 ---
 type: rules
 title: Codex-specific rules
-description: Codex additions to the shared core; modules/tools/scripts/install.py concatenates core rules, this file and the local profile into ~/.codex/AGENTS.md.
+description: Codex additions to the shared core; modules/tools/scripts/install.py compiles the core rules, this file and the local profile into ~/.codex/AGENTS.md by load level.
 updated: 2026-12-02
 ---
 
