@@ -9,6 +9,7 @@ const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 C
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
 const tick = () => h("span", { class: "tick" }, "✓");   // the same small green check as the checkboxes
+const cross = () => h("span", { class: "cross" }, "✗");   // thin pair of the check
 const LEVEL_ICON = { "always": "✔️", "on-demand": "💤", "off": "❌" };   // short face of a level; the name is in the tooltip
 let previewTimer = 0;
 const OPEN = new Map();           // details key -> open; survives re-rendering

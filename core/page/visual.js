@@ -125,7 +125,7 @@ function visualSection() {
   const v = S.data.visual;
   const on = v.rows.filter(r => r.toggle && r.state === "on").length, all = v.rows.filter(r => r.toggle).length;
   return det("Visual", false, h("summary", {}, h("span", { class: "title" }, "👁️ Visual"), h("span", { class: "grow" }),
-    h("span", { class: "chip onoff", title: "🔢 Switched on and off now." }, tick(), ` ${on}  ❌ ${all - on}`), visualMismatch() ? h("span", { class: "chip warn" }, "changed") : null),
+    h("span", { class: "chip onoff", title: "🔢 Switched on and off now." }, tick(), ` ${on}  `, cross(), ` ${all - on}`), visualMismatch() ? h("span", { class: "chip warn" }, "changed") : null),
     h("div", { id: "visual-body" }, visualBody()));
 }
 function renderVisual() { const box = document.getElementById("visual-body"); if (box) box.replaceChildren(...[visualBody()].flat()); renderFooter(); updateSave(); decorate(); }

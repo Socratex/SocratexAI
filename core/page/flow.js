@@ -129,7 +129,7 @@ function kindSub(parent, icon, title, summary, rows, rowFn) {
   const drawn = rows.map(rowFn);
   return subBlock(parent + "/" + title, icon, title, summary, onOffCount(drawn), h("table", { class: "rows" }, h("tbody", {}, drawn)));
 }
-const onOffChip = (on, all) => h("span", { class: "chip onoff", title: "🔢 Switched on and off here." }, tick(), ` ${on}  ❌ ${all - on}`);
+const onOffChip = (on, all) => h("span", { class: "chip onoff", title: "🔢 Switched on and off here." }, tick(), ` ${on}  `, cross(), ` ${all - on}`);
 const onCount = drawn => drawn.filter(tr => tr.dataset.on === "1" || tr.querySelector("td.check input")?.checked).length;
 // how many drawn rows are switched on and off (a pack has no checkbox: installed or ready counts as on)
 function onOffCount(drawn) {

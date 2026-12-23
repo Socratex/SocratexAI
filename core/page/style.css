@@ -184,10 +184,12 @@ details > table.loose { margin-left: var(--indent-sub); }
 td.mono { overflow-wrap: anywhere; }  /* long paths wrap instead of widening the page */
 .pair { display: inline-flex; align-items: center; gap: var(--gap); }
 .tick { color: var(--ok); font-weight: 700; margin-right: 2px; }
-.level-toggle:not(.quiet) .seg.on .tick { color: #fff; }
+.cross { color: var(--bad); margin-right: 2px; }
+.level-toggle:not(.quiet) .seg.on :is(.tick, .cross) { color: #fff; }
 /* counters in section headers are numbers only: the filled background belongs to the row switches */
 .level-toggle.counts.counts .seg.on, .level-toggle.counts.counts .seg.some { background: transparent; color: var(--muted); font-weight: 400; }
 .level-toggle.counts.counts .seg.on .tick { color: var(--ok); }
+.level-toggle.counts.counts .seg.on .cross { color: var(--bad); }
 .toolline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: .85em; opacity: .8; }
 .toolicon { border: 0; background: none; padding: 0 2px; font: inherit; font-size: 1.15em; font-weight: 700; color: inherit; line-height: 1; }
 button.toolicon { cursor: pointer; }

@@ -67,7 +67,7 @@ function setLevel(rows, scopeKey, name, level) {
 }
 function levelSelect(current, label, disabled, onPick, mixed, isSwitch, counts) {
   if (isSwitch && current !== "off") current = "always";           // a switch is on at any non-off level (its default may be on demand)
-  const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => v === "always" ? tick() : LEVEL_ICON[v];
+  const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => v === "always" ? tick() : v === "off" ? cross() : LEVEL_ICON[v];
   const tip = v => isSwitch ? SWITCH_TIP[v] : `${LEVEL_ICON[v]} ${LEVEL_LABEL[v]}\n${LEVEL_TIP[v].replace(/^\S+ /, "")}`;
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
   // with counters: strong colour only when ALL members are at that level, light colour when some are

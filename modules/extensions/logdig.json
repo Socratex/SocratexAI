@@ -1,0 +1,24 @@
+{
+  "schema": "socratex-extension/v1",
+  "name": "logdig",
+  "kind": "note",
+  "category": "code",
+  "source": {
+    "id": "logdig",
+    "version": "unknown"
+  },
+  "when_to_use": "Reading a log: errors (logdig.py FILE), one entry (--trace ID) or a time window (--between A B), never a raw dump.",
+  "status": "adopted",
+  "context_cost": {
+    "level": "low",
+    "note": "a few hundred tokens per log question; raw lines stay reachable by line number"
+  },
+  "risks": "Big files need ripgrep for speed. Without it the search is slower and may see only the newest part of a huge file.",
+  "ledger": 177,
+  "title": "🪵 logdig",
+  "description": "Reads logs: errors, one entry's history or a time window. Uses ripgrep on big files.",
+  "section": "tools.use",
+  "covers": [
+    "⚖️ Finds the cause without loading the whole log."
+  ]
+}
