@@ -239,6 +239,13 @@ def test_post_needs_json_and_a_bounded_body(server):
     assert call(server, "POST", "/api/preview", big)[0] == 413
 
 
+def test_a_refused_post_still_gets_its_reply(server):
+    """Windows resets a connection closed with unread bytes, so the server reads the body before it refuses."""
+    big = "x" * 2_000_000
+    assert call(server, "POST", "/api/preview", big, headers={"Origin": "https://evil.example"})[0] == 403
+    assert call(server, "POST", "/api/bye", big)[0] == 200
+
+
 def test_server_listens_on_loopback_only(server):
     assert server.server_address[0] == "127.0.0.1"
 

@@ -223,6 +223,7 @@ class _Handler(BaseHTTPRequestHandler):
         return launch if launch.defaults or not key else launch.sibling(key)
 
     def do_POST(self) -> None:
+        raw = self._read_body()                           # before any reply, also a refusal
         try:
             self._check_origin()
             url = urlsplit(self.path)
@@ -230,7 +231,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self.server.guard.bye()
                 self._json(200, {"ok": True})
                 return
-            body = self._body()
+            body = self._body(raw)
             self.server.guard.touch(ping=url.path == "/api/ping")
             if url.path == "/api/ping":
                 self._json(200, {"ok": True})
@@ -285,20 +286,34 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             raise ApiError(404, "not found")
 
-    def _body(self) -> object:
+    def _length(self) -> int | None:
+        try:
+            return int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return None
+
+    def _read_body(self) -> bytes:
+        """The bytes of the request, read away even when they are refused: Windows resets a connection closed with unread
+        bytes and the client loses the reply. A body over MAX_BODY is dropped."""
+        length = self._length() or 0
+        left = min(max(length, 0), 16 * MAX_BODY)
+        chunks = []
+        while left and (chunk := self.rfile.read(min(left, 65536))):
+            left -= len(chunk)
+            if length <= MAX_BODY:
+                chunks.append(chunk)
+        return b"".join(chunks)
+
+    def _body(self, raw: bytes) -> object:
         if "application/json" not in self.headers.get("Content-Type", ""):
             raise ApiError(415, "Content-Type must be application/json")
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            raise ApiError(400, "bad Content-Length") from None
+        length = self._length()
+        if length is None:
+            raise ApiError(400, "bad Content-Length")
         if length < 0 or length > MAX_BODY:
-            left = min(max(length, 0), 16 * MAX_BODY)    # read it away, else Windows resets the connection before the reply
-            while left and (chunk := self.rfile.read(min(left, 65536))):
-                left -= len(chunk)
             raise ApiError(413, "request body too large")
         try:
-            return json.loads(self.rfile.read(length) or b"{}")
+            return json.loads(raw or b"{}")
         except ValueError as exc:
             raise ApiError(400, f"body is not valid JSON: {exc}") from exc
 
