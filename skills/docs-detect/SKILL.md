@@ -23,5 +23,6 @@ description: Find the documentation of a project (README, CLAUDE.md, docs/, wiki
 
 ## Rules
 - Never level `always`: a document is too large for every session; only a pointer line reaches the rules.
+- Include documents that are already on the list too: approving overwrites their title and description with yours (the owner's level stays). Always give every entry a fresh short name, emoji and tooltip text.
 - Do not list `AGENTS.md` or `INDEX.json` (the configurator shows them as rules already).
 - Do not invent documents; every path must exist.

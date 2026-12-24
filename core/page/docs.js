@@ -57,7 +57,7 @@ function docsRow(r, index) {
   const cut = r.path.lastIndexOf("/"), folder = r.glob ? r.path : r.path.slice(0, cut + 1), file = r.glob ? "" : r.path.slice(cut + 1);
   return h("tr", { "data-key": r.key, class: r.level === "off" ? "off" : "" },
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: tipText }, iconed(r.title, "📄")),
-      r.source === "ai" ? h("span", { class: "tag", title: "🤖 Added from the agent's proposal." }, "🤖 ai") : null)),
+      null)),
     h("td", { class: "lvl" }, docsLevel(r.level, "Level of " + r.path, v => docsEdit(index, { level: v }))),
     h("td", { class: "docs-dir" }, h("span", { class: "mono", title: r.path }, folder), r.glob ? h("span", { class: "tag" }, `${r.count} files`) : null,
       r.status in DOCS_STATUS && DOCS_STATUS[r.status] ? h("span", { class: "tag warn" }, DOCS_STATUS[r.status]) : null),

@@ -330,14 +330,14 @@ def new_entries(repo: Path, found: list[dict], entries: list[dict] | None) -> li
 
 
 def merge(entries: list[dict] | None, add: list[dict], source: str | None = None) -> list[dict]:
-    """The list plus the new entries; `source` overrides the source of the added ones. An existing path is kept as it is,
-    except an entry the scan made and nobody edited: a proposal replaces it (the agent's title and text beat the scan's)."""
+    """The list plus the new entries; `source` overrides the source of the added ones. With a `source` (an agent proposal) an
+    entry of the same path is overwritten in place: the proposal's title, text and source win, the owner's level stays."""
     out = [clean(e) for e in entries or []]
     have = {e["path"] for e in out}
     for e in add:
-        if e["path"] in have and source and any(o["path"] == e["path"] and o.get("source") == "scan" for o in out):
-            out = [o for o in out if o["path"] != e["path"]]
-            have.discard(e["path"])
+        if source and e["path"] in have:
+            out = [{**clean(e), "source": source, "level": o["level"]} if o["path"] == e["path"] else o for o in out]
+            continue
         if e["path"] not in have:
             out.append({**clean(e), **({"source": source} if source else {})})
             have.add(e["path"])

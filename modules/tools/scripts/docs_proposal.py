@@ -60,14 +60,13 @@ def main(argv: list[str] | None = None) -> int:
     if problems:
         print("refused:\n- " + "\n- ".join(problems), file=sys.stderr)
         return 1
-    fixed = {k["path"] for k in known if k.get("source") != "scan"}          # a scan entry nobody edited may be replaced
-    fresh = [e for e in entries if e["path"] not in fixed]
+    fresh = entries                                  # an entry already listed is overwritten when the owner approves
     target = data_dir / projectdocs.PROPOSAL_NAME
     if not args.dry_run:
         data_dir.mkdir(parents=True, exist_ok=True)
         compiler._atomic_write(target, projectdocs.dump(fresh, projectdocs.PROPOSAL_SCHEMA))
     print(f"{'would write' if args.dry_run else 'wrote'} {len(fresh)} proposed entries to {target}"
-          f" ({len(entries) - len(fresh)} already listed, left out)")
+          f" ({sum(e['path'] in {k['path'] for k in known} for e in fresh)} overwrite entries already on the list)")
     return 0
 
 
