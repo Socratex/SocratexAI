@@ -542,7 +542,10 @@ def _unknown_extensions(values: dict, root: Path | None) -> list[str]:
     if not extensions.has_manifests(root):
         return []
     known = extensions.load_manifests(root)
-    return [f"extensions: '{name}' has no manifest (modules/extensions or local/extensions); "
+    import retired
+    gone = retired.load_map(root).get("extensions", {})
+    return [f"extensions: '{name}' was retired; run `sox migrate`" if name in gone else
+            f"extensions: '{name}' has no manifest (modules/extensions or local/extensions); "
             f"remove it with `sox ext disable {name}` or add the manifest"
             for name in dict.fromkeys(values.get("extensions", [])) if name not in known]
 

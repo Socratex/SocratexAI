@@ -47,3 +47,9 @@ updated: 2026-12-06
 - Folder pamięci: storage `repo` -> `<repo>/.socratex-ai/memory`; inaczej `local/projects/<key>/memory`.
 - Stare pliki pamięci skrypt tylko liczy ("needs compaction: N files"), nigdy nie kopiuje.
 - Agent kompaktuje je ręcznie według `defaults/rules/MEMORY.md`.
+
+## 🔁 Migracje nazw (`defaults/migrations.json`)
+- 🗺️ Mapa mówi, co się stało z wycofanym dodatkiem, akcją, id reguły lub plikiem reguł.
+- 🔎 `sox updates status` pokazuje pliki konfiguracji ze starymi nazwami.
+- ✅ `sox updates apply --yes` (albo `sox migrate`) przepisuje je we wszystkich projektach; kopie trafiają do `state/migration-backups/`.
+- 🧱 Usuwasz lub zmieniasz nazwę czegoś dostarczanego: dopisz wpis do mapy (dla dodatków i skilli pilnuje tego test).

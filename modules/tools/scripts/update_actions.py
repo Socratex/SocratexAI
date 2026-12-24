@@ -28,6 +28,7 @@ sys.path.insert(0, str(SOCRATEX / "core"))
 
 import advice  # noqa: E402
 import knowledge  # noqa: E402
+import retired  # noqa: E402
 
 LEDGER_SCHEMA = "socratex-actions-ledger/v1"
 SELF_KEY = "SocratexAI"
@@ -119,9 +120,20 @@ def brief_line(root: Path) -> str:
     """One line when something is pending, else an empty string (used after a pull)."""
     try:
         count = len(pending_projects(root))
+        old = len(retired.scan(root))
     except (OSError, ValueError, KeyError):
         return ""
-    return f"{count} projects have pending actions: run sox updates status" if count else ""
+    parts = ([f"{count} projects have pending actions"] if count else []) + ([f"{old} config files use retired names"] if old else [])
+    return ", ".join(parts) + ": run sox updates status" if parts else ""
+
+
+def migration_lines(root: Path, yes: bool, dry_run: bool) -> list[str]:
+    """Retired names go first: an action may need the project config to resolve again."""
+    rows = retired.scan(root)
+    if rows and yes and not dry_run:
+        return retired.apply(rows, root)
+    tag = "[dry-run]" if dry_run else "[consent]"
+    return [f"{tag} migrate {retired.describe(row)}" + ("" if dry_run else " (needs --yes)") for row in rows]
 
 
 def context_line(root: Path, arg: str | None) -> str:
@@ -166,7 +178,7 @@ def apply(root: Path, arg: str | None, only_id: str | None, yes: bool, dry_run: 
     if only_id and only_id not in {a["id"] for a in actions}:
         return [f"error: unknown action id {only_id}"]
     ledger = load_ledger(root)
-    lines = []
+    lines = [] if only_id else migration_lines(root, yes, dry_run)
     for project in find_projects(root, arg):
         if not project["on_device"]:
             lines.append(f"[skip   ] {project['key']}: not on this device")
@@ -246,7 +258,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.project and not rows:
             print(f"error: project '{args.project}' not found in the registry", file=sys.stderr)
             return 2
-        print(json.dumps({"schema": LEDGER_SCHEMA, "projects": rows}, indent=2, ensure_ascii=False) if args.json else "\n".join(format_status(rows)))
+        if args.json:
+            print(json.dumps({"schema": LEDGER_SCHEMA, "projects": rows}, indent=2, ensure_ascii=False))
+        else:
+            print("\n".join(format_status(rows) + [f"migration pending: {retired.describe(row)}" for row in retired.scan(root)]))
         return 0
     if args.command == "apply":
         lines = apply(root, args.project, args.id, args.yes, args.dry_run)

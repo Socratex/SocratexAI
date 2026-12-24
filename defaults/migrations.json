@@ -1,0 +1,26 @@
+{
+  "schema": "socratex-migrations/v1",
+  "purpose": "Map of retired and renamed things. `sox migrate` and `sox updates` rewrite owner and project config files by it. Removing or renaming a shipped extension, skill, rule id or rule file means adding an entry here (tests/test_retired.py fails otherwise).",
+  "extensions": {
+    "socratex-code-style": {"rules": {"socratex-code-style.explicit": "on-demand"}},
+    "socratex-architecture": {"rules": {"socratex-architecture.layers": "on-demand"}},
+    "socratex-naming": {"rules": {"socratex-naming.convention": "on-demand"}},
+    "status-map": {"pack": "status-map"},
+    "gpt-share-read": {"pack": "gpt-share-read"},
+    "progress": {"pack": "progress"}
+  },
+  "actions": {
+    "staged-delivery": {"to": "flow"},
+    "configure-default": {},
+    "status-map": {"pack": "status-map"},
+    "gpt-share-read": {"pack": "gpt-share-read"},
+    "progress": {"pack": "progress"}
+  },
+  "rule_ids": {
+    "socratex-code-style.*": "socratex-code-style.explicit",
+    "socratex-architecture.*": "socratex-architecture.layers"
+  },
+  "files": {
+    "defaults/rules/SOCRATEX-ROLES.md": "defaults/rules/SOCRATEX-NAMING.md"
+  }
+}

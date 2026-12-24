@@ -332,12 +332,22 @@ def cmd_test(args: argparse.Namespace) -> int:
 
 def cmd_migrate(args: argparse.Namespace) -> int:
     import migrate
+    import retired
 
+    old_names = retired.scan()
+    if args.check:
+        for row in old_names:
+            print(retired.describe(row))
+    else:
+        for line in retired.apply(old_names):
+            print(line)
     rows = migrate.scan(args.project)
     if not rows:
-        print("Nothing to migrate: every config file is at schema_version "
+        print("Schema: every config file is at schema_version "
               f"{core.SUPPORTED_VERSION} (registered migrations: {len(migrate.MIGRATIONS)}).")
-        return 0
+        if not old_names:
+            print("Nothing to migrate: no retired names (defaults/migrations.json).")
+        return 1 if args.check and old_names else 0
     for row in rows:
         print(migrate.describe(row))
     if args.check:
@@ -892,7 +902,7 @@ def build_parser() -> argparse.ArgumentParser:
     pack_cmd.add_argument("rest", nargs=argparse.REMAINDER)
     test_cmd = top.add_parser("test", help="run this repo's test suite the way it is normally run")
     test_cmd.add_argument("paths", nargs="*", help="default: tests modules packs")
-    migrate_cmd = top.add_parser("migrate", help="upgrade config files whose schema_version is older than supported")
+    migrate_cmd = top.add_parser("migrate", help="rewrite retired names (defaults/migrations.json) and upgrade old schema_version config files")
     migrate_cmd.add_argument("--check", action="store_true", help="only list outdated files and the migrations that would run; exit 1 if any")
     migrate_cmd.add_argument("--project", help="project root (adds the project and project-private layers)")
     shims_cmd = top.add_parser("shims", help="list the tools/ redirect shims and how often external callers used them")

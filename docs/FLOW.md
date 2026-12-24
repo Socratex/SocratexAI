@@ -70,7 +70,7 @@ Lista z pomocy parsera (`sox <komenda> --help` ma szczegóły).
 | `sox backup` | zip the agent config (modules/tools/scripts/backup.py); list or restore backups |
 | `sox pack` | optional packs on demand: list, show, install, remove, run (packs/) |
 | `sox test` | run this repo's test suite the way it is normally run |
-| `sox migrate` | upgrade config files whose schema_version is older than supported |
+| `sox migrate` | rewrite retired names (defaults/migrations.json) and upgrade old schema_version config files |
 | `sox shims` | list the tools/ redirect shims and how often external callers used them |
 | `sox modules` | list modules by kind: what, when to run, entry commands |
 | `sox ext list` | extensions grouped by category with status, kind and on/off for the project |

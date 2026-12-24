@@ -367,6 +367,10 @@
       "what": "socratex-hooks/v1"
     },
     {
+      "path": "defaults/migrations.json",
+      "what": "Map of retired and renamed things. `sox migrate` and `sox updates` rewrite owner and project config files by it. Removing or renaming a shipped extension, skill, rule id or rule file means adding an entry here (tests/test_retired.py fails otherwise)."
+    },
+    {
       "path": "defaults/project-check.json",
       "what": "socratex-project-check/v1"
     },
@@ -769,6 +773,10 @@
       "what": "Records: the description of each thing, kept next to the thing (docs/specs/single-source/SPEC.md)."
     },
     {
+      "path": "core/retired.py",
+      "what": "Retired and renamed names (defaults/migrations.json): rewrite the config files that still use them."
+    },
+    {
       "path": "core/rownotes.py",
       "what": "Per-row helpers of the configurator: the file behind a row, opening it, the owner's comments and the task made of them."
     },
@@ -939,6 +947,10 @@
     {
       "path": "tests/test_project_check.py",
       "what": "Tests for `sox project check | init | explain` (core/project_check.py, defaults/project-check.json). Fixtures live in temp dirs."
+    },
+    {
+      "path": "tests/test_retired.py",
+      "what": "Retired and renamed names: the rewrite of one config file and the completeness of defaults/migrations.json."
     },
     {
       "path": "tests/test_rownotes.py",
