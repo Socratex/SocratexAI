@@ -390,7 +390,7 @@
           "summary": "🏢 Rules shared by every project of the group: people, servers, deploys, conventions.",
           "icon": "🏢",
           "empty": "No shared rules: this project is in no group.",
-          "source": "From: the group folder in SocratexAI local (GROUP.md and rules/). The project joins a group in its project.json."
+          "source": "SocratexAI local, the group folder"
         },
         {
           "id": "project.knowledge",
@@ -398,7 +398,7 @@
           "summary": "🧠 Facts, business terms and exceptions of this project.",
           "icon": "🧠",
           "empty": "This project has no knowledge files yet.",
-          "source": "From: the project data folder (PROJECT.md, DOMAIN.md, DEVIATIONS.md and notes). Local mode: the project folder in SocratexAI local; repo mode: .socratex-ai/ in the repo."
+          "source": "Project data folder (SocratexAI local or the repo)"
         },
         {
           "id": "project.docs",
@@ -407,7 +407,7 @@
           "icon": "🗂️",
           "panel": "docs",
           "empty": "No rule files in the repo.",
-          "source": "From: docs.json in the project data folder. Filled by Scan, by hand or by /sox docs-detect. Rule blocks of the repo's AGENTS.md and INDEX.json show here too."
+          "source": "docs.json, plus the repo's AGENTS.md and INDEX.json"
         }
       ],
       "folds": true,

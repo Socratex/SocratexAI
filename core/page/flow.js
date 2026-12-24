@@ -119,10 +119,10 @@ function masterSwitch(r) {
 function ruleSub(child, part, parent) {
   const rules = part.rules.filter(r => !r.master);                  // the master lives in the section header
   const group = child.id === "project.group" && S.data.info?.group;           // the shared rules say whose they are
-  return subBlock(parent + "/" + child.title, child.icon || "", group ? `${child.title}: ${group}` : child.title, child.summary,
+  const tipText = [child.summary, child.source && "📍 " + child.source].filter(Boolean).join("\n");
+  return subBlock(parent + "/" + child.title, child.icon || "", group ? `${child.title}: ${group}` : child.title, tipText,
     rules.length ? h("span", { class: "pair" }, warnMark(rules), pipelineOf(child.id) ? flowCount(rules) : null,
       ruleControl(rules, `Load level of everything in ${child.title}`)) : null,
-    child.source ? h("div", { class: "note source" }, "📍 " + child.source) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : child.empty ? h("div", { class: "note" }, child.empty) : null,
     child.panel === "flow" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null,
     child.panel === "docs" && SCOPE !== "global:" && !DEFAULTS() ? docsPanel() : null);
