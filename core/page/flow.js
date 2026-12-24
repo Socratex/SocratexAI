@@ -122,6 +122,7 @@ function ruleSub(child, part, parent) {
   return subBlock(parent + "/" + child.title, child.icon || "", group ? `${child.title}: ${group}` : child.title, child.summary,
     rules.length ? h("span", { class: "pair" }, warnMark(rules), pipelineOf(child.id) ? flowCount(rules) : null,
       ruleControl(rules, `Load level of everything in ${child.title}`)) : null,
+    child.source ? h("div", { class: "note source" }, "📍 " + child.source) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : child.empty ? h("div", { class: "note" }, child.empty) : null,
     child.panel === "flow" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null,
     child.panel === "docs" && SCOPE !== "global:" && !DEFAULTS() ? docsPanel() : null);
