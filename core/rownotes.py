@@ -110,12 +110,12 @@ def _child(folder: Path, name: str, *more: str) -> Path | None:
 
 
 def open_file(path: Path) -> str:
-    """The system "Open with" dialog for a file; its folder where there is none (a folder opens itself). Returns what was opened."""
+    """Opens the file in the system's default app (a folder in the file manager). Windows asks with the "Open with" dialog."""
     if os.name == "nt":
         subprocess.Popen(["rundll32.exe", "shell32.dll,OpenAs_RunDLL", str(path)])
         return "dialog"
-    subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path if path.is_dir() else path.parent)])
-    return "folder"
+    subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
+    return "folder" if path.is_dir() else "file"
 
 
 def learnings(skill_file: Path) -> list[str]:

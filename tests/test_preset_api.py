@@ -514,8 +514,8 @@ def test_places_presets_and_detected_files_can_be_opened(app, session, monkeypat
     base, repo = app
     named_preset(base, "work")
     opened = []
-    monkeypatch.setattr("rownotes.open_file", lambda path: opened.append(path) or "folder")
-    assert session.open_row({"key": "place:Project folder"})["opened"] == "folder"
+    monkeypatch.setattr("rownotes.open_file", lambda path: opened.append(path) or "file")
+    assert session.open_row({"key": "place:Project folder"})["opened"] == "file"
     assert opened == [repo]
     session.open_row({"key": "preset:work"})
     assert opened[-1] == preset_file(base, "work")
