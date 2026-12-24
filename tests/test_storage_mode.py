@@ -216,11 +216,12 @@ def test_migrate_to_repo_and_back_keeps_the_content(root, tmp_path):
 
 def test_migrate_conflict_changes_nothing(root, tmp_path):
     project = make_repo(tmp_path)
-    init(root, project, "local")
-    write(project / DIR / "PROJECT.md", "different\n")
+    init(root, project, "repo")
+    write(project / DIR / "rules" / "style.md", "repo rule\n")        # would be copied if the conflict did not stop everything
+    write(pdir(root) / "PROJECT.md", "different\n")                   # same name as a repo file, other content
     before_local, before_repo = tree(pdir(root)), tree(project / DIR)
-    with pytest.raises(core.ConfigError, match=re.escape(DIR)):
-        knowledge.migrate_storage("app", "repo", True, root)
+    with pytest.raises(core.ConfigError, match=re.escape("PROJECT.md")):
+        knowledge.migrate_storage("app", "local", True, root)
     assert tree(pdir(root)) == before_local and tree(project / DIR) == before_repo
 
 
