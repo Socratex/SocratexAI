@@ -34,9 +34,8 @@ def _ours(link: Path, compiled_root: Path) -> bool:
     """A symlink whose target is a compiled/<key>/CLAUDE.md file (possibly a stale key or a missing file)."""
     if not link.is_symlink():
         return False
-    target = Path(link.readlink())
-    target = target if target.is_absolute() else link.parent / target
-    return target.name == "CLAUDE.md" and compiled_root.resolve() in Path(target).absolute().parents
+    target = link.resolve()   # not readlink(): Windows returns it with a \\?\ prefix that matches no parent
+    return target.name == "CLAUDE.md" and compiled_root.resolve() in target.parents
 
 
 def link(repo: Path, target: Path, compiled_root: Path) -> dict:

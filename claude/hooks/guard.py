@@ -107,14 +107,16 @@ def in_refs(path: str) -> bool:
 
 
 def is_refs_path(token: str) -> bool:
-    """True when one argument names a path inside the refs folder (free text with spaces never counts)."""
+    """True when one argument names a path inside the refs folder. A token with spaces counts only as a full path there."""
     text = token.strip("\"'").replace("\\", "/").lower()
-    if not text or re.search(r"\s", text):
+    if not text:
         return False
     if text == "~" or text.startswith("~/"):
         text = str(Path.home()).replace("\\", "/").lower() + text[1:]
+    if re.search(r"\s", text):   # free text that merely mentions the folder is not a path
+        return in_refs(text)
     folder = refs_root().rsplit("/", 1)[-1]
-    return in_refs(text) or ("/" + folder + "/") in ("/" + text.rstrip("/") + "/")
+    return in_refs(text) or("/" + folder + "/") in ("/" + text.rstrip("/") + "/")
 
 
 def refs_loose(segment: str) -> bool:
@@ -135,7 +137,7 @@ def absolute_lower(token: str) -> str:
 
 def protected_hit(entry: dict, token: str) -> bool:
     """True when `token` names a file this protected-paths enforcement covers."""
-    if not token or re.search(r"\s", token.strip("\"'")):
+    if not token or "\n" in token:   # spaces are normal in folder names, so only multi-line text is skipped
         return False
     path = absolute_lower(token)
     base = str(ROOT).replace("\\", "/").lower().rstrip("/")
@@ -162,7 +164,7 @@ def protected_needles(entry: dict) -> list[str]:
 
 def segment_writes(segment: str, is_target, loose, git_write: set[str]) -> bool:
     """True when one shell segment writes to a path accepted by `is_target` (reads, searches and prose mentions pass)."""
-    for match in re.finditer(r">>?\s*([^\s;&|<>]+)", segment):
+    for match in re.finditer(r""">>?\s*("[^"]*"|'[^']*'|[^\s;&|<>]+)""", segment):
         if is_target(match.group(1)):
             return True
     try:

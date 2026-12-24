@@ -239,6 +239,21 @@ def test_owner_env_switch_allows_editing_the_safety_files(world):
     assert guard(bash(f"echo x > {root.as_posix()}/core/safety.json"), root, project, SOCRATEX_GUARD_ALLOW_SAFETY_EDIT="1")[0] == 0
 
 
+@pytest.mark.parametrize("command", [None, 'echo x > "{root}/core/safety.json"', 'rm "{root}/core/safety.json"'])
+def test_a_space_in_the_folder_path_does_not_unprotect_the_safety_files(world, tmp_path, command):
+    plain, project = world
+    root = tmp_path / "John Smith" / "repo"
+    shutil.copytree(plain, root)
+    payload = tool("Write", root / "core" / "safety.json") if command is None else bash(command.replace("{root}", root.as_posix()))
+    assert guard(payload, root, project)[0] == 2
+
+
+def test_a_space_in_the_folder_path_does_not_unprotect_the_reference_packs(world, tmp_path):
+    root, project = world
+    refs = tmp_path / "John Smith" / "ai-refs"
+    assert guard(bash(f'rm "{refs.as_posix()}/pack/a.md"'), root, project, SOCRATEX_REFS=str(refs))[0] == 2
+
+
 def test_same_file_names_elsewhere_are_not_protected(world, tmp_path):
     root, project = world
     assert guard(tool("Write", tmp_path / "other" / "core" / "safety.json"), root, project)[0] == 0
