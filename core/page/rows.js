@@ -160,7 +160,8 @@ function layerMarks(main) {
     const keys = rowKeys(tr).filter(k => S.chain.has(k));
     const first = keys.length && S.chain.get(keys[0]);
     if (!first || !layerOf(first)) continue;
-    const own = keys.filter(isOwn), inherited = !own.length, editable = canEdit(first);
+    // a value this layer sets but that equals the inherited one changes nothing: no purple bar, not "changed" (↺ still removes the key)
+    const own = keys.filter(isOwn), inherited = !own.some(k => !same(effective(S.chain.get(k)), inheritedOf(S.chain.get(k)))), editable = canEdit(first);
     tr.classList.toggle("ovr", !inherited);
     tr.classList.toggle("inh", inherited && !socratexView());      // nothing is below the SocratexAI preset
     if (inherited) tr.removeAttribute("data-changed"); else tr.setAttribute("data-changed", "1");
