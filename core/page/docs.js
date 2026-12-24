@@ -64,7 +64,7 @@ function docsRow(r, index) {
     h("td", { class: "lvl" }, docsLevel(r.level, "Level of " + r.path, v => docsEdit(index, { level: v }))),
     h("td", { class: "docs-file notes-anchor" }, h("span", { class: "mono", title: "📍 " + where }, label),
       r.status in DOCS_STATUS && DOCS_STATUS[r.status] ? h("span", { class: "tag warn" }, DOCS_STATUS[r.status]) : null),
-    h("td", { class: "badges" },
+    h("td", { class: "badges docs-actions" },
       h("button", { type: "button", class: "rowbtn", "aria-label": "Edit " + r.path, title: "✏️ Change the title and description.", onclick: () => docsEditDialog(r, index) }, "✏️"),
       h("button", { type: "button", class: "rowbtn", "aria-label": "Remove " + r.path, title: "🗑️ Remove it from the list (the file stays).",
         onclick: () => docsSave(docsEntries().filter((_, n) => n !== index)) }, "🗑️")));
