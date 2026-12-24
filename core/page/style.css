@@ -249,3 +249,7 @@ tr.cmp-diff > td:first-child { box-shadow: inset 3px 0 0 #c99a00; }
 .mk.ok { color: var(--ok); font-weight: 700; } .mk.bad { color: var(--bad); font-weight: 700; }
 td.open { width: 1%; white-space: nowrap; text-align: right; }
 .openbtn { padding: 0 6px; }
+.docs-buttons { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.docs-pending { border: 1px dashed var(--line); border-radius: 6px; padding: 6px 8px; margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.docs-pending table { width: 100%; }
+.docs-panel tr.off { opacity: .6; }

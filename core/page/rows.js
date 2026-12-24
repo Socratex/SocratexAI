@@ -3,7 +3,7 @@
 const FILTER = { text: "", changed: false };
 const filtering = () => !!FILTER.text || FILTER.changed;
 // ---------- row buttons: open the file, leave a comment, see local notes ----------
-const FILE_KINDS = ["rule", "file", "action", "hook", "extension", "profile", "pack"];
+const FILE_KINDS = ["rule", "file", "action", "hook", "extension", "profile", "pack", "docs"];
 const comments = () => (S.data && S.data.comments ? S.data.comments.items : {});
 const commentCount = () => Object.keys(comments()).length;
 function rowNotes() {

@@ -118,6 +118,8 @@ class State:
             except (core.ConfigError, OSError) as exc:
                 raise ApiError(422, str(exc)) from exc
             return path if path.is_file() else None
+        if kind == "docs" and not self.defaults:                   # Project > Docs: the entry of docs.json behind a key
+            return self.docs_file(ident)
         items = self._items() if key.startswith(("rule:", "file:")) else []
         return rownotes.file_of(key, self.base, items, self.root, self.data_dir)
 
@@ -225,7 +227,7 @@ class State:
                 "local": [] if self.defaults else self.local_changes(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
                 "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values, tools=False),
-                "flow": self.flow_state(values), "mode": "defaults" if self.defaults else "project",
+                "flow": self.flow_state(values), "docs": {} if self.defaults else self.docs_state(), "mode": "defaults" if self.defaults else "project",
                 "home": self.home,
                 "manifest": {"path": manifest.PATH, "hash": manifest.file_hash(self.root)},
                 "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}

@@ -30,6 +30,7 @@ import toolver  # noqa: F401
 import visual  # noqa: F401
 from config_base import MAX_BODY, ApiError
 from config_catalog import Catalog
+from config_docs import DocsApi
 from config_state import State
 from config_writes import Writes
 
@@ -40,7 +41,8 @@ SAVED_GRACE = 3                   # the server stops this long after a successfu
 BYE_GRACE = 3                     # a page that said bye is gone unless a new request arrives (a reload) within this time
 # POST routes that write nothing: everything else is refused while a record file is broken
 READ_ROUTES = {"/api/open", "/api/preview", "/api/visual/plan", "/api/options/plan", "/api/tool/check", "/api/pack/plan",
-               "/api/storage/plan", "/api/preset/view", "/api/compare"}
+               "/api/storage/plan", "/api/preset/view", "/api/compare", "/api/docs/scan"}
+DOCS_ROUTES = {"/api/docs/scan": "docs_scan", "/api/docs/save": "docs_save", "/api/docs/proposal": "docs_proposal"}
 PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/compare": "compare", "/api/preset/new": "preset_new", "/api/preset/delete": "preset_delete",
                  "/api/preset/rename": "preset_rename", "/api/preset/star": "preset_star",
                  "/api/preset/from-project": "preset_from_project",
@@ -48,7 +50,7 @@ PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/compare": "compare", "
                  "/api/global/save": "global_save", "/api/global/default": "global_default"}
 PAGE_DIR = Path(__file__).resolve().parent / "page"
 STYLE = PAGE_DIR / "style.css"
-SCRIPTS = tuple(PAGE_DIR / name for name in ("base.js", "loading.js", "layers.js", "levels.js", "summary.js", "render.js", "flow.js", "options.js", "rows.js", "tabs.js", "compare.js", "visual.js", "save.js"))   # one <script>: order matters
+SCRIPTS = tuple(PAGE_DIR / name for name in ("base.js", "loading.js", "layers.js", "levels.js", "summary.js", "render.js", "flow.js", "docs.js", "options.js", "rows.js", "tabs.js", "compare.js", "visual.js", "save.js"))   # one <script>: order matters
 
 
 def page_files() -> list[Path]:
@@ -62,7 +64,7 @@ def page_source() -> bytes:
     return template.replace(b"__SOX_STYLE__", style).replace(b"__SOX_SCRIPT__", script)
 
 
-class Session(State, Catalog, Writes):
+class Session(State, Catalog, Writes, DocsApi):
     """One open page: the project it edits and everything the routes call."""
 
 
@@ -258,6 +260,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(200, session.storage_plan(body))
         elif path == "/api/storage/apply" and not session.defaults:
             self._json(200, session.storage_apply(body))
+        elif path in DOCS_ROUTES and not session.defaults:
+            self._json(200, getattr(session, DOCS_ROUTES[path])(body))
         elif path in PRESET_ROUTES and not session.defaults:
             self._json(200, getattr(session, PRESET_ROUTES[path])(body))
         elif path == "/api/preview":
