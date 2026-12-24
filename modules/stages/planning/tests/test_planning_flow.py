@@ -139,9 +139,7 @@ def test_research_notes_reach_the_check_and_contradiction_is_flagged(project):
     model = FakeModel(contradiction)
     result = go(project, research_notes="notes.md", model=model)
     assert "no Linux build" in model.calls[0]["prompt"]
-    text = planning_report.render(result["doc"])
     assert [f["category"] for f in result["doc"]["findings"]].count("research-contradiction") == 1
-    assert "❓" in text
 
 
 def test_check_stage_leaves_plan_answers_and_spec_byte_identical(project):

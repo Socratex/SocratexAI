@@ -241,10 +241,6 @@ def test_automatic_text_skips_frontmatter_and_json(text, expected):
     assert manifest.derive_summary(text) == expected
 
 
-ONE_EMOJI = r"[\U0001F000-\U0001FAFF\u2139\u2300-\u27BF\u2B00-\u2BFF]\uFE0F?"
-PREFIXED = re.compile(rf"{ONE_EMOJI}(?:\u200D{ONE_EMOJI})* (?!{ONE_EMOJI})\S")
-
-
 def test_the_page_code_names_no_concrete_thing():
     """The page draws what the server sends: an id written into its code is an exception nobody will find when the thing moves."""
     page = configurator.page_source().decode("utf-8")
