@@ -54,14 +54,16 @@ async function docsEditDialog(r, index) {
 // a row like a rule row: icon and title, the on-demand / off switch, then the path on the right
 function docsRow(r, index) {
   const tipText = tip("📄 " + (r.description || "No description yet."), [], "📍 " + r.path);
-  const cut = r.path.lastIndexOf("/"), folder = r.glob ? r.path : r.path.slice(0, cut + 1), file = r.glob ? "" : r.path.slice(cut + 1);
+  // a file shows its name; a group shows the last plain folder of its pattern (laravel-migration/); the path and the file count are in the tooltip
+  const parts = r.path.split("/"), plain = parts.filter(x => !/[*?[\]{}]/.test(x));
+  const label = r.glob ? (plain.length ? plain[plain.length - 1] + "/" : r.path) : parts[parts.length - 1];
+  const where = r.glob ? `${r.path} (${r.count} files)` : r.path;
   return h("tr", { "data-key": r.key, class: r.level === "off" ? "off" : "" },
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: tipText }, iconed(r.title, "📄")),
       null)),
     h("td", { class: "lvl" }, docsLevel(r.level, "Level of " + r.path, v => docsEdit(index, { level: v }))),
-    h("td", { class: "docs-dir" }, h("span", { class: "mono", title: r.path }, folder), r.glob ? h("span", { class: "tag" }, `${r.count} files`) : null,
+    h("td", { class: "docs-file notes-anchor" }, h("span", { class: "mono", title: "📍 " + where }, label),
       r.status in DOCS_STATUS && DOCS_STATUS[r.status] ? h("span", { class: "tag warn" }, DOCS_STATUS[r.status]) : null),
-    h("td", { class: "docs-file notes-anchor" }, h("span", { class: "mono", title: r.path }, file)),
     h("td", { class: "badges" },
       h("button", { type: "button", class: "rowbtn", "aria-label": "Edit " + r.path, title: "✏️ Change the title and description.", onclick: () => docsEditDialog(r, index) }, "✏️"),
       h("button", { type: "button", class: "rowbtn", "aria-label": "Remove " + r.path, title: "🗑️ Remove it from the list (the file stays).",
