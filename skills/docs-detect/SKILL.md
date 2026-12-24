@@ -12,7 +12,7 @@ description: Find the documentation of a project (README, CLAUDE.md, docs/, wiki
 2. Look for documents a person would open to understand or operate the project: README, CLAUDE.md, `docs/`, `doc/`, `wiki/`, ADRs, runbooks, API descriptions in Markdown, deploy or onboarding guides. Use `rg --files -g '*.md'`; skip `node_modules`, `vendor`, `logs`, hidden folders, generated files and files over 200 KB. Markdown only.
 3. Read the first screen of each candidate. Per entry decide:
    - `path`: repo-relative, no `..`, no absolute path. A glob (`docs/api/**/*.md`) when a folder is one topic or has over 20 files.
-   - `title`: the document's own title.
+   - `title`: a short name with one fitting emoji first, like the rule titles in the configurator (for example `🚀 Deployment modes`, `🐳 Docker best practices`); never the raw first line or frontmatter text.
    - `description`: one line, what it is for.
    - `level`: `on-demand` (default) or `off` for a document that is noise (changelog dump, meeting notes).
    - `reason`: one line, why it belongs in the list.

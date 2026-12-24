@@ -32,20 +32,33 @@ async function docsAddScan() {
 }
 
 const docsText = (value, label, size, onchange) => h("input", { type: "text", value, size, "aria-label": label, onchange: e => onchange(e.target.value.trim()) });
-const docsLevel = (value, label, pick) => {
-  const el = h("select", { class: "level", "aria-label": label, onchange: e => pick(e.target.value) }, ["on-demand", "off"].map(v => h("option", { value: v }, v)));
-  el.value = value; return el;
-};
+// the same on-demand / off buttons as a rule row (a document is never loaded whole, so no "always")
+function docsLevel(value, label, pick) {
+  const tips = { "on-demand": "💤 On demand.\n📉 One line in context: path and description.\n📖 The agent opens the file when the task needs it.", "off": "🚫 Off.\n➖ Not mentioned to the agent." };
+  const buttons = ["on-demand", "off"].map(v => h("button", { type: "button", class: "seg " + v + (v === value ? " on" : ""), "aria-pressed": String(v === value),
+    "aria-label": v === "off" ? "off" : "on demand", title: tips[v], onclick: e => { e.stopPropagation(); if (v !== value) pick(v); } }, v === "off" ? cross() : LEVEL_ICON[v]));
+  return h("span", { class: "level-toggle", role: "group", "aria-label": label }, buttons);
+}
 const DOCS_STATUS = { missing: "⚠️ missing", empty: "0 files", unchecked: "" };
+async function docsEditDialog(r, index) {
+  const title = docsText(r.title, "Title of " + r.path, 40, () => {}), description = docsText(r.description, "Description of " + r.path, 60, () => {});
+  const body = h("div", {}, h("div", { class: "sub" }, "Title (start with an emoji to choose its icon)"), title,
+    h("div", { class: "sub" }, "Description (what it is for, one line)"), description, h("div", { class: "mono sub" }, r.path));
+  if (await confirmDialog("Edit the document entry", body, "Save")) docsEdit(index, { title: title.value.trim() || r.title, description: description.value.trim() });
+}
+// a row like a rule row: icon and title, the on-demand / off switch, then the path on the right
 function docsRow(r, index) {
+  const tipText = tip("📄 " + (r.description || "No description yet."), [], "📍 " + r.path);
   return h("tr", { "data-key": r.key, class: r.level === "off" ? "off" : "" },
-    h("td", { class: "name" }, h("div", {}, docsText(r.title, "Title of " + r.path, 28, v => docsEdit(index, { title: v }))),
-      h("div", { class: "mono sub" }, r.path, r.glob ? ` (${r.count} files)` : "", r.status in DOCS_STATUS && DOCS_STATUS[r.status] ? h("span", { class: "tag warn" }, DOCS_STATUS[r.status]) : null,
-        h("span", { class: "tag" }, r.source))),
+    h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: tipText }, iconed(r.title, "📄")),
+      r.source === "manual" ? null : h("span", { class: "tag", title: r.source === "ai" ? "🤖 Added from the agent's proposal." : "🔎 Found by the scan." }, r.source))),
     h("td", { class: "lvl" }, docsLevel(r.level, "Level of " + r.path, v => docsEdit(index, { level: v }))),
-    h("td", { class: "docs-text" }, docsText(r.description, "Description of " + r.path, 46, v => docsEdit(index, { description: v }))),
-    h("td", {}, h("button", { type: "button", "aria-label": "Remove " + r.path, title: "🗑️ Remove it from the list (the file stays).",
-      onclick: () => docsSave(docsEntries().filter((_, n) => n !== index)) }, "Remove")));
+    h("td", { class: "tok" }, h("span", { class: "mono", title: r.path }, r.path + (r.glob ? ` (${r.count} files)` : "")),
+      r.status in DOCS_STATUS && DOCS_STATUS[r.status] ? h("span", { class: "tag warn" }, DOCS_STATUS[r.status]) : null),
+    h("td", { class: "badges" },
+      h("button", { type: "button", class: "rowbtn", "aria-label": "Edit " + r.path, title: "✏️ Change the title and description.", onclick: () => docsEditDialog(r, index) }, "✏️"),
+      h("button", { type: "button", class: "rowbtn", "aria-label": "Remove " + r.path, title: "🗑️ Remove it from the list (the file stays).",
+        onclick: () => docsSave(docsEntries().filter((_, n) => n !== index)) }, "🗑️")));
 }
 function docsPicks(list, columns, buttons) {
   return h("div", {}, h("table", { class: "rows" }, h("tbody", {}, list.map(e => h("tr", {},

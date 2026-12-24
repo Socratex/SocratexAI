@@ -206,7 +206,10 @@ def rows(repo: Path, entries: list[dict]) -> list[dict]:
         files = own[e["path"]]
         glob = is_glob(e["path"])
         status = "ok" if files else ("empty" if glob else "missing")
-        out.append({**e, "key": key_of(e["path"]), "glob": glob, "count": len(files), "status": status})
+        title = e["title"]
+        if e["source"] == "scan" and not glob and files and re.match(r"^[a-z_]+: ", title):
+            title = _title(repo / e["path"])                  # an old scan took a frontmatter line (`type: doc`) as the title
+        out.append({**e, "title": title, "key": key_of(e["path"]), "glob": glob, "count": len(files), "status": status})
     return out
 
 
@@ -235,13 +238,24 @@ def block(repo: Path, entries: list[dict] | None) -> str:
 def _title(file: Path) -> str:
     try:
         with file.open(encoding="utf-8", errors="replace") as fh:
-            for _ in range(40):
+            front = False
+            for number in range(60):
                 line = fh.readline()
                 if not line:
                     break
-                if line.strip() and not line.startswith(("---", "<!--")):
-                    text = line.strip().lstrip("#").strip()
-                    if text and "title:" not in text[:6]:
+                text = line.strip()
+                if number == 0 and text == "---":
+                    front = True                                    # the frontmatter: only its `title:` counts
+                    continue
+                if front:
+                    if text == "---":
+                        front = False
+                    elif text.startswith("title:") and text[6:].strip().strip("\"'"):
+                        return text[6:].strip().strip("\"'")[:120]
+                    continue
+                if text and not text.startswith("<!--"):
+                    text = text.lstrip("#").strip()
+                    if text:
                         return text[:120]
     except OSError:
         pass
