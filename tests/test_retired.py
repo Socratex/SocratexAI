@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "core"))
 
+import actions  # noqa: E402
 import manifest  # noqa: E402
 import retired  # noqa: E402
 
@@ -45,15 +46,24 @@ def test_plain_list_stays_and_owner_choice_wins():
     assert new == {"extensions": [], "compile": {"load": {"ids": {"socratex-naming.convention": "always"}}}}
 
 
+def test_merged_actions_keep_one_entry_and_the_newer_switch():
+    old = {"compile": {"actions": {"enabled": ["chat-handoff", "spec", "chat-import"], "switches": {"chat-import": False, "account-switch": True}}}}
+
+    new, _ = retired.rewrite(old, retired.load_map(ROOT))
+
+    assert new["compile"]["actions"] == {"enabled": ["account-switch", "spec"], "switches": {"account-switch": True}}
+
+
 def test_every_removed_extension_and_skill_is_in_the_map():
     table = retired.load_map(ROOT)
-    removed = _git("log", "--diff-filter=D", "--no-renames", "--name-only", "--format=", "--", "modules/extensions", "skills")
-    removed += _git("diff", "--diff-filter=D", "--no-renames", "--name-only", "HEAD", "--", "modules/extensions", "skills")
+    places = ["modules/extensions", "skills", "claude/skills", "packs"]
+    removed = _git("log", "--diff-filter=D", "--no-renames", "--name-only", "--format=", "--", *places)
+    removed += _git("diff", "--diff-filter=D", "--no-renames", "--name-only", "HEAD", "--", *places)
     extensions = {Path(p).stem for p in removed if p.startswith("modules/extensions/") and p.count("/") == 2 and p.endswith(".json")}
-    skills = {p.split("/")[1] for p in removed if p.startswith("skills/") and p.endswith("/SKILL.md")}
+    skills = {p.split("/")[-2] for p in removed if p.endswith("/SKILL.md")} - {"sox"}       # sox runs actions, it is none
 
     missing_extensions = sorted(n for n in extensions - set(table["extensions"]) if not (ROOT / "modules" / "extensions" / f"{n}.json").is_file())
-    missing_skills = sorted(n for n in skills - set(table["actions"]) if not (ROOT / "skills" / n / "SKILL.md").is_file())
+    missing_skills = sorted(skills - set(table["actions"]) - set(actions.build(ROOT)["actions"]))
 
     assert (missing_extensions, missing_skills) == ([], [])
 

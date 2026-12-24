@@ -173,6 +173,12 @@ def available_here(action: dict, repo: Path | str | None, root: Path | None = No
     return name in projects and (name != HOME or is_home(repo, root))
 
 
+def _unknown_hint(unknown: list[str], root: Path | None) -> str:
+    import retired
+    gone = retired.load_map(root).get("actions", {})
+    return "retired names: run `sox migrate`" if any(i in gone for i in unknown) else "see `sox actions list`"
+
+
 def enabled_ids(values: dict, index: dict, repo: Path | str | None = None, root: Path | None = None) -> list[str]:
     """Actions switched on for a config: `compile.actions.enabled` when set, else the registry defaults. Unknown ids are errors.
     Actions limited to other projects (`projects`) are dropped, and ones limited to this project stay on beside an explicit list; an action with `editable: false` always has its default."""
@@ -183,14 +189,14 @@ def enabled_ids(values: dict, index: dict, repo: Path | str | None = None, root:
     else:
         unknown = [i for i in section["enabled"] if i not in acts]
         if unknown:
-            raise ActionsError(f"compile.actions.enabled: unknown action(s) {', '.join(unknown)} (see `sox actions list`)")
+            raise ActionsError(f"compile.actions.enabled: unknown action(s) {', '.join(unknown)} ({_unknown_hint(unknown, root)})")
         chosen = list(dict.fromkeys(section["enabled"]))
         chosen = [i for i in chosen if acts[i]["editable"]] + [i for i, a in acts.items() if not a["editable"] and a["default"]]
     # single switches on top of the list or the defaults (the configurator writes these; a reset removes one)
     switches = section.get("switches") or {}
     unknown = [i for i in switches if i not in acts]
     if unknown:
-        raise ActionsError(f"compile.actions.switches: unknown action(s) {', '.join(unknown)} (see `sox actions list`)")
+        raise ActionsError(f"compile.actions.switches: unknown action(s) {', '.join(unknown)} ({_unknown_hint(unknown, root)})")
     switches = {i: on for i, on in switches.items() if acts[i]["editable"]}
     chosen = [i for i in chosen if switches.get(i, True)] + [i for i, on in switches.items() if on and i not in chosen]
     # an action bound to a project (`projects`) belongs to that project: an explicit list of general actions does not switch it off

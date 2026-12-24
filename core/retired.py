@@ -53,6 +53,7 @@ def _retire_extensions(data: dict, retired: dict, notes: list[str]) -> None:
 
 def _retire_actions(data: dict, retired: dict, notes: list[str]) -> None:
     actions = data.get("compile", {}).get("actions", {})
+    _retire_switches(actions.get("switches"), retired, notes)
     names = actions.get("enabled")
     if not isinstance(names, list):
         return
@@ -64,9 +65,24 @@ def _retire_actions(data: dict, retired: dict, notes: list[str]) -> None:
             continue
         if "to" in entry:
             kept.append(entry["to"])
-        notes.append(f"action '{name}' " + (f"is now '{entry['to']}'" if "to" in entry
-                     else f"moved to pack '{entry['pack']}'" if "pack" in entry else "was removed"))
+        notes.append(_action_note(name, entry))
     actions["enabled"] = list(dict.fromkeys(kept))
+
+
+def _retire_switches(switches: object, retired: dict, notes: list[str]) -> None:
+    """A single on/off switch moves to the new name; a switch already set for the new name wins."""
+    if not isinstance(switches, dict):
+        return
+    for name in [n for n in switches if n in retired]:
+        on = switches.pop(name)
+        if "to" in retired[name]:
+            switches.setdefault(retired[name]["to"], on)
+        notes.append(_action_note(name, retired[name]))
+
+
+def _action_note(name: str, entry: dict) -> str:
+    change = f"is now '{entry['to']}'" if "to" in entry else f"moved to pack '{entry['pack']}'" if "pack" in entry else "was removed"
+    return f"action '{name}' {change}"
 
 
 def _rename_rule_ids(data: dict, renamed: dict, notes: list[str]) -> None:

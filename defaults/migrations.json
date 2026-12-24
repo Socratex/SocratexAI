@@ -12,6 +12,8 @@
   "actions": {
     "staged-delivery": {"to": "flow"},
     "configure-default": {},
+    "chat-handoff": {"to": "account-switch"},
+    "chat-import": {"to": "account-switch"},
     "status-map": {"pack": "status-map"},
     "gpt-share-read": {"pack": "gpt-share-read"},
     "progress": {"pack": "progress"}
