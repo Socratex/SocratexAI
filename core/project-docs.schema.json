@@ -1,0 +1,25 @@
+{
+  "purpose": "Schema of docs.json (project data folder), id socratex-project-docs/v1: the documentation list of a project, written only by the configurator. core/projectdocs.py validate is the executable check (it also refuses paths that leave the repo). docs.proposal.json has the same entries plus an optional reason and the id socratex-project-docs-proposal/v1.",
+  "type": "object",
+  "required": ["schema", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"type": "string", "enum": ["socratex-project-docs/v1", "socratex-project-docs-proposal/v1"]},
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "title", "description", "level", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {"type": "string", "minLength": 1, "description": "Repo-relative file or glob; never absolute, never '..'."},
+          "title": {"type": "string", "maxLength": 200},
+          "description": {"type": "string", "maxLength": 500},
+          "level": {"type": "string", "enum": ["on-demand", "off"]},
+          "source": {"type": "string", "enum": ["scan", "ai", "manual"]},
+          "reason": {"type": "string", "description": "Proposal file only: why the agent suggests it."}
+        }
+      }
+    }
+  }
+}
