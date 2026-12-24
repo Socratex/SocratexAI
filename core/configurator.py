@@ -40,15 +40,15 @@ SAVED_GRACE = 3                   # the server stops this long after a successfu
 BYE_GRACE = 3                     # a page that said bye is gone unless a new request arrives (a reload) within this time
 # POST routes that write nothing: everything else is refused while a record file is broken
 READ_ROUTES = {"/api/open", "/api/preview", "/api/visual/plan", "/api/options/plan", "/api/tool/check", "/api/pack/plan",
-               "/api/storage/plan", "/api/preset/view"}
-PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/preset/new": "preset_new", "/api/preset/delete": "preset_delete",
+               "/api/storage/plan", "/api/preset/view", "/api/compare"}
+PRESET_ROUTES = {"/api/preset/view": "preset_view", "/api/compare": "compare", "/api/preset/new": "preset_new", "/api/preset/delete": "preset_delete",
                  "/api/preset/rename": "preset_rename", "/api/preset/star": "preset_star",
                  "/api/preset/from-project": "preset_from_project",
                  "/api/preset/assign": "preset_assign", "/api/preset/save": "preset_save", "/api/project/save": "project_save",
                  "/api/global/save": "global_save", "/api/global/default": "global_default"}
 PAGE_DIR = Path(__file__).resolve().parent / "page"
 STYLE = PAGE_DIR / "style.css"
-SCRIPTS = tuple(PAGE_DIR / name for name in ("base.js", "loading.js", "layers.js", "levels.js", "summary.js", "render.js", "flow.js", "options.js", "rows.js", "tabs.js", "visual.js", "save.js"))   # one <script>: order matters
+SCRIPTS = tuple(PAGE_DIR / name for name in ("base.js", "loading.js", "layers.js", "levels.js", "summary.js", "render.js", "flow.js", "options.js", "rows.js", "tabs.js", "compare.js", "visual.js", "save.js"))   # one <script>: order matters
 
 
 def page_files() -> list[Path]:

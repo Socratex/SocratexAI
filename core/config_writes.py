@@ -366,6 +366,31 @@ class Writes:
     def preset_view(self, body: object) -> dict:
         return self._block(self._preset_id(self._fields(body, "preset").get("preset")))
 
+    def compare(self, body: object) -> dict:
+        """What another preset or project holds, for the compare mode of the page (read only):
+        {kind, target, name, values: {item key: value}, comments: {row key: text}, overrides: {rule id: {mode, text}}}.
+        Presets carry no notes; a project's notes are its row comments and the rule notes of its OVERRIDES.md."""
+        body = self._fields(body, "kind", "target")
+        kind, target = body.get("kind"), body.get("target")
+        if kind not in ("preset", "project"):
+            raise ApiError(400, "kind must be 'preset' or 'project'")
+        with presets.fallback():
+            try:
+                if kind == "preset":
+                    ident = self._preset_id(target)
+                    ctx = self._context()
+                    return {"kind": kind, "target": ident, "name": presets.label(ident, self.root), "comments": {}, "overrides": {},
+                            "values": ctx.values(ctx.resolved("preset", ident), False)}
+                other = self.sibling(target)
+                ctx = other._context()
+                notes = rownotes.load(other.base, other.key)
+                return {"kind": kind, "target": other.key, "name": other.key,
+                        "values": ctx.values(ctx.resolved("project", other._assigned()), True),
+                        "comments": {k: v.get("text", "") for k, v in notes.items()},
+                        "overrides": {t: {"mode": o.get("mode", ""), "text": o.get("text", "")} for t, o in other.overrides_state().items()}}
+            except (compiler.CompileError, core.ConfigError, action_registry.ActionsError, flowcfg.FlowCfgError, ValueError) as exc:
+                raise ApiError(500, f"cannot read what to compare with: {exc}") from exc
+
     def preset_new(self, body: object) -> dict:
         body = self._fields(body, "name", "source")
         source = self._preset_id(body.get("source", presets.SOCRATEX))

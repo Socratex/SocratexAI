@@ -4,7 +4,7 @@ const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, 
             notice: null, serverErrors: [], dirty: false, load: { layers: {}, groups: {}, ids: {} }, loadDirty: false,
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false,
             tab: "project", project: "", view: "socratex", block: null, chain: new Map(), draft: { set: {}, reset: new Set() }, saving: false,
-            stale: false, busy: 0, writing: 0, seq: 0, cache: new Map(), details: new Map() };
+            cmp: null, stale: false, busy: 0, writing: 0, seq: 0, cache: new Map(), details: new Map() };
 const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "✗ Not loaded." };
 const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };

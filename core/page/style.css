@@ -224,3 +224,23 @@ tr.inh input[type=checkbox], tr.inh .level-toggle, tr.inh select.level { opacity
 main.changed-only .ovr-count { display: none; }          /* every row shown is changed: the count says nothing */
 .rowbtn.reset { visibility: visible; filter: none; opacity: 1; color: #8a4fd6; font-weight: 700; }
 .filters fieldset { display: inline-flex; gap: var(--gap); border: 0; margin: 0; padding: 0; }
+
+/* compare mode */
+.cmpbar { display: flex; flex-wrap: wrap; gap: 6px var(--gap); align-items: center; max-width: 1100px; margin: 6px auto 0; padding: 6px 10px; font-size: 12.5px;
+  border: 1px solid #c99a00; border-left-width: 4px; border-radius: 6px; background: #fff6d6; color: #3a2d00; }
+.cmpbar[hidden] { display: none; }
+.cmpbar .grow { flex: 1; }
+tr.cmp-diff > td:first-child { box-shadow: inset 3px 0 0 #c99a00; }
+.cmp-val { display: inline-block; margin-left: 8px; padding: 0 2px 0 6px; border: 1px solid #c99a00; border-radius: 10px; background: #fff6d6; color: #3a2d00; font-size: 11.5px; white-space: nowrap; }
+.cmp-take { margin-left: 4px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: #8a4fd6; font-weight: 700; cursor: pointer; }
+.cmp-take:disabled { color: #999; cursor: default; }
+.chip.cmp-count { border-color: #c99a00; background: #fff6d6; color: #3a2d00; }
+.rowbtn.comment.differs { background: #fff6d6; border-color: #c99a00; filter: none; opacity: 1; }
+.cmp-list { display: flex; flex-direction: column; gap: 6px; min-width: 260px; margin: 8px 0; }
+.cmp-choice { text-align: left; }
+.cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cmp-col h3 { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; }
+.cmp-note { margin-bottom: 8px; padding: 6px 8px; border: 1px solid var(--line); border-left-width: 3px; border-radius: 6px; }
+.cmp-note.differs { border-left-color: #c99a00; background: #fff6d6; color: #3a2d00; }
+.cmp-note pre { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+@media (max-width: 640px) { .cmp-cols { grid-template-columns: 1fr; } }

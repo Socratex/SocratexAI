@@ -471,3 +471,38 @@ def test_one_server_edits_many_projects_by_key_only(app):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ---------- compare ----------
+
+def test_compare_preset_gives_the_values_of_the_other_preset_and_no_notes(app, session):
+    base, _repo = app
+    named_preset(base, "work", extensions={"$append": ["alpha"]}, flow={"small_tasks": "ask"})
+    found = session.compare({"kind": "preset", "target": "work"})
+    assert found["kind"] == "preset" and found["target"] == "work"
+    assert found["values"]["ext:alpha"] is True and found["values"]["flow:small_tasks"] == "ask"
+    assert found["comments"] == {} and found["overrides"] == {}
+
+
+def test_compare_project_gives_its_values_and_its_notes(app, session):
+    base, _repo = app
+    project_config(base, "other", extensions={"$append": ["beta"]})
+    write(base / "local" / "comments" / "other.json", {"comments": {"rule:project/core.misc": {"text": "ask me", "label": "x", "file": ""}}})
+    found = session.compare({"kind": "project", "target": "other"})
+    assert found["name"] == "other" and found["values"]["ext:beta"] is True
+    assert found["comments"] == {"rule:project/core.misc": "ask me"}
+
+
+@pytest.mark.parametrize("body", [{"kind": "group", "target": "x"}, {"kind": "project", "target": "nope"},
+                                  {"kind": "preset", "target": "0" * 32}, {"kind": "preset"}])
+def test_compare_refuses_bad_input(session, body):
+    with pytest.raises(configurator.ApiError):
+        session.compare(body)
+
+
+def test_compare_writes_nothing(app, session):
+    base, _repo = app
+    named_preset(base, "work")
+    before = sorted(p.name for p in (base / "local").rglob("*") if p.is_file())
+    session.compare({"kind": "preset", "target": "work"})
+    assert before == sorted(p.name for p in (base / "local").rglob("*") if p.is_file())

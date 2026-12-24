@@ -32,7 +32,7 @@ async function readDetails() {
 // draws the project S.project names; an answer for a project picked before it is dropped
 async function showProject() {
   const seq = ++S.seq, cached = recall(S.project || LAUNCH);
-  clearTimeout(previewTimer); previewSeq++; S.previewing = false;
+  clearTimeout(previewTimer); previewSeq++; S.previewing = false; S.cmp = null;
   O.tools = {}; O.result = null; V.result = null; S.storage = null;
   if (cached) { S.stale = true; load(cached); paint(); }
   setLoading(!cached);                                    // nothing remembered: the old project stays on screen, unusable

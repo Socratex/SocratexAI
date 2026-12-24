@@ -118,12 +118,12 @@ function rowButtons(main) {
       const anchor = row.querySelector(":scope > td.lvl") || row.querySelector(":scope > td.name");   // null: a flow table, buttons go last
       const place = cell => anchor ? anchor.after(cell) : row.append(cell);
       if (!key) { place(h("td", { class: "notes-cell" })); continue; }
-      const info = notes.get(key), kind = key.split(":")[0];
+      const info = notes.get(key), kind = key.split(":")[0], differ = cmpNotesDiffer(key);
       place(h("td", { class: "notes-cell" },
         info ? h("span", { class: "info-mark", tabIndex: 0, title: "ℹ️ " + info.join("\n") }, "ℹ️") : null,
-        DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : over ? " has rule" : ""), "aria-label": "Comment on " + key,
+        DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : over ? " has rule" : "") + (differ ? " has differs" : ""), "aria-label": "Comment on " + key,
           title: [mine[key] ? "📝 " + mine[key].text : "", over ? (over.mode === "replace" ? "🔁 Replaced here: " : "➕ Added here: ") + over.text : ""]
-            .filter(Boolean).join("\n") || "📝 Add a note.\n🤖 A request or a rule of this project.", onclick: () => commentDialog(key, rowLabel(row)) }, "📝"),
+            .filter(Boolean).join("\n") || "📝 Add a note.\n🤖 A request or a rule of this project.", onclick: () => differ ? notesBeside(key, rowLabel(row)) : commentDialog(key, rowLabel(row)) }, "📝"),
         FILE_KINDS.includes(kind) ? h("button", { type: "button", class: "rowbtn", "aria-label": "Open file of " + key,
           title: "📂 Open the file.", onclick: () => openRowFile(key) }, "📂") : h("span", { class: "rowbtn blank" })));
     }
@@ -187,6 +187,7 @@ function decorate() {
   rowButtons(main);
   sectionTips(main);
   layerMarks(main);
+  compareMarks(main);
   for (const t of main.querySelectorAll(".level-toggle")) {
     const row = t.closest("tr"), box = t.closest("summary") ? t.closest("details") : null;
     if (row || box) t.classList.toggle("quiet", box ? !box.querySelector("tr[data-changed]") : !row.hasAttribute("data-changed"));

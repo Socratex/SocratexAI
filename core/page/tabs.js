@@ -17,6 +17,7 @@ async function leave() {
   return true;
 }
 function redrawLayer() {
+  S.cmp = null;                                              // what is compared belongs to the tab and preset on screen
   sync(); S.base = snapshot(); render();
   queuePreview();
 }
@@ -159,16 +160,19 @@ function renderTabs() {
     const fixed = S.view === "socratex", star = S.view === S.block.starred, users = usersOf(S.view).length;
     info.replaceChildren(h("span", { title: usersTip(S.view) }, "Preset: ", presetSelect(S.view, "Preset shown", viewPreset)),
       button("+ new", false, "➕ A copy of the preset on screen.", newPreset),
+      button("Compare", false, "⇄ Show how this preset differs from another one.", compareDialog),
       button("Rename", fixed, fixed ? "🔒 SocratexAI keeps its name." : "✏️ Only the name changes.", renamePreset),
       button(star ? "★ default" : "☆ set as default", star, star ? "★ New projects and folders without a project use it." : "☆ Use it for new projects and folders without a project.", starPreset),
       button("Delete", fixed || star || users > 0, fixed ? "🔒 SocratexAI cannot be deleted." : star ? "🔒 The default preset.\n☆ Star another one first."
         : users ? "🔒 In use.\n" + usersTip(S.view) : "🗑️ Delete this preset.", deletePreset),
       fixed ? h("span", { class: "chip" }, S.block.socratex_editable ? "saving writes the repo defaults" : "view only here") : "");
   } else if (S.tab === "project") info.replaceChildren(projectSelect(), h("span", { title: usersTip(S.block.assigned) }, "overrides preset "),
-    presetSelect(S.data.preset_error ? "" : S.block.assigned, "Preset of this project", assignPreset));
+    presetSelect(S.data.preset_error ? "" : S.block.assigned, "Preset of this project", assignPreset),
+    button("Compare", false, "⇄ Show how this project differs from another one, notes included.", compareDialog));
   else info.replaceChildren(h("span", {}, "Machine-wide: applies to every project on this computer."),
     S.data.home ? button("Save default global", false, "📦 What a new SocratexAI install loads.\n📝 Changes the repo, not this machine.", saveDefaultGlobal) : "");
   for (const id of ["set"]) document.getElementById(id).disabled = readOnly();
+  cmpBar();
 }
 
 // the projects of the preset on screen, at the end of the PRESET tab

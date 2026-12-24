@@ -2,7 +2,7 @@
 type: spec
 title: "Konfigurator: presety i trzy zakładki"
 description: GLOBAL, PRESET i PROJECT w jednym widoku; presety to własne preferencje użytkownika, projekt nadpisuje wybrany preset.
-updated: 2026-12-22
+updated: 2026-12-24
 status: accepted
 ---
 
@@ -45,6 +45,8 @@ Pokaż: (•) all   ( ) changed
 - Odziedziczone: szare, dymek mówi skąd.
 - Nagłówek sekcji pokazuje liczbę nadpisań; w widoku „changed” licznik jest ukryty.
 - „changed”: w PRESET różnice względem SocratexAI, w PROJECT względem łańcucha pod projektem (preset i grupa).
+- **Compare** (PRESET: z innym presetem, PROJECT: z innym projektem): tryb tylko do odczytu. Pasek „Comparing to <nazwa>” z przyciskami „Take all differences” i ✕ Exit; filtr „changed” zmienia nazwę na „compared” i pokazuje wiersze różne od porównywanego. Wiersz ma wartość drugiej strony i ⇦ „weź ją”: wartość wchodzi do roboczych zmian jak zwykła edycja (Apply zapisuje, Cancel porzuca). Zmiana zakładki, presetu lub projektu kończy tryb.
+- Notatki (📝) są per projekt, presety ich nie mają. W compare projektów wiersz z innymi notatkami (prośba do AI, dopisek reguły) dostaje żółty 📝, a klik otwiera obie notatki w dwóch kolumnach, bez diffa. „Edit my note” otwiera zwykły dialog. API: `/api/compare` (`kind`, `target`), tylko odczyt.
 - Selektor projektu przełącza całą stronę na inny zarejestrowany projekt (jeden konfigurator na wiele projektów). Serwer dostaje tylko klucz projektu, ścieżkę bierze z `project.json`. Brak folderu: pozycja wyłączona. Niezapisane zmiany: pytanie przed przełączeniem. Zapamiętany widok projektu pojawia się od razu i jest tylko do przeglądania, dopóki pliki nie zostaną odczytane (CONFIGURATOR.md, Loading in parts).
 - Na dole PRESET sekcja „Preset info”: projekty używające presetu, liczba ich nadpisań, „nowy preset z projektu” (jego preset plus jego nadpisania).
 - Dymek na nazwie presetu (PRESET i PROJECT): projekty, które go używają.
