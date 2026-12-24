@@ -28,6 +28,7 @@ KNOWLEDGE_FILES = ("PROJECT.md", "DOMAIN.md", "DEVIATIONS.md")
 MODES = ("local", "repo", "external")
 STORAGE_MODES = ("repo", "local")
 PREFIX_RE = re.compile(r"^[A-Z]{2,}$")
+PLACEHOLDER_RE = re.compile(r"<[^<>]+>")
 
 
 def _base(root: Path | None) -> Path:
@@ -604,6 +605,18 @@ def show_lines(arg: str, root: Path | None = None) -> list[str]:
     return lines
 
 
+def unfilled_placeholders(text: str, template: str) -> list[str]:
+    """Template placeholders still in `text`, only on lines that start like their template line (prose may use `<x>`)."""
+    slots = [(line[:line.index("<")].strip(), PLACEHOLDER_RE.findall(line))
+             for line in (raw.strip() for raw in template.splitlines()) if PLACEHOLDER_RE.search(line)]
+    found: list[str] = []
+    for line in (raw.strip() for raw in text.splitlines()):
+        for prefix, tokens in slots:
+            if line.startswith(prefix):
+                found += [t for t in tokens if t in line and t not in found]
+    return found
+
+
 def check_knowledge(root: Path | None = None, only: str | None = None) -> list[dict]:
     """Consistency findings {code, severity, file, message} of the hub; `only` limits project checks to one key."""
     out: list[dict] = []
@@ -612,6 +625,7 @@ def check_knowledge(root: Path | None = None, only: str | None = None) -> list[d
         out.append({"code": code, "severity": severity, "file": str(file), "message": message})
 
     entries = project_entries(root)
+    templates = knowledge_templates(root)
     claimed: dict[str, list[str]] = {}
     paths: dict[str, list[tuple[str, Path]]] = {}
     for entry in entries:
@@ -647,6 +661,11 @@ def check_knowledge(root: Path | None = None, only: str | None = None) -> list[d
             for name in ("PROJECT.md", "DEVIATIONS.md"):
                 if not (kdir / name).is_file():
                     add("K-FILES", "warning", kdir / name, f"project {key}: {name} is missing (`sox project init` creates it)")
+            for name in KNOWLEDGE_FILES:
+                if (kdir / name).is_file():
+                    left = unfilled_placeholders((kdir / name).read_text(encoding="utf-8", errors="replace"), templates.get(name, ""))
+                    if left:
+                        add("K-TEMPLATE", "warning", kdir / name, f"project {key}: {name} still has template placeholders: {', '.join(left)}")
         config = project_data_dir(key, data, None, root)[0] / "config.json"
         if config.is_file():
             try:

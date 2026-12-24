@@ -182,6 +182,7 @@
       "additionalProperties": false,
       "properties": {
         "session_compiled": {"type": "boolean"},
+        "subagent_log": {"type": "boolean"},
         "uce_check": {"type": "boolean"}
       }
     },

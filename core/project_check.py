@@ -366,7 +366,8 @@ def init_project(path: str | Path, write: bool, root: Path | None = None) -> lis
 
 
 def explain(rule_id: str) -> list[str]:
-    rules = load_rules()["rules"]
+    data = load_rules()
+    rules = data["rules"] + data.get("knowledge_rules", [])
     rule = next((r for r in rules if r["id"] == rule_id.upper()), None)
     if rule is None:
         raise core.ConfigError(f"unknown rule '{rule_id}'; known: {', '.join(r['id'] for r in rules)}")

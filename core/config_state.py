@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 import actions as action_registry
+import budget
 import compiler
 import core
 import delivery
@@ -226,11 +227,15 @@ class State:
                 "overrides": {} if self.defaults else self.overrides_state(),
                 "local": [] if self.defaults else self.local_changes(), "project": project, "schema": schema, "choice": choice, "load": load, "global_load": global_load, "items": items,
                 "actions": acts, "limit": compiler.LIMIT, "chars_per_token": compiler.CHARS_PER_TOKEN, "layer_labels": LAYER_LABELS,
-                "levels": list(compiler.LEVELS), "features": features.tree(features.load(self.root)), "options": self.options_state(values, tools=False),
+                "levels": list(compiler.LEVELS), "norm": self._norm(), "features": features.tree(features.load(self.root)), "options": self.options_state(values, tools=False),
                 "flow": self.flow_state(values), "docs": {} if self.defaults else self.docs_state(), "mode": "defaults" if self.defaults else "project",
                 "home": self.home,
                 "manifest": {"path": manifest.PATH, "hash": manifest.file_hash(self.root)},
                 "preview": self.preview({"rules": choice, "load": load, "global_load": global_load, "actions": acts["enabled"]})}
+
+    def _norm(self) -> dict:
+        norm = budget.load(self.root)
+        return {**norm, "total_tokens": compiler.tokens(norm["global_chars"] + norm["project_chars"])}
 
     def details(self) -> dict:
         """The slow parts `state` leaves out, asked for after the page is drawn: the version of every outside tool (git calls)
@@ -339,8 +344,9 @@ class State:
         except compiler.CompileError as exc:
             return {"ok": False, "errors": [str(exc)]}
         glob = result["global_chars"]
+        over = budget.over(glob, result["chars"], self.root)
         cold = result["on_demand_chars"] + result["global_on_demand_chars"]
         return {"ok": True, "errors": [], "project_chars": result["chars"], "global_chars": glob, "total_chars": glob + result["chars"],
                 "project_tokens": compiler.tokens(result["chars"]), "global_tokens": compiler.tokens(glob),
                 "total_tokens": compiler.tokens(glob + result["chars"]), "on_demand_chars": cold, "on_demand_tokens": compiler.tokens(cold),
-                "fits": result["fits"], "rules": result["rules"], "levels": {i["id"]: i["level"] for i in items}}
+                "over": over, "fits": result["fits"], "rules": result["rules"], "levels": {i["id"]: i["level"] for i in items}}

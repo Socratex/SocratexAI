@@ -70,7 +70,7 @@
     },
     {
       "path": "defaults/rules/SAFETY.md",
-      "what": "Backup, consent and rollback rules for changing agent configuration on this machine."
+      "what": "What counts as agent configuration, rollback and guard rules (the backup and consent rule itself is in RULES Safety)."
     },
     {
       "path": "defaults/rules/SECURITY-REVIEW.md",
@@ -154,7 +154,7 @@
     },
     {
       "path": "docs/VERSIONS.md",
-      "what": "Code name, tag and one-line meaning for every SocratexAI release"
+      "what": "Code name, tag and one-line meaning for every SocratexAI release, plus the animal per major letter"
     },
     {
       "path": "claude/CLAUDE.md",
@@ -265,6 +265,10 @@
     {
       "path": "core/actions.schema.json",
       "what": "Schema of defaults/actions.json (the update registry), id socratex-actions/v1"
+    },
+    {
+      "path": "core/budget.json",
+      "what": "Size norm of the always-loaded compiled text (global and project parts), with the reason."
     },
     {
       "path": "core/config.schema.json",
@@ -683,6 +687,10 @@
       "what": "The advice printed after an install, an update or a project init: open the configurator."
     },
     {
+      "path": "core/budget.py",
+      "what": "The norm of the always-loaded context (core/budget.json) and the comparison with a measured size. Stdlib only."
+    },
+    {
       "path": "core/check.py",
       "what": "`sox check`: every consistency problem of the things and their settings, each as `file: what is wrong`"
     },
@@ -1013,6 +1021,10 @@
     {
       "path": "tests/test_storage_mode.py",
       "what": "Tests for the project storage mode: `repo` (data in <repo>/.socratex-ai) and `local` (data in local/projects/<key>)."
+    },
+    {
+      "path": "tests/test_subagent_log.py",
+      "what": "The SubagentStop hook (claude/hooks/subagent_log.py) and how routing_stats.py treats its lines."
     },
     {
       "path": "tests/test_targets.py",

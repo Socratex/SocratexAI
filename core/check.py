@@ -6,6 +6,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import actions
+import budget
+import compiler
 import core
 import extensions
 import features
@@ -107,4 +109,14 @@ def problems(root: Path | None = None) -> list[str]:
 
 def summary(root: Path | None = None) -> str:
     base = Path(root) if root else ROOT
-    return f"{len(records.collect(base)[0])} things, {len(manifest.read_settings(base))} settings"
+    counts = f"{len(records.collect(base)[0])} things, {len(manifest.read_settings(base))} settings"
+    return counts + "".join(f"\nwarning: {line}" for line in _size_warnings(base))
+
+
+def _size_warnings(base: Path) -> list[str]:
+    """A size above the norm is a warning, not a consistency problem: the exit code stays 0."""
+    try:
+        sizes = compiler.compile_project(str(base), base, dry_run=True)
+    except (compiler.CompileError, core.ConfigError) as exc:
+        return [f"always-loaded size not measured: {exc}"]
+    return budget.over(sizes["global_chars"], sizes["chars"], base)

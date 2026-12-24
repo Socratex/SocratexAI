@@ -22,7 +22,7 @@ Plain tags (`vX.Y`) are unchanged. Named tags (`vX.Y-<adjective>-<animal>`) mark
 | 3.1 | Clever Capybara | `v3.1-clever-capybara` | Flow panel reconciles from real sources and is split into layers; startup context trimmed; generated entry files refreshed |
 | 4.0 | Dreamy Duck | `v4.0-dreamy-duck` | Compiled instructions per project, rule atoms with ids, one `sox` skill, HTML configurator |
 | 4.1 | Decent Duck | `v4.1-decent-duck` | Feature tree, options, rule overrides, hook switches, profile variants, staged-delivery profile |
-| 4.2 | Diligent Duck | `v4.2-diligent-duck` (at release) | In progress |
+| 4.2 | Diligent Duck | `v4.2-diligent-duck` | Size norm with a warning, automatic routing log, check for unfilled project notes, no leftover compiled folders |
 
 ## Animals by major letter
 

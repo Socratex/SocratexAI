@@ -2,7 +2,7 @@
 
 Entries of kind `hook`, `plugin` and `pack` in defaults/settings.json carry an `install` object: what `sox install` and
 `sox pack` do for them. This module only reads it; the installer (modules/tools/scripts/install.py) and core/pack.py apply it.
-  hook:   {event, wired, matcher?, timeout?, script?}   wired = `sox install` puts it into ~/.claude/settings.json
+  hook:   {event, wired, matcher?, timeout?, script?, async?}   wired = `sox install` puts it into ~/.claude/settings.json
   plugin: {pref?, marketplaces?, enabled?, plugin_dir?, plugin_configs?, when?, suggest?}
   pack:   {changes_config, installs, scripts: {install?, remove?}, entry?}
 Stdlib only."""
@@ -36,7 +36,7 @@ def packs(root: Path | None = None) -> dict[str, dict]:
     return entries("pack", root)
 
 
-EVENTS = ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop")   # the order of the events in settings.json
+EVENTS = ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "SubagentStop", "Stop")   # the order of the events in settings.json
 
 
 def hook_settings(python: str, home: str, root: Path | None = None) -> dict:
@@ -51,6 +51,8 @@ def hook_settings(python: str, home: str, root: Path | None = None) -> dict:
             group["matcher"] = data["matcher"]
         script = data.get("script") or f"claude/hooks/{name}.py"
         group["hooks"] = [{"type": "command", "command": f'"{python}" -I -B "{home}/{script}"', "timeout": data.get("timeout", 10)}]
+        if data.get("async"):
+            group["hooks"][0]["async"] = True                 # Claude Code does not wait for it
         out.setdefault(data["event"], []).append(group)
     return {event: out[event] for event in sorted(out, key=lambda e: EVENTS.index(e) if e in EVENTS else len(EVENTS))}
 

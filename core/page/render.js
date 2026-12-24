@@ -28,14 +28,18 @@ function featureStats() {
 }
 function renderFooter() {
   const f = featureStats(), pv = S.preview, ok = pv && pv.ok;
-  const stat = (label, value, tip) => h("span", { class: "chip", title: tip }, label + ":", h("b", {}, value));
+  const stat = (label, value, tip, cls = "") => h("span", { class: "chip" + cls, title: tip }, label + ":", h("b", {}, value));
+  const norm = S.data.norm, over = (ok && pv.over) || [];
   const box = document.getElementById("stats");
   box.className = S.previewing ? "stale" : "";
   box.replaceChildren(
     stat("features", `${f.on}/${f.total}`, "🔢 Switches on out of all you can change.\n🔒 Locked rows not counted."),
     stat("always on", String(f.always), "📌 Features with a rule in every session."),
     stat("on demand", String(f.demand), "📎 Features whose rules are read when needed."),
-    stat("always loaded", ok ? `~${fmt(pv.total_tokens)} tok` : "?", "📌 Tokens in every session.\n🌐 Global plus project."));
+    stat("always loaded", (ok ? `~${fmt(pv.total_tokens)} tok` : "?") + (norm ? ` / norm ~${fmt(norm.total_tokens)}` : "") + (over.length ? " \u26A0 over" : ""),
+      ["📌 Tokens in every session.\n🌐 Global plus project.",
+        norm ? `📏 Norm: global ${fmt(norm.global_chars)} chars, project ${fmt(norm.project_chars)} chars.` : "",
+        ...over.map(line => "⚠️ " + line)].filter(Boolean).join("\n"), over.length ? " bad" : ""));
 }
 // load the files again, keeping the preset on screen and the unwritten visual switches
 async function refresh() {
@@ -116,6 +120,7 @@ function renderBanners() {
   const probs = problems();
   if (probs.length) list("bad", "Fix these before saving", probs.map(p => p.text));
   if (S.preview && !S.preview.ok) list("bad", "The compiler rejects this choice", S.preview.errors);
+  if (S.preview?.over?.length) list("warn", "Always-loaded context is over the norm", S.preview.over);
   if (S.notice) { list(S.notice.kind, S.notice.text, S.notice.lines || []); items.at(-1).dataset.from = "notice"; }
   // a closed one stays closed while it says the same thing
   for (const key of CLOSED) if (!items.some(el => el.textContent === key)) CLOSED.delete(key);

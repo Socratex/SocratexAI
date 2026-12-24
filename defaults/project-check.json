@@ -119,5 +119,13 @@
       "what": ".ai/ROUTING.json is deprecated and no code reads it.",
       "fix": "Move the tiers to .socratex/config.json: {\"routing\": {\"tier_overrides\": {\"<agent>\": \"cheap|standard|high\"}}}, then delete the file."
     }
+  ],
+  "knowledge_rules": [
+    {
+      "id": "K-TEMPLATE",
+      "severity": "warning",
+      "what": "A project knowledge file (PROJECT.md, DOMAIN.md, DEVIATIONS.md) still holds unfilled `<...>` placeholders of templates/knowledge.",
+      "fix": "Replace every placeholder with a short verified fact, or delete the line."
+    }
   ]
 }

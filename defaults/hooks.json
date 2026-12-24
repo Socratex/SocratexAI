@@ -22,6 +22,11 @@
       "summary": "At session start: recompiles when sources changed and tells the agent the compiled text is loaded. Off: no recompile at start; CLAUDE.local.md still loads what was compiled last."
     },
     {
+      "name": "subagent_log",
+      "switch": true,
+      "summary": "When a subagent finishes: appends date, agent type, model and effort to logs/routing_log.jsonl (no prompt text, outcome unknown). Off: nothing is written; manual routing_log.py still works."
+    },
+    {
       "name": "uce_check",
       "switch": true,
       "summary": "Checks that the final reply keeps the UCE shape (emoji first, short lines) and asks for one rewrite. Not wired by `sox install`; add it to settings by hand to use it."

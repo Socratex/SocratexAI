@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -123,6 +123,8 @@ def risk_proposals(entries: list[dict]) -> list[str]:
 
 
 def summarize(entries: list[dict]) -> dict:
+    runs = Counter(entry.get("agent") for entry in entries if entry.get("first_pass") is None)
+    entries = [entry for entry in entries if entry.get("first_pass") is not None]     # only known outcomes are judged
     levels = defaultdict(int)
     for entry in entries:
         levels[entry["level"]] += 1
@@ -132,6 +134,7 @@ def summarize(entries: list[dict]) -> dict:
         "first_pass_rate": round(rate(entries), 3) if entries else None,
         "levels": dict(levels),
         "regressions": sum(1 for entry in entries if entry.get("regression_of")),
+        "subagent_runs": dict(runs),
         "min_sample": MIN_SAMPLE,
         "proposals": proposals,
     }
@@ -145,6 +148,7 @@ def to_markdown(summary: dict) -> str:
         f"- First pass rate: {summary['first_pass_rate']:.0%}" if summary["first_pass_rate"] is not None else "- First pass rate: no data",
         f"- Verification levels: {summary['levels'] or 'none'}",
         f"- Regressions recorded: {summary['regressions']}",
+        f"- Subagent runs without a recorded outcome: {summary['subagent_runs'] or 'none'}",
         "",
         "## Proposals (owner approval required)",
         "",

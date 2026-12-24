@@ -248,12 +248,42 @@ def test_hook_survives_a_missing_sox(tmp_path, monkeypatch):
     assert "WARNING" in text and "no python" in text
 
 
-def test_hook_end_to_end_with_real_sox_cli_and_unknown_project():
+def test_hook_end_to_end_with_real_sox_cli_and_unknown_project(root):
     """The real CLI refuses a collision with the same text as `sox context`, and the hook still starts the session."""
-    done = subprocess.run([sys.executable, str(REPO / "core" / "sox"), "compile", "--project", "/nonexistent-key-for-test", "--json"],
+    done = subprocess.run([sys.executable, str(REPO / "core" / "sox"), "compile", "--project", "/nonexistent-key-for-test", "--json",
+                           "--root", str(root)],
                           capture_output=True, text=True)
     assert done.returncode in (0, 1)   # either compiles a bare key or reports a clean error, never a traceback
     assert "Traceback" not in done.stderr
+
+
+# ---------- throwaway projects ----------
+
+def test_unknown_key_leaves_nothing_in_compiled(root, tmp_path, monkeypatch):
+    monkeypatch.setattr(compiler.tempfile, "gettempdir", lambda: str(tmp_path / "systemp"))
+    result = compiler.compile_project("no-such-key", root)
+    assert Path(result["file"]).is_relative_to(tmp_path / "systemp")
+    assert not (root / "compiled" / "no-such-key").exists()
+
+
+@pytest.mark.parametrize("parts", [("systemp", "mirror"), ("scratch-workspaces", "scratch-1")])
+def test_unregistered_throwaway_folder_leaves_nothing_in_compiled(root, tmp_path, monkeypatch, parts):
+    monkeypatch.setattr(compiler.tempfile, "gettempdir", lambda: str(tmp_path / "systemp"))
+    repo = tmp_path.joinpath(*parts)
+    repo.mkdir(parents=True)
+    result = compiler.compile_project(str(repo), root)
+    assert Path(result["file"]).is_relative_to(tmp_path / "systemp")
+    assert not (root / "compiled" / repo.name).exists()
+
+
+def test_registered_and_ordinary_folders_stay_in_compiled(root, tmp_path, monkeypatch):
+    monkeypatch.setattr(compiler.tempfile, "gettempdir", lambda: str(tmp_path / "work" / "repos"))
+    registered = make_project(root)
+    ordinary = tmp_path / "home" / "plain"
+    ordinary.mkdir(parents=True)
+    for repo in (registered, ordinary):
+        result = compiler.compile_project(str(repo), root)
+        assert Path(result["file"]) == root / "compiled" / repo.name / "CLAUDE.md"
 
 
 # ---------- settings fragment ----------

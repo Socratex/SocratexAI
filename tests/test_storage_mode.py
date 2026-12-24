@@ -43,6 +43,12 @@ def write(path: Path, data: object) -> Path:
     return path
 
 
+def fill_templates(folder: Path) -> None:
+    """What an owner does after `init`: replace every template placeholder."""
+    for file in folder.glob("*.md"):
+        file.write_text(knowledge.PLACEHOLDER_RE.sub("done", file.read_text(encoding="utf-8")), encoding="utf-8")
+
+
 @pytest.fixture()
 def root(tmp_path):
     """A fake SocratexAI checkout with defaults and templates but no local/ folder (a clean clone)."""
@@ -117,12 +123,14 @@ def test_init_local_leaves_the_repo_untouched(root, tmp_path):
     for name in ("project.json", "PROJECT.md", "DOMAIN.md", "DEVIATIONS.md", "rules/README.md"):
         assert (pdir(root) / name).is_file(), name
     assert knowledge.load_project_json(pdir(root) / "project.json")["storage"] == {"mode": "local"}
+    fill_templates(pdir(root))
     assert sox.main(["project", "check", str(project), "--root", str(root), "--strict"]) == 0   # no false warnings
 
 
 def test_check_understands_repo_mode(root, tmp_path):
     project = make_repo(tmp_path)
     init(root, project, "repo")
+    fill_templates(project / DIR)
     assert sox.main(["project", "check", str(project), "--root", str(root), "--strict"]) == 0
     assert sox.main(["project", "check", "--root", str(root), "--strict"]) == 0
 

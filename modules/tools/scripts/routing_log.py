@@ -3,6 +3,7 @@
 
 The router calls this once per finished task. Risk comes from risk_score.py (deterministic);
 the outcome fields come from the router's own record of the task. routing_stats.py reads the log.
+The SubagentStop hook (claude/hooks/subagent_log.py) adds one line per finished subagent with the outcome left null.
 
 Usage:
     routing_log.py --type implementation --tier standard --agent implementer --effort medium \
@@ -22,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import risk_score  # noqa: E402
 
 LOG_PATH = risk_score.ROOT / "logs" / "routing_log.jsonl"
+RUN_SOURCE = "subagent_stop"                                # lines written by the hook; their outcome fields are null
 TASK_TYPES = ("search", "implementation", "refactor", "docs", "debug", "review", "plan", "ops")
 TIERS = ("cheap", "standard", "high", "top")
 EFFORTS = ("low", "medium", "high", "xhigh", "max", "default")

@@ -92,6 +92,23 @@
       },
       "source": "defaults/hooks.json"
     },
+    "hook.subagent_log": {
+      "kind": "hook",
+      "title": "📒 subagent_log",
+      "description": "Writes one line to the routing log when a subagent finishes. No prompt text; outcome left unknown.",
+      "section": "workflow.core",
+      "covers": [
+        "Agent type, model and date",
+        "Feeds the routing statistics"
+      ],
+      "install": {
+        "event": "SubagentStop",
+        "wired": true,
+        "async": true,
+        "timeout": 10
+      },
+      "source": "defaults/hooks.json"
+    },
     "hook.uce_check": {
       "kind": "hook",
       "title": "🎨 uce_check",

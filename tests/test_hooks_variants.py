@@ -26,7 +26,7 @@ def test_inventory_marks_the_safety_hooks_as_locked():
     by_name = {h["name"]: h for h in hookswitch.inventory()}
     assert not by_name["guard"]["switch"] and by_name["guard"]["locked"]
     assert not by_name["logguard"]["switch"] and by_name["logguard"]["locked"]
-    assert hookswitch.switchable() == ["session_compiled", "uce_check"]
+    assert hookswitch.switchable() == ["session_compiled", "subagent_log", "uce_check"]
 
 
 def test_a_hook_is_on_unless_the_config_says_false(monkeypatch):

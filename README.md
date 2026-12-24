@@ -16,7 +16,8 @@ A `git pull` updates all of them.
 Think of it as a work agreement: how to ask, how to split work, what never to touch, how to check before saying "done".
 
 💡 A small rule core, not a framework.  
-Total always-loaded text is about 19 KB (a test fails above 20 KB).  
+Sessions load compiled text: one global part and one project part.  
+Their size has a norm in `core/budget.json`; a test fails above it and the configurator warns.  
 Everything else loads only when a task needs it.
 
 <details>
@@ -48,6 +49,8 @@ Everything else loads only when a task needs it.
 - ✅ Five shared skills, tier agents, and a loop that turns logged corrections into reviewed skill edits.  
   🧠 Benefit: a fix you gave once is logged.  
   It can become a permanent rule, after your approval.
+- ✅ A compiler that builds the session text per project (`sox compile`) and an HTML configurator to choose rules and skill actions (`sox configure`).  
+  💰 Benefit: a session loads only what you left switched on.
 - ✅ An installer that asks first and backs up your config before touching it.  
   🔒 Benefit: your config is backed up before any change.
 
@@ -130,22 +133,15 @@ There is no benchmark.
 ### 📒 How careful the choices were
 
 📒 The ledger `docs/IMPROVEMENTS.json` records every tool and method we weighed (format: see Docs).  
-Counts at the time of writing (2026-12-01):
+Counts at the time of writing (2026-12-24):
 
 | Measure | Count |
 |---|---|
-| Weighed in total | 142 |
-| Adopted | 85 (60%) |
-| Rejected after evaluation | 29 (20%) |
-| Still open or parked | 28 (20%) |
-| Adopted, portable as is | 48 |
-| Adopted, needs adapting | 27 |
-| Adopted, specific to the owner's game project | 7 |
-| Adopted, portability not decided | 3 |
-| With proof measured by us | 25 |
-| With independent proof from the net | 6 |
-| With no proof recorded (promise or opinion only) | about 100 |
-| Biggest areas | plugins, MCP and tools 40; memory and self-improvement 20; context and usage 16; hooks and gates 14; reply style 12; model routing 12 |
+| Weighed in total | 149 |
+| Adopted | 69 |
+| Rejected after evaluation | 34 |
+| Still open or parked | 46 |
+| With proof measured by us | 20 |
 
 ⚠️ Part of the adopted items are our own scripts, hooks and skills (about 25 by a rough read of the descriptions).  
 The ledger does not track this, so treat it as an estimate.  
@@ -193,7 +189,7 @@ Then it does this (for the parts you accepted):
 
 | Target | What it gets |
 |---|---|
-| `~/.claude/CLAUDE.md` | managed, generated block importing `core/INIT.md`, `defaults/RULES.md` (while `startup.load_rules` is true), `defaults/STYLE.md`, `claude/CLAUDE.md`, `local/profile.md`, plus one line per enabled extension (your own text outside the block stays) |
+| `~/.claude/CLAUDE.md` | managed, generated stub: a few safety lines and one import of `compiled/_GLOBAL/CLAUDE.md` (core rules, reply style, profile, extensions); your own text outside the block stays |
 | `~/.claude/settings.json` | deep merge of `claude/settings.json`: guard hook (blocks destructive git, secrets, big-ledger dumps), deny rules for secrets, `SOCRATEX_HOME` env |
 | `~/.claude/agents`, `~/.claude/skills/<name>` | `agents` links to the generated `targets/claude/agents` (built from the sources in `claude/agents/`); skills link to `skills/`, `claude/skills/` |
 | `~/.claude/INDEX.json` | entry pointing at this repo's `INDEX.json` (other indexes kept) |
@@ -243,7 +239,9 @@ Install it yourself: `claude plugin marketplace add alexeyw/lot-map`, then `clau
 <details>
 <summary><b>🧠 How it works</b></summary>
 
-1. 🚀 **Start:** the agent loads `core/INIT.md` (about 2 KB, the only startup file, it only routes), the reply style and your profile.
+1. 🚀 **Start:** the agent loads the compiled global part and the compiled project part (`CLAUDE.local.md`).  
+   A SessionStart hook recompiles when the sources changed.  
+   Longer rules stay on disk and are read only when their condition holds.
 2. 🧭 **Flow:** `sox flow show` prints the table in `defaults/flow.json`.  
    The agent sets a few facts (task size and type, areas touched, unclear requirements, risk).  
    It walks the steps whose condition holds: spec for big or unclear work, plan, delegate to a tier role, implement, deterministic gate, risk-based review, commit, log.
@@ -469,6 +467,7 @@ SocratexAI/
 | `sox modules` | modules by kind: what, when to run, entry commands |
 | `sox ext ...` | extension registry (see Extensions) |
 | `sox install ...` | generated targets and the agent config install (see Install) |
+| `sox compile`, `sox configure` | build the session text per project; choose rules in the browser |
 | `sox index [--check]` | regenerate `INDEX.json` from files and module manifests |
 | `sox state rotate \| adopt-logs`, `sox backup`, `sox test`, `sox migrate`, `sox shims` | log rotation, config backup, test suite, schema migrations, old-path redirects |
 
@@ -485,6 +484,7 @@ SocratexAI/
 | `modules/tools/scripts/build_index.py` | regenerate `INDEX.json`; `--check` in CI |
 | `modules/tools/scripts/check_leaks.py` | block private paths, tokens and local patterns before a push |
 | `claude/hooks/guard.py` | PreToolUse guard: destructive git, secrets, project big files and read-only folders |
+| `claude/hooks/subagent_log.py` | writes one routing-log line per finished subagent (switch off: `hooks.subagent_log: false`) |
 
 </details>
 
@@ -519,7 +519,9 @@ SocratexAI/
 
 ## 🏷️ Version history
 
-🏷️ Version 4.0 (tag `v4.0`, name `module`): compiled instructions per project, rule atoms with ids, one `sox` skill, HTML configurator.  
+🏷️ Version 4.2 (tag `v4.2`, Diligent Duck): a size norm with a warning, an automatic routing log, a check for unfilled project notes, no leftover compiled folders.  
+Version 4.1 (Decent Duck): feature tree, options, rule overrides, hook switches, profile variants.  
+Version 4.0 (tag `v4.0`, Dreamy Duck): compiled instructions per project, rule atoms with ids, one `sox` skill, HTML configurator.  
 Earlier: version 3.0 (tag `v3.0`): core, defaults, modules, targets, state and local layers.  
 The flow, safety rules, adapters and extensions are data you can override per project.  
 Earlier tags: `v2.0` (global core, legacy pipeline removed), `v1.2` (last version with the legacy pipeline, branch `legacy`).

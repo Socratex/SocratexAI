@@ -60,6 +60,7 @@ File `logs/routing_log.jsonl` in each project, one row per task, appended by `mo
 
 - `type` from a small fixed list: search, implementation, refactor, docs, debug, review, plan.
 - `regression_of`: when a bug later appears in that area, the fix entry points to the source task (manually, or via the commit that touched it).
+- Automatic rows (`"source": "subagent_stop"`): the hook `claude/hooks/subagent_log.py` appends one per finished subagent (date, agent type and id, model, effort) to the log of the SocratexAI checkout, without prompt text. The outcome fields are null; `routing_stats.py` only counts them as runs, never as successes or failures. Outcomes still come from `routing_log.py`. Off: `hooks.subagent_log: false`.
 
 ### 2.2 Analysis (`modules/tools/scripts/routing_stats.py`, weekly or inside a usage-optimize run)
 

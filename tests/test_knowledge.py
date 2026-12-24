@@ -56,6 +56,12 @@ def pj(root: Path, key: str, **data) -> Path:
     return write(root / "local" / "projects" / key / "project.json", {"schema_version": 1, "name": key, **data})
 
 
+def fill_templates(folder: Path) -> None:
+    """What an owner does after `init`: replace every template placeholder."""
+    for file in folder.glob("*.md"):
+        file.write_text(knowledge.PLACEHOLDER_RE.sub("done", file.read_text(encoding="utf-8")), encoding="utf-8")
+
+
 def files(result: dict) -> list[str]:
     return [Path(r["file"]).name for r in result["rows"]]
 
@@ -242,6 +248,7 @@ def test_clean_clone_flow_init_context_check(root, tmp_path, capsys):
     out = capsys.readouterr().out
     assert out.index("GROUP.md") < out.index("PROJECT.md") < out.index("DEVIATIONS.md")
     assert sox.main(["project", "check", "--root", str(root)]) == 0
+    fill_templates(pdir)
     assert sox.main(["project", "check", str(project), "--root", str(root), "--strict"]) == 0   # repo files and knowledge both pass
     assert not (project / ".socratex").exists()   # storage local leaves the repo untouched
 
@@ -322,6 +329,47 @@ def test_orphan_prefix_is_a_warning_not_a_failure(root, capsys):
     assert sox.main(["project", "check", "--root", str(root)]) == 0
     assert "K-ORPHAN-PREFIX" in capsys.readouterr().out
     assert sox.main(["project", "check", "--root", str(root), "--strict"]) == 1
+
+
+def template_findings(root: Path) -> dict[str, str]:
+    return {Path(f["file"]).name: f["message"] for f in knowledge.check_knowledge(root) if f["code"] == "K-TEMPLATE"}
+
+
+def filled(root: Path, name: str, text: str) -> None:
+    pj(root, "app")
+    write(root / "local" / "projects" / "app" / name, text)
+
+
+@pytest.mark.parametrize("name", ["PROJECT.md", "DOMAIN.md"])
+def test_check_warns_on_an_untouched_knowledge_template(root, name):
+    filled(root, name, (root / "templates" / "knowledge" / name).read_text(encoding="utf-8"))
+    assert list(template_findings(root)) == [name]
+
+
+def test_check_warns_on_a_partly_filled_template(root):
+    filled(root, "PROJECT.md", "- What it is: a tool.\n- Tests: `<command>`\n")
+    message = template_findings(root)["PROJECT.md"]
+    assert "<command>" in message and "<one line>" not in message
+
+
+def test_check_accepts_filled_files_and_angle_brackets_in_prose(root):
+    filled(root, "PROJECT.md", "- What it is: a tool.\n- Run `sox <command>` for help.\n- Tests: `sox test`\n")
+    write(root / "local" / "projects" / "app" / "DEVIATIONS.md",
+          (root / "templates" / "knowledge" / "DEVIATIONS.md").read_text(encoding="utf-8"))
+    assert template_findings(root) == {}
+
+
+def test_template_warning_in_the_cli_fails_only_in_strict_mode(root, capsys):
+    filled(root, "PROJECT.md", "- Build: `<command>`\n")
+    assert sox.main(["project", "check", "--root", str(root)]) == 0
+    assert "K-TEMPLATE" in capsys.readouterr().out
+    assert sox.main(["project", "check", "--root", str(root), "--strict"]) == 1
+
+
+def test_explain_knows_the_template_rule(capsys):
+    assert sox.main(["project", "explain", "K-TEMPLATE"]) == 0
+    out = capsys.readouterr().out
+    assert "K-TEMPLATE (warning)" in out and "placeholder" in out
 
 
 # ---------- sox project adopt ----------

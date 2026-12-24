@@ -14,7 +14,8 @@ Load levels (SPEC decision 21): every rule or whole file is `always` (full text 
 compiled, full text in <folder>/rules/<id>.md, read when the condition holds) or `off`. Defaults rebuild 3.1: core, style,
 routing and PROJECT.md always, the rest on demand; `compile.load` overrides per layer, group or id; `required` stays always.
 
-Everything under compiled/ is derived and git-ignored. Writes go through a temp file and rename."""
+Everything under compiled/ is derived and git-ignored. Writes go through a temp file and rename. Unregistered throwaway
+projects (bare unknown key, temp or scratch folder) are written under the system temp folder instead, so compiled/ keeps no junk."""
 
 from __future__ import annotations
 
@@ -86,6 +87,23 @@ def _sha(text: str | None) -> str:
 
 def _safe_dir_name(key: str) -> str:
     return re.sub(r'[\\/:*?"<>|]', "_", key).strip() or "project"
+
+
+def _is_throwaway(repo: Path | None, root: Path | None) -> bool:
+    """A project whose output nobody needs later: no folder at all, a scratch session folder, or a folder in the system temp
+    folder (unless the SocratexAI root is there too, as in a test layout)."""
+    if repo is None or "scratch-workspaces" in repo.parts:
+        return True
+    temp = Path(tempfile.gettempdir()).resolve()
+    return temp in repo.parents and temp not in _base(root).resolve().parents
+
+
+def project_output_dir(key: str, repo: Path | None, root: Path | None = None) -> Path:
+    """Where the project part of `key` is written: compiled/<key>, or a temp folder for an unregistered throwaway project."""
+    name = _safe_dir_name(key)
+    if not (knowledge.projects_dir(root) / key).is_dir() and _is_throwaway(repo, root):
+        return Path(tempfile.gettempdir()) / "socratex-compiled" / name
+    return compiled_dir(root) / name
 
 
 def _section(text: str, needle: str) -> str:
@@ -879,7 +897,7 @@ def compile_project(project: str, root: Path | None = None, force: bool = False,
         rules = resolve_choice(choice, wide_items, everything, root)
         selected_by = choice.get("mode", "all")
     check_rules(rules, root, wide_items + everything)
-    folder = compiled_dir(root) / _safe_dir_name(key)
+    folder = project_output_dir(key, knowledge._split_project_arg(project)[0], root)
     builtin = builtin_levels(root)
     wide = leveled_global(root, rules, global_load_override, builtin)
     chosen = load if load is not None else load_from_values(values)
