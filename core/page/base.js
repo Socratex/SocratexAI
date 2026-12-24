@@ -5,8 +5,8 @@ const S = { data: null, actions: new Set(), actionsDirty: false, preview: null, 
             gload: { layers: {}, groups: {}, ids: {} }, gloadDirty: false,
             tab: "project", project: "", view: "socratex", block: null, chain: new Map(), draft: { set: {}, reset: new Set() }, saving: false,
             cmp: null, stale: false, busy: 0, writing: 0, seq: 0, cache: new Map(), details: new Map() };
-const LEVEL_TIP = { "always": "✅ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "✗ Not loaded." };
-const SWITCH_TIP = { "always": "✅ Switched on.", "off": "🚫 Switched off." };
+const LEVEL_TIP = { "always": "✓ In the agent's context every session.\n💰 Costs tokens each time.", "on-demand": "💤 Only listed in the index.\n📖 Agent reads the full text when needed.", "off": "✗ Not loaded." };
+const SWITCH_TIP = { "always": "✓ Switched on.", "off": "🚫 Switched off." };
 const LEVEL_LABEL = { "always": "always", "on-demand": "on demand", "off": "off" };
 const tick = () => h("span", { class: "tick" }, "✓");   // the same small green check as the checkboxes
 const cross = () => h("span", { class: "cross" }, "✗");   // thin pair of the check
@@ -114,3 +114,31 @@ function dropOldCaches() {
     for (const key of Object.keys(localStorage)) if (key.startsWith(CACHE_ALL) && !key.startsWith(CACHE_VERSION)) localStorage.removeItem(key);
   } catch (e) { /* no storage */ }
 }
+
+// ✓ and ✗ (also ✅ and ❌) are coloured wherever they are written in the page text (green and red); ✔ ✔️ read as ✓, ✘ ❌ as ✗. A native tooltip cannot
+// be coloured, so there they stay plain. The observer repaints whatever the page adds later (dialogs, notices, redrawn sections).
+const MARK_TEST = /[✓✔✅✗✘❌]/, MARK_SPLIT = /([✓✔✅✗✘❌]\uFE0F?)/;
+const MARK_SKIP = ".tick, .cross, .mk, option, textarea, script, style, title";
+function paintMarks(root) {
+  if (root.nodeType !== 1 && root.nodeType !== 3) return;
+  const base = root.nodeType === 3 ? root.parentElement : root;
+  if (!base || base.closest(MARK_SKIP)) return;
+  const nodes = [];
+  if (root.nodeType === 3) { if (MARK_TEST.test(root.data)) nodes.push(root); }
+  else if (root.nodeType === 1) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (MARK_TEST.test(n.data) && !n.parentElement.closest(MARK_SKIP)) nodes.push(n);
+  }
+  for (const node of nodes) {
+    const parts = node.data.split(MARK_SPLIT), frag = document.createDocumentFragment();
+    for (const part of parts) {
+      if (!part) continue;
+      if (MARK_SPLIT.test(part) && part.length <= 2) frag.append(h("span", { class: "mk " + (/[✓✔✅]/.test(part) ? "ok" : "bad") }, /[✓✔✅]/.test(part) ? "✓" : "✗"));
+      else frag.append(part);
+    }
+    node.replaceWith(frag);
+  }
+}
+new MutationObserver(list => { for (const m of list) { for (const n of m.addedNodes) paintMarks(n); if (m.type === "characterData") paintMarks(m.target); } })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+paintMarks(document.body);

@@ -73,7 +73,7 @@ function reviewComments(moreToApply) {
     const list = h("ol", {}, Object.entries(comments()).map(([key, c]) =>
       h("li", {}, h("b", {}, c.label || key), h("div", { class: "sub mono" }, c.file || "configurator switch"), h("div", { class: "comment-text" }, c.text))));
     const copy = async () => {
-      try { await navigator.clipboard.writeText(S.data.comments.prompt); note.textContent = "✅ Prompt copied."; }
+      try { await navigator.clipboard.writeText(S.data.comments.prompt); note.textContent = "✓ Prompt copied."; }
       catch (e) { note.textContent = "Copy failed. Select the text below."; note.after(h("textarea", { rows: 8, readOnly: true, value: S.data.comments.prompt })); }
     };
     const task = async () => {

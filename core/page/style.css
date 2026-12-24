@@ -244,3 +244,6 @@ tr.cmp-diff > td:first-child { box-shadow: inset 3px 0 0 #c99a00; }
 .cmp-note.differs { border-left-color: #c99a00; background: #fff6d6; color: #3a2d00; }
 .cmp-note pre { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 @media (max-width: 640px) { .cmp-cols { grid-template-columns: 1fr; } }
+
+/* ✓ and ✗ in the text are always green and red (base.js paintMarks) */
+.mk.ok { color: var(--ok); font-weight: 700; } .mk.bad { color: var(--bad); font-weight: 700; }

@@ -67,7 +67,7 @@ async function renamePreset() {
   if (!name || name === old) return;
   await presetCall(async () => showBlock(await api("/api/preset/rename", { preset: S.view, name, hash: S.block.hashes.preset }), `Preset renamed to "${name}".`));
 }
-const resultLines = r => [...r.results.map(x => `${x.ok ? "✅" : "✗"} ${x.project}: ${x.ok ? (x.changed ? "updated" : "unchanged") : x.error}`), ...r.downloads];
+const resultLines = r => [...r.results.map(x => `${x.ok ? "✓" : "✗"} ${x.project}: ${x.ok ? (x.changed ? "updated" : "unchanged") : x.error}`), ...r.downloads];
 async function starPreset() {
   const id = S.view, name = nameOf(id), affected = S.block.star_affects;
   if (!await leave() || !await confirmDialog(`Use "${name}" as the default preset?`, h("div", {},

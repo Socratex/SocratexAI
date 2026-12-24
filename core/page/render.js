@@ -71,7 +71,7 @@ function saveBlocker() {
   if (S.stale) return "⏳ Showing remembered data.\n🔎 Changes wait until the files are read.";
   if ((commentCount() || storageDirty()) && !S.dirty) return "";     // nothing else to save, so nothing is lost
   if (S.saving) return "Saving...";
-  if (!S.dirty) return "✅ Nothing to save.\n📋 No changes since the last load or save.";
+  if (!S.dirty) return "✓ Nothing to save.\n📋 No changes since the last load or save.";
   if (CHAIN() && S.tab === "preset") return "";                      // the preview is of this project; the server checks a preset
   if (S.previewing) return "Checking the compiler...";
   const probs = problems();

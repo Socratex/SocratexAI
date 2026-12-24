@@ -9,7 +9,7 @@ function flowEdit(part, fn) { fn(); S.flowDirty = true; S.flowParts.add(part); c
 const localDir = () => { const p = S.data.project; return p.storage === "local" ? p.config_path.replace(/\/[^/]*$/, "") : `(${p.key} local folder)`; };
 // header control of a column: set that value for every file at once
 function setAll(X, label, values, apply) {
-  return h("select", { class: "level", "aria-label": label, title: "✅ Set all files at once.\n(Each file can still differ.)",
+  return h("select", { class: "level", "aria-label": label, title: "✓ Set all files at once.\n(Each file can still differ.)",
     onchange: e => { const v = e.target.value; if (v) flowEdit("files", () => { for (const k of X.kinds) apply(k, v); }); } },
     h("option", { value: "" }, "all\u2026"), values.map(v => h("option", { value: v }, v)));
 }
@@ -109,7 +109,7 @@ function subBlock(key, icon, title, summary, head, ...body) {
     h("span", { class: "title" }, `${icon} ${title}`.trim()), h("span", { class: "grow" }), head), ...body);
 }
 function masterSwitch(r) {
-  const tips = { "always": "✅ Always on.\n🚀 Every non-trivial task runs the pipeline.",
+  const tips = { "always": "✓ Always on.\n🚀 Every non-trivial task runs the pipeline.",
                  "on-demand": "💤 On demand.\n❓ A big task: the agent asks first.\n📉 One short note in context.",
                  "off": "🚫 Turned off.\n▶️ Only /sox flow starts it." };
   const box = levelSelect(levelOf(r), "Flow mode", false, v => setLevel([r], "ids", r.id, v));
@@ -176,7 +176,7 @@ function ruleControl(rules, label) {
 // how many Flow steps are on; with Flow off, how many would run
 function flowCount(steps) {
   const on = steps.filter(r => levelOf(r) !== "off").length, off = flowIsOff();
-  return h("span", { class: "chip", title: off ? "⏸️ Flow is off.\n🔢 Steps that would run when switched on." : "✅ Steps switched on out of all." }, off ? "⏸️" : tick(), ` ${on}/${steps.length}`);
+  return h("span", { class: "chip", title: off ? "⏸️ Flow is off.\n🔢 Steps that would run when switched on." : "✓ Steps switched on out of all." }, off ? "⏸️" : tick(), ` ${on}/${steps.length}`);
 }
 
 // what you use instead of set: skill commands and packs, one plain table right under Tools

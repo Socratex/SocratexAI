@@ -38,7 +38,7 @@ function setOption(r, on) {
 }
 // the owner's verdict on a tool, as the tool index (docs/IMPROVEMENTS.json) records it
 const VERDICTS = {
-  adopted: ["tag ok", "approved", "✅ Approved."],
+  adopted: ["tag ok", "approved", "✓ Approved."],
   considering: ["tag info", "considering", "🤔 Considering."],
   rejected: ["tag bad", "rejected", "✗ Rejected."],
 };
@@ -95,7 +95,7 @@ function toolLine(r, on) {
     { type: onclick ? "button" : null, class: "toolicon " + kind, title, "aria-label": label, role: onclick ? null : "img", onclick }, glyph);
   let action = null;
   if (s.busy) action = busyLabel(s.busy);
-  else if (s.state === "current") action = icon("\u2713", "ok", "Up to date", "✅ Up to date.", null);
+  else if (s.state === "current") action = icon("\u2713", "ok", "Up to date", "✓ Up to date.", null);
   else if (s.can_update && s.state === "missing") action = icon("\u2B07", "", "Download", "📦 Download.\n👀 Asks first.", () => toolUpdate(r));
   else if (s.can_update) action = icon("!", "warn", "Update available", "⚠️ Update available.\n👀 Shows the changes first.", () => toolUpdate(r));
   else if (s.state === "update") action = icon("!", "warn", "Update available", "⚠️ Newer: " + s.latest + ".\n" + s.lines.join("\n"), null);
@@ -147,7 +147,7 @@ function optionRow(r) {
   if (r.kind === "hook") return hookRow(r);
   const d = O.draft[rowKey(r)], on = d.enabled.has(r.id);
   const box = h("input", { type: "checkbox", checked: on, "aria-label": `${on ? "Enabled" : "Disabled"}: ${r.id}`,
-    title: r.ext_kind === "note" ? "📝 Note only.\n✅ Records your choice.\n📦 Nothing to install." : "",
+    title: r.ext_kind === "note" ? "📝 Note only.\n✓ Records your choice.\n📦 Nothing to install." : "",
     onchange: e => setOption(r, e.target.checked) });
   return h("tr", { class: on ? "" : "off", "data-key": r.kind + ":" + r.id, "data-id": r.id, "data-changed": differsFromDefault(r, on) },
     h("td", { class: "check" }, box),

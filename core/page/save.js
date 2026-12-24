@@ -26,7 +26,7 @@ function affectedProjects() {
 async function writeLayer() {
   const set = S.draft.set, reset = [...S.draft.reset], seen = S.block.hashes;
   if (S.tab === "global") {
-    if (!await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), changeSummary()), "Save and compile")) return null;
+    if (!await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✓ Turned back on.")), changeSummary()), "Save and compile")) return null;
     const r = await api("/api/global/save", { global_load: S.gload, hash: seen.machine });
     return { kind: "ok", text: "Saved and compiled. The change applies from the next session.", lines: r.backup ? ["Backup of the agent config: " + r.backup] : [] };
   }
@@ -42,7 +42,7 @@ async function writeLayer() {
     return { kind: failed.length ? "bad" : "ok", text: failed.length ? done + " Some projects did not compile and keep their old text." : done,
       lines: resultLines(r) };
   }
-  if (!await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✅ Turned back on.")), listing(draftLines()), changeSummary()), "Save and compile")) return null;
+  if (!await confirmDialog("Save and compile?", h("div", {}, coreBox(box => box.replaceChildren("✓ Turned back on.")), listing(draftLines()), changeSummary()), "Save and compile")) return null;
   const r = await api("/api/project/save", { set, reset, hashes: { project: seen.project, flow_files: seen.flow_files, channels: seen.channels } });
   return { kind: "ok", text: "Saved and compiled. The change applies from the next session.",
     lines: [...r.saved.map(f => "Written: " + f), `Compiled: ${fmt(r.compiled.chars)} chars (${r.compiled.changed ? "updated" : "unchanged"})`,
