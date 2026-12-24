@@ -225,6 +225,16 @@ def test_migrate_conflict_changes_nothing(root, tmp_path):
     assert tree(pdir(root)) == before_local and tree(project / DIR) == before_repo
 
 
+def test_migrate_to_repo_merges_into_a_folder_the_repo_already_has(root, tmp_path):
+    project = make_repo(tmp_path)
+    init(root, project, "local")
+    write(project / DIR / "rules" / "style.md", "repo rule\n")
+    assert sox.main(["project", "migrate", "app", "--to", "repo", "--root", str(root), "--write"]) == 0
+    assert {"PROJECT.md", "rules/style.md"} <= tree(project / DIR).keys()
+    assert tree(pdir(root)).keys() == {"project.json"}
+    assert knowledge.load_project_json(pdir(root) / "project.json")["storage"] == {"mode": "repo"}
+
+
 def test_migrate_to_the_current_mode_and_unknown_project_are_errors(root, tmp_path):
     project = make_repo(tmp_path)
     init(root, project, "local")

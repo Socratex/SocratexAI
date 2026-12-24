@@ -470,7 +470,8 @@ def migrate_storage(arg: str, to: str, write: bool, root: Path | None = None) ->
     current = storage_mode(data) or "local"
     if current == to:
         raise core.ConfigError(f"project {key} already uses storage mode {to}; nothing to migrate")
-    problem = storage_problem(key, data, repo, root) if storage_mode(data) else None
+    # Moving to the repo resolves "local, but the repo folder exists"; the per-file conflict check below still guards it.
+    problem = storage_problem(key, data, repo, root) if storage_mode(data) and to == "local" else None
     if problem:
         raise core.ConfigError(problem)
     src = project_data_dir(key, data, repo, root)[0]
