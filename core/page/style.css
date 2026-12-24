@@ -2,8 +2,8 @@
   color-scheme: light dark;
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2330; --muted: #5f6b7a; --line: #d9dee5; --accent: #2457d6; --accent-ink: #ffffff;
   --ok: #17803d; --warn: #9a5b00; --bad: #b3261e; --chip: #eef1f5; --lock: #f0f2f5; --focus: #2457d6;
-  /* switches: their own background and strong glyph colours, so the chosen one stands out */
-  --sw-bg: #ffffff; --sw-idle: #a9b2bf; --sw-ok: #007a26; --sw-info: #0b45e0; --sw-bad: #d10a00;
+  /* switches: the chosen option gets a darker background and a strong glyph colour */
+  --sw-bg: #e3e8f0; --sw-idle: #a9b2bf; --sw-ok: #007a26; --sw-info: #0b45e0; --sw-bad: #d10a00;
   /* Hierarchy knobs: change these to retune nesting. Each level adds one shade step and one indent step. */
   --indent-sub: 8px;         /* sub-category block, inside its category */
   --indent-rows: 10px;       /* rules table and its headings, inside the sub-category */
@@ -130,17 +130,17 @@ input[type=checkbox]:checked::after { content: "\2713"; color: var(--ok); font-s
 input[type=checkbox]:not(:checked) { border-color: var(--muted); }
 input[type=checkbox]:disabled { cursor: not-allowed; opacity: .5; }
 /* a row switch looks like the rule switches: two halves, the chosen one filled */
-td.check input[type=checkbox] { width: 52px; height: 21px; display: inline-grid; grid-template-columns: 1fr 1fr; place-content: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--sw-bg); }
+td.check input[type=checkbox] { width: 52px; height: 21px; display: inline-grid; grid-template-columns: 1fr 1fr; place-content: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
 td.check input[type=checkbox]::before, td.check input[type=checkbox]::after { display: grid; place-content: center; font-size: 13px; line-height: 1; color: var(--sw-idle); font-weight: 700; }
 td.check input[type=checkbox]::before { content: "\2713"; border-right: 1px solid var(--line); }
 td.check input[type=checkbox]::after { content: "\2717"; }
-td.check input[type=checkbox]:checked::before { color: var(--sw-ok); }   /* only the chosen side is coloured; a background means "changed" */
-td.check input[type=checkbox]:not(:checked)::after { color: var(--sw-bad); }
+td.check input[type=checkbox]:checked::before { background: var(--sw-bg); color: var(--sw-ok); }   /* only the chosen side is coloured; a background means "changed" */
+td.check input[type=checkbox]:not(:checked)::after { background: var(--sw-bg); color: var(--sw-bad); }
 tr[data-changed] td.check input[type=checkbox]:checked::before { background: #17803d; color: #fff; }
 tr[data-changed] td.check input[type=checkbox]:not(:checked)::after { background: #b3261e; color: #fff; }
 .note { color: var(--muted); padding: var(--cell-y) 8px; font-size: 12.5px; }
 .stale { opacity: .6; }
-.level-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--sw-bg); }
+.level-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
 .level-toggle .seg { border: 0; border-radius: 0; padding: 1px 6px; font-size: 13px; white-space: nowrap; background: transparent; color: var(--sw-idle); cursor: pointer; }
 .level-toggle .seg + .seg { border-left: 1px solid var(--line); }
 .level-toggle .seg:disabled { cursor: not-allowed; opacity: .55; }
@@ -182,7 +182,7 @@ details details[open] > summary { top: calc(var(--head-h, 0px) + var(--sec-h, 30
 tr[data-id] .cost { visibility: hidden; }
 tr[data-id]:hover .cost, tr[data-id]:focus-within .cost { visibility: visible; }
 @media (hover: none) { tr[data-id] .cost { visibility: visible; } }
-.level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: transparent; }
+.level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--sw-bg); }
 .level-toggle.quiet .seg:is(.on, .some).always { color: var(--sw-ok); } .level-toggle.quiet .seg:is(.on, .some).on-demand { color: var(--sw-info); } .level-toggle.quiet .seg:is(.on, .some).off { color: var(--sw-bad); }
 tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
 details > table.loose { margin-left: var(--indent-sub); }
@@ -192,7 +192,7 @@ td.mono { overflow-wrap: anywhere; }  /* long paths wrap instead of widening the
 .cross { color: var(--bad); margin-right: 2px; }
 .level-toggle:not(.quiet) .seg.on :is(.tick, .cross) { color: #fff; }
 /* counters in section headers are numbers only: the filled background belongs to the row switches */
-.level-toggle.counts.counts .seg.on, .level-toggle.counts.counts .seg.some { background: transparent; font-weight: 600; }
+.level-toggle.counts.counts .seg.on, .level-toggle.counts.counts .seg.some { background: var(--sw-bg); font-weight: 600; }
 .level-toggle.counts.counts .seg:is(.on, .some).always { color: var(--sw-ok); } .level-toggle.counts.counts .seg:is(.on, .some).on-demand { color: var(--sw-info); } .level-toggle.counts.counts .seg:is(.on, .some).off { color: var(--sw-bad); }
 .toolline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: .85em; opacity: .8; }
 .toolicon { border: 0; background: none; padding: 0 2px; font: inherit; font-size: 1.15em; font-weight: 700; color: inherit; line-height: 1; }
