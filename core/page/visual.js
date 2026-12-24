@@ -78,7 +78,9 @@ function infoSection() {
   const i = S.data.info, p = S.data.project;
   const count = (scope, level) => S.data.items.filter(r => r.kind === "rule" && r.scope === scope && levelOf(r) === level).length;
   const table = (key, icon, title, rows) => subBlock("Project info/" + key, icon, title, "", null, h("table", { class: "rows" }, h("tbody", {}, rows)));
-  const line = (name, value, tip) => h("tr", {}, h("td", { class: "name", title: tip || "" }, name), h("td", { class: "mono" }, value));
+  // `key` (a file or folder the server can open) adds the 📂 button
+  const line = (name, value, tip, key) => h("tr", {}, h("td", { class: "name", title: tip || "" }, name), h("td", { class: "mono" }, value),
+    h("td", { class: "open" }, key ? openButton(key, String(name.textContent ?? name)) : null));
   return det("Project info", false, h("summary", { title: "ℹ️ Read only.\nNothing to switch." }, h("span", { class: "title" }, "ℹ️ Project info"), h("span", { class: "grow" }),
       h("span", { class: "chip" }, p.key)),
     table("loaded", "📌", "Loaded", [["global", "🌐 All projects"], ["project", "📁 This project"]].map(([scope, name]) =>
@@ -86,10 +88,10 @@ function infoSection() {
     table("files", "🔎", "Detected files", i.files.map(f => {
       const name = f.file.split("/").pop(), [short, ...items] = (FILE_ABOUT[name] || f.why).split(". ").map(x => x.replace(/\.$/, ""));
       const hover = tip(`📄 ${short}.`, items.length ? items : [short], f.found ? "✓ Found." : "✗ Not found. Skipped.");
-      return line((f.found ? "✓ " : "✗ ") + name, h("span", { title: hover }, f.file), hover);
+      return line((f.found ? "✓ " : "✗ ") + name, h("span", { title: hover }, f.file), hover, f.found ? "detected:" + f.file : "");
     })),
     table("places", "📍", "Places", [
-      ...i.places.map(x => line(iconed(x.name, "📍"), x.path)),
+      ...i.places.map(x => line(iconed(x.name, "📍"), x.path, "", "place:" + x.name)),
       line("📏 Project size", i.size_gb == null ? "counting\u2026" : i.size_gb.toFixed(2) + " GB", tip("📦 Size of the project folder.", ["everything in the folder", "smallest shown: 0.01 GB"])),
       line("🔗 CLAUDE.local.md link", p.link, tip("📎 Link that loads the project rules.", ["without it the session start hook loads the compiled text"])),
       line("🌿 Git repository", i.git ? "yes" : "no"),

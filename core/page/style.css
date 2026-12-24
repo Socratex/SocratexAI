@@ -247,3 +247,5 @@ tr.cmp-diff > td:first-child { box-shadow: inset 3px 0 0 #c99a00; }
 
 /* ✓ and ✗ in the text are always green and red (base.js paintMarks) */
 .mk.ok { color: var(--ok); font-weight: 700; } .mk.bad { color: var(--bad); font-weight: 700; }
+td.open { width: 1%; white-space: nowrap; text-align: right; }
+.openbtn { padding: 0 6px; }

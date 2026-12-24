@@ -506,3 +506,22 @@ def test_compare_writes_nothing(app, session):
     before = sorted(p.name for p in (base / "local").rglob("*") if p.is_file())
     session.compare({"kind": "preset", "target": "work"})
     assert before == sorted(p.name for p in (base / "local").rglob("*") if p.is_file())
+
+
+# ---------- open the file behind a Project info line ----------
+
+def test_places_presets_and_detected_files_can_be_opened(app, session, monkeypatch):
+    base, repo = app
+    named_preset(base, "work")
+    opened = []
+    monkeypatch.setattr("rownotes.open_file", lambda path: opened.append(path) or "folder")
+    assert session.open_row({"key": "place:Project folder"})["opened"] == "folder"
+    assert opened == [repo]
+    session.open_row({"key": "preset:work"})
+    assert opened[-1] == preset_file(base, "work")
+    detected = [i for i in session.project_info()["files"] if i["found"]]
+    if detected:
+        session.open_row({"key": "detected:" + detected[0]["file"]})
+    for key in ("place:nope", "detected:nope", "preset:" + "0" * 32):
+        with pytest.raises(configurator.ApiError):
+            session.open_row({"key": key})

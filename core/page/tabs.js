@@ -161,6 +161,7 @@ function renderTabs() {
     info.replaceChildren(h("span", { title: usersTip(S.view) }, "Preset: ", presetSelect(S.view, "Preset shown", viewPreset)),
       button("+ new", false, "➕ A copy of the preset on screen.", newPreset),
       button("Compare", false, "⇄ Show how this preset differs from another one.", compareDialog),
+      button("📂", false, "📂 Open the file of this preset.", () => openRowFile("preset:" + S.view)),
       button("Rename", fixed, fixed ? "🔒 SocratexAI keeps its name." : "✏️ Only the name changes.", renamePreset),
       button(star ? "★ default" : "☆ set as default", star, star ? "★ New projects and folders without a project use it." : "☆ Use it for new projects and folders without a project.", starPreset),
       button("Delete", fixed || star || users > 0, fixed ? "🔒 SocratexAI cannot be deleted." : star ? "🔒 The default preset.\n☆ Star another one first."

@@ -21,6 +21,8 @@ function rowLabel(row) {
   const name = row.querySelector(".id") || row.querySelector("td:not(.check)");
   return [...path, name ? name.textContent.trim() : row.dataset.key].join(" \u203a ");
 }
+// the 📂 button of a row, a table line or a control: the server opens the file or folder behind the key
+const openButton = (key, label) => h("button", { type: "button", class: "openbtn", title: "📂 Open the file.", "aria-label": "Open " + label, onclick: () => openRowFile(key) }, "📂");
 async function openRowFile(key) {
   try { await api("/api/open", { key }); } catch (e) { S.serverErrors = [e.message]; renderBanners(); }
 }

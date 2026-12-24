@@ -103,6 +103,21 @@ class State:
     def _row_file(self, key: object) -> Path | None:
         if not isinstance(key, str) or ":" not in key:
             raise ApiError(400, "body needs a row key")
+        kind, _, ident = key.partition(":")
+        if kind == "place":                                        # Project info: a place SocratexAI writes to (file or folder)
+            found = dict(self._places()).get(ident)
+            return Path(found) if found and Path(found).exists() else None
+        if kind == "detected":                                     # Project info: a file SocratexAI looked for
+            for r in knowledge.build_context(self._argument(), self.root)["rows"]:
+                if r["layer"] != "socratex" and _label(str(r["file"]), self.base) == ident:
+                    return Path(r["file"]) if Path(r["file"]).is_file() else None
+            return None
+        if kind == "preset" and not self.defaults:                 # the file of a preset
+            try:
+                path = manifest.path(self.root) if ident == presets.SOCRATEX else presets.path(presets.check_id(ident), self.root)
+            except (core.ConfigError, OSError) as exc:
+                raise ApiError(422, str(exc)) from exc
+            return path if path.is_file() else None
         items = self._items() if key.startswith(("rule:", "file:")) else []
         return rownotes.file_of(key, self.base, items, self.root, self.data_dir)
 
@@ -145,16 +160,21 @@ class State:
                 out.append({"name": name, "detail": about, "key": "local:" + name})
         return out
 
+    def _places(self) -> list[list[str]]:
+        """[name, absolute path] of what SocratexAI writes for this project."""
+        data = knowledge.build_context(self._argument(), self.root).get("project") or {}
+        compiled = compiler.compiled_dir(self.root)
+        return [["Project folder", str(self.repo)], ["Project data", str(data.get("knowledge_dir") or "")],
+                ["Project config", str(self.config_path)], ["Compiled: this project", str(compiled / self.key / "CLAUDE.md")],
+                ["Compiled: all projects", str(compiled / "_GLOBAL" / "CLAUDE.md")]]
+
     def project_info(self) -> dict:
         """Read-only facts about this project: the files SocratexAI looked for and the places it writes to."""
         context = knowledge.build_context(self._argument(), self.root)
         data = context.get("project") or {}
-        compiled = compiler.compiled_dir(self.root)
         files = [{"file": _label(str(r["file"]), self.base), "why": r["why"], "found": bool(r["exists"])}
                  for r in context["rows"] if r["layer"] != "socratex"]
-        places = [["Project folder", str(self.repo)], ["Project data", str(data.get("knowledge_dir") or "")],
-                  ["Project config", str(self.config_path)], ["Compiled: this project", str(compiled / self.key / "CLAUDE.md")],
-                  ["Compiled: all projects", str(compiled / "_GLOBAL" / "CLAUDE.md")]]
+        places = self._places()
         return {"size_gb": self._size, "files": files, "places": [{"name": n, "path": p if n == "Project folder" else _label(p, self.base)} for n, p in places if p],
                 "git": (self.repo / ".git").exists(), "group": data.get("group") or ""}
 

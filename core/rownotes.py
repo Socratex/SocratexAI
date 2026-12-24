@@ -110,11 +110,11 @@ def _child(folder: Path, name: str, *more: str) -> Path | None:
 
 
 def open_file(path: Path) -> str:
-    """The system "Open with" dialog for a file; its folder where there is none. Returns what was opened."""
+    """The system "Open with" dialog for a file; its folder where there is none (a folder opens itself). Returns what was opened."""
     if os.name == "nt":
         subprocess.Popen(["rundll32.exe", "shell32.dll,OpenAs_RunDLL", str(path)])
         return "dialog"
-    subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path.parent)])
+    subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path if path.is_dir() else path.parent)])
     return "folder"
 
 
