@@ -145,7 +145,7 @@ tr[data-changed] td.check input[type=checkbox]:not(:checked)::after { background
 .level-toggle .seg + .seg { border-left: 1px solid var(--line); }
 .level-toggle .seg:disabled { cursor: not-allowed; opacity: .55; }
 /* a chosen level: its glyph is coloured (green always, blue on demand, red off); the unchosen ones are grey */
-.level-toggle .seg :is(.tick, .cross) { color: inherit; }
+.level-toggle .seg :is(.tick, .cross, .zap) { color: inherit; }
 .level-toggle .seg.on { color: #fff; font-weight: 700; }
 .level-toggle .seg.always.some { background: rgba(23,128,61,.28); color: var(--ink); } .level-toggle .seg.on-demand.some { background: rgba(36,87,214,.28); color: var(--ink); } .level-toggle .seg.off.some { background: rgba(179,38,30,.28); color: var(--ink); }
 .level-toggle .seg.always.on { background: #17803d; } .level-toggle .seg.on-demand.on { background: #2457d6; } .level-toggle .seg.off.on { background: #b3261e; }
@@ -192,8 +192,8 @@ td.mono { overflow-wrap: anywhere; }  /* long paths wrap instead of widening the
 .cross { color: var(--bad); margin-right: 2px; }
 .level-toggle:not(.quiet) .seg.on :is(.tick, .cross) { color: #fff; }
 /* counters in section headers are numbers only: the filled background belongs to the row switches */
-.level-toggle.counts.counts .seg.on, .level-toggle.counts.counts .seg.some { background: var(--sw-bg); font-weight: 600; }
-.level-toggle.counts.counts .seg:is(.on, .some).always { color: var(--sw-ok); } .level-toggle.counts.counts .seg:is(.on, .some).on-demand { color: var(--sw-info); } .level-toggle.counts.counts .seg:is(.on, .some).off { color: var(--sw-bad); }
+.level-toggle.counts.counts .seg { background: transparent; color: var(--muted); font-weight: 400; }
+.level-toggle.counts.counts .seg .tick { color: var(--ok); } .level-toggle.counts.counts .seg .zap { color: var(--accent); } .level-toggle.counts.counts .seg .cross { color: var(--bad); }
 .toolline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: .85em; opacity: .8; }
 .toolicon { border: 0; background: none; padding: 0 2px; font: inherit; font-size: 1.15em; font-weight: 700; color: inherit; line-height: 1; }
 button.toolicon { cursor: pointer; }
