@@ -317,3 +317,11 @@ def test_detect_script_refuses_bad_entries(app, tmp_path, bad):
     touch(repo, "docs/a.md")
     assert run_proposal(base, repo, [bad], tmp_path) == 1
     assert not (base / "local" / "projects" / "app" / projectdocs.PROPOSAL_NAME).exists()
+
+
+def test_clear_empties_the_list_and_keeps_the_files(session, app):
+    base, repo = app
+    touch(repo, "docs/a.md")
+    session.docs_save({"entries": [entry("docs/a.md")], "hash": session.docs_state()["hash"]})
+    result = session.docs_save({"entries": [], "hash": session.docs_state()["hash"]})
+    assert result["docs"]["rows"] == [] and (repo / "docs/a.md").is_file()

@@ -31,6 +31,10 @@ async function docsAddScan() {
   if (await docsSave([...docsEntries(), ...picked])) DOCS.scan = null, render();
 }
 
+async function docsClear() {
+  const n = S.data.docs.rows.length;
+  if (await confirmDialog("Clear the documentation list?", `All ${n} entries are removed from the list. The files stay where they are.`, "Clear")) docsSave([]);
+}
 const docsText = (value, label, size, onchange) => h("input", { type: "text", value, size, "aria-label": label, onchange: e => onchange(e.target.value.trim()) });
 // the same on-demand / off buttons as a rule row (a document is never loaded whole, so no "always")
 function docsLevel(value, label, pick) {
@@ -101,6 +105,7 @@ function docsPanel() {
   const toolbar = h("div", { class: "docs-buttons" },
     h("button", { type: "button", onclick: docsScan, title: "🔎 Look for README, CLAUDE.md and the Markdown files of docs/, doc/, wiki/.\n✋ Nothing is saved before you add." }, "Scan"),
     h("button", { type: "button", onclick: () => { DOCS.adding = true; render(); } }, "Add"),
+    D.rows.length ? h("button", { type: "button", onclick: docsClear, title: "🧹 Remove every entry from the list.\n📄 The files stay." }, "Clear") : null,
     h("span", { class: "sub", title: "🤖 Ask the agent in a session of this project: it writes " + D.proposal_file + " and this page lists the entries for your approval." },
       "Detect with AI: run ", h("code", {}, "/sox docs-detect"), " in a session of this project, then reload."));
   return h("div", { class: "flow-panel docs-panel" }, h("div", { class: "kind-title" }, `🗂️ Documentation list (${D.file})`),
