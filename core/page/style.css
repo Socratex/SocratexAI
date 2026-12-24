@@ -110,6 +110,7 @@ td.badges { white-space: nowrap; text-align: left; }
 td.badges .tag:first-child { margin-left: 0; }
 td.tok { text-align: right; white-space: nowrap; color: var(--muted); }
 td .id { font-weight: 600; } td .sub { color: var(--muted); font-size: 12.5px; }
+tr.off td .id { color: var(--muted); }                      /* a switched-off entry: grey name, still clickable */
 tr.locked td { background: var(--lock); }
 tr.dormant td { opacity: .6; }          /* configuration kept, feature switched off */
 tr.err td { box-shadow: inset 3px 0 0 var(--bad); }
@@ -129,10 +130,9 @@ input[type=checkbox]:disabled { cursor: not-allowed; opacity: .5; }
 td.check input[type=checkbox] { width: 52px; height: 21px; display: inline-grid; grid-template-columns: 1fr 1fr; place-content: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
 td.check input[type=checkbox]::before, td.check input[type=checkbox]::after { display: grid; place-content: center; font-size: 12px; line-height: 1; color: var(--muted); font-weight: 700; }
 td.check input[type=checkbox]::before { content: "\2713"; border-right: 1px solid var(--line); }
-td.check input[type=checkbox]::after { content: "\2717"; color: var(--bad); }
-td.check input[type=checkbox]:checked::before { background: var(--line); color: var(--ok); }
-td.check input[type=checkbox]:checked::after { content: "\2717"; color: var(--bad); }
-td.check input[type=checkbox]:not(:checked)::after { background: var(--line); }
+td.check input[type=checkbox]::after { content: "\2717"; }
+td.check input[type=checkbox]:checked::before { color: var(--ok); }   /* only the chosen side is coloured; a background means "changed" */
+td.check input[type=checkbox]:not(:checked)::after { color: var(--bad); }
 tr[data-changed] td.check input[type=checkbox]:checked::before { background: #17803d; color: #fff; }
 tr[data-changed] td.check input[type=checkbox]:not(:checked)::after { background: #b3261e; color: #fff; }
 .note { color: var(--muted); padding: var(--cell-y) 8px; font-size: 12.5px; }
@@ -141,7 +141,9 @@ tr[data-changed] td.check input[type=checkbox]:not(:checked)::after { background
 .level-toggle .seg { border: 0; border-radius: 0; padding: 1px 6px; font-size: 12px; white-space: nowrap; background: transparent; color: var(--muted); cursor: pointer; }
 .level-toggle .seg + .seg { border-left: 1px solid var(--line); }
 .level-toggle .seg:disabled { cursor: not-allowed; opacity: .55; }
-.level-toggle .seg.on { color: #fff; font-weight: 600; }
+/* a chosen level: its glyph is coloured (green always, blue on demand, red off); the unchosen ones are grey */
+.level-toggle .seg :is(.tick, .cross) { color: inherit; }
+.level-toggle .seg.on { color: #fff; font-weight: 700; }
 .level-toggle .seg.always.some { background: rgba(23,128,61,.28); color: var(--ink); } .level-toggle .seg.on-demand.some { background: rgba(36,87,214,.28); color: var(--ink); } .level-toggle .seg.off.some { background: rgba(179,38,30,.28); color: var(--ink); }
 .level-toggle .seg.always.on { background: #17803d; } .level-toggle .seg.on-demand.on { background: #2457d6; } .level-toggle .seg.off.on { background: #b3261e; }
 .level-toggle.mixed { border-style: dashed; }
@@ -177,7 +179,8 @@ details details[open] > summary { top: calc(var(--head-h, 0px) + var(--sec-h, 30
 tr[data-id] .cost { visibility: hidden; }
 tr[data-id]:hover .cost, tr[data-id]:focus-within .cost { visibility: visible; }
 @media (hover: none) { tr[data-id] .cost { visibility: visible; } }
-.level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: var(--line); color: var(--ink); }
+.level-toggle.quiet .seg.on, .level-toggle.quiet .seg.some { background: transparent; }
+.level-toggle.quiet .seg:is(.on, .some).always { color: var(--ok); } .level-toggle.quiet .seg:is(.on, .some).on-demand { color: var(--accent); } .level-toggle.quiet .seg:is(.on, .some).off { color: var(--bad); }
 tr[data-changed] > td:first-child { box-shadow: inset 3px 0 0 #8a4fd6; }
 details > table.loose { margin-left: var(--indent-sub); }
 td.mono { overflow-wrap: anywhere; }  /* long paths wrap instead of widening the page */
@@ -186,9 +189,8 @@ td.mono { overflow-wrap: anywhere; }  /* long paths wrap instead of widening the
 .cross { color: var(--bad); margin-right: 2px; }
 .level-toggle:not(.quiet) .seg.on :is(.tick, .cross) { color: #fff; }
 /* counters in section headers are numbers only: the filled background belongs to the row switches */
-.level-toggle.counts.counts .seg.on, .level-toggle.counts.counts .seg.some { background: transparent; color: var(--muted); font-weight: 400; }
-.level-toggle.counts.counts .seg.on .tick { color: var(--ok); }
-.level-toggle.counts.counts .seg.on .cross { color: var(--bad); }
+.level-toggle.counts.counts .seg.on, .level-toggle.counts.counts .seg.some { background: transparent; font-weight: 400; }
+.level-toggle.counts.counts .seg:is(.on, .some).always { color: var(--ok); } .level-toggle.counts.counts .seg:is(.on, .some).on-demand { color: var(--accent); } .level-toggle.counts.counts .seg:is(.on, .some).off { color: var(--bad); }
 .toolline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: .85em; opacity: .8; }
 .toolicon { border: 0; background: none; padding: 0 2px; font: inherit; font-size: 1.15em; font-weight: 700; color: inherit; line-height: 1; }
 button.toolicon { cursor: pointer; }
@@ -216,9 +218,8 @@ dialog textarea { width: 100%; box-sizing: border-box; font: inherit; }
 .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .tabinfo { display: flex; flex-wrap: wrap; gap: 4px var(--gap); align-items: center; max-width: 1100px; margin: 6px auto 0; font-size: 12.5px; }
 .tabs[hidden], .tabinfo[hidden] { display: none; }
-tr.inh td:not(.check) { color: var(--muted); }
+tr.inh td:not(.check):not(.name) { color: var(--muted); }
 tr.inh td .id { font-weight: 500; }
-tr.inh input[type=checkbox], tr.inh .level-toggle, tr.inh select.level { opacity: .65; }
 .chip.ovr-count { background: #8a4fd6; color: #fff; }
 main.changed-only .ovr-count { display: none; }          /* every row shown is changed: the count says nothing */
 .rowbtn.reset { visibility: visible; filter: none; opacity: 1; color: #8a4fd6; font-weight: 700; }

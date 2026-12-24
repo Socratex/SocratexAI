@@ -39,7 +39,7 @@ async function docsClear() {
 const docsText = (value, label, size, onchange) => h("input", { type: "text", value, size, "aria-label": label, onchange: e => onchange(e.target.value.trim()) });
 // the same on-demand / off buttons as a rule row (a document is never loaded whole, so no "always")
 function docsLevel(value, label, pick) {
-  const tips = { "on-demand": "💤 On demand.\n📉 One line in context: path and description.\n📖 The agent opens the file when the task needs it.", "off": "🚫 Off.\n➖ Not mentioned to the agent." };
+  const tips = { "on-demand": "↯ On demand.\n📉 One line in context: path and description.\n📖 The agent opens the file when the task needs it.", "off": "🚫 Off.\n➖ Not mentioned to the agent." };
   const buttons = ["on-demand", "off"].map(v => h("button", { type: "button", class: "seg " + v + (v === value ? " on" : ""), "aria-pressed": String(v === value),
     "aria-label": v === "off" ? "off" : "on demand", title: tips[v], onclick: e => { e.stopPropagation(); if (v !== value) pick(v); } }, v === "off" ? cross() : LEVEL_ICON[v]));
   return h("span", { class: "level-toggle", role: "group", "aria-label": label }, buttons);

@@ -110,7 +110,7 @@ function subBlock(key, icon, title, summary, head, ...body) {
 }
 function masterSwitch(r) {
   const tips = { "always": "✓ Always on.\n🚀 Every non-trivial task runs the pipeline.",
-                 "on-demand": "💤 On demand.\n❓ A big task: the agent asks first.\n📉 One short note in context.",
+                 "on-demand": "↯ On demand.\n❓ A big task: the agent asks first.\n📉 One short note in context.",
                  "off": "🚫 Turned off.\n▶️ Only /sox flow starts it." };
   const box = levelSelect(levelOf(r), "Flow mode", false, v => setLevel([r], "ids", r.id, v));
   ["always", "on-demand", "off"].forEach(v => { const b = box.querySelector("button.seg." + v); if (b) b.title = tips[v]; });
