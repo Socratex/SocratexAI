@@ -31,7 +31,7 @@ Today Docs lists only rule blocks of the repo's `AGENTS.md` and `INDEX.json`; a 
 
 ## Acceptance criteria
 1. A project without `docs.json` shows Docs with a "Scan" button and the text "No documentation list yet".
-2. Scan on a repo with a large docs folder proposes its `README.md`, `CLAUDE.md` and the files of `docs/` and nothing under `node_modules`, `vendor` or `logs`.
+2. Scan on a repo with a large `docs/` folder proposes its `README.md`, `CLAUDE.md` and the files of `docs/` and nothing under `node_modules`, `vendor` or `logs`.
 3. Approving a scan writes `docs.json` (valid JSON, schema-checked) and Docs shows one row per entry.
 4. Switching a row to `off` removes its line from the compiled project rules; `on-demand` puts it back. The compiled file stays unchanged for other rows.
 5. Editing title or description in the page persists after reload.
@@ -53,7 +53,7 @@ Today Docs lists only rule blocks of the repo's `AGENTS.md` and `INDEX.json`; a 
 ## Verification
 - Unit tests: scan rules (includes, excludes, size limit), schema validation, path safety, merge of a proposal, compiled line on and off.
 - Configurator API tests next to `tests/test_preset_api.py`: scan, save, open, refuse bad path.
-- Manual: configurator on a project with a large docs folder; Docs lists its documentation; toggling a row changes the compiled project rules.
+- Manual: configurator on a project with a large `docs/` folder; Docs lists its documentation; toggling a row changes the compiled project rules.
 - `sox test` stays green.
 
 ## Risks and assumptions
