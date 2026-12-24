@@ -216,8 +216,7 @@ function render() {
     const last = local.find(([id]) => id === "project");               // the project's own things close the list
     const out = [...local.filter(x => x !== last), ...(last ? [last] : [])].map(([, s]) => s);
     if (tab === "project") {
-      if (last) last[1].append(storageBlock(), localBlock());
-      out.push(infoSection());
+      if (last) last[1].append(detectedBlock(), ...infoBlocks(), storageBlock(), localBlock());
     } else if (tab === "preset") out.push(presetInfoSection());
     return out;
   };

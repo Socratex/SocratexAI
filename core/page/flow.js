@@ -118,10 +118,11 @@ function masterSwitch(r) {
 }
 function ruleSub(child, part, parent) {
   const rules = part.rules.filter(r => !r.master);                  // the master lives in the section header
-  return subBlock(parent + "/" + child.title, child.icon || "", child.title, child.summary,
+  const group = child.id === "project.group" && S.data.info?.group;           // the shared rules say whose they are
+  return subBlock(parent + "/" + child.title, child.icon || "", group ? `${child.title}: ${group}` : child.title, child.summary,
     rules.length ? h("span", { class: "pair" }, warnMark(rules), pipelineOf(child.id) ? flowCount(rules) : null,
       ruleControl(rules, `Load level of everything in ${child.title}`)) : null,
-    rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : null,
+    rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : child.empty ? h("div", { class: "note" }, child.empty) : null,
     child.panel === "flow" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
 }
 function kindSub(parent, icon, title, summary, rows, rowFn) {
@@ -138,11 +139,11 @@ function onOffCount(drawn) {
 
 // A sub-section smaller than this, or the only one of its section, is not worth a fold: its rows show directly in the section.
 const FOLD_FROM = 2;
-function sectionBody(parent, ruleChildren, actions, hooks, options, keepFolds) {
+function sectionBody(parent, ruleChildren, actions, hooks, options, keepFolds, alwaysFold) {
   const folds = [], plain = { rule: [], check: [] };      // plain rows go first; one table per column shape, so they line up
   const loose = (shape, rows) => plain[shape].push(...rows);
   const lone = !keepFolds && ruleChildren.length + [actions, hooks, options].filter(x => x.length).length === 1;
-  const flat = size => lone || size < FOLD_FROM;
+  const flat = size => !alwaysFold && (lone || size < FOLD_FROM);       // `folds` in sections.json: every sub-section keeps its fold
   for (const [child, part] of ruleChildren) {
     if (!child.panel && flat(part.rules.length)) loose("rule", part.rules.map(ruleRow));
     else folds.push(ruleSub(child, part, parent));
@@ -196,8 +197,9 @@ function featureSection(top, partOf) {
   const parts = top.children.map(c => [c, partOf(c.id)]);
   const rules = parts.flatMap(([, p]) => p.rules), actions = parts.flatMap(([, p]) => p.actions), opts = parts.flatMap(([, p]) => p.opts);
   const flowSettings = top.pipeline && SCOPE !== "global:";   // Flow settings belong to the preset and the project
-  const ruleChildren = parts.filter(([c, p]) => p.rules.length || (c.panel === "flow" && flowSettings));
-  if (!rules.length && !actions.length && !opts.length && !flowSettings) return null;
+  const forced = top.always && SCOPE !== "global:" && (!CHAIN() || S.tab === "project");   // `always` in sections.json: the section is drawn even when empty
+  const ruleChildren = parts.filter(([c, p]) => forced || p.rules.length || (c.panel === "flow" && flowSettings));
+  if (!rules.length && !actions.length && !opts.length && !flowSettings && !forced) return null;
   const hooks = opts.filter(r => r.kind === "hook");
   const master = rules.find(r => r.master);
   const used = parts.filter(([c, p]) => c.tools && (p.actions.length || p.opts.length));
@@ -208,7 +210,7 @@ function featureSection(top, partOf) {
       top.split ? onOffCount(parts.flatMap(([, p]) => p.opts.map(optionRow))) : null,
       master ? masterSwitch(master) : used.length && actions.length ? onOffCount([...actions.map(actionRow)]) : top.split ? null : sectionControl(top, rules, actions, opts)),
     top.split ? splitBody(top.title, parts)
-      : [...sectionBody(top.title, ruleChildren, set.flatMap(([, x]) => x.actions), hooks, set.flatMap(([, x]) => x.opts).filter(r => r.kind !== "hook"), used.length > 0),
+      : [...sectionBody(top.title, ruleChildren, set.flatMap(([, x]) => x.actions), hooks, set.flatMap(([, x]) => x.opts).filter(r => r.kind !== "hook"), used.length > 0, !!top.folds),
       ...toolRows(used)]);
 }
 

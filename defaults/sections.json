@@ -3,9 +3,9 @@
   "note": "Section names and order. A thing names its section in its own record; rows without a record go by `rows` (id), then `unlisted` (layer), else `fallback`.",
   "fallback": "other",
   "unlisted": {
-    "project-repo": "project.repo-files",
+    "project-repo": "project.docs",
     "project": "project.knowledge",
-    "group": "business.groups"
+    "group": "project.group"
   },
   "rows": {
     "global.profile": "communication.language",
@@ -275,7 +275,8 @@
           "icon": "🧰"
         },
         {
-          "id": "tools.commands", "tools": true,
+          "id": "tools.commands",
+          "tools": true,
           "title": "Commands",
           "summary": "⚡ Things you run. The switch: may the agent use it.",
           "icon": "⚡"
@@ -378,38 +379,35 @@
       ]
     },
     {
-      "id": "business",
-      "title": "Business context",
-      "icon": "🏢",
-      "summary": "🏢 Knowledge shared by a client or team.",
-      "children": [
-        {
-          "id": "business.groups",
-          "title": "Groups (employer, stack)",
-          "summary": "🏢 People, servers, deploys and ticket codes of one employer or technology.",
-          "icon": "🏢"
-        }
-      ]
-    },
-    {
       "id": "project",
       "title": "Project",
       "icon": "📁",
-      "summary": "📁 Facts about this project.",
+      "summary": "📁 Everything this project knows: shared group rules, its own knowledge, docs in its repo.",
       "children": [
         {
-          "id": "project.knowledge",
-          "title": "Project knowledge",
-          "summary": "🧠 Facts, business terms and exceptions from the shared rules.",
-          "icon": "🧠"
+          "id": "project.group",
+          "title": "Group rules",
+          "summary": "🏢 Rules shared by every project of the group: people, servers, deploys, conventions.",
+          "icon": "🏢",
+          "empty": "No shared rules: this project is in no group."
         },
         {
-          "id": "project.repo-files",
-          "title": "Files in the repo",
-          "summary": "🗂️ Rule files the project keeps in its own repo.",
-          "icon": "🗂️"
+          "id": "project.knowledge",
+          "title": "Knowledge",
+          "summary": "🧠 Facts, business terms and exceptions of this project.",
+          "icon": "🧠",
+          "empty": "This project has no knowledge files yet."
+        },
+        {
+          "id": "project.docs",
+          "title": "Docs",
+          "summary": "🗂️ Rule files and docs the project keeps in its own repo.",
+          "icon": "🗂️",
+          "empty": "No rule files or docs in the repo."
         }
-      ]
+      ],
+      "folds": true,
+      "always": true
     },
     {
       "id": "other",

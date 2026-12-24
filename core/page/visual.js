@@ -73,30 +73,37 @@ async function moveStorage() {
   } catch (e) { S.serverErrors = [e.message, ...(e.details || [])]; renderBanners(); return false; }
 }
 
-// read-only: what SocratexAI found and loads in this project, and where it keeps things
-function infoSection() {
+// `key` (a file or folder the server can open) adds the 📂 button
+const infoLine = (name, value, tip, key) => h("tr", {}, h("td", { class: "name", title: tip || "" }, name), h("td", { class: "mono" }, value),
+  h("td", { class: "open" }, key ? openButton(key, String(name.textContent ?? name)) : null));
+// in the Project section: the files SocratexAI looks for that no rule row already shows (general ones, and any that is missing)
+function detectedBlock() {
+  const shown = new Set(S.data.items.filter(r => r.kind === "rule" || r.kind === "file").map(r => String(r.source || "").split("/").pop()));
+  const rows = S.data.info.files.filter(f => !f.found || !shown.has(f.file.split("/").pop())).map(f => {
+    const name = f.file.split("/").pop(), [short, ...items] = (FILE_ABOUT[name] || f.why).split(". ").map(x => x.replace(/\.$/, ""));
+    const hover = tip(`📄 ${short}.`, items.length ? items : [short], f.found ? "✓ Found." : "✗ Not found. Skipped.");
+    return infoLine((f.found ? "✓ " : "✗ ") + name, h("span", { title: hover }, f.file), hover, f.found ? "detected:" + f.file : "");
+  });
+  return subBlock("Project/files", "🔎", "Files", "🔎 Files SocratexAI looks for.\n📜 Files that are rules show in the sections above.", null,
+    rows.length ? h("table", { class: "rows" }, h("tbody", {}, rows)) : h("div", { class: "note" }, "Everything it looks for is a rule above."));
+}
+
+// read-only: what SocratexAI loads in this project and where it keeps things; two sub-blocks of the Project section
+function infoBlocks() {
   const i = S.data.info, p = S.data.project;
   const count = (scope, level) => S.data.items.filter(r => r.kind === "rule" && r.scope === scope && levelOf(r) === level).length;
-  const table = (key, icon, title, rows) => subBlock("Project info/" + key, icon, title, "", null, h("table", { class: "rows" }, h("tbody", {}, rows)));
-  // `key` (a file or folder the server can open) adds the 📂 button
-  const line = (name, value, tip, key) => h("tr", {}, h("td", { class: "name", title: tip || "" }, name), h("td", { class: "mono" }, value),
-    h("td", { class: "open" }, key ? openButton(key, String(name.textContent ?? name)) : null));
-  return det("Project info", false, h("summary", { title: "ℹ️ Read only.\nNothing to switch." }, h("span", { class: "title" }, "ℹ️ Project info"), h("span", { class: "grow" }),
-      h("span", { class: "chip" }, p.key)),
+  const table = (key, icon, title, rows) => subBlock("Project/" + key, icon, title, "", null, h("table", { class: "rows" }, h("tbody", {}, rows)));
+  const line = infoLine;
+  return [
     table("loaded", "📌", "Loaded", [["global", "🌐 All projects"], ["project", "📁 This project"]].map(([scope, name]) =>
       line(name, `${count(scope, "always")} rules at start, ${count(scope, "on-demand")} on request, ${count(scope, "off")} off`))),
-    table("files", "🔎", "Detected files", i.files.map(f => {
-      const name = f.file.split("/").pop(), [short, ...items] = (FILE_ABOUT[name] || f.why).split(". ").map(x => x.replace(/\.$/, ""));
-      const hover = tip(`📄 ${short}.`, items.length ? items : [short], f.found ? "✓ Found." : "✗ Not found. Skipped.");
-      return line((f.found ? "✓ " : "✗ ") + name, h("span", { title: hover }, f.file), hover, f.found ? "detected:" + f.file : "");
-    })),
     table("places", "📍", "Places", [
       ...i.places.map(x => line(iconed(x.name, "📍"), x.path, "", "place:" + x.name)),
       line("📏 Project size", i.size_gb == null ? "counting\u2026" : i.size_gb.toFixed(2) + " GB", tip("📦 Size of the project folder.", ["everything in the folder", "smallest shown: 0.01 GB"])),
       line("🔗 CLAUDE.local.md link", p.link, tip("📎 Link that loads the project rules.", ["without it the session start hook loads the compiled text"])),
       line("🌿 Git repository", i.git ? "yes" : "no"),
       i.group ? line("🏢 Group", i.group) : null,
-      ...(S.data.visual.error ? [] : S.data.visual.rows.filter(r => !r.toggle).map(r => line(iconed(r.title, "🎛️"), r.value != null ? String(r.value) : "not set", tip("🎛️ " + r.description, r.covers))))]));
+      ...(S.data.visual.error ? [] : S.data.visual.rows.filter(r => !r.toggle).map(r => line(iconed(r.title, "🎛️"), r.value != null ? String(r.value) : "not set", tip("🎛️ " + r.description, r.covers))))])];
 }
 
 function visualBody() {

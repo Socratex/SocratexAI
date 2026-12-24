@@ -78,7 +78,7 @@ def feature_of(row_id: str, layer: str, data: dict, kind: str = "rule", root: Pa
 def tree(data: dict) -> list[dict]:
     """What the page needs to draw the branches: id, title, icon, summary and the sub-features in order."""
     return [{"id": t["id"], "title": t["title"], "icon": t.get("icon", ""), "summary": t.get("summary", ""), "split": bool(t.get("split")),
-             "pipeline": bool(t.get("pipeline")), "hint": t.get("hint", ""),
+             "pipeline": bool(t.get("pipeline")), "hint": t.get("hint", ""), "always": bool(t.get("always")), "folds": bool(t.get("folds")),
              "children": [{"id": c["id"], "title": c["title"], "icon": c.get("icon", ""), "summary": c.get("summary", ""),
-                           "panel": c.get("panel", ""), "tools": bool(c.get("tools"))} for c in t["children"]]}
+                           "panel": c.get("panel", ""), "tools": bool(c.get("tools")), "empty": c.get("empty", "")} for c in t["children"]]}
             for t in data["features"]]
