@@ -1,0 +1,31 @@
+{
+  "schema": "socratex-record/v1",
+  "entries": {
+    "docs-detect": {
+      "kind": "action",
+      "title": "🗂️ /sox docs-detect",
+      "description": "Find the documentation of this project and propose it for the configurator's Docs list.",
+      "section": "tools.commands",
+      "covers": [
+        "Read the repo",
+        "Propose entries with a reason",
+        "Write only docs.proposal.json"
+      ],
+      "aliases": {
+        "en": [
+          "docs detect",
+          "detect docs"
+        ],
+        "pl": [
+          "wykryj dokumentacje",
+          "znajdz dokumentacje"
+        ]
+      },
+      "synonyms": [
+        "find project docs",
+        "documentation list"
+      ],
+      "trigger": "the owner asks to find or list the documentation of this project for the configurator"
+    }
+  }
+}
