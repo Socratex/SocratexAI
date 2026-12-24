@@ -20,7 +20,7 @@ class MemorySetupTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        base = Path(self.tmp.name)
+        base = Path(self.tmp.name).resolve()   # Windows may hand out a short 8.3 temp path
         self.root = base / "socratex"
         self.home = base / "claude-home"
         self.repo = base / "My Repo"
