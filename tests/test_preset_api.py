@@ -525,3 +525,15 @@ def test_places_presets_and_detected_files_can_be_opened(app, session, monkeypat
     for key in ("place:nope", "detected:nope", "preset:" + "0" * 32):
         with pytest.raises(configurator.ApiError):
             session.open_row({"key": key})
+
+
+def test_open_asks_file_or_folder(app, session, monkeypatch):
+    base, repo = app
+    named_preset(base, "work")
+    opened = []
+    monkeypatch.setattr("rownotes.open_file", lambda path: opened.append(path) or "x")
+    session.open_row({"key": "preset:work", "mode": "file"})
+    session.open_row({"key": "preset:work", "mode": "folder"})
+    assert opened[0] == preset_file(base, "work") and opened[1] == preset_file(base, "work").parent
+    with pytest.raises(configurator.ApiError):
+        session.open_row({"key": "preset:work", "mode": "both"})

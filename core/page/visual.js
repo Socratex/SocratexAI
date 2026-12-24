@@ -56,7 +56,7 @@ function localBlock() {
   const orphans = Object.entries(S.data.overrides || {}).filter(([id]) => !shown.has(id))
     .map(([id, o]) => ({ name: "override: " + id, detail: o.text, key: "" }));
   const rows = [...S.data.local, ...orphans].map(c => h("tr", {}, h("td", { class: "name" }, iconed(c.name, "🔀")), h("td", {}, c.detail),
-    h("td", {}, c.key ? h("button", { type: "button", title: "📂 Open the file.", "aria-label": "Open " + c.name, onclick: () => openRowFile(c.key) }, "📂") : null)));
+    h("td", {}, c.key ? openButton(c.key, c.name, "") : null)));
   return subBlock("Project/changes", "🔀", "Other local changes", "Changes that are not a switch or a note.", null,
     rows.length ? h("table", { class: "rows" }, h("tbody", {}, rows)) : h("div", { class: "note" }, "None."));
 }

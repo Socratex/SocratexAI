@@ -255,3 +255,6 @@ td.open { width: 1%; white-space: nowrap; text-align: right; }
 .docs-panel tr.off { opacity: .6; }
 td.docs-dir, td.docs-file { white-space: nowrap; color: var(--muted, inherit); }
 td.docs-dir .mono { opacity: .75; }
+.openmenu { position: absolute; z-index: 50; display: flex; flex-direction: column; min-width: 110px; padding: 3px; border: 1px solid var(--line, #555); border-radius: 6px; background: var(--panel, #222); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.openmenu button { text-align: left; border: 0; background: none; padding: 5px 8px; color: inherit; cursor: pointer; border-radius: 4px; }
+.openmenu button:hover { background: rgba(127,127,127,.25); }

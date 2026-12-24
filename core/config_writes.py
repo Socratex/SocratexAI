@@ -30,6 +30,11 @@ class Writes:
         path = self._row_file(body.get("key") if isinstance(body, dict) else None)
         if path is None:
             raise ApiError(404, "this row has no file")
+        mode = body.get("mode", "file")
+        if mode not in ("file", "folder"):
+            raise ApiError(400, "mode is file or folder")
+        if mode == "folder" and path.is_file():
+            path = path.parent                                  # the file's own folder; a folder opens itself
         return {"opened": rownotes.open_file(path), "file": _label(str(path), self.base)}
 
     def comment(self, body: object) -> dict:

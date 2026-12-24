@@ -22,9 +22,24 @@ function rowLabel(row) {
   return [...path, name ? name.textContent.trim() : row.dataset.key].join(" \u203a ");
 }
 // the 📂 button of a row, a table line or a control: the server opens the file or folder behind the key
-const openButton = (key, label) => h("button", { type: "button", class: "openbtn", title: "📂 Open the file.", "aria-label": "Open " + label, onclick: () => openRowFile(key) }, "📂");
-async function openRowFile(key) {
-  try { await api("/api/open", { key }); } catch (e) { S.serverErrors = [e.message]; renderBanners(); }
+const OPEN_TIP = "📂 Open.\n📄 The file in its app.\n📁 The folder it is in.";
+const openButton = (key, label, cls = "openbtn") => h("button", { type: "button", class: cls, title: OPEN_TIP, "aria-label": "Open " + label,
+  onclick: e => openMenu(e.currentTarget, key) }, "📂");
+async function openRowFile(key, mode = "file") {
+  try { await api("/api/open", { key, mode }); } catch (e) { S.serverErrors = [e.message]; renderBanners(); }
+}
+// every folder icon asks first: the file or its directory
+function openMenu(anchor, key) {
+  document.querySelector(".openmenu")?.remove();
+  const close = () => { menu.remove(); document.removeEventListener("click", close, true); };
+  const pick = mode => () => { close(); openRowFile(key, mode); };
+  const menu = h("div", { class: "openmenu", role: "menu" },
+    h("button", { type: "button", role: "menuitem", onclick: pick("file") }, "📄 File"),
+    h("button", { type: "button", role: "menuitem", onclick: pick("folder") }, "📁 Directory"));
+  const box = anchor.getBoundingClientRect();
+  menu.style.top = box.bottom + window.scrollY + 2 + "px"; menu.style.left = Math.max(4, box.right + window.scrollX - 110) + "px";
+  document.body.append(menu);
+  setTimeout(() => document.addEventListener("click", close, true), 0);
 }
 // rule id behind a rule row key, and its override note
 const noteTarget = key => {
@@ -126,8 +141,7 @@ function rowButtons(main) {
         DEFAULTS() ? null : h("button", { type: "button", class: "rowbtn comment" + (mine[key] ? " has" : over ? " has rule" : "") + (differ ? " has differs" : ""), "aria-label": "Comment on " + key,
           title: [mine[key] ? "📝 " + mine[key].text : "", over ? (over.mode === "replace" ? "🔁 Replaced here: " : "➕ Added here: ") + over.text : ""]
             .filter(Boolean).join("\n") || "📝 Add a note.\n🤖 A request or a rule of this project.", onclick: () => differ ? notesBeside(key, rowLabel(row)) : commentDialog(key, rowLabel(row)) }, "📝"),
-        FILE_KINDS.includes(kind) ? h("button", { type: "button", class: "rowbtn", "aria-label": "Open file of " + key,
-          title: "📂 Open the file.", onclick: () => openRowFile(key) }, "📂") : h("span", { class: "rowbtn blank" })));
+        FILE_KINDS.includes(kind) ? openButton(key, "file of " + key, "rowbtn") : h("span", { class: "rowbtn blank" })));
     }
   }
   for (const d of main.querySelectorAll("details")) {
