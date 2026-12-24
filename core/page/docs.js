@@ -17,7 +17,8 @@ async function docsCall(path, body) {
   }
 }
 const docsSave = entries => docsCall("/api/docs/save", { entries });
-const docsEdit = (index, patch) => docsSave(docsEntries().map((e, n) => n === index ? { ...e, ...patch } : e));
+// a title or text typed by hand is the owner's: the entry stops being a scan result a proposal may replace
+const docsEdit = (index, patch) => docsSave(docsEntries().map((e, n) => n === index ? { ...e, ...patch, ...("title" in patch || "description" in patch ? { source: "manual" } : {}) } : e));
 async function docsScan() {
   try {
     const r = await api("/api/docs/scan", {});

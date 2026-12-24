@@ -325,3 +325,20 @@ def test_clear_empties_the_list_and_keeps_the_files(session, app):
     session.docs_save({"entries": [entry("docs/a.md")], "hash": session.docs_state()["hash"]})
     result = session.docs_save({"entries": [], "hash": session.docs_state()["hash"]})
     assert result["docs"]["rows"] == [] and (repo / "docs/a.md").is_file()
+
+
+def test_a_proposal_replaces_an_unedited_scan_entry_but_not_a_manual_one(session, app):
+    base, repo = app
+    touch(repo, "docs/a.md")
+    touch(repo, "docs/b.md")
+    scanned = [entry("docs/a.md", title="type: doc", source="scan"), entry("docs/b.md", title="My own", source="manual")]
+    session.docs_save({"entries": scanned, "hash": session.docs_state()["hash"]})
+    proposal = [entry("docs/a.md", title="📄 Short A", description="About A", source="ai"),
+                entry("docs/b.md", title="📄 Short B", description="About B", source="ai")]
+    (session.data_dir / projectdocs.PROPOSAL_NAME).write_text(projectdocs.dump(proposal, projectdocs.PROPOSAL_SCHEMA), encoding="utf-8")
+    state = session.docs_state()
+    assert {e["path"]: e["status"] for e in state["proposal"]} == {"docs/a.md": "new", "docs/b.md": "listed"}
+    session.docs_proposal({"action": "approve", "paths": ["docs/a.md", "docs/b.md"], "hash": state["hash"]})
+    rows = {r["path"]: r for r in session.docs_state()["rows"]}
+    assert rows["docs/a.md"]["title"] == "📄 Short A" and rows["docs/a.md"]["source"] == "ai"
+    assert rows["docs/b.md"]["title"] == "My own"

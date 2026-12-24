@@ -41,7 +41,7 @@ class DocsApi:
             proposal = projectdocs.load_proposal(self.repo, self.data_dir)
         except projectdocs.DocsError as exc:
             proposal_problem = str(exc)
-        have = {e["path"] for e in entries or []}
+        have = {e["path"] for e in entries or [] if e.get("source") != "scan"}       # a scan entry can still be replaced by a proposal
         return {"exists": entries is not None or bool(problem), "error": problem, "hash": self._docs_hash(),
                 "file": _label(str(self.data_dir / projectdocs.NAME), self.base),
                 "rows": self._docs_raw_rows() if problem else projectdocs.rows(self.repo, entries or []),

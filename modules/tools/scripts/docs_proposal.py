@@ -60,7 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     if problems:
         print("refused:\n- " + "\n- ".join(problems), file=sys.stderr)
         return 1
-    fresh = [e for e in entries if e["path"] not in {k["path"] for k in known}]
+    fixed = {k["path"] for k in known if k.get("source") != "scan"}          # a scan entry nobody edited may be replaced
+    fresh = [e for e in entries if e["path"] not in fixed]
     target = data_dir / projectdocs.PROPOSAL_NAME
     if not args.dry_run:
         data_dir.mkdir(parents=True, exist_ok=True)
