@@ -253,3 +253,5 @@ td.open { width: 1%; white-space: nowrap; text-align: right; }
 .docs-pending { border: 1px dashed var(--line); border-radius: 6px; padding: 6px 8px; margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .docs-pending table { width: 100%; }
 .docs-panel tr.off { opacity: .6; }
+td.docs-dir, td.docs-file { white-space: nowrap; color: var(--muted, inherit); }
+td.docs-dir .mono { opacity: .75; }

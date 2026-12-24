@@ -117,7 +117,7 @@ function rowButtons(main) {
       const key = row.dataset.key;
       const over = key ? overrideOf(key) : null;
       row.classList.toggle("commented", !!(key && (mine[key] || over)));
-      const anchor = row.querySelector(":scope > td.lvl") || row.querySelector(":scope > td.name");   // null: a flow table, buttons go last
+      const anchor = row.querySelector(":scope > td.notes-anchor") || row.querySelector(":scope > td.lvl") || row.querySelector(":scope > td.name");   // null: a flow table, buttons go last
       const place = cell => anchor ? anchor.after(cell) : row.append(cell);
       if (!key) { place(h("td", { class: "notes-cell" })); continue; }
       const info = notes.get(key), kind = key.split(":")[0], differ = cmpNotesDiffer(key);

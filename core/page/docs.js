@@ -49,12 +49,14 @@ async function docsEditDialog(r, index) {
 // a row like a rule row: icon and title, the on-demand / off switch, then the path on the right
 function docsRow(r, index) {
   const tipText = tip("📄 " + (r.description || "No description yet."), [], "📍 " + r.path);
+  const cut = r.path.lastIndexOf("/"), folder = r.glob ? r.path : r.path.slice(0, cut + 1), file = r.glob ? "" : r.path.slice(cut + 1);
   return h("tr", { "data-key": r.key, class: r.level === "off" ? "off" : "" },
     h("td", { class: "name" }, h("div", {}, h("span", { class: "id", title: tipText }, iconed(r.title, "📄")),
-      r.source === "manual" ? null : h("span", { class: "tag", title: r.source === "ai" ? "🤖 Added from the agent's proposal." : "🔎 Found by the scan." }, r.source))),
+      r.source === "ai" ? h("span", { class: "tag", title: "🤖 Added from the agent's proposal." }, "🤖 ai") : null)),
     h("td", { class: "lvl" }, docsLevel(r.level, "Level of " + r.path, v => docsEdit(index, { level: v }))),
-    h("td", { class: "tok" }, h("span", { class: "mono", title: r.path }, r.path + (r.glob ? ` (${r.count} files)` : "")),
+    h("td", { class: "docs-dir" }, h("span", { class: "mono", title: r.path }, folder), r.glob ? h("span", { class: "tag" }, `${r.count} files`) : null,
       r.status in DOCS_STATUS && DOCS_STATUS[r.status] ? h("span", { class: "tag warn" }, DOCS_STATUS[r.status]) : null),
+    h("td", { class: "docs-file notes-anchor" }, h("span", { class: "mono", title: r.path }, file)),
     h("td", { class: "badges" },
       h("button", { type: "button", class: "rowbtn", "aria-label": "Edit " + r.path, title: "✏️ Change the title and description.", onclick: () => docsEditDialog(r, index) }, "✏️"),
       h("button", { type: "button", class: "rowbtn", "aria-label": "Remove " + r.path, title: "🗑️ Remove it from the list (the file stays).",
