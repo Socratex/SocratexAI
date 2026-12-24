@@ -225,6 +225,10 @@
       "what": "Planowanie w trzech tanich etapach (formularz, research, sprawdzenie interpretacji) na wspólnym schemacie rejestru i wspólnym runnerze z pipeline'em review."
     },
     {
+      "path": "docs/specs/project-docs/SPEC.md",
+      "what": "A per-project docs.json says what counts as documentation; the configurator scans, edits and shows it, and the agent can propose entries"
+    },
+    {
       "path": "docs/specs/project-knowledge/GUARD-PATCH.md",
       "what": "Ready patch for core/safety.json and claude/hooks/guard.py so the agent can edit knowledge documents but not config files in local/projects and local/groups"
     },
@@ -305,6 +309,10 @@
     {
       "path": "core/project-check.schema.json",
       "what": "Schema of defaults/project-check.json: the rules `sox project check` applies to a project"
+    },
+    {
+      "path": "core/project-docs.schema.json",
+      "what": "Schema of docs.json (project data folder), id socratex-project-docs/v1: the documentation list of a project, written only by the configurator. core/projectdocs.py validate is the executable check (it also refuses paths that leave the repo). docs.proposal.json has the same entries plus an optional reason and the id socratex-project-docs-proposal/v1."
     },
     {
       "path": "core/project.schema.json",
@@ -439,6 +447,12 @@
       "what": "Explain a change or mechanism to the owner as colored Mermaid diagrams. Use on /diagramize or \"zdiagramuj\", \"pokaż na diagramach\". Visual twin of explain."
     },
     {
+      "name": "docs-detect",
+      "path": "skills/docs-detect",
+      "for": "claude+codex",
+      "what": "Find the documentation of a project (README, CLAUDE.md, docs/, wiki, ADRs, runbooks) and propose it for the Docs list in the configurator. Use on /sox docs-detect."
+    },
+    {
       "name": "explain",
       "path": "skills/explain",
       "for": "claude+codex",
@@ -527,6 +541,10 @@
     {
       "path": "modules/tools/scripts/check_leaks.py",
       "what": "Fail when tracked files contain private references: user paths or patterns from local/sensitive-patterns.txt."
+    },
+    {
+      "path": "modules/tools/scripts/docs_proposal.py",
+      "what": "Write the documentation proposal of a project (`/sox docs-detect`): docs.proposal.json in the project data folder, nothing else."
     },
     {
       "path": "modules/tools/scripts/env_safe.py",
@@ -681,6 +699,10 @@
       "what": "The catalog of the configurator: one row per thing the page draws. Standard library only."
     },
     {
+      "path": "core/config_docs.py",
+      "what": "Configurator side of the project documentation list (docs.json): state, scan, save, approve a proposal, open a file."
+    },
+    {
       "path": "core/config_state.py",
       "what": "What the configurator page reads: where the project is, the state and the preview. Standard library only."
     },
@@ -767,6 +789,10 @@
     {
       "path": "core/project_check.py",
       "what": "`sox project check | init | explain`: audit a project against the current SocratexAI setup and onboard it."
+    },
+    {
+      "path": "core/projectdocs.py",
+      "what": "The documentation list of a project (`docs.json` in the project data folder)."
     },
     {
       "path": "core/records.py",
@@ -947,6 +973,10 @@
     {
       "path": "tests/test_project_check.py",
       "what": "Tests for `sox project check | init | explain` (core/project_check.py, defaults/project-check.json). Fixtures live in temp dirs."
+    },
+    {
+      "path": "tests/test_project_docs.py",
+      "what": "Tests for the project documentation list (docs/specs/project-docs/SPEC.md): schema, scan, path safety, compiled lines and"
     },
     {
       "path": "tests/test_retired.py",

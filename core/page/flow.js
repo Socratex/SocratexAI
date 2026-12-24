@@ -123,7 +123,8 @@ function ruleSub(child, part, parent) {
     rules.length ? h("span", { class: "pair" }, warnMark(rules), pipelineOf(child.id) ? flowCount(rules) : null,
       ruleControl(rules, `Load level of everything in ${child.title}`)) : null,
     rules.length ? h("table", { class: "rows" }, h("tbody", {}, rules.map(ruleRow))) : child.empty ? h("div", { class: "note" }, child.empty) : null,
-    child.panel === "flow" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null);
+    child.panel === "flow" && SCOPE !== "global:" ? (DEFAULTS() ? flowDefaultsPanel() : flowPanel()) : null,
+    child.panel === "docs" && SCOPE !== "global:" && !DEFAULTS() ? docsPanel() : null);
 }
 function kindSub(parent, icon, title, summary, rows, rowFn) {
   if (!rows.length) return null;

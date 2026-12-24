@@ -401,9 +401,10 @@
         {
           "id": "project.docs",
           "title": "Docs",
-          "summary": "🗂️ Rule files and docs the project keeps in its own repo.",
+          "summary": "🗂️ Rule files of the repo and the documentation list (docs.json): README, CLAUDE.md, docs/. Only a pointer line per document reaches the rules.",
           "icon": "🗂️",
-          "empty": "No rule files or docs in the repo."
+          "panel": "docs",
+          "empty": "No rule files in the repo."
         }
       ],
       "folds": true,

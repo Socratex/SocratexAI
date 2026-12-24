@@ -238,6 +238,20 @@ def flow_settings_lines(project: str, root: Path | None = None) -> list[str]:
         raise CompileError(f"flow: {exc}") from exc
 
 
+def project_docs_block(project: str, root: Path | None = None) -> str:
+    """The generated pointer lines of the project's docs.json ('' without the file, with a broken one, or without lines):
+    a broken list is reported by the configurator, it must not stop the compile."""
+    import projectdocs
+    repo, _given = knowledge._split_project_arg(project)
+    if repo is None:
+        return ""
+    try:
+        data_dir = knowledge.data_dir_quiet(knowledge.project_key(repo, root), root, repo)
+        return projectdocs.block(repo, projectdocs.load(repo, data_dir))
+    except (projectdocs.DocsError, core.ConfigError, OSError):
+        return ""
+
+
 @core.memoized
 def project_sources(project: str, root: Path | None = None, rules: set[str] | None = None,
                     actions: list[str] | None = None) -> tuple[str, list[dict]]:
@@ -270,6 +284,10 @@ def project_sources(project: str, root: Path | None = None, rules: set[str] | No
     if flow_lines:
         items.append({"file": "(config) flow", "source": "(config) flow", "why": "Flow settings", "layer": "project",
                       "text": "\n".join(flow_lines), "inline": True})
+    docs = project_docs_block(project, root)
+    if docs:
+        items.append({"file": "(config) docs", "source": "(config) docs", "why": "project documentation pointers", "layer": "project",
+                      "text": docs, "inline": True})
     lines = action_lines(project, root, actions)
     if lines:
         items.append({"file": "(config) actions", "source": "(config) actions", "why": "skill action triggers", "layer": "project",
