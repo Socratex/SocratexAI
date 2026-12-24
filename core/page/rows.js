@@ -206,6 +206,7 @@ function decorate() {
   layerMarks(main);
   compareMarks(main);
   for (const t of main.querySelectorAll(".level-toggle")) {
+    if (t.closest(".docs-panel")) continue;                        // a document has no default: its level always shows in colour
     const row = t.closest("tr"), box = t.closest("summary") ? t.closest("details") : null;
     if (row || box) t.classList.toggle("quiet", box ? !box.querySelector("tr[data-changed]") : !row.hasAttribute("data-changed"));
   }

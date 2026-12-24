@@ -406,7 +406,6 @@
           "summary": "🗂️ Rule files of the repo and the documentation list (docs.json): README, CLAUDE.md, docs/. Only a pointer line per document reaches the rules.",
           "icon": "🗂️",
           "panel": "docs",
-          "empty": "No rule files in the repo.",
           "source": "docs.json, plus the repo's AGENTS.md and INDEX.json"
         }
       ],

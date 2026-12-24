@@ -252,7 +252,6 @@ td.open { width: 1%; white-space: nowrap; text-align: right; }
 .docs-buttons { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
 .docs-pending { border: 1px dashed var(--line); border-radius: 6px; padding: 6px 8px; margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .docs-pending table { width: 100%; }
-.docs-panel tr.off { opacity: .6; }
 td.docs-file + td.notes-cell { padding-right: 0; }
 td.docs-actions { padding-left: 0; }
 td.docs-file { white-space: nowrap; color: var(--muted, inherit); }
