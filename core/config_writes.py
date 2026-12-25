@@ -692,7 +692,7 @@ class Writes:
         return {"saved": [str(p) for p in writes], "link": link, "downloads": self._downloads(asked), "block": self._block(assigned),
                 "compiled": {"changed": result["changed"], "chars": result["chars"], "file": result["file"], "fits": result["fits"]}}
 
-    def _read_payload(self, body: object) -> tuple[dict, list[str] | None, dict | None, dict | None]:
+    def _read_payload(self, body: object, writing: bool = True) -> tuple[dict, list[str] | None, dict | None, dict | None]:
         if not isinstance(body, dict) or not isinstance(body.get("rules"), dict):
             raise ApiError(400, "body must be {rules: {mode, groups, ids}, load: {layers, groups, ids}, actions: [...]}")
         rules = body["rules"]
@@ -721,7 +721,7 @@ class Writes:
         problems = core.validate(fragment, core._schema(), "$")
         if problems:
             raise ApiError(422, "the choice does not match the config schema", problems)
-        if not self.defaults:
+        if writing and not self.defaults:                    # costs half a preview, which writes nothing
             self._reject_locked(load, gload, acts)
         def norm(v):
             return {k: dict(v.get(k) or {}) for k in compiler.LOAD_KEYS} if v is not None else None

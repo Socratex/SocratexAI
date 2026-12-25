@@ -1,4 +1,37 @@
 
+// ---------- what is always loaded, biggest first ----------
+function renderCosts() {
+  const box = document.getElementById("costs");
+  const at = box.querySelector(".scroll")?.scrollTop || 0;
+  box.hidden = !S.costOpen;
+  if (!S.costOpen) return box.replaceChildren();
+  const pv = S.preview?.ok ? S.preview : null, norm = S.data.norm;
+  const part = (label, key) => {
+    const size = pv?.[key + "_tokens"], limit = norm && tok(norm[key + "_chars"]), over = limit && size > limit;
+    return h("span", { class: "chip" + (over ? " bad" : "") }, `${label}: ~${size === undefined ? "?" : fmt(size)}`
+      + (limit ? ` / ${fmt(limit)}` : "") + " tok" + (over ? ` \u26A0 ${fmt(size - limit)} over` : ""));
+  };
+  const rows = S.data.items.filter(r => r.inline && levelNow(r) === "always").sort((a, b) => b.tokens - a.tokens).map(r => h("tr", {},
+    h("td", { title: r.scope === "global" ? "🌐 Set on the GLOBAL tab, for every project." : "📁 Set per project." }, r.scope === "global" ? "🌐" : "📁"),
+    h("td", { class: "name" }, h("button", { type: "button", class: "link", title: "🔎 Show the row on the page.", onclick: () => showRow(r) },
+      r.kind === "rule" ? ruleName(r) : fileTitle(r))),
+    h("td", { class: "tok" }, `~${fmt(r.tokens)} tok`),
+    h("td", { class: "lvl" }, !levelLocked(r) && writable(r) ? levelSelect(levelOf(r), `Load level of ${r.id}`, false,
+      v => setLevel([r], "ids", r.id, r.switch && v === "always" && r.default_level !== "off" ? r.default_level : v), false, r.switch)
+      : h("span", { title: r.scope === "global" && !levelLocked(r) ? "🌐 Change it on the GLOBAL tab." : "🔒 Cannot be changed here." }, "🔒"))));
+  box.replaceChildren(h("div", { class: "parts" }, part("🌐 global", "global"), part("📁 project", "project"),
+    h("span", { class: "note" }, "💡 To shrink: switch a big row to ↯ (read only when needed).")),
+    h("div", { class: "scroll" }, h("table", {}, h("tbody", {}, rows))));
+  box.querySelector(".scroll").scrollTop = at;
+}
+function showRow(r) {
+  const row = document.querySelector(`#main tr[data-key="${r.kind}:${r.scope}/${r.id}"]`);
+  if (!row) { S.notice = { kind: "bad", text: `This tab does not list it. Open the ${r.scope === "global" ? "GLOBAL" : "PROJECT"} tab.` }; return renderBanners(); }
+  for (let d = row.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+  row.scrollIntoView({ block: "center" });
+  row.classList.add("flash"); setTimeout(() => row.classList.remove("flash"), 1500);
+}
+
 // ---------- change summary (saved state vs now) ----------
 function snapshot() {
   const rows = new Map(S.data.items.map(r => [r.scope + "/" + r.id, { title: (r.kind === "rule" ? ruleName(r) : fileTitle(r)) + (r.scope === "global" ? " (global)" : ""), in: isIn(r), level: levelOf(r) }]));

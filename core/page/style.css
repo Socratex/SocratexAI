@@ -79,6 +79,16 @@ footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: 
 footer .actions-row { max-width: 1100px; margin: 0 auto; align-items: center; }
 footer .foot { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--gap); }
 footer .foot .left, footer .foot .right { display: flex; gap: 8px; } footer .foot .right { margin-left: auto; }
+button.chip { border: 0; color: inherit; cursor: pointer; font: inherit; font-size: 12.5px; } button.chip.bad { color: var(--bad); }
+#costs { max-width: 1100px; margin: 0 auto 6px; }
+#costs[hidden] { display: none; }
+#costs .parts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+#costs .scroll { max-height: 38vh; overflow: auto; }
+#costs table { width: 100%; border-collapse: collapse; }
+#costs td { padding: 2px 6px; border-top: 1px solid var(--line); white-space: nowrap; }
+#costs td.name { width: 100%; white-space: normal; }
+#costs button.link { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+tr.flash td { outline: 2px solid var(--accent); }
 #stats { display: flex; flex-wrap: wrap; gap: 6px; } #stats.stale { opacity: .55; }
 #stats .chip b { color: var(--ink); margin-left: 3px; }
 .setmenu { position: relative; }

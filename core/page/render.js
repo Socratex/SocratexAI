@@ -28,7 +28,8 @@ function featureStats() {
 }
 function renderFooter() {
   const f = featureStats(), pv = S.preview, ok = pv && pv.ok;
-  const stat = (label, value, tip, cls = "") => h("span", { class: "chip" + cls, title: tip }, label + ":", h("b", {}, value));
+  const stat = (label, value, tip, cls = "", onclick) => h(onclick ? "button" : "span",
+    { type: onclick ? "button" : null, class: "chip" + cls, title: tip, onclick, "aria-expanded": onclick ? String(!!S.costOpen) : null }, label + ":", h("b", {}, value));
   const norm = S.data.norm, over = (ok && pv.over) || [];
   const box = document.getElementById("stats");
   box.className = S.previewing ? "stale" : "";
@@ -36,10 +37,13 @@ function renderFooter() {
     stat("features", `${f.on}/${f.total}`, "🔢 Switches on out of all you can change.\n🔒 Locked rows not counted."),
     stat("always on", String(f.always), "📌 Features with a rule in every session."),
     stat("on demand", String(f.demand), "📎 Features whose rules are read when needed."),
-    stat("always loaded", (ok ? `~${fmt(pv.total_tokens)} tok` : "?") + (norm ? ` / norm ~${fmt(norm.total_tokens)}` : "") + (over.length ? " \u26A0 over" : ""),
+    stat("always loaded", (ok ? `~${fmt(pv.total_tokens)} tok` : "?") + (norm ? ` / norm ~${fmt(norm.total_tokens)}` : "") + (over.length ? " \u26A0 over" : "") + (S.costOpen ? " \u25BE" : " \u25B4"),
       ["📌 Tokens in every session.\n🌐 Global plus project.",
         norm ? `📏 Norm: global ${fmt(norm.global_chars)} chars, project ${fmt(norm.project_chars)} chars.` : "",
-        ...over.map(line => "⚠️ " + line)].filter(Boolean).join("\n"), over.length ? " bad" : ""));
+        "👆 Click: what costs the most.",
+        ...over.map(line => "⚠️ " + line)].filter(Boolean).join("\n"), over.length ? " bad" : "",
+      () => { S.costOpen = !S.costOpen; renderFooter(); }));
+  renderCosts();
 }
 // load the files again, keeping the preset on screen and the unwritten visual switches
 async function refresh() {
@@ -49,7 +53,7 @@ async function refresh() {
     const data = await api("/api/state");
     if (seq !== S.seq) return;
     S.stale = false; load(data);
-    if (CHAIN() && view !== S.view && S.block.presets.some(p => p.id === view)) { setBlock(await api("/api/preset/view", { preset: view })); sync(); S.base = snapshot(); }
+    if (CHAIN() && view !== S.view && S.block.presets.some(p => p.id === view)) { setBlock(await api("/api/preset/view", { preset: view })); sync(); S.base = snapshot(); S.good = keepDraft(); }
     for (const id of Object.keys(V.choice)) if (id in visual) V.choice[id] = visual[id];
     readDetails();
   } finally { spin(-1); }
@@ -174,6 +178,9 @@ const optionName = r => iconed(r.title, KIND_ICONS[r.kind] || "🧩");
 const tip = (short, items, extra) => [short, (items || []).map(x => "• " + x).join("\n"), extra].filter(Boolean).join("\n\n");
 // A section lists its direct children: the folds and rows drawn right under it.
 function sectionTips(main) {
+  const items = new Map(S.data.items.map(r => [r.kind + ":" + r.scope + "/" + r.id, r]));
+  const loaded = d => [...new Set([...d.querySelectorAll("tr[data-key]")].map(tr => items.get(tr.dataset.key)))]
+    .reduce((sum, r) => sum + (r && r.inline && levelNow(r) === "always" ? r.tokens : 0), 0);
   for (const d of main.querySelectorAll("details")) {
     const head = d.querySelector(":scope > summary");
     if (!head) continue;
@@ -182,7 +189,7 @@ function sectionTips(main) {
       .filter(el => el.closest("summary") ? own(el.closest("details")) : el.closest("details") === d)
       .map(el => el.textContent.trim()).filter(Boolean);
     head.dataset.tip ??= head.title || "ℹ️ " + head.querySelector(".title")?.textContent.trim();
-    head.title = tipLines(tip(head.dataset.tip, [...new Set(names)]));
+    head.title = tipLines(tip(`${head.dataset.tip}\n📌 Always loaded: ~${fmt(loaded(d))} tok`, [...new Set(names)]));
   }
 }
 

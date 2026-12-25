@@ -7,7 +7,7 @@ const usersTip = id => [usersOf(id).length ? "👥 Used by:\n" + usersOf(id).map
 function dropDraft() {
   S.draft = { set: {}, reset: new Set() }; S.dirty = false; S.serverErrors = [];
   S.gload = copy({ layers: S.data.global_load.layers, groups: S.data.global_load.groups, ids: S.data.global_load.ids }); S.gloadDirty = false;
-  sync(); S.base = snapshot();
+  sync(); S.base = snapshot(); S.good = keepDraft();
 }
 // unsaved changes of one tab or preset are never dropped without a yes
 async function leave() {
@@ -18,7 +18,7 @@ async function leave() {
 }
 function redrawLayer() {
   S.cmp = null;                                              // what is compared belongs to the tab and preset on screen
-  sync(); S.base = snapshot(); render();
+  sync(); S.base = snapshot(); S.good = keepDraft(); render();
   queuePreview();
 }
 async function openTab(tab) {

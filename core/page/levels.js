@@ -65,6 +65,12 @@ function setLevel(rows, scopeKey, name, level) {
   if (wide) S.gloadDirty = true; else S.loadDirty = true;
   changed();
 }
+// the clicked button lights up at once; the page is redrawn after the browser has painted it
+function press(button, pick) {
+  for (const b of button.parentElement.children) b.classList.remove("on", "some");
+  button.classList.add("on");
+  requestAnimationFrame(() => setTimeout(pick));
+}
 function levelSelect(current, label, disabled, onPick, mixed, isSwitch, counts) {
   if (isSwitch && current !== "off") current = "always";           // a switch is on at any non-off level (its default may be on demand)
   const shown = isSwitch ? ["always", "off"] : ["always", "on-demand", "off"], name = v => v === "always" ? tick() : v === "off" ? cross() : h("span", { class: "zap" }, LEVEL_ICON[v]);
@@ -75,7 +81,7 @@ function levelSelect(current, label, disabled, onPick, mixed, isSwitch, counts) 
   const buttons = shown.map(v => h("button", {
     type: "button", class: "seg " + v + state(v), disabled: !!disabled,
     "aria-pressed": String(state(v) === " on"), "aria-label": isSwitch ? (v === "always" ? "on" : "off") : LEVEL_LABEL[v], title: typeof disabled === "string" ? disabled : tip(v) + (counts ? `\n🔢 ${counts[v] || 0} of ${total} here` : ""),
-    onclick: e => { e.stopPropagation(); if (v !== current || mixed) { onPick(v); render(); } } }, name(v), counts ? String(counts[v] || 0) : null));
+    onclick: e => { e.stopPropagation(); if (v !== current || mixed) press(e.currentTarget, () => onPick(v)); } }, name(v), counts ? String(counts[v] || 0) : null));
   return h("span", { class: "level-toggle" + (mixed ? " mixed" : "") + (counts ? " counts" : ""), role: "group", "aria-label": label,
     title: mixed ? "🔀 Members have different levels." : "", onclick: e => e.stopPropagation() }, buttons);
 }
@@ -114,20 +120,32 @@ function changed() {
   queuePreview();
   render();
 }
+// the draft as last accepted by the compiler: where a refused click goes back to
+const DRAFT_KEYS = ["load", "gload", "actions", "draft", "flowDraft", "flowParts", "optDefault", "flowDefault",
+                    "loadDirty", "gloadDirty", "actionsDirty", "flowDirty", "dirty"];
+const keepDraft = () => structuredClone(Object.fromEntries([...DRAFT_KEYS, "preview"].map(k => [k, S[k]])));
 function queuePreview() {
   if (S.stale) return;
+  previewSeq++;                                              // an answer on its way is about an older draft
   clearTimeout(previewTimer);
   S.previewing = true;
-  previewTimer = setTimeout(refreshPreview, 200);
+  previewTimer = setTimeout(refreshPreview, 60);
 }
 let previewSeq = 0;                  // an answer for a draft that was changed or cancelled since is dropped
 async function refreshPreview() {
-  const seq = ++previewSeq;
+  const seq = previewSeq;
   let preview;
   try { preview = await api("/api/preview", body()); }
   catch (e) { preview = { ok: false, errors: [e.message, ...(e.details || [])] }; }
   if (seq !== previewSeq) return;
+  S.previewing = false;
+  if (!preview.ok && S.good?.preview?.ok) {
+    Object.assign(S, structuredClone(S.good));
+    S.notice = { kind: "bad", text: "Change undone: the compiler rejects it.", lines: preview.errors };
+    return render();
+  }
   S.preview = preview;
-  S.previewing = false; renderHeader(); renderBanners();
+  if (preview.ok) S.good = keepDraft();
+  renderHeader(); renderBanners();
   updateSave();
 }

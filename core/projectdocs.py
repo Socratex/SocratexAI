@@ -14,6 +14,8 @@ import os
 import re
 from pathlib import Path
 
+import core
+
 NAME = "docs.json"
 PROPOSAL_NAME = "docs.proposal.json"
 SCHEMA = "socratex-project-docs/v1"
@@ -76,6 +78,7 @@ def _inside(repo: Path, file: Path) -> bool:
         return False
 
 
+@core.memoized
 def files_of(repo: Path, path: str) -> list[str]:
     """The files (repo-relative, sorted) an entry path covers: a file itself, or the matches of a glob. Missing: empty."""
     if path_problem(repo, path):

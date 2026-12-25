@@ -74,7 +74,7 @@ function load(data) {
   S.optDefault = {}; S.flowDefault = {}; S.actionsDirty = false; S.dirty = false; S.preview = data.preview; S.notice = null; S.serverErrors = []; S.serverRowErrors = {};
   S.draft = { set: {}, reset: new Set() };
   if (CHAIN()) { setBlock(data.presets); sync(); }
-  S.base = snapshot();
+  S.base = snapshot(); S.good = keepDraft();
 }
 
 // ---------- remembered state ----------
