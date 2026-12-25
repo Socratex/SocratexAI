@@ -32,7 +32,9 @@ def docs_file(base: Path) -> Path:
 
 
 def compiled(base: Path) -> str:
-    return (base / "compiled" / "app" / "CLAUDE.md").read_text(encoding="utf-8")
+    folder = base / "compiled" / "app"
+    pointers = folder / "rules" / "project.config-docs.md"     # on demand: the main file only points at it
+    return "".join(f.read_text(encoding="utf-8") for f in (folder / "CLAUDE.md", pointers) if f.is_file())
 
 
 # ---------- scan ----------

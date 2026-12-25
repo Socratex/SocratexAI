@@ -99,7 +99,7 @@ def test_real_repo_index_is_valid_and_marks_safety_and_routing_required():
     found, errors, _ = rules.scan(REPO)
     assert errors + rules.validate(found) == []
     required = {r["id"] for r in found if r["required"]}
-    assert {"safety.rules", "safety.config-changes", "routing.core"} <= required
+    assert {"safety.rules", "routing.core"} <= required
 
 
 def test_every_committed_source_is_atomized_without_a_stray_preamble():
@@ -282,7 +282,7 @@ def test_required_rules_of_the_repo_are_in_files_that_global_includes():
     found = rules.scan(REPO)[0]
     included = {rel for rel, _ in compiler.GLOBAL_FILES}
     required = [r for r in found if r["required"] and r["source"].split("/")[0] in ("defaults", "claude", "core")]
-    assert {r["id"] for r in required} >= {"safety.rules", "safety.config-changes", "routing.core"}
+    assert {r["id"] for r in required} >= {"safety.rules", "routing.core"}
     assert [r["id"] for r in required if r["source"] not in included] == []
 
 

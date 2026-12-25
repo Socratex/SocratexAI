@@ -1,6 +1,6 @@
 {
   "purpose": "Size norm of the always-loaded compiled text (global and project parts), with the reason.",
-  "global_chars": 21000,
-  "project_chars": 6500,
-  "reason": "Ratchet just above the sizes measured 2026-12-24 (global about 19 600 chars, largest project part about 5 800), not a target: lower it when text moves to on-demand rules, raise it only with a written reason here."
+  "global_chars": 15000,
+  "project_chars": 4500,
+  "reason": "Ratchet just above the sizes measured 2026-12-25 (global about 14 200 chars, largest project part about 4 100), not a target: lower it when text moves to on-demand rules, raise it only with a written reason here."
 }

@@ -578,7 +578,7 @@ def test_generated_startup_text_includes_the_extension_lines(root, monkeypatch):
     assert core.EXTENSION_HEADER in text and "alpha: use alpha when needed" in text and "beta:" not in text
     assert "compiled/_GLOBAL/CLAUDE.md" in install.claude_block()
     agents = install.codex_agents_md()
-    assert "alpha: use alpha when needed" in agents
+    assert "global.config-extensions" in agents          # on demand: Codex gets the pointer, not the list
     extensions.set_enabled("beta", True, root)
     assert "beta: use beta when needed" in compiler.render_global(compiler.global_sources(root))
 

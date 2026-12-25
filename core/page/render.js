@@ -11,7 +11,7 @@ function renderHeader() {
 }
 // switches: every on/off item on the page (rules by load level, actions, options, visual switches). always on / on demand: sub-features by their highest level.
 const isDormant = r => (r.requires || []).includes(masterRule()?.id) && flowIsOff();       // configured, but its feature is switched off
-const levelNow = r => isDormant(r) ? "off" : levelOf(r);                              // what really loads
+const levelNow = r => isDormant(r) ? "off" : levelOf(r) !== "off" && r.loads === "on-demand" ? "on-demand" : levelOf(r);   // what really loads
 function featureStats() {
   let total = 0, on = 0, always = 0, demand = 0;
   const count = isOn => { total++; if (isOn) on++; };

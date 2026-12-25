@@ -336,7 +336,7 @@ class State:
             return self._preview(body)
 
     def _preview(self, body: object) -> dict:
-        choice, acts, load, gload = self._read_payload(body, writing=False)
+        choice, acts, load, gload = self._read_payload(body)
         try:
             result = compiler.compile_project(self._argument(), self.root, choice=choice, dry_run=True, actions=acts, load=load,
                                               global_load_override=gload)

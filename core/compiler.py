@@ -125,7 +125,10 @@ LOAD_KEYS = ("layers", "groups", "ids")
 _WHEN_BY_FILE = {"DOMAIN.md": "changing business logic or a domain term is unclear",
                  "DEVIATIONS.md": "writing or reviewing code (where this project differs from the standards)",
                  "AGENTS.md": "the work touches this repo's own rules",
-                 "GROUP.md": "the work touches the shared facts of the project group"}
+                 "GROUP.md": "the work touches the shared facts of the project group",
+                 "(config) extensions": "using or choosing an optional tool, extension or its slash command",
+                 "(config) docs": "the task needs a project document (overview, design spec, notes)"}
+_ON_DEMAND_CONFIG = {"(config) extensions", "(config) docs"}     # lists that only matter once their subject comes up
 
 
 # ---------- sources ----------
@@ -364,7 +367,10 @@ def _whole_id(item: dict) -> str:
 
 
 def default_level(item: dict, scope: str) -> str:
-    """The 3.1 behaviour: machine-wide rules, config lines, required rules and PROJECT.md always; everything else on demand."""
+    """The 3.1 behaviour: machine-wide rules, config lines, required rules and PROJECT.md always; everything else on demand,
+    the config lists of `_ON_DEMAND_CONFIG` included."""
+    if item["source"] in _ON_DEMAND_CONFIG:
+        return "on-demand"
     if item.get("required") or scope == "global" or item["source"].startswith("("):
         return "always"
     return "always" if Path(item["source"]).name == "PROJECT.md" and item.get("small_project", True) else "on-demand"

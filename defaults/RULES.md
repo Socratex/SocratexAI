@@ -76,14 +76,12 @@ per_project: true
 title: 🐝 Swarming
 description: Independent steps of a task go to separate subagents at the same time, also outside Flow.
 section: workflow.core
-covers: ["Find steps that do not depend on each other", "Run them in parallel and check results", "One writer per file", "Small tasks stay in the main session"]
+covers: ["Find steps that do not depend on each other", "Run them in parallel", "One writer per file"]
 switch: true
 per_project: true
 -->
 ## 🐝 Swarming
-- Parallel by default, also outside Flow: before a task with several steps, mark which steps do not depend on each other and do not touch the same files. Each of those gets its own subagent at the same time; dependent steps run in order.
-- One writer per file. A task under about 5 tool calls stays in the main session.
-- Merge the results yourself and check them before reporting.
+- Parallel by default, also outside Flow: steps that do not depend on each other and touch different files each get their own subagent at once; the rest run in order. One writer per file.
 
 <!-- rule: core.context-economy
 title: 💰 Context economy
@@ -105,11 +103,10 @@ section: agents.routing
 covers: ["The main session plans, delegates and checks", "When to use a subagent", "When a second agent helps", "Top model only after your yes"]
 required: true
 -->
-## 🤖 Model routing (details: `defaults/ROUTING.json`, `defaults/rules/ROUTING.md`)
-- The session is a router (owner decision 2026-12-16): it plans, integrates and verifies. Delegate when work needs over about 5 tool calls, gives big or unknown-size output, runs in parallel, or needs another tier. Do it yourself: answering, edits in known files, 1-5 calls. One subagent per task, reused (SendMessage); report at most 20 lines.
-- Plan high once, execute cheaper, gate deterministically, escalate on evidence (Principles: `defaults/rules/ROUTING.md`).
-- One main agent by default. A second agent is its subcontractor only when `codex.enabled` (`sox config show`): then costly work needing no decision may go to it; code and maths stay with the main agent (`defaults/rules/ROUTING.md`). Disabled: tier agents do everything.
-- Top tier only after an explained owner yes. Delegate one level deep, and check the result before reporting.
+## 🤖 Model routing (`defaults/ROUTING.json`, `defaults/rules/ROUTING.md`)
+- The session is a router: it plans, integrates and verifies. Delegate work over about 5 tool calls, with big or unknown-size output, running in parallel or needing another tier; do the rest yourself. One subagent per task, reused (SendMessage), one level deep, report at most 20 lines; check the result.
+- Plan high once, execute cheaper, gate deterministically, escalate on evidence. Top tier only after an explained owner yes.
+- A second agent is a subcontractor only when `codex.enabled` (`sox config show`): costly work needing no decision may go to it; code and maths stay with the main agent.
 
 <!-- rule: safety.rules
 why_on: Without it no rule against destructive git, reading secrets or touching others' work.

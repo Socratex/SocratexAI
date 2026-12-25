@@ -11,7 +11,7 @@ title: 🔒 Config change safety
 description: What counts as agent configuration, how to roll back, which rules the guard protects.
 section: safety.rules
 covers: ["What counts as agent configuration", "How to roll back", "Rules the guard protects", "Auto mode conditions"]
-required: true
+when: changing agent configuration, hooks, permissions, MCP servers or installed tools
 -->
 # 🔒 Safety of configuration changes
 

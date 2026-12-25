@@ -67,6 +67,7 @@ class Catalog:
                 if scope == "global" and row["id"] in soft:
                     off = (chosen.get("ids") or {}).get(row["id"]) == "off"
                     row.update({"scope": "project", "per_project": True, "switch": True, "default_level": "always",
+                                "loads": compiler.level_of(item),             # what "on" means for this rule
                                 "level": "off" if off else "always"})
                 self._texts(row, item, texts.get(row["id"]))
                 row["editable"] = row["id"] not in locked

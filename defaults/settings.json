@@ -32,6 +32,9 @@
     "claude.tools": {
       "default": "on-demand"
     },
+    "safety.config-changes": {
+      "default": "on-demand"
+    },
     "global.init": {
       "default": "on-demand"
     },
