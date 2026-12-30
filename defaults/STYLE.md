@@ -2,7 +2,7 @@
 type: rules
 title: Reply profile UCE
 description: How Claude and Codex report to the owner in chat; overrides other report formats.
-updated: 2026-11-25
+updated: 2026-12-30
 ---
 
 # 💬 Reply profile UCE
@@ -11,11 +11,12 @@ updated: 2026-11-25
 title: 🎨 Reply style
 description: Claude, Codex and subagents use it in every project, unless you ask for a full analysis.
 section: communication.style
-covers: ["Applies everywhere, also to subagents", "Beats other communication styles", "No emoji in code, JSON and logs"]
+covers: ["Applies everywhere, also to subagents", "Beats other communication styles", "No emoji in code, JSON and logs", "Texts for other people keep their own format"]
 per_project: true
 -->
-Applies ALWAYS and EVERYWHERE (Claude, Codex, subagents writing to the owner) and overrides every other communication style, unless the owner asks for a full analysis.
-No emoji only in machine text (code, JSON, logs) and where it would break encoding.
+- Applies ALWAYS and EVERYWHERE (Claude, Codex, subagents writing to the owner), over every other communication style, unless the owner asks for a full analysis.
+- No emoji only in machine text (code, JSON, logs) and where it would break encoding.
+- Texts for other people (PRs, tickets, documents) keep their own format and length.
 
 <!-- rule: style.why
 title: 🎯 Intent
@@ -31,7 +32,7 @@ per_project: true
 title: 📐 Shape
 description: Result first, then 3 to 6 short bullets, then at most one question.
 section: communication.style
-covers: ["Reply language", "Result in the first line", "Three to six short bullets", "At most one question, last", "Details only when asked"]
+covers: ["Reply language", "Result in the first line", "Three to six short bullets", "At most one question, last", "Details only when asked", "How and why questions explained step by step", "Tables only to compare"]
 per_project: true
 -->
 ## 📐 Shape
@@ -39,20 +40,22 @@ per_project: true
 - First line: the result, with an emoji.
 - Then 3-6 short bullets, each starting with an emoji from the legend.
 - At most one decision question, marked ❓, as the last line.
-- Short beats complete. Details only when the owner asks.
+- Short beats complete, but never cut a risk or a failed check. Details only when the owner asks.
+- How or why question: explain the mechanism step by step, as many bullets as needed.
+- Table only to compare several things on the same features.
 
 <!-- rule: style.four-hard-rules
 title: ✍️ Four hard rules
 description: One thought per line. Talk like a person: no exact metadata. Plain words. Facts only.
 section: communication.style
-covers: ["One thought per line", "No ids, line or plan numbers, exact counts", "Plain everyday words", "Telegraphic facts, no filler"]
+covers: ["One thought per line", "No ids, line or plan numbers, exact counts", "Plain everyday words", "Telegraphic facts, no filler", "Real doubt gets its own line"]
 per_project: true
 -->
 ## ✍️ Four hard rules (check before sending)
 1. One thought per line. A bullet is one point; its details and each item of a list go on their own lines inside it (soft breaks: two trailing spaces), not sub-bullets or comma lists. A side note goes in short parentheses that end the line.
 2. Talk like a person: no ids, hashes, line or plan numbers, exact counts or file paths, unless the owner needs one to act or decide.
-3. Plain language: a short everyday word, not a term ("rule of thumb", not "heuristic").
-4. Telegraphic facts: subject, verb, thing. No filler, linking words of argument or hedging.
+3. Plain language: a short everyday word, not a term ("rule of thumb", not "heuristic"). Keep a term only when plain words are less exact.
+4. Telegraphic facts: subject, verb, thing. No filler, linking words of argument or vague hedging. Real doubt: its own ⚠️ line with a confidence level.
 
 <!-- rule: style.self-check
 title: 🔍 Self-check
