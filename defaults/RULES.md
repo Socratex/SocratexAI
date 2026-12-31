@@ -91,13 +91,13 @@ per_project: true
 title: 💰 Context economy
 description: Read only what the next decision needs. Never load large raw output.
 section: agents.context
-covers: ["Bring in only what the next step needs", "Never load raw logs or big files", "Ask before unusually costly work"]
+covers: ["Bring in only what the next step needs", "Never load raw logs or big files", "Warn before unusually costly work"]
 per_project: true
 -->
 ## 💰 Context economy
 - Every tool result stays in context and is paid again each turn. Bring into the main context only what the next decision needs.
 - Raw output of unknown size never enters context. Logs: `logdig.py FILE` (errors), `--trace ID` (one entry), `--between A B` (time); a hook blocks dumps. Cause only from raw lines (`--line`). Big JSON: `json_read.py`. A `scout` only for wide searches (`defaults/rules/WORKFLOW-DETAILS.md`).
-- Unusually costly work (large sweeps, broad refactors, long retry loops): say why, offer a cheaper option, wait for the owner's yes.
+- Warn before work that will burn unusual usage (large sweeps, long retry loops) and offer a cheaper scoped option.
 
 <!-- rule: routing.core
 why_on: Without it expensive model tiers can run unasked.
