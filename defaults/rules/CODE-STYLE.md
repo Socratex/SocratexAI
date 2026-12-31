@@ -56,7 +56,8 @@ covers: ["Early returns and fail fast", "No swallowed exceptions", "Consistent r
 ## ✅ Quality rules
 - Guard clauses over deep nesting; explicit branching.
 - Fail fast on invalid state; normalize external errors at boundaries.
-- No empty catch, no swallowed exceptions: handle the error or let it through.
+- No silently swallowed exceptions: handle the error or let it through.
+- Ignoring an error on purpose is allowed only with a comment saying why doing nothing is acceptable.
 - Consistent return paths, strict comparisons, explicit defaults.
 - Flag injection and unsafe dynamic execution (`eval`, shell or SQL built from input), in every kind of project.
 - Syntax errors, type errors, unresolved references, linter and analyzer failures are must-fix.
