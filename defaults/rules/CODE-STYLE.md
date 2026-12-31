@@ -2,7 +2,7 @@
 type: rules
 title: Code style and quality
 description: Engineering standard for writing and reviewing code in any language; the project's own standard wins on conflict.
-updated: 2026-11-19
+updated: 2026-12-30
 ---
 
 # 🧱 Code style and quality
@@ -39,22 +39,27 @@ covers: ["File order from top to bottom", "Public methods named by business inte
 title: 💬 Comments
 description: Names and structure explain the code.
 section: code.style
-covers: ["No comments by default", "Only traps, workarounds and TODOs", "No docblocks repeating names", "The project may be stricter or looser"]
+covers: ["No comments by default", "Only business reasons, traps, workarounds and TODOs", "No docblocks repeating names", "The project may be stricter or looser"]
 -->
 ## 💬 Comments
 - No comments by default: the code explains itself through names and structure.
-- Only quirk comments: a workaround, a hazard, a TODO or a non-obvious constraint. Very short.
+- Allowed, very short, only what the code cannot say: a business reason, a workaround, a hazard, a non-obvious constraint, a TODO.
 - No docblocks that restate names, types or obvious behavior.
-- The project decides the comment style: it may be stricter ("no comments at all, last resort only") or looser (e.g. a short business comment per main class) in its `PROJECT.md` or code-style rules; the project wins.
+- The project wins: its `PROJECT.md` or code-style rules may be stricter (no comments at all) or looser (a short business comment per main class).
 
 <!-- rule: code-style.quality-rules
 title: ✅ Quality rules
 description: Use guard clauses instead of deep nesting and check outside errors at the boundary.
 section: code.style
-covers: ["Early returns and fail fast", "Fix all errors and warnings", "Delete dead code", "Reuse before writing new code", "Smallest safe fix", "No optimizing without evidence", "No fake finished placeholders", "Safe data access queries"]
+covers: ["Early returns and fail fast", "No swallowed exceptions", "Consistent returns and strict comparisons", "Flag injection and unsafe dynamic code", "Fix all errors and warnings", "Delete dead code", "Reuse before writing new code", "Smallest safe fix", "No optimizing without evidence", "No fake finished placeholders", "Safe data access queries"]
 -->
 ## ✅ Quality rules
-- Guard clauses over deep nesting; explicit branching and error handling; fail fast on invalid state; normalize external errors at boundaries.
+- Guard clauses over deep nesting; explicit branching.
+- Fail fast on invalid state; normalize external errors at boundaries.
+- No silently swallowed exceptions: handle the error or let it through.
+- Ignoring an error on purpose is allowed only with a comment saying why doing nothing is acceptable.
+- Consistent return paths, strict comparisons, explicit defaults.
+- Flag injection and unsafe dynamic execution (`eval`, shell or SQL built from input), in every kind of project.
 - Syntax errors, type errors, unresolved references, linter and analyzer failures are must-fix.
 - Remove dead code, unused variables and imports, redundant branches and temporary debug code when touched.
 - Modern, community-proven idioms over outdated habits, but no novelty for its own sake.
@@ -65,9 +70,12 @@ covers: ["Early returns and fail fast", "Fix all errors and warnings", "Delete d
   4. Does a maintained library do it? Use it, if the dependency cost is lower than owning the code.
   5. Only then write own code, as small as the need; name the cost in one line.
   The ladder runs after the problem is understood, not instead of it.
-- Better beats smaller: when it can be done better and there are sensible arguments (ownership, safety, observability, migration safety, clearer contract), do it better; name the argument in one line. Stop when it turns into overengineering. Without such an argument the smallest change that works wins.
-- Surgical fix: smallest safe change in the existing area. Larger change: a clear ownership boundary instead of logic spread across unrelated files.
-- No micro-optimization without evidence; but for predictable scale (hot paths, batches, mass data) choose the lightweight-by-design shape now: data-first truth, batching, pooling, bounded caches.
+- Better beats smaller only with an argument (ownership, safety, observability, migration safety, clearer contract): name it in one line, stop before overengineering.
+- No such argument: the smallest change that works wins.
+- Surgical fix: smallest safe change in the existing area.
+- Larger change: a clear ownership boundary, no logic spread across unrelated files.
+- No micro-optimization without evidence.
+- Predictable scale (hot paths, batches, mass data): choose the lightweight shape now (data-first truth, batching, pooling, bounded caches).
 - Placeholders only when clearly marked and scoped; never fake-complete behavior that looks production-ready.
 - Data-access code: explicit joins and aliases, qualified references, safeguards against unintended mass updates or deletes.
 

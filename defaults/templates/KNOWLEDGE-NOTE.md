@@ -2,7 +2,7 @@
 type: template
 title: Knowledge note
 description: Frontmatter and layout for any rule document, guide or knowledge note, so scripts can index it and agents can skim it.
-updated: 2026-11-16
+updated: 2026-12-30
 ---
 
 # 🗂️ Knowledge note template
@@ -25,4 +25,14 @@ tags: [optional, tags]
 
 - `type`, `title` and `description` are required; `modules/tools/scripts/build_index.py` reads them to refresh `INDEX.json` (it never removes entries by hand-written keys).
 - Data that scripts consume stays in JSON; this format is for text that people and models read.
+- Every section heading starts with an emoji, unless the target format or the project forbids it.
 - Change history belongs in git; a long-lived knowledge folder may add a `log.md` with dated one-line entries.
+
+## 📏 Rules for agents (rule documents, CLAUDE.md, AGENTS.md, preferences)
+
+- Lists, not prose: one rule per bullet, one or two short sentences.
+- Say what to do; add the reason only when it decides edge cases.
+- One home per rule: update the existing one, link to it, never copy it.
+- No generic advice a strong model follows anyway.
+- No limits that a script, linter or hook already enforces.
+- Rewrite old prose into lists when you touch that rule, not in bulk.
