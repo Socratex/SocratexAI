@@ -106,7 +106,7 @@ required: true
 ## 🤖 Model routing (`defaults/ROUTING.json`, `defaults/rules/ROUTING.md`)
 - The session is a router: it plans, integrates and verifies. Delegate work over about 5 tool calls, with big or unknown-size output, running in parallel or needing another tier; do the rest yourself. One subagent per task, reused (SendMessage), one level deep, report at most 20 lines; check the result.
 - Plan high once, execute cheaper, gate deterministically, escalate on evidence. Top tier only after an explained owner yes.
-- A second agent is a subcontractor only when `codex.enabled` (`sox config show`): costly work needing no decision may go to it; code and maths stay with the main agent.
+- A second agent is a subcontractor only when `codex.enabled` (`sox config show`): costly work needing no decision may go to it; code and maths stay with the main agent. A second agent's review ALWAYS judges code only and never what static analysis can catch or fix: say so in every review brief.
 
 <!-- rule: safety.rules
 why_on: Without it no rule against destructive git, reading secrets or touching others' work.
